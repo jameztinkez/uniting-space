@@ -13,6 +13,7 @@ import {
   scale,
   vec,
 } from './math';
+import type { GearId } from './parts';
 
 /** Everything a ship part could one day change lives here. Distances are metres, times are seconds. */
 export interface ShipStats {
@@ -156,6 +157,10 @@ export interface Controls {
   dropMine: boolean;
   /** Runs the beam that mines, or pulls in wreckage if there is any. */
   useBeam: boolean;
+  /** One-shot: come in to land at the station nearby. */
+  dock: boolean;
+  /** One-shot: equipment to use, or switch on and off. */
+  useGear: GearId | null;
   /** One-shot: the id of a place to fly to by autopilot. The same place again turns it off. */
   autopilot: string | null;
   /** One-shot: the pilot touched a flight control, which takes over from the autopilot. */
@@ -181,6 +186,8 @@ export const NO_CONTROLS: Readonly<Controls> = {
   fireTorpedo: false,
   dropMine: false,
   useBeam: false,
+  dock: false,
+  useGear: null,
   autopilot: null,
   manual: false,
   aim: null,
@@ -223,7 +230,7 @@ export const forwardOf = (ship: ShipState): Vec3 => rotate(ship.orientation, vec
 
 /**
  * Advances the ship by one step, changing it in place. `gravityLocked` stops the warp drive working;
- * `choked` stops the main engine too, leaving momentum and thrusters.
+ * `hindrance` stops the main engine too: 'debris' drags on the ship, 'adrift' leaves it coasting.
  */
 export const stepShip = (
   ship: ShipState,
@@ -231,7 +238,7 @@ export const stepShip = (
   stats: ShipStats,
   gravityLocked: boolean,
   dt: number,
-  choked = false,
+  hindrance: 'debris' | 'adrift' | null = null,
 ): ShipEvent[] => {
   const events: ShipEvent[] = [];
   ship.previousPosition = ship.position;
@@ -239,7 +246,7 @@ export const stepShip = (
   updateDrive(ship, controls, stats, gravityLocked, dt, events);
   updateThruster(ship, controls, stats, dt);
   updateRotation(ship, controls, stats, dt);
-  updateVelocity(ship, controls, stats, dt, choked);
+  updateVelocity(ship, controls, stats, dt, hindrance);
   ship.position = add(ship.position, scale(ship.velocity, dt));
   return events;
 };
@@ -343,7 +350,7 @@ const updateVelocity = (
   controls: Controls,
   stats: ShipStats,
   dt: number,
-  choked: boolean,
+  hindrance: 'debris' | 'adrift' | null,
 ): void => {
   const right = rotate(ship.orientation, vec(1, 0, 0));
   const up = rotate(ship.orientation, vec(0, 1, 0));
@@ -353,7 +360,7 @@ const updateVelocity = (
   let z = dot(ship.velocity, forward);
   // Charging keeps the momentum too, so you can go from coasting straight back into warp.
   const coasting =
-    choked || ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
+    hindrance !== null || ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
 
   if (ship.drive === 'warp') {
     x = approach(x, 0, stats.warpSpoolTime / 4, dt);
@@ -379,12 +386,12 @@ const updateVelocity = (
   const speed = length(velocity);
   if (ship.drive !== 'warp' && speed > stats.thrusterSpeed) {
     const limited =
-      choked
+      hindrance === 'debris'
         ? approach(speed, stats.thrusterSpeed, DEBRIS_STOP_TIME, dt)
         : coasting
         ? coastDown(speed, stats.thrusterSpeed, stats.coastDrag, dt)
         : approach(speed, stats.thrusterSpeed, stats.warpExitTime, dt);
     velocity = scale(velocity, limited / speed);
   }
-  ship.velocity = choked ? scale(velocity, Math.exp(-dt / DEBRIS_DRAG_TIME)) : velocity;
+  ship.velocity = hindrance === 'debris' ? scale(velocity, Math.exp(-dt / DEBRIS_DRAG_TIME)) : velocity;
 };

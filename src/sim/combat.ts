@@ -1,6 +1,8 @@
 import {
   type Vec3, add, angleBetween, approach, closestToOrigin, distance, length, normalize, rotate, scale, sub, turnTowards, vec,
 } from './math';
+import { breakCloak, isInvincible } from './gear';
+import { BOUNTY } from './market';
 import type { Raider } from './raiders';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
@@ -29,6 +31,8 @@ interface Shot {
 
 export interface Bolt extends Shot {
   from: 'player' | 'raider';
+  /** Follows this raider all the way. */
+  homing?: Raider | null;
 }
 
 export interface Torpedo extends Shot {
@@ -158,6 +162,11 @@ const fireTorpedo = (world: World, aim: Vec3 | null, events: WorldEvent[]): void
 
 export const stepShots = (world: World, dt: number, events: WorldEvent[]): void => {
   world.bolts = world.bolts.filter((bolt) => {
+    if (bolt.homing?.alive) {
+      const speed = length(bolt.own);
+      const way = leadPoint(sub(bolt.homing.position, bolt.position), sub(bolt.homing.velocity, bolt.carry), speed);
+      bolt.own = scale(normalize(way), speed);
+    }
     moveShot(world, bolt, dt);
     if (bolt.life <= 0 || insideSolid(world, bolt.position)) return false;
     if (bolt.from === 'raider') {
@@ -222,6 +231,7 @@ export const damageRaider = (world: World, raider: Raider, damage: number, event
   events.push({ type: 'hit', layer, onPlayer: false, position: raider.position, velocity: raider.velocity });
   if (raider.defences.hull > 0) return;
   raider.alive = false;
+  world.pilot.credits += BOUNTY;
   dropCrates(world, raider);
   events.push({ type: 'raider-destroyed', raider });
   events.push({ type: 'explosion', position: raider.position, velocity: raider.velocity, size: 60 });
@@ -229,6 +239,11 @@ export const damageRaider = (world: World, raider: Raider, damage: number, event
 
 export const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
   const { ship } = world;
+  breakCloak(world, events);
+  if (isInvincible(world)) {
+    events.push({ type: 'hit', layer: 'shield', onPlayer: true, position: ship.position, velocity: ship.velocity });
+    return;
+  }
   const layer = absorb(world.defences, damage);
   events.push({ type: 'hit', layer, onPlayer: true, position: ship.position, velocity: ship.velocity });
   if (world.defences.hull > 0) return;

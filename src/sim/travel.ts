@@ -1,6 +1,8 @@
 import { length, lookRotation, scale } from './math';
 import { returnAfterAbsence } from './raiders';
-import { type ShipStats, createShip } from './ship';
+import { createShip } from './ship';
+import { statsFor } from './parts';
+import { type Progress, createPilot, restoreFound } from './pilot';
 import { type SystemDef, type WormholeDef, arrivalPoint } from './system';
 import { type Place, type World, createWorld } from './world';
 
@@ -9,7 +11,8 @@ export interface Universe {
   systems: Map<string, SystemDef>;
   worlds: Map<string, World>;
   current: World;
-  stats: ShipStats;
+  /** What an earlier visit left behind, if anything. */
+  progress: Progress | null;
 }
 
 export interface Exit {
@@ -20,12 +23,20 @@ export interface Exit {
 /** Ships leave a wormhole at least this fast, so they always clear its mouth. */
 const EXIT_SPEED = 140;
 
-export const createUniverse = (defs: SystemDef[], home: string, stats: ShipStats): Universe => {
+export const createUniverse = (defs: SystemDef[], home: string, saved: Progress | null = null): Universe => {
   const systems = new Map(defs.map((def) => [def.id, def]));
-  const def = systems.get(home);
+  // The system they were in may have been withdrawn since.
+  const def = systems.get(saved?.system ?? home) ?? systems.get(home);
   if (!def) throw new Error(`There is no system called ${home}`);
-  const current = createWorld(def, stats);
-  return { systems, worlds: new Map([[home, current]]), current, stats };
+  const pilot = saved?.pilot ?? createPilot();
+  const current = createWorld(def, statsFor(pilot.loadout), pilot);
+  if (saved) {
+    current.hold = saved.hold;
+    current.arms.torpedoes = Math.min(saved.torpedoes, current.stats.torpedo.capacity);
+    current.arms.mines = Math.min(saved.mines, current.stats.mineCapacity);
+    restoreFound(current, saved);
+  }
+  return { systems, worlds: new Map([[def.id, current]]), current, progress: saved };
 };
 
 /** Where a wormhole comes out, or null if it leads nowhere we know of. */
@@ -46,13 +57,18 @@ export const neighbours = (universe: Universe): SystemDef[] => [
  */
 export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   const from = universe.current;
-  const to = universe.worlds.get(system.id) ?? createWorld(system, universe.stats);
+  let to = universe.worlds.get(system.id);
+  if (!to) {
+    to = createWorld(system, from.stats, from.pilot);
+    if (universe.progress) restoreFound(to, universe.progress);
+  }
+  to.stats = from.stats;
   universe.worlds.set(system.id, to);
 
   const { point, heading } = arrivalPoint(system, wormhole);
   const old = from.ship;
   to.ship = {
-    ...createShip(point, lookRotation(heading), universe.stats),
+    ...createShip(point, lookRotation(heading), from.stats),
     velocity: scale(heading, Math.max(EXIT_SPEED, length(old.velocity))),
     throttle: old.throttle,
     engineCut: old.engineCut,
@@ -62,6 +78,7 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   to.defences = { ...from.defences };
   to.arms = { ...from.arms };
   to.hold = from.hold;
+  to.gear = from.gear;
 
   for (const world of [from, to]) {
     world.bolts = [];

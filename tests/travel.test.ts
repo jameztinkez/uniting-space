@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_SYSTEM, loadSystems } from '../src/data/systems';
 import { add, distance, dot, length, normalize, scale, sub, vec } from '../src/sim/math';
-import { type Controls, NO_CONTROLS, STARTER_SHIP as S, forwardOf } from '../src/sim/ship';
+import { type Controls, NO_CONTROLS, forwardOf } from '../src/sim/ship';
 import { SystemFileError, networkProblems, parseSystem } from '../src/sim/system';
 import { type Universe, createUniverse, exitOf, jump, neighbours } from '../src/sim/travel';
 import { type World, type WorldEvent, knownPlaces, stepWorld } from '../src/sim/world';
 
-const start = (): Universe => createUniverse(loadSystems(), HOME_SYSTEM, S);
+const start = (): Universe => createUniverse(loadSystems(), HOME_SYSTEM);
 const run = (world: World, seconds: number, controls: Partial<Controls> = {}): WorldEvent[] => {
   const events: WorldEvent[] = [];
   for (let i = 0; i < seconds * 60; i++) events.push(...stepWorld(world, { ...NO_CONTROLS, ...controls }, 1 / 60));
@@ -33,7 +33,7 @@ describe('the network', () => {
   });
 
   it('treats a link to a missing system as closed', () => {
-    const universe = createUniverse(loadSystems().slice(0, 1), HOME_SYSTEM, S);
+    const universe = createUniverse(loadSystems().slice(0, 1), HOME_SYSTEM);
     expect(exitOf(universe, doorOf(universe.current))).toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe('going through a wormhole', () => {
 
 it('keeps every built-in system playable from its start', () => {
   for (const def of loadSystems()) {
-    const { current } = createUniverse(loadSystems(), def.id, S);
+    const { current } = createUniverse(loadSystems(), def.id);
     expect(run(current, 60).some((e) => e.type === 'under-attack')).toBe(false);
   }
 });

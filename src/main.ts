@@ -3,7 +3,6 @@ import '@fontsource/barlow-condensed/latin-600.css';
 import './ui/style.css';
 import { HOME_SYSTEM, loadSystems } from './data/systems';
 import { Game } from './game';
-import { STARTER_SHIP } from './sim/ship';
 import { createUniverse } from './sim/travel';
 
 const title = document.getElementById('title')!;
@@ -12,7 +11,7 @@ const start = document.getElementById('start') as HTMLButtonElement;
 
 const launch = async (): Promise<void> => {
   const canvas = document.getElementById('space') as HTMLCanvasElement;
-  const game = await Game.create(canvas, createUniverse(loadSystems(), HOME_SYSTEM, STARTER_SHIP));
+  const game = await Game.create(canvas, createUniverse(loadSystems(), HOME_SYSTEM));
   status.textContent = game.world.def.description;
   start.hidden = false;
   start.focus();

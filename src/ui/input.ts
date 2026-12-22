@@ -1,5 +1,6 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
+import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { type MouseSettings, loadMouseSettings, steerFrom } from './steering';
 
 export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute';
@@ -9,6 +10,8 @@ const TORPEDO_KEY = 'KeyB';
 const BEAM_KEY = 'KeyN';
 /** Keys that leave the autopilot in charge. */
 const HANDS_OFF = new Set([LASER_KEY, TORPEDO_KEY, BEAM_KEY]);
+
+const gearFor = (code: string): GearId | null => GEAR_IDS.find((id) => `Digit${gearKey(id)}` === code) ?? null;
 
 const HELD = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyX',
@@ -36,6 +39,8 @@ export class Input {
   private scan = false;
   private nextLock = false;
   private mine = false;
+  private dock = false;
+  private gear: GearId | null = null;
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
   private manual = false;
 
@@ -49,7 +54,9 @@ export class Input {
       else if (e.code === 'KeyZ') { if (!e.repeat) this.cut = true; }
       else if (e.code === 'KeyC') { if (!e.repeat) this.warp = true; }
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
+      else if (e.code === 'KeyL') { if (!e.repeat) this.dock = true; }
       else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
+      else if (gearFor(e.code)) { if (!e.repeat) this.gear = gearFor(e.code); }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
       else if (e.code === 'KeyT') onCommand('next-target');
       else if (e.code === 'KeyP') {
@@ -116,11 +123,14 @@ export class Input {
       fireTorpedo: (buttons & 2) !== 0 || this.held.has(TORPEDO_KEY),
       dropMine: this.mine,
       useBeam: this.held.has(BEAM_KEY),
+      dock: this.dock,
+      useGear: this.gear,
       autopilot: null,
       manual: this.manual,
       aim: null,
     };
-    this.cut = this.warp = this.scan = this.nextLock = this.mine = this.manual = false;
+    this.cut = this.warp = this.scan = this.nextLock = this.dock = this.mine = this.manual = false;
+    this.gear = null;
     return controls;
   }
 

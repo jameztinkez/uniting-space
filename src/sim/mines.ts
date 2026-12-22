@@ -61,7 +61,7 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
   const { ship } = world;
   for (const raider of world.raiders) {
     raider.mineCooldown -= dt;
-    if (!raider.alive || raider.mines <= 0 || raider.mineCooldown > 0 || raider.mode !== 'attack' || world.relaunchIn > 0) continue;
+    if (!raider.alive || raider.mines <= 0 || raider.mineCooldown > 0 || raider.stunnedFor > 0 || raider.lostFor > 0 || raider.mode !== 'attack' || world.relaunchIn > 0) continue;
     const forward = rotate(raider.orientation, vec(0, 0, 1));
     const back = sub(ship.position, raider.position);
     const tailed = distance(ship.position, raider.position) < TAILED_RANGE && angleBetween(normalize(back), scale(forward, -1)) < 0.6;

@@ -67,19 +67,25 @@
       "id": "lantern-station",
       "name": "Lantern Station",
       "description": "Its keepers light the lamp for every ship that comes through the door, expected or not.",
-      "position": [-49000, 4000, 15000]
+      "position": [-49000, 4000, 15000],
+      "sells": ["machinery", "crystals"],
+      "wants": ["medicine", "electronics", "scrap"]
     },
     {
       "id": "dun-skimworks",
       "name": "Dun Skimworks",
       "description": "Two hundred people, one gas giant, and a very long waiting list for leave.",
-      "position": [-29500, -1000, 14500]
+      "position": [-29500, -1000, 14500],
+      "sells": ["hydrogen", "helium"],
+      "wants": ["food", "medicine", "machinery"]
     },
     {
       "id": "saltmere-anchorage",
       "name": "Saltmere Anchorage",
       "description": "Traders wait here for buyers. The buyers wait on the beach.",
-      "position": [27500, -900, 15500]
+      "position": [27500, -900, 15500],
+      "sells": ["water", "food", "silicates"],
+      "wants": ["electronics", "alloys", "relics", "crystals"]
     }
   ],
   "fields": [

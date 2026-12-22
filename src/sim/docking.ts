@@ -1,0 +1,42 @@
+import { length, vec } from './math';
+import { sendHome } from './raiders';
+import type { World, WorldEvent } from './world';
+
+/** Ships must be slower than this to dock. */
+export const DOCKING_SPEED = 300;
+
+export const canDock = (world: World): boolean =>
+  world.haven !== null && world.relaunchIn <= 0 && world.ship.drive !== 'warp' && length(world.ship.velocity) < DOCKING_SPEED;
+
+/** Brings the ship in, repairs and rearms it. Time stands still in this system until it leaves. */
+export const dock = (world: World, events: WorldEvent[]): void => {
+  const { ship, stats, defences, arms, haven } = world;
+  if (!canDock(world)) {
+    events.push({ type: 'dock-refused', reason: haven ? 'speed' : 'range' });
+    return;
+  }
+  world.docked = haven!;
+  world.autopilot = null;
+  ship.velocity = ship.angularVelocity = vec();
+  ship.previousPosition = ship.position;
+  ship.previousOrientation = ship.orientation;
+  ship.throttle = 0;
+  ship.engineCut = false;
+  ship.drive = 'normal';
+  ship.warpCharge = 0;
+  ship.thrusterEnergy = stats.thrusterCapacity;
+  ship.thrusterLockout = false;
+  defences.hull = stats.hull;
+  defences.shield = stats.shield;
+  arms.power = stats.weaponPower;
+  arms.torpedoes = stats.torpedo.capacity;
+  world.bolts = [];
+  world.torpedoes = [];
+  world.lock = null;
+  for (const raider of world.raiders) if (raider.alive && raider.mode === 'attack') sendHome(raider);
+  events.push({ type: 'docked', place: haven! });
+};
+
+export const undock = (world: World): void => {
+  world.docked = null;
+};
