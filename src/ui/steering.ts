@@ -32,6 +32,14 @@ export const steerFrom = (
   return { x: (dx / pull) * strength, y: (dy / pull) * strength * (invertY ? -1 : 1) };
 };
 
+/** Moves the held mouse, keeping it on the view. */
+export const nudge = (
+  at: { x: number; y: number }, dx: number, dy: number, width: number, height: number,
+): { x: number; y: number } => ({
+  x: Math.min(width, Math.max(0, at.x + dx)),
+  y: Math.min(height, Math.max(0, at.y + dy)),
+});
+
 export const loadMouseSettings = (): MouseSettings => {
   const saved = readSaved<MouseSettings>(STORAGE_KEY);
   return {

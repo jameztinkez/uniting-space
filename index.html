@@ -53,7 +53,7 @@
       </section>
       </div>
 
-      <p class="hint"><kbd>H</kbd> controls <kbd>O</kbd> settings <kbd>M</kbd> <span id="sound-state">sound on</span></p>
+      <p class="hint"><kbd>H</kbd> controls <kbd>O</kbd> settings <kbd>U</kbd> full screen <kbd>M</kbd> <span id="sound-state">sound on</span></p>
 
       <aside id="help" class="panel" hidden>
         <h3>Controls</h3>
@@ -76,7 +76,8 @@
           <dt><kbd>C</kbd></dt><dd>Warp drive on, off</dd>
           <dt><kbd>T</kbd></dt><dd>Next place to fly to</dd>
           <dt><kbd>P</kbd></dt><dd>Autopilot to that place</dd>
-          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off</dd>
+          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off. Off frees the mouse, as does <kbd>Esc</kbd></dd>
+          <dt><kbd>U</kbd></dt><dd>Full screen on, off</dd>
           <dt>Arrows</dt><dd>Steer without a mouse</dd>
           <dt><kbd>O</kbd></dt><dd>Settings</dd>
         </dl>
@@ -84,6 +85,7 @@
 
       <aside id="settings" class="panel" hidden>
         <h3>Settings</h3>
+        <button class="full-screen" hidden>Full screen</button>
         <label for="sensitivity">Mouse sensitivity <output id="sensitivity-value"></output></label>
         <input id="sensitivity" type="range" step="0.1" aria-describedby="sensitivity-note" />
         <p id="sensitivity-note">Higher turns the ship faster for less movement.</p>
@@ -105,6 +107,7 @@
       <h1>Uniting Space</h1>
       <p id="title-status">Charting the system</p>
       <button id="start" hidden>Launch</button>
+      <button class="full-screen" hidden>Full screen</button>
       <button id="restart" hidden>Start again as a new pilot</button>
     </main>
     <script type="module" src="/src/main.ts"></script>

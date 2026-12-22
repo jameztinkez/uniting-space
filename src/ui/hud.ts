@@ -130,6 +130,11 @@ export class Hud {
     if (docked) document.body.classList.remove('steering');
   }
 
+  /** True while a panel is open that the pilot may want to click on. */
+  get panelOpen(): boolean {
+    return !this.settings.hidden;
+  }
+
   toggleHelp(): void {
     this.help.hidden = !this.help.hidden;
     this.settings.hidden = true;
