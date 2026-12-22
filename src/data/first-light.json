@@ -5,13 +5,13 @@
   "author": "Uniting Space",
   "description": "A quiet system at the edge of the network, where new pilots earn their wings.",
   "sky": { "colour": "#5a4a86", "seed": 71 },
-  "spawn": { "position": [21300, 950, 9600], "facing": "concord-station" },
+  "spawn": { "position": [38300, 2350, 16700], "facing": "concord-station" },
   "star": {
     "id": "solace",
     "name": "Solace",
     "description": "A mild yellow star. Its gravity reaches a long way, so warp drives cut out early.",
     "position": [0, 0, 0],
-    "radius": 5000,
+    "radius": 12000,
     "colour": "#ffd9a0"
   },
   "planets": [
@@ -19,36 +19,36 @@
       "id": "haven",
       "name": "Haven",
       "description": "Shallow seas and long summers. Most people in this system were born here.",
-      "position": [26000, 0, 14000],
+      "position": [49400, 0, 26600],
       "kind": "terran",
-      "radius": 2600,
+      "radius": 9000,
       "seed": 12
     },
     {
       "id": "cinder",
       "name": "Cinder",
       "description": "The crust splits every few days. Nobody has landed twice.",
-      "position": [-16000, -800, 9000],
+      "position": [-30400, -1500, 17100],
       "kind": "lava",
-      "radius": 1700,
+      "radius": 5500,
       "seed": 5
     },
     {
       "id": "ochre",
       "name": "Ochre",
       "description": "Dust storms the size of oceans, and the best copper this side of the jump network.",
-      "position": [12000, 1500, -34000],
+      "position": [22800, 2800, -64600],
       "kind": "desert",
-      "radius": 2200,
+      "radius": 7500,
       "seed": 33
     },
     {
       "id": "goliath",
       "name": "Goliath",
       "description": "Fuel skimmers work the upper clouds. The rings are what is left of a moon.",
-      "position": [-52000, 3000, -30000],
+      "position": [-98800, 5700, -57000],
       "kind": "gas",
-      "radius": 6500,
+      "radius": 19000,
       "seed": 8,
       "rings": true
     },
@@ -56,9 +56,9 @@
       "id": "rime",
       "name": "Rime",
       "description": "Ice all the way down, or so the only survey claims.",
-      "position": [-61000, 4500, -14000],
+      "position": [-115900, 8600, -26600],
       "kind": "ice",
-      "radius": 1500,
+      "radius": 5000,
       "seed": 21
     }
   ],
@@ -67,7 +67,7 @@
       "id": "concord-station",
       "name": "Concord Station",
       "description": "The meeting place for every crew in First Light.",
-      "position": [21800, 900, 10400],
+      "position": [38800, 2300, 17500],
       "sells": ["food", "medicine", "electronics"],
       "wants": ["iron", "titanium", "helium"]
     },
@@ -75,7 +75,7 @@
       "id": "tarn-refinery",
       "name": "Tarn Refinery",
       "description": "Turns Goliath's clouds into fuel, day and night.",
-      "position": [-42000, 3800, -24000],
+      "position": [-78300, 7300, -44700],
       "sells": ["hydrogen", "helium", "alloys"],
       "wants": ["food", "machinery", "water"]
     }
@@ -85,7 +85,7 @@
       "id": "the-shoals",
       "name": "The Shoals",
       "description": "Instruments drift here. Something further out, directly away from the star, is pulling at them.",
-      "position": [44000, -1000, -18000],
+      "position": [83600, -1900, -34200],
       "radius": 4500,
       "count": 420,
       "rockSize": [10, 170],
@@ -98,7 +98,7 @@
       "name": "Wreck of the Meridian",
       "description": "Forty ships in one convoy. The autopilot still calls this open space.",
       "kind": "debris",
-      "position": [-29500, 5200, -20300],
+      "position": [-56000, 9900, -38600],
       "radius": 2200,
       "count": 260,
       "rockSize": [8, 90],
@@ -111,7 +111,7 @@
       "id": "quiet-door",
       "name": "The Quiet Door",
       "description": "A stable wormhole that appears on no chart. The light coming through it is the wrong colour.",
-      "position": [62000, -4000, -27000],
+      "position": [101600, -4900, -43200],
       "hidden": true,
       "leadsTo": { "system": "lantern-reach", "wormhole": "lantern-door" }
     },
@@ -119,7 +119,7 @@
       "id": "short-way",
       "name": "The Short Way",
       "description": "Someone welded a marker beside it, then scratched the name off.",
-      "position": [-30000, 1500, 36000],
+      "position": [-57000, 2800, 68400],
       "hidden": true,
       "leadsTo": { "system": "lantern-reach", "wormhole": "drowned-door" }
     }
@@ -129,15 +129,15 @@
       "id": "the-veil",
       "name": "The Veil",
       "description": "A drift of charged gas. Warp drives die in it, and so does every targeting lock.",
-      "position": [38000, 3500, 3500],
+      "position": [72200, 6600, 6600],
       "radius": 4500,
       "colour": "#d9508f",
       "seed": 12
     }
   ],
   "raiders": [
-    { "id": "lone-raider", "name": "Lone Raider", "position": [30400, 200, -1400], "count": 1 },
-    { "id": "shoal-runners", "name": "Shoal Runners", "position": [38500, -300, -14000], "count": 2 },
-    { "id": "ring-wolves", "name": "Ring Wolves", "position": [-40500, 8500, -34000], "count": 3 }
+    { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },
+    { "id": "shoal-runners", "name": "Shoal Runners", "position": [78100, -1200, -30200], "count": 2 },
+    { "id": "ring-wolves", "name": "Ring Wolves", "position": [-76000, 16600, -64900], "count": 3 }
   ]
 }

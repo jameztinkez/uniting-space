@@ -5,13 +5,13 @@
   "author": "Uniting Space",
   "description": "A cold, bright star with one lamp left burning beside its wormhole.",
   "sky": { "colour": "#1f7a78", "seed": 317 },
-  "spawn": { "position": [-49600, 4100, 15800], "facing": "lantern-station" },
+  "spawn": { "position": [-88900, 4700, 23700], "facing": "lantern-station" },
   "star": {
     "id": "vigil",
     "name": "Vigil",
     "description": "Small, blue-white and very hot. Pilots here fly with their visors down.",
     "position": [0, 0, 0],
-    "radius": 3200,
+    "radius": 9000,
     "colour": "#bcd4ff"
   },
   "planets": [
@@ -19,45 +19,45 @@
       "id": "kiln",
       "name": "Kiln",
       "description": "Close enough to Vigil that the ground runs. Miners work the night side and never stop moving.",
-      "position": [9000, 300, -11000],
+      "position": [17100, 600, -20900],
       "kind": "lava",
-      "radius": 1400,
+      "radius": 4500,
       "seed": 61
     },
     {
       "id": "saltmere",
       "name": "Saltmere",
       "description": "One ocean, no tides, and a thousand low islands. The nearest thing here to a holiday.",
-      "position": [31000, -1500, 20000],
+      "position": [58900, -2800, 38000],
       "kind": "terran",
-      "radius": 2300,
+      "radius": 8500,
       "seed": 144
     },
     {
       "id": "mother-dun",
       "name": "Mother Dun",
       "description": "The storms have names, and some of them are older than the station.",
-      "position": [-38000, -3000, 2000],
+      "position": [-72200, -5700, 3800],
       "kind": "gas",
-      "radius": 7000,
+      "radius": 21000,
       "seed": 27
     },
     {
       "id": "little-dun",
       "name": "Little Dun",
       "description": "Mother Dun's only surviving moon. The other one is spread across the system.",
-      "position": [-45000, -1800, -11500],
+      "position": [-87800, -3000, -26300],
       "kind": "desert",
-      "radius": 900,
+      "radius": 3000,
       "seed": 90
     },
     {
       "id": "brine",
       "name": "Brine",
       "description": "Its rings are frozen spray, thrown up by an ocean that has not quite finished freezing.",
-      "position": [6000, 5000, -64000],
+      "position": [11400, 9500, -121600],
       "kind": "ice",
-      "radius": 3000,
+      "radius": 9500,
       "seed": 52,
       "rings": true
     }
@@ -67,7 +67,7 @@
       "id": "lantern-station",
       "name": "Lantern Station",
       "description": "Its keepers light the lamp for every ship that comes through the door, expected or not.",
-      "position": [-49000, 4000, 15000],
+      "position": [-88300, 4600, 22900],
       "sells": ["machinery", "crystals"],
       "wants": ["medicine", "electronics", "scrap"]
     },
@@ -75,7 +75,7 @@
       "id": "dun-skimworks",
       "name": "Dun Skimworks",
       "description": "Two hundred people, one gas giant, and a very long waiting list for leave.",
-      "position": [-29500, -1000, 14500],
+      "position": [-57400, -2200, 25500],
       "sells": ["hydrogen", "helium"],
       "wants": ["food", "medicine", "machinery"]
     },
@@ -83,7 +83,7 @@
       "id": "saltmere-anchorage",
       "name": "Saltmere Anchorage",
       "description": "Traders wait here for buyers. The buyers wait on the beach.",
-      "position": [27500, -900, 15500],
+      "position": [50600, -1400, 27300],
       "sells": ["water", "food", "silicates"],
       "wants": ["electronics", "alloys", "relics", "crystals"]
     }
@@ -93,7 +93,7 @@
       "id": "the-scree",
       "name": "The Scree",
       "description": "Loose ice, tumbling slowly. Pretty from outside.",
-      "position": [14000, 2000, 38000],
+      "position": [26600, 3800, 72200],
       "radius": 5000,
       "count": 440,
       "rockSize": [12, 150],
@@ -105,7 +105,7 @@
       "id": "broken-moon",
       "name": "The Broken Moon",
       "description": "Whatever broke it did so from the inside.",
-      "position": [-20000, -6000, -32000],
+      "position": [-38000, -11400, -60800],
       "radius": 3500,
       "count": 360,
       "rockSize": [14, 190],
@@ -118,7 +118,7 @@
       "name": "The Unpaid Tolls",
       "description": "What is left of the ships that would not stop for the Toll Keepers.",
       "kind": "debris",
-      "position": [-4000, 600, 18500],
+      "position": [-7600, 1100, 35200],
       "radius": 2400,
       "count": 280,
       "rockSize": [8, 100],
@@ -131,14 +131,14 @@
       "id": "lantern-door",
       "name": "The Lantern Door",
       "description": "The far side of The Quiet Door. Somebody has been keeping count of who comes through.",
-      "position": [-58000, 6000, 21000],
+      "position": [-100500, 7000, 30600],
       "leadsTo": { "system": "first-light", "wormhole": "quiet-door" }
     },
     {
       "id": "drowned-door",
       "name": "The Drowned Door",
       "description": "A second way out, sunk in the plasma where no scan from outside can reach.",
-      "position": [41200, -4900, -32700],
+      "position": [77200, -8500, -63300],
       "hidden": true,
       "leadsTo": { "system": "first-light", "wormhole": "short-way" }
     }
@@ -148,16 +148,16 @@
       "id": "the-drowning",
       "name": "The Drowning",
       "description": "Ships used to come here to disappear. Scanners see nothing in it from outside.",
-      "position": [40000, -4000, -34000],
+      "position": [76000, -7600, -64600],
       "radius": 7000,
       "colour": "#2fc4a8",
       "seed": 45
     }
   ],
   "raiders": [
-    { "id": "toll-keepers", "name": "Toll Keeper", "position": [-15000, 2500, 24000], "count": 2 },
-    { "id": "scree-jackals", "name": "Scree Jackal", "position": [8500, 2500, 32500], "count": 2 },
-    { "id": "moonbreakers", "name": "Moonbreaker", "position": [-15500, -5500, -28500], "count": 3 },
-    { "id": "brine-ghost", "name": "Brine Ghost", "position": [9000, 5500, -56500], "count": 1 }
+    { "id": "toll-keepers", "name": "Toll Keeper", "position": [-18600, 3000, 40600], "count": 2 },
+    { "id": "scree-jackals", "name": "Scree Jackal", "position": [21100, 4300, 66700], "count": 2 },
+    { "id": "moonbreakers", "name": "Moonbreaker", "position": [-33500, -10900, -57300], "count": 3 },
+    { "id": "brine-ghost", "name": "Brine Ghost", "position": [17100, 10500, -107200], "count": 1 }
   ]
 }

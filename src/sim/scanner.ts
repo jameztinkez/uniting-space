@@ -2,9 +2,9 @@ import { distance } from './math';
 import type { Place, World, WorldEvent } from './world';
 
 /** Everything within this distance is revealed and highlighted. */
-export const SCAN_RANGE = 25_000;
+export const SCAN_RANGE = 40_000;
 /** Hidden places this far out only show up as a hint about where to look. */
-const FAINT_RANGE = 70_000;
+const FAINT_RANGE = 130_000;
 export const SCAN_COOLDOWN = 6;
 
 export const stepScanner = (world: World, wanted: boolean, dt: number, events: WorldEvent[]): void => {

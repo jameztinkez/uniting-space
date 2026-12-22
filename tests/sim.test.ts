@@ -267,7 +267,7 @@ describe('First Light', () => {
 
   it('lets you coast past a planet, close in, without being slowed', () => {
     const world = load();
-    coastPast(world, 'cinder', 2300, 3000);
+    coastPast(world, 'cinder', world.places.find((p) => p.id === 'cinder')!.radius + 600, 3000);
     const free = coastDown(4500, S.thrusterSpeed, S.coastDrag, 1.2);
     run(world, 1.2);
     expect(world.gravitySource?.id).toBe('cinder');
@@ -311,7 +311,8 @@ describe('First Light', () => {
   it('keeps the wormhole secret until a ship gets close', () => {
     const world = load();
     expect(knownPlaces(world).some((p) => p.id === 'quiet-door')).toBe(false);
-    world.ship.position = vec(56_000, -4000, -27_000);
+    const door = world.places.find((p) => p.id === 'quiet-door')!;
+    world.ship.position = vec(door.position.x - 6000, door.position.y, door.position.z);
     run(world, 0.1);
     expect(knownPlaces(world).some((p) => p.id === 'quiet-door')).toBe(true);
   });

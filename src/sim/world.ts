@@ -19,7 +19,7 @@ import { createRng } from './rng';
 import { stepScanner } from './scanner';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
 import { collide, softenApproach } from './solids';
-import { type FieldDef, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, toVec } from './system';
+import { type FieldDef, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud';
 
@@ -139,6 +139,10 @@ export interface World {
   torpedoRestock: number;
 }
 
+/** Warp ends this far short of a star's heat. */
+const STAR_MARGIN = 3000;
+/** However big a planet is, its gravity reaches no further than this above the surface, so leaving never drags. */
+const MOST_GRAVITY = 3500;
 const REPAIR_RATE = 10;
 const RESTOCK_TIME = 1.5;
 export const ROCK_VARIANTS = 4;
@@ -147,8 +151,8 @@ const SIGHT_IN_CLOUD = 1000;
 
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot()): World => {
   const places: Place[] = [
-    place('star', def.star, def.star.radius, 5000, 12_000),
-    ...def.planets.map((p) => place('planet', p, p.radius, 1500 + p.radius * 0.45, 6000)),
+    place('star', def.star, def.star.radius, heatReach(def.star.radius) + STAR_MARGIN, 20_000),
+    ...def.planets.map((p) => place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000)),
     ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
     ...def.fields.map((f) => (f.kind === 'debris'
       ? { ...place('field', f, f.radius, 0, 1000), debris: true }

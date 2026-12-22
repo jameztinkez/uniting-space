@@ -106,7 +106,7 @@ export class View {
     this.camera = new TargetCamera('chase', Vector3.Zero(), this.scene);
     this.camera.rotationQuaternion = Quaternion.Identity();
     this.camera.minZ = 1;
-    this.camera.maxZ = 400_000;
+    this.camera.maxZ = 700_000;
     this.camera.fov = NORMAL_FOV;
 
     const { star } = world.def;

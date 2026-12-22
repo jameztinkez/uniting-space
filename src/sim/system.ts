@@ -10,7 +10,7 @@ import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 export const FORMAT_VERSION = 1;
 
 /** Furthest anything may be from the centre. */
-export const MAX_EXTENT = 150_000;
+export const MAX_EXTENT = 250_000;
 
 const coordinate = z.number().min(-MAX_EXTENT).max(MAX_EXTENT);
 const position = z.tuple([coordinate, coordinate, coordinate]);
@@ -25,12 +25,12 @@ const common = {
   position,
 };
 
-const star = z.strictObject({ ...common, radius: z.number().min(1000).max(12_000), colour });
+const star = z.strictObject({ ...common, radius: z.number().min(1000).max(30_000), colour });
 
 const planet = z.strictObject({
   ...common,
   kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
-  radius: z.number().min(500).max(9000),
+  radius: z.number().min(500).max(30_000),
   seed,
   rings: z.boolean().default(false),
 });
@@ -109,6 +109,9 @@ export const RAIDER_SIGHT = 4500;
 export const STATION_RADIUS = 150;
 export const WORMHOLE_RADIUS = 220;
 
+/** How far above a star's surface its heat starts to hurt ships. */
+export const heatReach = (radius: number): number => Math.min(8000, Math.max(1500, radius * 0.4));
+
 export const toVec = (p: readonly [number, number, number]): Vec3 => vec(p[0], p[1], p[2]);
 
 /** How far in front of a wormhole ships come out. */
@@ -182,6 +185,15 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     if (distance(toVec(r.position), toVec(def.spawn.position)) < RAIDER_SIGHT * 1.5) {
       problems.push(`${r.id}: raiders are too close to where players start`);
     }
+  }
+  const scorched = toVec(def.star.position);
+  const heat = def.star.radius + heatReach(def.star.radius);
+  const cool = [
+    ...def.stations, ...def.raiders, { id: 'spawn', position: def.spawn.position },
+    ...def.wormholes.map((w) => ({ id: w.id, position: w.position })),
+  ];
+  for (const { id, position } of cool) {
+    if (distance(scorched, toVec(position)) < heat + 1500) problems.push(`${id}: too close to the heat of ${def.star.id}`);
   }
   for (const w of def.wormholes) {
     const { point } = arrivalPoint(def, w);
