@@ -34,6 +34,7 @@ uniform vec3 sunDirection;
 uniform vec3 colour;
 uniform float planetRadius;
 uniform float airRadius;
+uniform float glows;
 #include<logDepthDeclaration>
 void main() {
   vec3 ray = normalize(vWorld - eye);
@@ -45,6 +46,7 @@ void main() {
   float inside = pow(clamp(passing / planetRadius, 0.0, 1.0), 7.0);
   float air = passing > planetRadius ? outside * outside : inside * 0.75;
   float day = smoothstep(-0.25, 0.55, dot(normalize(vWorld - centre), sunDirection));
+  day = max(day, glows);
   gl_FragColor = vec4(colour * air * day, 1.0);
   #include<logDepthFragment>
 }`;
@@ -198,7 +200,7 @@ export const atmosphereMaterial = (name: string, scene: Scene): ShaderMaterial =
   const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'atmosphere' }, {
     attributes: ['position', 'uv'],
     uniforms: [
-      'world', 'worldViewProjection', 'eye', 'centre', 'sunDirection', 'colour', 'planetRadius', 'airRadius',
+      'world', 'worldViewProjection', 'eye', 'centre', 'sunDirection', 'colour', 'planetRadius', 'airRadius', 'glows',
     ],
     needAlphaBlending: true,
   });

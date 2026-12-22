@@ -313,7 +313,7 @@ export class Hud {
   private describeMode(speed: number): string {
     const { ship, stats, relaunchIn, gravitySource, autopilot, cloud, debris } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
-    if (this.world.heat > 0) return 'Burning: get away from the star';
+    if (this.world.heat > 0) return 'Burning: turn away';
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';

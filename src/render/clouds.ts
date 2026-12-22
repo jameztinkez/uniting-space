@@ -1,3 +1,4 @@
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { type Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -9,7 +10,6 @@ import { type Vec3, clamp, distance } from '../sim/math';
 import type { CloudDef } from '../sim/system';
 import type { World } from '../sim/world';
 import { cloudMaterial } from './shaders';
-import { noiseTexture } from './textures';
 
 /** Haze at the edge of a cloud and deep inside. At the deepest, things fade out about a kilometre away. */
 const THIN = 0.0004;
@@ -37,11 +37,10 @@ export class Clouds {
   private readonly outside: Mesh[] = [];
   private density = 0;
 
-  constructor(private readonly scene: Scene, world: World, calm: boolean) {
-    const noise = world.def.clouds.length > 0 ? noiseTexture(scene) : null;
+  constructor(private readonly scene: Scene, world: World, noise: BaseTexture, calm: boolean) {
     this.clouds = world.def.clouds.map((def) => {
       const colour = Color3.FromHexString(def.colour);
-      const material = cloudMaterial(def.id, scene, noise!);
+      const material = cloudMaterial(def.id, scene, noise);
       material.setColor3('colour', colour);
       material.setFloat('radius', def.radius);
       material.setFloat('seed', def.seed % 97);
