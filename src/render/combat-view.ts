@@ -1,3 +1,4 @@
+import { factionOf, isOutlaw } from '../sim/factions';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
@@ -97,9 +98,15 @@ export class CombatView {
   private time = 0;
 
   constructor(scene: Scene, world: World) {
-    const colours = raiderPaint(scene);
+    const colours = new Map<string | null, ReturnType<typeof raiderPaint>>();
+    const paintFor = (faction: string | null): ReturnType<typeof raiderPaint> => {
+      const def = factionOf(world, faction);
+      const colour = isOutlaw(def) ? null : def!.colour;
+      if (!colours.has(colour)) colours.set(colour, raiderPaint(scene, colour));
+      return colours.get(colour)!;
+    };
     for (const raider of world.raiders) {
-      const model = buildRaider(scene, raider.id, colours);
+      const model = buildRaider(scene, raider.id, paintFor(raider.faction));
       model.root.rotationQuaternion = Quaternion.Identity();
       this.raiders.set(raider.id, model);
     }

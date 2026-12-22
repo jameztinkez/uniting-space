@@ -4,6 +4,7 @@ import {
   normalize, normalizeQuat, rotate, scale, slerp, sub, vec,
 } from './math';
 import { isCloaked } from './gear';
+import { areRivals, factionOf, isAgainst, levelWith } from './factions';
 import { drift as coast } from './salvage';
 import { forwardOf } from './ship';
 import { walledOff } from './shell';
@@ -31,6 +32,16 @@ export interface Raider {
   alive: boolean;
   /** Seconds since it was destroyed. */
   deadFor: number;
+  /** Who it flies for. */
+  faction: string | null;
+  /** True once the player has given a peaceful group a reason to attack. */
+  angry: boolean;
+  /** Damage forgiven so far. */
+  provocation: number;
+  /** Another ship it is fighting. */
+  foe: Raider | null;
+  /** For patrols: the points it goes round, and how far that is. */
+  route: { points: Vec3[]; lengths: number[]; total: number } | null;
   /** Different for each raider, so a group does not move as one. */
   phase: number;
   breakFor: number;
@@ -94,14 +105,20 @@ const RETURN_AFTER = 120;
 const RETURN_RANGE = 15_000;
 
 export const createRaiders = (def: SystemDef): Raider[] =>
-  def.raiders.flatMap((group) =>
-    Array.from({ length: group.count }, (_, i) => {
+  def.raiders.flatMap((group) => {
+    const route = group.route ? measure(group.route.map(toVec)) : null;
+    return Array.from({ length: group.count }, (_, i) => {
       const raider: Raider = {
         kind: 'raider',
         id: `${group.id}-${i + 1}`,
         groupId: group.id,
         name: group.name,
-        home: toVec(group.position),
+        home: route?.points[0] ?? toVec(group.position),
+        route,
+        faction: group.faction ?? null,
+        angry: false,
+        provocation: 0,
+        foe: null,
         position: vec(),
         previousPosition: vec(),
         orientation: identity(),
@@ -128,8 +145,27 @@ export const createRaiders = (def: SystemDef): Raider[] =>
       };
       sendHome(raider);
       return raider;
-    }),
-  );
+    });
+  });
+
+const measure = (points: Vec3[]): NonNullable<Raider['route']> => {
+  const lengths = points.map((p, i) => distance(p, points[(i + 1) % points.length]!));
+  return { points, lengths, total: lengths.reduce((sum, n) => sum + n, 0) };
+};
+
+/** Metres a second that a patrol makes along its route. */
+const PATROL_SPEED = 160;
+
+/** Where the group circles: always the same spot, or a point that moves round its route. */
+const homeAt = (raider: Raider, time: number): Vec3 => {
+  if (!raider.route) return raider.home;
+  const { points, lengths, total } = raider.route;
+  let left = (time * PATROL_SPEED) % total;
+  let i = 0;
+  while (left > lengths[i]!) left -= lengths[i++]!;
+  const [from, to] = [points[i]!, points[(i + 1) % points.length]!];
+  return add(from, scale(sub(to, from), left / lengths[i]!));
+};
 
 /** Puts a raider back on patrol as new. Only do this out of the player's sight. */
 export const sendHome = (raider: Raider): void => {
@@ -137,6 +173,9 @@ export const sendHome = (raider: Raider): void => {
   raider.velocity = raider.matched = raider.drift = vec();
   raider.defences = { shield: RAIDER.shield, hull: RAIDER.hull, sinceHit: 99 };
   raider.mode = 'patrol';
+  raider.foe = null;
+  raider.angry = false;
+  raider.provocation = 0;
   raider.alive = true;
   raider.deadFor = 0;
   raider.breakFor = 0;
@@ -167,6 +206,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
   const hidden = world.cloud !== null || isCloaked(world);
   let shaken = false;
   for (const raider of world.raiders) {
+    raider.home = homeAt(raider, world.time);
     const range = distance(raider.position, ship.position);
     if (!raider.alive) {
       raider.deadFor += dt;
@@ -174,12 +214,15 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
       continue;
     }
     const concealed = hidden || walledOff(world, raider.position, ship.position);
-    if (raider.mode === 'patrol' && !untouchable && !concealed && range < RAIDER_SIGHT) {
+    const against = isAgainst(world, raider);
+    if (raider.mode === 'attack' && !against) raider.mode = 'patrol';
+    if (raider.mode === 'patrol' && against && !raider.foe && !untouchable && !concealed && range < RAIDER_SIGHT) {
       const first = !world.raiders.some((r) => r.groupId === raider.groupId && r.alive && r.mode === 'attack');
       raider.mode = 'attack';
       if (first) events.push({ type: 'under-attack', raider });
     }
     if (raider.mode === 'attack' && (untouchable || range > GIVE_UP_RANGE)) raider.mode = 'patrol';
+    raider.foe = raider.mode === 'attack' || raider.stunnedFor > 0 ? null : chooseFoe(world, raider, range);
     if (raider.mode === 'patrol' && range > GIVE_UP_RANGE && distance(raider.position, raider.home) > 3000) {
       sendHome(raider);
     }
@@ -191,10 +234,26 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
       continue;
     }
     fly(world, raider, dt);
-    if (raider.mode === 'attack') shoot(world, raider, dt, events);
+    if (raider.mode === 'attack' || raider.foe) shoot(world, raider, dt, events);
     rechargeShield(raider.defences, RAIDER, dt);
   }
   if (shaken) events.push({ type: 'lock-broken' });
+};
+
+/** Ships only fight each other where the player might see it. */
+const DUEL_RANGE = 9000;
+
+/** The nearest rival, or whoever is attacking a pilot they like. Sticks with the one it has. */
+const chooseFoe = (world: World, raider: Raider, range: number): Raider | null => {
+  if (range > DUEL_RANGE) return null;
+  const near = (r: Raider): number => distance(r.position, raider.position);
+  if (raider.foe?.alive && near(raider.foe) < RAIDER_SIGHT * 1.5) return raider.foe;
+  const mine = factionOf(world, raider.faction);
+  if (!mine) return null;
+  const likes = ['friendly', 'allied'].includes(levelWith(world, mine)) && !raider.angry;
+  const worth = (r: Raider): boolean => r !== raider && r.alive && r.groupId !== raider.groupId && near(r) < RAIDER_SIGHT
+    && (areRivals(mine, factionOf(world, r.faction)) || (likes && r.mode === 'attack' && r.faction !== raider.faction));
+  return world.raiders.filter(worth).sort((a, b) => near(a) - near(b))[0] ?? null;
 };
 
 /** True once the player has thrust hard enough away from their course to throw off a pursuer. */
@@ -251,14 +310,14 @@ const tumble = (world: World, raider: Raider, dt: number): void => {
 };
 
 /** What the raider is chasing: the player, or a guess at where they went. */
-const quarryOf = (world: World, raider: Raider): Quarry => (raider.lostFor > 0 ? raider.lastSeen : world.ship);
+const quarryOf = (world: World, raider: Raider): Quarry => raider.foe ?? (raider.lostFor > 0 ? raider.lastSeen : world.ship);
 
 const fly = (world: World, raider: Raider, dt: number): void => {
   const quarry = quarryOf(world, raider);
   raider.previousPosition = raider.position;
   raider.previousOrientation = raider.orientation;
 
-  const attacking = raider.mode === 'attack';
+  const attacking = raider.mode === 'attack' || raider.foe !== null;
   const chasing = attacking && length(quarry.velocity) > CHASE_SPEED;
   const offset = sub(quarry.position, raider.position);
   const range = length(offset);
@@ -314,7 +373,7 @@ const aimAtPlayer = (world: World, raider: Raider): Vec3 => {
 const shoot = (world: World, raider: Raider, dt: number, events: WorldEvent[]): void => {
   raider.cooldown -= dt;
   // The same rule as the player: no weapons during warp.
-  if (raider.cooldown > 0 || raider.lostFor > 0 || world.ship.drive === 'warp') return;
+  if (raider.cooldown > 0 || (!raider.foe && (raider.lostFor > 0 || world.ship.drive === 'warp'))) return;
   const aim = aimAtPlayer(world, raider);
   const forward = rotate(raider.orientation, vec(0, 0, 1));
   if (length(aim) > RAIDER.laserRange || angleBetween(forward, normalize(aim)) > 0.09) return;
@@ -323,6 +382,7 @@ const shoot = (world: World, raider: Raider, dt: number, events: WorldEvent[]): 
   const position = add(raider.position, scale(forward, 8));
   world.bolts.push({
     from: 'raider',
+    ...(raider.foe && { duel: { by: raider, at: raider.foe } }),
     position,
     previousPosition: position,
     carry: raider.velocity,

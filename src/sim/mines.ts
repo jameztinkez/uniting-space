@@ -1,5 +1,6 @@
 import { damagePlayer, damageTarget, strikes } from './combat';
 import { weaponsBlocked } from './gear';
+import { isAgainst } from './factions';
 import { type Vec3, add, angleBetween, distance, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
 import { drift } from './salvage';
@@ -94,7 +95,7 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
       return false;
     }
     for (const raider of world.raiders) {
-      if (raider.alive && distance(raider.position, mine.position) < BLAST_RANGE) damageTarget(world, raider, DAMAGE.player, events);
+      if (raider.alive && isAgainst(world, raider) && distance(raider.position, mine.position) < BLAST_RANGE) damageTarget(world, raider, DAMAGE.player, events);
     }
     return false;
   });
@@ -102,5 +103,5 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
 
 const triggered = (world: World, mine: Mine): boolean => {
   if (mine.from === 'raider') return world.relaunchIn <= 0 && strikes(mine, world.ship, TRIGGER_RANGE);
-  return world.raiders.some((r) => r.alive && strikes(mine, r, TRIGGER_RANGE));
+  return world.raiders.some((r) => r.alive && isAgainst(world, r) && strikes(mine, r, TRIGGER_RANGE));
 };

@@ -194,6 +194,13 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #station .options li > div { flex: 1; }
 #station .options p { color: var(--dim); line-height: 1.35; }
 #station .options .detail { font-size: 0.9rem; }
+#station .owner { color: var(--ink); }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; }
+#station .level { margin-left: 12px; color: var(--dim); }
+#station .level.hostile { color: var(--red); }
+#station .level.friendly, #station .level.allied { color: #7fe3a8; }
+#station .meter { position: relative; display: block; height: 4px; margin: 10px 0 8px; border-radius: 2px; background: linear-gradient(90deg, rgb(224 64 44 / 0.55) 30%, rgb(236 231 220 / 0.18) 30% 62.5%, rgb(127 227 168 / 0.45) 62.5%); }
+#station .meter b { position: absolute; left: var(--at); top: -4px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
 #station .options .problem { font-size: 0.9rem; color: var(--amber); }
 
 #course { color: var(--amber); }

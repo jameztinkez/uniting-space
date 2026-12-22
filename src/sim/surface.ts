@@ -20,7 +20,7 @@ export const surfaceId = (system: string, planet: string): string => `${system}/
  * The surface of a planet, dressed as a small system of its own, so that everything that works in space works there
  * too. In a system file the second number of a position on a planet is the height above the ground.
  */
-export const surfaceOf = (system: Pick<SystemDef, 'id' | 'star' | 'sky'>, planet: PlanetDef): SystemDef => {
+export const surfaceOf = (system: Pick<SystemDef, 'id' | 'star' | 'sky' | 'factions'>, planet: PlanetDef): SystemDef => {
   if (!canLand(planet)) throw new Error(`Nobody can land on ${planet.id}`);
   const { land } = planet;
   const flat = (radius: number) => ({ position: [x, y, z] }: { position: Spot }) => (y < 300 ? [{ x, z, radius }] : []);
@@ -47,10 +47,11 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'star' | 'sky'>, planet
     description: land.description || planet.description,
     star: { ...system.star, position: [sun[0] * SUN_RANGE, sun[1] * SUN_RANGE, sun[2] * SUN_RANGE] },
     sky: system.sky,
+    factions: system.factions,
     spawn: { position: raise({ position: ARRIVAL }).position, facing: things[0]?.id ?? system.star.id },
     planets: [], spheres: [], fields: [], wormholes: [], clouds: [], rings: [], comets: [], holes: [], freighters: [], fortresses: [], birds: [], worms: [],
     stations: land.stations.map(raise),
-    raiders: land.raiders.map(raise),
+    raiders: land.raiders.map((r) => ({ ...raise(r), ...(r.route && { route: r.route.map((position) => raise({ position }).position) }) })),
     derelicts: land.derelicts.map(raise),
     ruins: land.ruins.map(raise),
     ground: def,

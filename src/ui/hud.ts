@@ -3,11 +3,11 @@ import { type Target, leadPoint, targets } from '../sim/combat';
 import { FUSE, shaftMouth } from '../sim/fortress';
 import { BEAST_HULL } from '../sim/beasts';
 import { altitude } from '../sim/ground';
+import { LEVELS, factionOf, isAgainst } from '../sim/factions';
 import { AWAKE_FOR, awakeIn, nextStone } from '../sim/ruins';
 import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
-import { BOUNTY } from '../sim/market';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
 import { credits } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
@@ -49,6 +49,15 @@ const UNCHARTED: Record<Place['kind'], string> = {
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
+/** What a change of heart means for the pilot. */
+const STANDING_NEWS: Record<(typeof LEVELS)[number], { better: string; worse: string }> = {
+  hostile: { better: '', worse: 'Their ships attack on sight, and their stations want a fine before you dock.' },
+  wary: { better: 'Their ships will leave you alone.', worse: 'They will do business with you, at a price.' },
+  neutral: { better: 'They have nothing against you.', worse: 'You are nobody special to them any more.' },
+  friendly: { better: 'Better prices, and their patrols will help you in a fight.', worse: 'Not what it was, but they still like you.' },
+  allied: { better: 'The best prices they have, on everything.', worse: '' },
+};
+
 const hostileRange = (t: Target): number => (t.kind === 'raider' ? 8000 : t.kind === 'beast' ? (t.hunting ? 12_000 : 6000) : HOSTILE_RANGE[t.part]);
 const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? RAIDER : t.kind === 'beast' ? { shield: 0, hull: BEAST_HULL[t.species] } : STRENGTH[t.part]);
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
@@ -299,6 +308,14 @@ export class Hud {
         return this.toast(event.phase === 'open' ? `${event.place.name} is open` : '', event.phase === 'open' ? 'Fly in whenever you are ready.' : 'The stones know what you are carrying.');
       case 'no-mines':
         return this.toast('', 'No mines left. Stations sell them, and some raiders carry them.');
+      case 'provoked':
+        return this.toast(`${event.faction.name} will not forget that`, 'Everyone in that group is after you now.');
+      case 'standing':
+        return this.toast(`${event.faction.name}: ${event.level}`, STANDING_NEWS[event.level][event.better ? 'better' : 'worse']);
+      case 'unwelcome':
+        return this.toast(`${event.faction.name} will not have you aboard`, this.world.pilot.credits >= event.fine
+          ? `Press L again to pay a fine of ${credits(event.fine)} and come in.`
+          : `They want a fine of ${credits(event.fine)}, and you do not have it. Bounties and other stations will help.`);
       case 'dock-refused':
         return this.toast('', event.reason === 'speed' ? 'Too fast to dock. Slow down first.' : event.reason === 'outside' ? 'The harbour is in the middle. Fly in to dock.' : 'No station close enough to dock at.');
       case 'gear':
@@ -323,7 +340,8 @@ export class Hud {
         if (this.world.cloud) return;
         return this.toast('', 'You shook them off. They will need a moment to find you.');
       case 'raider-destroyed':
-        return this.toast('', `${event.raider.name} destroyed. Bounty: ${credits(BOUNTY)}.`);
+        if (event.bounty === null) return;
+        return this.toast('', event.bounty > 0 ? `${event.raider.name} destroyed. Bounty: ${credits(event.bounty)}.` : `${event.raider.name} destroyed. Nobody pays for that.`);
       case 'gun-destroyed':
         if (event.left > 0) this.toast('', `${event.gun.part === 'eye' ? 'Eye' : 'Turret'} destroyed, ${event.left} left. Bounty: ${credits(GUN_BOUNTY)}.`);
         return;
@@ -685,7 +703,12 @@ export class Hud {
     const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
     const label = (t: Target): string => (lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
     const awake = new Set(targets(this.world));
+    const peaceful = (t: Target): string | null => {
+      const ship = t.kind === 'raider' ? t : t.kind === 'gun' ? this.world.freighters.find((f) => f.guns.includes(t)) : undefined;
+      return ship && !isAgainst(this.world, ship) ? factionOf(this.world, ship.faction)!.colour : null;
+    };
     for (const [target, marker] of this.hostileMarkers) {
+      marker.tint(peaceful(target));
       const offset = frame.offsetOf(target);
       if (target.alive && awake.has(target) && target !== lock && length(offset) < hostileRange(target)) marker.show(toScreen(offset), label(target));
       else marker.hide();

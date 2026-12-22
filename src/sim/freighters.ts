@@ -1,17 +1,22 @@
 import type { GoodId } from './goods';
 import { type Armed, carryGuns, createGuns, fireAtPlayer, mendGuns, wasLeftAlone } from './guns';
 import { FREIGHTER, fromHull } from './hulls';
+import { isAgainst } from './factions';
 import { type Quat, type Vec3, add, angleBetween, approach, distance, lookRotation, normalize, rotate, scale, slerp, sub, vec } from './math';
 import type { Salvage } from './salvage';
 import { type SystemDef, toVec } from './system';
 import type { Place, World, WorldEvent } from './world';
 
-/** A raider cargo ship. Its place moves along with it, so pilots can find and fly to it like anything else. */
+/** An armed cargo ship. Its place moves along with it, so pilots can find and fly to it like anything else. */
 export interface Freighter extends Armed {
   route: Vec3[];
   /** The point on the route it is heading for. */
   leg: number;
   cargo: GoodId[];
+  /** Who it sails for, and whether the player has given it a reason to fire. */
+  faction: string | null;
+  angry: boolean;
+  provocation: number;
   previousPosition: Vec3;
   previousOrientation: Quat;
   speed: number;
@@ -38,6 +43,9 @@ export const createFreighters = (def: SystemDef, places: Place[]): Freighter[] =
       route: source.route.map(toVec),
       leg: 1,
       cargo: source.cargo,
+      faction: source.faction ?? null,
+      angry: false,
+      provocation: 0,
       guns: createGuns(source, 'turret', MOUNTS),
       previousPosition: vec(),
       previousOrientation: { x: 0, y: 0, z: 0, w: 1 },
@@ -58,6 +66,8 @@ const refit = (freighter: Freighter): void => {
   freighter.speed = SPEED;
   freighter.state = 'sailing';
   freighter.openFor = 0;
+  freighter.angry = false;
+  freighter.provocation = 0;
   place.hull = FREIGHTER.shut;
   place.position = freighter.previousPosition = route[0]!;
   place.orientation = freighter.previousOrientation = lookRotation(sub(route[1]!, route[0]!));
@@ -83,7 +93,7 @@ export const stepFreighters = (world: World, dt: number, events: WorldEvent[]): 
     sail(world, freighter, dt, events);
     carryGuns(freighter);
     if (!isWhole(freighter)) repairWhenUnseen(world, freighter, dt);
-    if (fireAtPlayer(world, freighter, dt, events)) events.push({ type: 'freighter', place: freighter.place, phase: 'firing' });
+    if (isAgainst(world, freighter) && fireAtPlayer(world, freighter, dt, events)) events.push({ type: 'freighter', place: freighter.place, phase: 'firing' });
   }
 };
 

@@ -29,6 +29,11 @@ export class Marker {
     parent.append(this.root);
   }
 
+  /** Shows it in a colour of its own, or in the usual one. */
+  tint(colour: string | null): void {
+    this.root.style.color = colour ?? '';
+  }
+
   remove(): void {
     this.root.remove();
   }

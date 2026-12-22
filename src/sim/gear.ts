@@ -1,4 +1,4 @@
-import { type Target, isAttacking, leadPoint, targets } from './combat';
+import { type Target, enemies, isAttacking, leadPoint, targets } from './combat';
 import { type Vec3, add, distance, normalize, rotate, scale, sub, vec } from './math';
 import { type GearId, SINGLE_USE } from './parts';
 import { type Controls, forwardOf } from './ship';
@@ -136,7 +136,7 @@ const use = (world: World, id: GearId, events: WorldEvent[]): void => {
     case 'emp':
       if (raisedShield(world)) return refuse('shield');
       breakCloak(world, events);
-      for (const target of targets(world)) {
+      for (const target of enemies(world)) {
         if (target.alive && distance(target.position, ship.position) < EMP_RANGE) target.stunnedFor = EMP_STUN;
       }
       world.mines = world.mines.filter((m) => m.from === 'player' || distance(m.position, ship.position) > EMP_RANGE);

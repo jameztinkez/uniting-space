@@ -4,7 +4,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Needed for go-live
 
-- [ ] Factions
 - [ ] Stories that players design
 - [ ] AI-written dialogue and story themes for each system: multiple choice, saved, and refreshed now and then
 - [ ] Story rewards: ship parts that improve your ship, and cosmetics
@@ -53,3 +52,4 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] A giant bird that guards its nest, dives at anyone who comes close, and can be dodged or driven off
 - [x] A giant blind worm that hunts by the sound of your engine, swallows ships, and has to be shot from the inside
 - [x] Planets you can enter: fall through the air in flames, fly low over land and sea, fight, dock at a town, and crash if you cut the engine
+- [x] Factions with patrols, rivals and an opinion of you: better prices and help from friends, fines from enemies

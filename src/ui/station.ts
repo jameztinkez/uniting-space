@@ -1,17 +1,19 @@
 import { GOODS, type GoodId, holdSpace, holdUsed } from '../sim/goods';
 import {
-  MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearProblem, listedGoods, partProblem, repaint, sellGoods, sellPrice, sellsHere,
+  MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, sellGoods, sellPrice, sellsHere,
   toggleGear, wantsHere,
 } from '../sim/market';
 import {
   GEAR, GEAR_IDS, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
+import { type Level, TERMS, called, fineFor, isOutlaw, levelWith, ownerOf, payFine, standingWith } from '../sim/factions';
+import type { FactionDef } from '../sim/system';
 import type { Place, World } from '../sim/world';
 import { h } from './dom';
 
-type Tab = 'trade' | 'ship' | 'equipment';
-const TABS: Record<Tab, string> = { trade: 'Trade', ship: 'Ship', equipment: 'Equipment' };
+type Tab = 'trade' | 'ship' | 'equipment' | 'factions';
+const TABS: Record<Tab, string> = { trade: 'Trade', ship: 'Ship', equipment: 'Equipment', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -54,6 +56,8 @@ export class Station {
 
   private draw(): void {
     const { pilot, hold, stats } = this.world;
+    const owner = ownerOf(this.world, this.place.id);
+    const sheets = { trade: () => this.trade(), ship: () => this.ship(), equipment: () => this.equipment(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
@@ -70,10 +74,11 @@ export class Station {
     leave.className = 'leave';
     leave.append(h('kbd', { textContent: 'L' }));
 
-    const sheet = h('div', { className: 'sheet', role: 'tabpanel' }, ...(this.tab === 'trade' ? this.trade() : this.tab === 'ship' ? this.ship() : this.equipment()));
+    const sheet = h('div', { className: 'sheet', role: 'tabpanel' }, ...sheets[this.tab]());
     this.root.replaceChildren(
       h('header', {},
-        h('div', {}, h('h2', { textContent: this.place.name }), h('p', { textContent: this.place.description })),
+        h('div', {}, h('h2', { textContent: this.place.name }), h('p', { textContent: this.place.description }),
+          owner && h('p', { className: 'owner' }, swatch(owner), `Run by ${called(owner)}. They are ${levelWith(this.world, owner)} towards you.`)),
         leave),
       h('dl', { className: 'purse' },
         ...fact('Credits', credits(pilot.credits)),
@@ -162,7 +167,7 @@ export class Station {
       const problem = partProblem(this.world, id);
       const power = part.power === 0 ? '' : slot === 'engine' ? `Gives ${part.power} power` : `Uses ${part.power} power`;
       return this.option(id, part.name, part.note, power, {
-        fitted, label: fitted ? 'Fitted' : pilot.parts.includes(id) ? 'Fit' : `Buy ${credits(part.price)}`,
+        fitted, label: fitted ? 'Fitted' : pilot.parts.includes(id) ? 'Fit' : `Buy ${credits(partPrice(this.world, id))}`,
         problem: fitted ? null : problem, action: () => this.act('fit', !fitted && fitPart(this.world, id)),
       });
     });
@@ -181,13 +186,39 @@ export class Station {
       const gear = GEAR[id];
       const fitted = pilot.loadout.gear.includes(id);
       return this.option(id, gear.name, gear.note, `Key ${gearKey(id)}, uses ${gear.power} power`, {
-        fitted, label: fitted ? 'Remove' : pilot.gear.includes(id) ? 'Fit' : `Buy ${credits(gear.price)}`,
+        fitted, label: fitted ? 'Remove' : pilot.gear.includes(id) ? 'Fit' : `Buy ${credits(gearPrice(this.world, id))}`,
         problem: gearProblem(this.world, id), action: () => this.act('fit', toggleGear(this.world, id)),
       }, id === 'turret' && fitted ? this.colour('turret', 'Turret') : null);
     });
     return [
       h('ul', { className: 'options wide' }, mines, ...items),
       h('p', { className: 'note', textContent: 'Swapping what you own is free at any station. A bigger engine powers more at once.' }),
+    ];
+  }
+
+  private factions(): Node[] {
+    const { world } = this;
+    const rows = [...world.def.factions].sort((a, b) => Number(isOutlaw(a)) - Number(isOutlaw(b))).map((faction) => {
+      const standing = standingWith(world, faction);
+      const level = levelWith(world, faction);
+      const fine = fineFor(world, faction);
+      const meter = h('i', { className: 'meter', ariaHidden: 'true' }, h('b'));
+      meter.style.setProperty('--at', `${(standing + 100) / 2}%`);
+      meter.style.setProperty('--colour', faction.colour);
+      const rivals = world.def.factions.filter((f) => f !== faction && (f.rivals.includes(faction.id) || faction.rivals.includes(f.id)));
+      return h('li', {},
+        h('div', {},
+          h('strong', {}, swatch(faction), faction.name), h('span', { className: `level ${level}`, textContent: LEVEL_NAMES[level] }),
+          h('p', { textContent: faction.description }),
+          meter,
+          h('p', { className: 'detail', textContent: [MEANING[level], rivals.length > 0 && `At odds with ${rivals.map(called).join(' and ')}.`].filter(Boolean).join(' ') })),
+        fine === 0 ? null : this.button(`${isOutlaw(faction) ? 'Buy them off' : 'Pay the fine'} ${credits(fine)}`, `fine-${faction.id}`, () => this.act('trade', payFine(world, faction)),
+          world.pilot.credits < fine ? 'Not enough credits' : null));
+    });
+    if (rows.length === 0) return [h('p', { className: 'note', textContent: 'Nobody in this system has an opinion of you.' })];
+    return [
+      h('ul', { className: 'options wide' }, ...rows),
+      h('p', { className: 'note', textContent: 'Trade with a faction or fight its rivals and it warms to you. Shoot at its ships and it does not. Friends sell parts for less and help you in a fight.' }),
     ];
   }
 
@@ -214,6 +245,18 @@ export class Station {
     return h('label', { className: 'colour' }, `${name} colour`, input);
   }
 }
+
+const LEVEL_NAMES: Record<Level, string> = { hostile: 'Hostile', wary: 'Wary', neutral: 'Neutral', friendly: 'Friendly', allied: 'Allied' };
+const MEANING: Record<Level, string> = {
+  hostile: 'Attacks you on sight.', wary: 'Leaves you alone, but charges you more.', neutral: 'Has nothing against you.',
+  friendly: `Ship parts cost ${TERMS.friendly.off * 100}% less, and its patrols help you.`, allied: `Ship parts cost ${TERMS.allied.off * 100}% less, and its patrols help you.`,
+};
+
+const swatch = (faction: FactionDef): HTMLElement => {
+  const dot = h('i', { className: 'swatch', ariaHidden: 'true' });
+  dot.style.background = faction.colour;
+  return dot;
+};
 
 const fact = (name: string, value: string, extra = ''): Node[] => [
   h('div', {}, h('dt', { textContent: name }), h('dd', {}, value, extra ? h('small', { textContent: extra, className: extra.startsWith('-') ? 'less' : 'more' }) : null)),

@@ -6,6 +6,11 @@
   "description": "A quiet system at the edge of the network, where new pilots earn their wings.",
   "sky": { "colour": "#5a4a86", "seed": 71 },
   "spawn": { "position": [38300, 2350, 16700], "facing": "concord-station" },
+  "factions": [
+    { "id": "concord-league", "name": "Concord League", "description": "The towns of First Light, who keep the lanes open and the lights on.", "colour": "#6fb4ff", "starts": 5, "rivals": ["shoal-crew"] },
+    { "id": "deep-drillers", "name": "Deep Drillers", "description": "Miners and refiners. They mind their own business, and would like you to mind yours.", "colour": "#ffc76a", "starts": 0, "rivals": ["shoal-crew"] },
+    { "id": "shoal-crew", "name": "Shoal Crew", "description": "They live in the wrecks, and off everybody else.", "colour": "#ff5a3c", "starts": -60 }
+  ],
   "star": {
     "id": "solace",
     "name": "Solace",
@@ -32,6 +37,7 @@
           {
             "id": "landfall",
             "name": "Landfall",
+            "faction": "concord-league",
             "description": "Where the first ship came down. They built the town around it, then on top of it.",
             "position": [0, 0, 0],
             "design": "port",
@@ -44,6 +50,7 @@
           {
             "id": "cloud-rustlers",
             "name": "Cloud Rustler",
+            "faction": "shoal-crew",
             "position": [8500, 650, 6500],
             "count": 3
           }
@@ -79,6 +86,7 @@
           {
             "id": "ash-runners",
             "name": "Ash Runner",
+            "faction": "shoal-crew",
             "position": [5000, 900, 7000],
             "count": 4
           }
@@ -114,6 +122,7 @@
           {
             "id": "copperhead",
             "name": "Copperhead",
+            "faction": "deep-drillers",
             "description": "A mining town. Every roof has been replaced twice, and every street once.",
             "position": [1500, 0, 1000],
             "design": "port",
@@ -126,6 +135,7 @@
           {
             "id": "dust-devils",
             "name": "Dust Devil",
+            "faction": "shoal-crew",
             "position": [-9000, 700, 5000],
             "count": 3
           }
@@ -174,6 +184,7 @@
     {
       "id": "haven-freight",
       "name": "Haven Freight",
+      "faction": "concord-league",
       "description": "A cargo hold with a town bolted to the roof. Fly straight in.",
       "position": [41600, -1500, 9800],
       "design": "hangar",
@@ -184,6 +195,7 @@
     {
       "id": "concord-station",
       "name": "Concord Station",
+      "faction": "concord-league",
       "description": "The meeting place for every crew in First Light.",
       "position": [38800, 2300, 17500],
       "sells": ["food", "medicine", "electronics"],
@@ -192,6 +204,7 @@
     {
       "id": "tarn-refinery",
       "name": "Tarn Refinery",
+      "faction": "deep-drillers",
       "description": "Turns Goliath's clouds into fuel, day and night.",
       "position": [-78300, 7300, -44700],
       "design": "refinery",
@@ -210,6 +223,7 @@
     {
       "id": "unison",
       "name": "Unison",
+      "faction": "concord-league",
       "description": "A city four kilometres long. Every road in First Light was meant to end here, and for once the plan worked. Fly in at either end.",
       "position": [40000, 8000, 50000],
       "design": "city",
@@ -307,6 +321,7 @@
     {
       "id": "the-fat-magpie",
       "name": "The Fat Magpie",
+      "faction": "shoal-crew",
       "description": "A raider cargo ship with six turrets and a hold full of other people's goods.",
       "route": [[22000, 6000, 30000], [52000, 12000, -14000]],
       "cargo": ["alloys", "machinery", "crystals", "electronics"]
@@ -333,8 +348,10 @@
   "raiders": [
     { "id": "doorkeepers", "name": "Doorkeeper", "position": [-2100, 15600, 110300], "count": 2 },
     { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },
-    { "id": "shoal-runners", "name": "Shoal Runners", "position": [78100, -1200, -30200], "count": 2 },
-    { "id": "ring-wolves", "name": "Ring Wolves", "position": [-76000, 16600, -64900], "count": 3 }
+    { "id": "shoal-runners", "name": "Shoal Runners", "faction": "shoal-crew", "position": [78100, -1200, -30200], "count": 2 },
+    { "id": "ring-wolves", "name": "Ring Wolves", "faction": "shoal-crew", "position": [-76000, 16600, -64900], "count": 3 },
+    { "id": "league-patrol", "name": "League Patrol", "faction": "concord-league", "position": [56000, 12000, -2000], "count": 3, "route": [[56000, 12000, -2000], [68000, 6000, -18000], [70000, 5000, -40000], [50000, 9000, -20000]] },
+    { "id": "drillers-watch", "name": "Driller Escort", "faction": "deep-drillers", "position": [-70000, 12000, -30000], "count": 2, "route": [[-70000, 12000, -30000], [-88000, 14000, -28000], [-72000, 24000, -62000], [-60000, 10000, -52000]] }
   ],
   "comets": [
     {

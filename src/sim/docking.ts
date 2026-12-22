@@ -1,6 +1,7 @@
 import { fromHull } from './hulls';
 import { distance, length, lookRotation, rotate, sub, vec } from './math';
 import { sendHome } from './raiders';
+import { fineFor, levelWith, ownerOf, payFine } from './factions';
 import type { World, WorldEvent } from './world';
 
 /** Ships must be slower than this to dock. */
@@ -13,6 +14,20 @@ export const mustFlyIn = ({ haven, ship }: World): boolean =>
 export const canDock = (world: World): boolean =>
   world.haven !== null && !mustFlyIn(world) && world.relaunchIn <= 0 && world.ship.drive !== 'warp' && length(world.ship.velocity) < DOCKING_SPEED;
 
+/** Seconds a pilot has to accept a fine, by asking to dock again. */
+const FINE_OFFER = 12;
+
+/** A faction that hates the pilot will not have them aboard until they pay for it. True once they may come in. */
+const settle = (world: World, station: string, events: WorldEvent[]): boolean => {
+  const owner = ownerOf(world, station);
+  if (!owner || levelWith(world, owner) !== 'hostile') return true;
+  const offered = world.fineOffered?.faction === owner.id && world.time - world.fineOffered.at < FINE_OFFER;
+  if (offered && payFine(world, owner, events)) return true;
+  world.fineOffered = { faction: owner.id, at: world.time };
+  events.push({ type: 'unwelcome', faction: owner, fine: fineFor(world, owner) });
+  return false;
+};
+
 /** Brings the ship in, repairs and rearms it. Time stands still in this system until it leaves. */
 export const dock = (world: World, events: WorldEvent[]): void => {
   const { ship, stats, defences, arms, haven } = world;
@@ -20,6 +35,8 @@ export const dock = (world: World, events: WorldEvent[]): void => {
     events.push({ type: 'dock-refused', reason: !haven ? 'range' : mustFlyIn(world) ? 'outside' : 'speed' });
     return;
   }
+  if (!settle(world, haven!.id, events)) return;
+  world.fineOffered = null;
   world.docked = haven!;
   world.autopilot = null;
   ship.velocity = ship.angularVelocity = vec();

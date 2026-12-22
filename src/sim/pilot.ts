@@ -15,11 +15,13 @@ export interface Pilot {
   taken: string[];
   /** Keys to ancient gates. */
   keys: { id: string; name: string }[];
+  /** What each faction thinks of this pilot, for those with a reason to have changed their minds. */
+  standing: Record<string, number>;
 }
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [] };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {} };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -38,6 +40,7 @@ const progressFile = z.object({
     }),
     taken: z.array(z.string()).default([]),
     keys: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+    standing: z.record(z.string(), z.number().min(-100).max(100)).default({}),
   }),
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,

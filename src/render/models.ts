@@ -96,12 +96,13 @@ export interface RaiderPaint {
   flame: StandardMaterial;
 }
 
-export const raiderPaint = (scene: Scene): RaiderPaint => {
-  const hullPaint = paint(scene, 'raider-hull', '#5b4f55', 0.2);
+/** Hostile ships are dark with red trim. Everybody else flies pale ships in the colour of their faction. */
+export const raiderPaint = (scene: Scene, colour: string | null = null): RaiderPaint => {
+  const hullPaint = paint(scene, 'raider-hull', colour ? '#a8adb4' : '#5b4f55', 0.2);
   // A little of its own light, so raiders stay readable on the dark side of a planet.
   hullPaint.emissiveColor = new Color3(0.05, 0.03, 0.035);
-  const trim = glow(scene, 'raider-trim', '#e0402c');
-  const flame = glow(scene, 'raider-flame', '#ff5a3c');
+  const trim = glow(scene, 'raider-trim', colour ?? '#e0402c');
+  const flame = glow(scene, 'raider-flame', colour ?? '#ff5a3c');
   flame.alphaMode = Constants.ALPHA_ADD;
   flame.alpha = 0.6;
   for (const m of [hullPaint, trim, flame]) m.backFaceCulling = false;
