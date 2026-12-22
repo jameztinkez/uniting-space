@@ -29,3 +29,5 @@ Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/sh
 A system is one JSON file. `src/sim/system.ts` defines the format and rejects bad files with a list of what to fix. `src/data/first-light.json` is a working example.
 
 To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed.
+
+A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

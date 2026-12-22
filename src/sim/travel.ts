@@ -36,8 +36,9 @@ export const exitOf = (universe: Universe, place: Place): Exit | null => {
 };
 
 /** Systems one jump away from the current one. */
-export const neighbours = (universe: Universe): SystemDef[] =>
-  universe.current.places.flatMap((p) => exitOf(universe, p)?.system ?? []);
+export const neighbours = (universe: Universe): SystemDef[] => [
+  ...new Set(universe.current.places.flatMap((p) => exitOf(universe, p)?.system ?? [])),
+];
 
 /**
  * Moves the player's ship through a wormhole. Its damage, ammunition, energy and speed come along;

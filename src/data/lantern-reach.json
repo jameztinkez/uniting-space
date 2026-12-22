@@ -113,6 +113,25 @@
       "description": "The far side of The Quiet Door. Somebody has been keeping count of who comes through.",
       "position": [-58000, 6000, 21000],
       "leadsTo": { "system": "first-light", "wormhole": "quiet-door" }
+    },
+    {
+      "id": "drowned-door",
+      "name": "The Drowned Door",
+      "description": "A second way out, sunk in the plasma where no scan from outside can reach.",
+      "position": [41200, -4900, -32700],
+      "hidden": true,
+      "leadsTo": { "system": "first-light", "wormhole": "short-way" }
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-drowning",
+      "name": "The Drowning",
+      "description": "Ships used to come here to disappear. Scanners see nothing in it from outside.",
+      "position": [40000, -4000, -34000],
+      "radius": 7000,
+      "colour": "#2fc4a8",
+      "seed": 45
     }
   ],
   "raiders": [

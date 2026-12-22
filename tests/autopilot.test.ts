@@ -25,7 +25,7 @@ const travel = (world: World, id: string): number => {
     events = step(world);
     if (events.some((e) => e.type === 'wormhole')) throw new Error(`flew into a wormhole on the way to ${id}`);
     for (const p of world.places) {
-      if (p.kind === 'field' || p.kind === 'wormhole') continue;
+      if (p.kind === 'field' || p.kind === 'wormhole' || p.kind === 'cloud') continue;
       if (distance(p.position, world.ship.position) < p.radius + 31) throw new Error(`hit ${p.id} on the way to ${id}`);
     }
   }

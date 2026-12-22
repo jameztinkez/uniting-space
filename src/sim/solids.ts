@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub } from './math';
-import type { World } from './world';
+import type { Place, World } from './world';
 
 const HULL_CLEARANCE = 30;
 const ROCK_CLEARANCE = 7;
@@ -7,6 +7,9 @@ const BOUNCE = 0.35;
 
 /** How much faster you may close on something large for each metre between you and its surface. */
 const CLOSING_RATE = 1.5;
+
+/** Places a ship can fly into. */
+const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud';
 
 interface Mover {
   position: Vec3;
@@ -17,7 +20,7 @@ interface Mover {
 export const collide = (world: World, mover: Mover): boolean => {
   let hit = false;
   for (const p of world.places) {
-    if (p.kind === 'wormhole') continue;
+    if (isOpen(p)) continue;
     if (p.kind !== 'field') {
       hit = bounce(mover, p.position, p.radius + HULL_CLEARANCE) || hit;
       continue;
@@ -36,7 +39,7 @@ export const collide = (world: World, mover: Mover): boolean => {
  */
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
-    if (p.kind === 'wormhole' || p.kind === 'field') continue;
+    if (isOpen(p) || p.kind === 'field') continue;
     const offset = sub(p.position, mover.position);
     const range = length(offset);
     const towards = scale(offset, 1 / range);
@@ -61,7 +64,7 @@ const bounce = (mover: Mover, centre: Vec3, radius: number): boolean => {
 /** True if a point is inside a star, planet, station or rock, so shots stop there. */
 export const insideSolid = (world: World, point: Vec3): boolean => {
   for (const p of world.places) {
-    if (p.kind === 'wormhole') continue;
+    if (isOpen(p)) continue;
     const range = distance(p.position, point);
     if (p.kind !== 'field') {
       if (range < p.radius) return true;

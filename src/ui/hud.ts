@@ -18,6 +18,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   station: 'Unknown station',
   field: 'Uncharted field',
   wormhole: 'Unknown anomaly',
+  cloud: 'Uncharted cloud',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE = 8000;
@@ -122,6 +123,9 @@ export class Hud {
         return this.toast(event.place.name, 'The way through is closed.');
       case 'scan':
         return this.showScan(event);
+      case 'cloud':
+        if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
+        return;
       case 'autopilot':
         return this.showAutopilot(event);
       case 'weapons-locked':
@@ -131,6 +135,7 @@ export class Hud {
       case 'under-attack':
         return this.toast(event.raider.name, 'Hostile, and closing on you.');
       case 'lock-broken':
+        if (this.world.cloud) return;
         return this.toast('', 'You shook them off. They will need a moment to find you.');
       case 'raider-destroyed':
         return this.toast('', `${event.raider.name} destroyed.`);
@@ -143,9 +148,10 @@ export class Hud {
         return;
       case 'ship': {
         const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
-        if (event.event === 'warp-blocked') this.toast('', `Too close to ${source} to warp. Fly clear first.`);
+        const plasma = event.gravitySource?.kind === 'cloud';
+        if (event.event === 'warp-blocked') this.toast('', plasma ? 'The warp drive will not run in plasma. Fly clear first.' : `Too close to ${source} to warp. Fly clear first.`);
         // The autopilot meant to stop there.
-        if (event.event === 'warp-interrupted' && !this.world.autopilot) this.toast('', `Pulled out of warp by ${source}. Cut the engine first to coast through.`);
+        if (event.event === 'warp-interrupted' && !this.world.autopilot) this.toast('', `${plasma ? 'The plasma stopped your warp drive' : `Pulled out of warp by ${source}`}. Cut the engine first to coast through.`);
       }
     }
   }
@@ -184,16 +190,19 @@ export class Hud {
   }
 
   private describeMode(speed: number): string {
-    const { ship, stats, relaunchIn, gravitySource, autopilot } = this.world;
+    const { ship, stats, relaunchIn, gravitySource, autopilot, cloud } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
       return gravitySource && gravitySource !== autopilot ? 'Autopilot, leaving gravity' : 'Autopilot on';
     }
+    if (cloud) return 'Hidden in plasma, no warp';
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
     if (ship.drive === 'warp') {
-      return gravityAhead(this.world, GRAVITY_WARNING) ? 'Gravity ahead, Z to coast' : 'Warp, weapons offline';
+      const ahead = gravityAhead(this.world, GRAVITY_WARNING);
+      if (!ahead) return 'Warp, weapons offline';
+      return ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
     }
     if (ship.engineCut) return speed > stats.thrusterSpeed * 1.2 ? 'Coasting, weapons live' : 'Engine cut, drifting';
     return gravitySource ? 'Warp unavailable: gravity' : 'Warp ready';

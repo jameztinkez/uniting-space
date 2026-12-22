@@ -1,6 +1,7 @@
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
+import { createRng } from '../sim/rng';
 import { createNoise, layered } from './noise';
 import { type Pixels, smooth } from './painting';
 
@@ -31,5 +32,22 @@ export const ringTexture = (scene: Scene, seed: number): Texture => {
   );
   texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
   texture.hasAlpha = true;
+  return texture;
+};
+
+/** Random values whose second channel repeats the first, shifted, so a shader can read two layers of 3D noise at once. */
+export const noiseTexture = (scene: Scene): Texture => {
+  const size = 256;
+  const rng = createRng(7);
+  const values = Uint8Array.from({ length: size * size }, () => rng() * 256);
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const next = values[((y + 239) % size) * size + ((x + 37) % size)]!;
+      data.set([values[y * size + x]!, next, 0, 255], (y * size + x) * 4);
+    }
+  }
+  const texture = RawTexture.CreateRGBATexture(data, size, size, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+  texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE;
   return texture;
 };

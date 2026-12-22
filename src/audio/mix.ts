@@ -18,7 +18,7 @@ export const placeSound = (world: World, position: Vec3, reach: number): { gain:
 
 const WORMHOLE_EARSHOT = 3500;
 
-export const SILENT: LoopLevels = { engine: 0, thruster: 0, charge: 0, warp: 0, coast: 0, wormhole: 0 };
+export const SILENT: LoopLevels = { engine: 0, thruster: 0, charge: 0, warp: 0, coast: 0, wormhole: 0, plasma: 0 };
 
 export const loopLevels = (world: World): LoopLevels => {
   const { ship, stats } = world;
@@ -38,5 +38,6 @@ export const loopLevels = (world: World): LoopLevels => {
     warp: inWarp ? 0.35 + 0.65 * fast : 0,
     coast: inWarp ? 0 : Math.sqrt(fast),
     wormhole: (1 - nearest / WORMHOLE_EARSHOT) ** 1.5,
+    plasma: world.cloud ? clamp((1 - distance(world.cloud.position, ship.position) / world.cloud.radius) * 5, 0, 1) : 0,
   };
 };
