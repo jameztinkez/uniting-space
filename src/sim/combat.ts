@@ -10,6 +10,7 @@ import { exposed } from './fortress';
 import { type Gun, destroyGun } from './guns';
 import { CORE_CAGE, MAST } from './hulls';
 import type { Raider } from './raiders';
+import { GUN_SHOT_OFF, KILLED, PROVOKED, factionOf, isAgainst, isOutlaw, wrong } from './factions';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
 import { insideSolid } from './solids';
@@ -23,6 +24,14 @@ export const targets = (world: World): Target[] => [
   ...world.derelicts.flatMap((d) => (d.awake ? d.guns : [])), ...world.fortresses.flatMap((f) => exposed(world, f)),
   ...world.birds, ...world.worms,
 ];
+
+/** The ones that would harm the player. Only these are worth a lock, a mine or a pulse. */
+export const enemies = (world: World): Target[] => {
+  const peaceful = new Set<Target>([
+    ...world.raiders.filter((r) => !isAgainst(world, r)), ...world.freighters.flatMap((f) => (isAgainst(world, f) ? [] : f.guns)),
+  ]);
+  return targets(world).filter((t) => !peaceful.has(t));
+};
 
 /** True if it is after the player right now. */
 export const isAttacking = (world: World, target: Target): boolean => target.kind === 'raider'
@@ -52,6 +61,8 @@ interface Shot {
 
 export interface Bolt extends Shot {
   from: 'player' | 'raider' | 'ring';
+  /** Set when ships fight each other: who fired it, and at whom. It harms nobody else. */
+  duel?: { by: Raider; at: Raider };
   /** Follows this all the way. */
   homing?: Target | null;
 }
@@ -193,6 +204,14 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     moveShot(world, bolt, dt);
     // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
+    if (bolt.duel) {
+      const { by, at } = bolt.duel;
+      if (at.alive && strikes(bolt, at, hitRadius(at))) {
+        hurtInDuel(world, at, by, bolt.damage, events);
+        return false;
+      }
+      return bolt.life > 0 && !insideSolid(world, bolt.position);
+    }
     const target = bolt.from !== 'raider' ? hostile.find((t) => t.alive && lands(bolt, t, hitRadius(t))) : undefined;
     if (target) {
       damageTarget(world, target, bolt.damage, events);
@@ -257,24 +276,58 @@ export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' =>
   return layer;
 };
 
+const hurtInDuel = (world: World, target: Raider, by: Raider, damage: number, events: WorldEvent[]): void => {
+  const layer = absorb(target.defences, damage);
+  events.push({ type: 'hit', layer, onPlayer: false, position: target.position, velocity: target.velocity });
+  // Being shot at takes its mind off the player.
+  target.foe = by;
+  target.mode = 'patrol';
+  if (target.defences.hull <= 0) destroyRaider(world, target, events, false);
+};
+
+/** A few stray shots are forgiven. More than that and everybody flying with the target turns on the player. */
+const PATIENCE = 25;
+
+const provoke = (world: World, target: Target, damage: number, events: WorldEvent[]): void => {
+  const wronged = target.kind === 'raider' ? target : target.kind === 'gun' ? world.freighters.find((f) => f.guns.includes(target)) : undefined;
+  const faction = wronged && factionOf(world, wronged.faction);
+  if (!wronged || !faction || isAgainst(world, wronged)) return;
+  wronged.provocation += damage;
+  if (wronged.provocation < PATIENCE) return;
+  for (const other of target.kind === 'raider' ? world.raiders.filter((r) => r.groupId === target.groupId) : [wronged]) other.angry = true;
+  events.push({ type: 'provoked', faction });
+  wrong(world, faction, PROVOKED, events);
+};
+
 export const damageTarget = (world: World, target: Target, damage: number, events: WorldEvent[]): void => {
   const layer = absorb(target.defences, damage);
-  if (target.kind === 'raider') target.mode = 'attack';
+  provoke(world, target, damage, events);
+  if (target.kind === 'raider' && isAgainst(world, target)) {
+    target.mode = 'attack';
+    target.foe = null;
+  }
   // A beast is so large that the spark has to be on the near side of it.
   const near = target.kind === 'beast' && !world.swallowedBy ? scale(normalize(sub(world.ship.position, target.position)), target.radius) : vec();
   events.push({ type: 'hit', layer, onPlayer: false, position: add(target.position, near), velocity: target.velocity });
   if (target.defences.hull > 0) return;
   if (target.kind === 'raider') destroyRaider(world, target, events);
   else if (target.kind === 'beast') target.species === 'bird' ? driveOffBird(target as Bird, events) : driveOffWorm(world, target as Worm, events);
-  else destroyGun(world, target, events);
+  else {
+    const freighter = world.freighters.find((f) => f.guns.includes(target));
+    destroyGun(world, target, events);
+    if (freighter) wrong(world, factionOf(world, freighter.faction), GUN_SHOT_OFF, events);
+  }
 };
 
-/** However it happened, the bounty is the player's. */
-export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[]): void => {
+/** However it happened, the bounty is the player's, unless another ship did it. Nobody pays for the death of honest folk. */
+export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[], byPlayer = true): void => {
   raider.alive = false;
-  world.pilot.credits += BOUNTY;
+  const faction = factionOf(world, raider.faction);
+  const bounty = isOutlaw(faction) ? BOUNTY : 0;
+  if (byPlayer) world.pilot.credits += bounty;
   dropCrates(world, raider);
-  events.push({ type: 'raider-destroyed', raider });
+  events.push({ type: 'raider-destroyed', raider, bounty: byPlayer ? bounty : null });
+  if (byPlayer) wrong(world, faction, KILLED, events);
   events.push({ type: 'explosion', position: raider.position, velocity: raider.velocity, size: 60 });
 };
 
@@ -314,8 +367,9 @@ const LOCK_KEEP_RANGE = 7000;
 /** Keeps hold of the current target, or picks the nearest. The pilot can step through them. */
 export const updateLock = (world: World, next: boolean): void => {
   const range = (t: Target): number => distance(t.position, world.ship.position);
-  if (world.lock && (!world.lock.alive || range(world.lock) > LOCK_KEEP_RANGE)) world.lock = null;
+  const hostile = enemies(world);
+  if (world.lock && (!world.lock.alive || !hostile.includes(world.lock) || range(world.lock) > LOCK_KEEP_RANGE)) world.lock = null;
   if (world.lock && !next) return;
-  const inRange = targets(world).filter((t) => t.alive && range(t) < LOCK_RANGE).sort((a, b) => range(a) - range(b));
+  const inRange = hostile.filter((t) => t.alive && range(t) < LOCK_RANGE).sort((a, b) => range(a) - range(b));
   world.lock = inRange[(inRange.indexOf(world.lock!) + 1) % Math.max(1, inRange.length)] ?? null;
 };

@@ -34,8 +34,24 @@ const common = {
 
 const star = z.strictObject({ ...common, radius: z.number().min(1000).max(30_000), colour });
 
+/**
+ * People who own stations, fly patrols and have an opinion of the pilot. A faction with the same id in another system
+ * is the same faction. `starts` is what they think of someone new, from -100 to 100: below -40 they attack on sight.
+ */
+const faction = z.strictObject({
+  id: common.id,
+  name: common.name,
+  description: common.description,
+  colour,
+  starts: z.number().min(-100).max(50).default(0),
+  /** Factions of this system they fight. It works both ways. */
+  rivals: z.array(common.id).max(6).default([]),
+});
+
 const station = z.strictObject({
   ...common,
+  /** Who runs it. */
+  faction: common.id.optional(),
   /** Ships can fly into a hangar and through a gantry. */
   design: z.enum(STATION_DESIGNS).default('wheel'),
   /** Degrees it is turned from facing +Z, for the way in. */
@@ -99,16 +115,23 @@ const wormhole = z.strictObject({
   gate: z.strictObject({ key: common.id.optional(), hint: z.string().min(1).max(160).optional() }).optional(),
 });
 
-/** A group of hostile ships that circles a spot and attacks pilots who come near. */
+/**
+ * A group of armed ships that circles a spot. Without a `faction`, or with a hostile one, they attack pilots who come
+ * near. With a `route` they patrol round it instead of staying put.
+ */
 const raiders = z.strictObject({
   id: common.id,
   name: common.name,
+  faction: common.id.optional(),
   position,
+  route: z.array(position).min(2).max(8).optional(),
   count: z.int().min(1).max(5),
 });
 
-/** A raider cargo ship that sails round its route for ever. Shoot its turrets away to get at the hold. */
+/** An armed cargo ship that sails round its route for ever. Shoot its turrets away to get at the hold. */
 const freighter = z.strictObject({
+  /** Without one, or with a hostile one, it fires at anyone in range. */
+  faction: common.id.optional(),
   id: common.id,
   name: common.name,
   description: common.description,
@@ -249,6 +272,7 @@ const systemSchema = z.strictObject({
   sky: z.strictObject({ colour, seed }),
   spawn: z.strictObject({ position, facing: common.id }),
   star,
+  factions: z.array(faction).max(6).default([]),
   /** Storms from the star knock out shields in the open: `minutes` between them, roughly, and `seconds` they last. */
   storms: z.strictObject({ minutes: z.number().min(3).max(60), seconds: z.number().min(15).max(120) }).optional(),
   planets: z.array(planet).max(16),
@@ -271,6 +295,7 @@ const systemSchema = z.strictObject({
 
 /** A solar system, or the surface of a planet dressed as one. Only a surface has `ground`. */
 export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
+export type FactionDef = z.infer<typeof faction>;
 export type PlanetDef = z.infer<typeof planet>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
@@ -366,6 +391,16 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     const both = s.sells?.find((good) => s.wants?.includes(good));
     if (both) problems.push(`${s.id}: cannot both sell and want ${both}`);
   }
+  const known = new Set(def.factions.map((f) => f.id));
+  for (const { id, faction } of [...def.stations, ...def.raiders, ...def.freighters]) if (faction && !known.has(faction)) problems.push(`${id}: there is no faction called ${faction}`);
+  for (const f of def.factions) for (const rival of f.rivals) if (!known.has(rival) || rival === f.id) problems.push(`${f.id}: cannot be a rival of ${rival}`);
+  if (known.size < def.factions.length) problems.push('two factions share an id');
+  for (const r of def.raiders) {
+    if (!r.route) continue;
+    const owner = def.factions.find((f) => f.id === r.faction);
+    if (!owner || owner.starts < -40) problems.push(`${r.id}: only the ships of a faction that is not hostile can have a route`);
+    problems.push(...routeProblems(def, { id: r.id, route: r.route }, [...solids, ...def.fields, ...def.clouds, ...def.spheres]));
+  }
   problems.push(...def.freighters.flatMap((f) => routeProblems(def, f, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   problems.push(...def.comets.flatMap((c) => orbitProblems(def, c, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   const seen = new Set<string>();
@@ -445,7 +480,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
 const ROUTE_CLEARANCE = 3000;
 
 const routeProblems = (
-  def: SystemDef, { id, route }: SystemDef['freighters'][number], solids: { id: string; position: [number, number, number]; radius: number }[],
+  def: SystemDef, { id, route }: { id: string; route: [number, number, number][] }, solids: { id: string; position: [number, number, number]; radius: number }[],
 ): string[] => {
   const problems = new Set<string>();
   const others = [
@@ -542,6 +577,14 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
   for (const def of systems) {
     if (byId.has(def.id)) problems.push(`${def.id}: two systems share this id`);
     byId.set(def.id, def);
+  }
+  const factions = new Map<string, FactionDef>();
+  for (const def of systems) {
+    for (const f of def.factions) {
+      const known = factions.get(f.id);
+      if (known && (known.name !== f.name || known.colour !== f.colour || known.starts !== f.starts)) problems.push(`${def.id}: ${f.id} is not the same there as in another system`);
+      factions.set(f.id, f);
+    }
   }
   const keys = new Set(systems.flatMap((def) => [def, ...def.planets.flatMap((p) => p.land ?? [])].flatMap((x) => [...x.derelicts, ...x.ruins]).map((d) => d.key?.id)));
   for (const def of systems) {

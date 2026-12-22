@@ -5,6 +5,7 @@ import { GOODS, type GoodId } from '../sim/goods';
 import { type Vec3, clamp, distance, normalize } from '../sim/math';
 import { forwardOf } from '../sim/ship';
 import { type PlanetDef, toVec } from '../sim/system';
+import { called, factionOf, levelWith } from '../sim/factions';
 import { type Universe, exitOf, systemNow } from '../sim/travel';
 import { type Place, type World, knownPlaces } from '../sim/world';
 import { type Child, h, s } from './dom';
@@ -275,6 +276,8 @@ export class MapScreen {
     const facts: string[] = [];
     if (p.charted) {
       const station = def.stations.find((x) => x.id === p.id);
+      const owner = station && factionOf(this.world, station.faction);
+      if (owner) facts.push(`Run by ${called(owner)}. They are ${levelWith(this.world, owner)} towards you.`);
       if (station?.sells?.length) facts.push(`Sells ${listGoods(station.sells)} cheaply.`);
       if (station?.wants?.length) facts.push(`Pays well for ${listGoods(station.wants)}.`);
       const holds = def.fields.find((x) => x.id === p.id && !p.debris)?.yields ?? def.comets.find((x) => x.id === p.id)?.yields;

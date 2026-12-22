@@ -21,6 +21,7 @@ import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HU
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
+import { type Level, levelWith, ownerOf } from './factions';
 import { type Pilot, createPilot } from './pilot';
 import { type Mine, stepMineRack, stepMines } from './mines';
 import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } from './salvage';
@@ -38,7 +39,7 @@ import { type Worm, createWorms, stepWorms } from './worms';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
-import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
+import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest';
 
@@ -124,6 +125,10 @@ export type WorldEvent =
   | { type: 'mined-out' }
   | { type: 'heat' }
   | { type: 'docked'; place: Place }
+  /** A faction has changed its mind about the pilot. */
+  | { type: 'standing'; faction: FactionDef; level: Level; better: boolean }
+  | { type: 'unwelcome'; faction: FactionDef; fine: number }
+  | { type: 'provoked'; faction: FactionDef }
   | { type: 'dock-refused'; reason: 'speed' | 'range' | 'outside' }
   | { type: 'gear'; id: GearId; phase: 'ready' | 'engaging' | 'active' | 'cooling' }
   | { type: 'gear-refused'; id: GearId; reason: GearRefusal }
@@ -138,7 +143,8 @@ export type WorldEvent =
   | { type: 'explosion'; position: Vec3; velocity: Vec3; size: number }
   | { type: 'under-attack'; raider: Raider }
   | { type: 'lock-broken' }
-  | { type: 'raider-destroyed'; raider: Raider }
+  /** `bounty` is what the pilot was paid. Null if somebody else did it. */
+  | { type: 'raider-destroyed'; raider: Raider; bounty: number | null }
   | { type: 'gun-destroyed'; gun: Gun; left: number }
   | { type: 'freighter'; place: Place; phase: 'firing' | 'disabled' | 'open' }
   | { type: 'ring'; place: Place; phase: 'firing' | 'dark' | 'defending' }
@@ -171,6 +177,8 @@ export interface World {
   haven: Place | null;
   /** The station the ship is docked at. Nothing moves meanwhile. */
   docked: Place | null;
+  /** The fine a station has just asked for. */
+  fineOffered: { faction: string; at: number } | null;
   /** Seconds the player has spent in this system. */
   time: number;
   /** Time played, across all systems, when the player last left this one. */
@@ -305,6 +313,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     autopilot: null,
     haven: null,
     docked: null,
+    fineOffered: null,
     time: 0,
     leftAt: null,
     random,
@@ -498,7 +507,10 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   stepMining(world, controls, dt, events);
   stepScanner(world, controls.scan, dt, events);
   rechargeShield(world.defences, world.stats, dt);
-  if (world.haven) service(world, dt);
+  if (world.haven) {
+    const owner = ownerOf(world, world.haven.id);
+    if (!owner || levelWith(world, owner) !== 'hostile') service(world, dt);
+  }
   if (controls.dock) dock(world, events);
 
   for (const p of world.places) {

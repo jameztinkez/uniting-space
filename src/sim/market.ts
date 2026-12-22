@@ -1,13 +1,12 @@
 import { GOODS, GOOD_IDS, type GoodId, adjustHold, holdSpace, holdUsed } from './goods';
 import { GEAR, type GearId, PARTS, type PartId, powerSupply, powerUse, statsFor } from './parts';
 import type { Loadout, Painted } from './parts';
+import { ownerOf, termsAt, thankForTrade } from './factions';
 import { createRng } from './rng';
 import type { World } from './world';
 
 const CHEAP = 0.72;
 const DEAR = 1.45;
-/** The station's cut, on each side of a trade. */
-const MARGIN = 0.05;
 /** Each unit traded moves the price this much. Gentle enough that filling a large hold still pays. */
 const PRESSURE = 0.0025;
 /** A city is too large for one ship to move its prices as much. */
@@ -50,10 +49,10 @@ export const wantsHere = (world: World, station: string): GoodId[] => stationDef
 
 /** What the pilot pays for one unit. */
 export const buyPrice = (world: World, station: string, good: GoodId): number =>
-  Math.max(1, Math.ceil(middlePrice(world, station, good) * (1 + MARGIN)));
+  Math.max(1, Math.ceil(middlePrice(world, station, good) * (1 + termsAt(world, station).cut)));
 /** What the pilot gets for one unit. */
 export const sellPrice = (world: World, station: string, good: GoodId): number =>
-  Math.max(1, Math.floor(middlePrice(world, station, good) * (1 - MARGIN)));
+  Math.max(1, Math.floor(middlePrice(world, station, good) * (1 - termsAt(world, station).cut)));
 
 /** Buys up to `count` units one at a time, as the price moves. Returns how many were bought. */
 export const buyGoods = (world: World, station: string, good: GoodId, count: number): number => {
@@ -67,6 +66,7 @@ export const buyGoods = (world: World, station: string, good: GoodId, count: num
     adjustHold(hold, good, 1);
     push(world, station, good, -1);
   }
+  thankForTrade(world, ownerOf(world, station), bought);
   return bought;
 };
 
@@ -78,6 +78,7 @@ export const sellGoods = (world: World, station: string, good: GoodId, count: nu
     adjustHold(hold, good, -1);
     push(world, station, good, 1);
   }
+  thankForTrade(world, ownerOf(world, station), selling);
   return selling;
 };
 
@@ -113,16 +114,21 @@ export const refit = (world: World, loadout: Loadout): void => {
   if (!loadout.gear.includes('turret')) gear.turretOn = false;
 };
 
+/** What something for the ship costs here. Friends pay less. */
+export const partPrice = (world: World, id: PartId): number => reduced(world, PARTS[id].price);
+export const gearPrice = (world: World, id: GearId): number => reduced(world, GEAR[id].price);
+const reduced = (world: World, price: number): number => Math.round(price * (1 - termsAt(world, world.docked?.id).off));
+
 /** Why the pilot cannot have this, or null. Owned things cost nothing to fit again. */
 export const partProblem = (world: World, id: PartId): string | null => {
   const { pilot } = world;
-  if (!pilot.parts.includes(id) && pilot.credits < PARTS[id].price) return 'Not enough credits';
+  if (!pilot.parts.includes(id) && pilot.credits < partPrice(world, id)) return 'Not enough credits';
   return objection(world, withPart(pilot, id));
 };
 export const gearProblem = (world: World, id: GearId): string | null => {
   const { pilot } = world;
   if (pilot.loadout.gear.includes(id)) return null;
-  if (!pilot.gear.includes(id) && pilot.credits < GEAR[id].price) return 'Not enough credits';
+  if (!pilot.gear.includes(id) && pilot.credits < gearPrice(world, id)) return 'Not enough credits';
   return objection(world, withGear(pilot, id, true));
 };
 
@@ -131,7 +137,7 @@ export const fitPart = (world: World, id: PartId): boolean => {
   if (partProblem(world, id)) return false;
   const { pilot } = world;
   if (!pilot.parts.includes(id)) {
-    pilot.credits -= PARTS[id].price;
+    pilot.credits -= partPrice(world, id);
     pilot.parts.push(id);
   }
   refit(world, withPart(pilot, id));
@@ -143,7 +149,7 @@ export const toggleGear = (world: World, id: GearId): boolean => {
   if (gearProblem(world, id)) return false;
   const { pilot } = world;
   if (!pilot.gear.includes(id)) {
-    pilot.credits -= GEAR[id].price;
+    pilot.credits -= gearPrice(world, id);
     pilot.gear.push(id);
   }
   refit(world, withGear(pilot, id, !pilot.loadout.gear.includes(id)));

@@ -6,6 +6,10 @@
   "description": "An old red star, and the work of people who left without saying where.",
   "sky": { "colour": "#8a4a2a", "seed": 733 },
   "spawn": { "position": [71500, 5600, -29500], "facing": "dig-site-nine" },
+  "factions": [
+    { "id": "the-scholars", "name": "The Scholars", "description": "They came to read The Hush. It is taking longer than they said it would.", "colour": "#b9a6ff", "starts": 5, "rivals": ["night-shift"] },
+    { "id": "night-shift", "name": "The Night Shift", "description": "They dig too, but only after the scholars have gone to bed.", "colour": "#ff5a3c", "starts": -60 }
+  ],
   "star": {
     "id": "old-ember",
     "name": "Old Ember",
@@ -60,6 +64,7 @@
           {
             "id": "copyists",
             "name": "Copyist",
+            "faction": "night-shift",
             "position": [6000, 800, 6000],
             "count": 3
           }
@@ -103,6 +108,7 @@
     {
       "id": "dig-site-nine",
       "name": "Dig Site Nine",
+      "faction": "the-scholars",
       "description": "Forty scholars, thirty theories. Sites one to eight are not discussed.",
       "position": [70000, 5200, -26000],
       "design": "hangar",
@@ -113,6 +119,7 @@
     {
       "id": "rowkeepers-rest",
       "name": "Rowkeeper's Rest",
+      "faction": "the-scholars",
       "description": "They came to study the trees. Now they water them, and cannot say when that began.",
       "position": [27500, 1200, -50000],
       "design": "refinery",
@@ -156,8 +163,9 @@
     }
   ],
   "raiders": [
-    { "id": "grave-robbers", "name": "Grave Robber", "position": [-15500, 3500, -52500], "count": 3 },
-    { "id": "the-uninvited", "name": "Uninvited Guest", "position": [-49000, 1000, 55500], "count": 2 }
+    { "id": "grave-robbers", "name": "Grave Robber", "faction": "night-shift", "position": [-15500, 3500, -52500], "count": 3 },
+    { "id": "the-uninvited", "name": "Uninvited Guest", "faction": "night-shift", "position": [-49000, 1000, 55500], "count": 2 },
+    { "id": "field-trip", "name": "Field Trip", "faction": "the-scholars", "position": [60000, 9000, -20000], "count": 2, "route": [[60000, 9000, -20000], [30000, 9000, -36000], [5000, 9000, -46000], [40000, 9000, -8000]] }
   ],
   "worms": [
     {
