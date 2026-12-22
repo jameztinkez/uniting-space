@@ -87,7 +87,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const speed = length(ship.velocity);
 
   if (remaining <= 0 && ship.drive === 'normal') {
-    if (speed < STOPPED) {
+    // A cargo ship sails on, so there is no standing still beside it.
+    if (speed < STOPPED || destination.kind === 'freighter') {
       world.autopilot = null;
       ship.throttle = 0;
       events.push({ type: 'autopilot', status: 'arrived', place: destination });

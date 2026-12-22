@@ -1,4 +1,4 @@
-import { damagePlayer, damageRaider, strikes } from './combat';
+import { damagePlayer, damageTarget, strikes } from './combat';
 import { weaponsBlocked } from './gear';
 import { type Vec3, add, angleBetween, distance, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
@@ -94,7 +94,7 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
       return false;
     }
     for (const raider of world.raiders) {
-      if (raider.alive && distance(raider.position, mine.position) < BLAST_RANGE) damageRaider(world, raider, DAMAGE.player, events);
+      if (raider.alive && distance(raider.position, mine.position) < BLAST_RANGE) damageTarget(world, raider, DAMAGE.player, events);
     }
     return false;
   });

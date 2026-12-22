@@ -3,6 +3,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { expect, it } from 'vitest';
 import { buildCrate, buildMine, buildRaider, buildRock, buildWreckage, raiderPaint } from '../src/render/models';
 import { buildShip } from '../src/render/ship-model';
+import { FreighterModel } from '../src/render/freighter';
 import { buildStationOf } from '../src/render/station';
 import { STATION_DESIGNS } from '../src/sim/hulls';
 import { buildSphere } from '../src/render/sphere';
@@ -20,6 +21,8 @@ it('builds every model', () => {
   for (const design of STATION_DESIGNS) buildStationOf(scene, design, design, noiseTexture(scene));
   const sphere = createWorld(loadSystems()[0]!, STARTER_SHIP).places.find(isHollow)!;
   buildSphere(scene, sphere, '#888888', '#ffaa66', noiseTexture(scene));
+  const { freighters } = createWorld(loadSystems()[0]!, STARTER_SHIP);
+  new FreighterModel(scene, freighters[0]!, noiseTexture(scene));
   buildRock(scene, 1);
   buildCrate(scene);
   buildMine(scene, 'mine', '#ff0000');

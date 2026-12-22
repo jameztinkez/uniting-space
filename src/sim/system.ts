@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GOOD_IDS } from './goods';
-import { STATION_DESIGNS, STATION_REACH } from './hulls';
+import { FREIGHTER_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -104,6 +104,16 @@ const raiders = z.strictObject({
   count: z.int().min(1).max(5),
 });
 
+/** A raider cargo ship that sails round its route for ever. Shoot its turrets away to get at the hold. */
+const freighter = z.strictObject({
+  id: common.id,
+  name: common.name,
+  description: common.description,
+  route: z.array(position).min(2).max(8),
+  /** What it carries, most first. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'machinery', 'crystals']),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -118,6 +128,7 @@ const systemSchema = z.strictObject({
   fields: z.array(field).max(8),
   wormholes: z.array(wormhole).max(8),
   raiders: z.array(raiders).max(6).default([]),
+  freighters: z.array(freighter).max(4).default([]),
   clouds: z.array(cloud).max(6).default([]),
   spheres: z.array(sphere).max(2).default([]),
 });
@@ -188,8 +199,9 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     const both = s.sells?.find((good) => s.wants?.includes(good));
     if (both) problems.push(`${s.id}: cannot both sell and want ${both}`);
   }
+  problems.push(...def.freighters.flatMap((f) => routeProblems(def, f, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   const seen = new Set<string>();
-  for (const { id } of all) {
+  for (const { id } of [...all, ...def.freighters]) {
     if (seen.has(id)) problems.push(`${id}: this id is used more than once`);
     seen.add(id);
   }
@@ -239,6 +251,31 @@ const findLayoutProblems = (def: SystemDef): string[] => {
   }
   if (![...solids, ...def.fields, ...def.clouds, ...def.spheres].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
   return problems;
+};
+
+/** Room a cargo ship needs on both sides of its route, for wide turns. */
+const ROUTE_CLEARANCE = 3000;
+
+const routeProblems = (
+  def: SystemDef, { id, route }: SystemDef['freighters'][number], solids: { id: string; position: [number, number, number]; radius: number }[],
+): string[] => {
+  const problems = new Set<string>();
+  const others = [
+    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatReach(s.radius) } : s)),
+    { id: 'spawn', position: def.spawn.position, radius: 3000 },
+  ];
+  route.forEach((point, i) => {
+    const from = toVec(point);
+    const leg = sub(toVec(route[(i + 1) % route.length]!), from);
+    const long = distance(leg, vec());
+    if (long < 6000) problems.add(`${id}: points on its route are too close together`);
+    for (const other of others) {
+      const to = sub(toVec(other.position), from);
+      const along = Math.min(1, Math.max(0, (to.x * leg.x + to.y * leg.y + to.z * leg.z) / Math.max(1, long * long)));
+      if (distance(to, scale(leg, along)) < other.radius + FREIGHTER_REACH + ROUTE_CLEARANCE) problems.add(`${id}: its route passes too close to ${other.id}`);
+    }
+  });
+  return [...problems];
 };
 
 /** Everything must be clear of the shell, inside or out, and leave its doors open. */

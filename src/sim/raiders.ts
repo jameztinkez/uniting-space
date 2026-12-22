@@ -12,6 +12,7 @@ import { RAIDER_SIGHT, type SystemDef, toVec } from './system';
 import type { World, WorldEvent } from './world';
 
 export interface Raider {
+  kind: 'raider';
   id: string;
   groupId: string;
   name: string;
@@ -91,6 +92,7 @@ export const createRaiders = (def: SystemDef): Raider[] =>
   def.raiders.flatMap((group) =>
     Array.from({ length: group.count }, (_, i) => {
       const raider: Raider = {
+        kind: 'raider',
         id: `${group.id}-${i + 1}`,
         groupId: group.id,
         name: group.name,

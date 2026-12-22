@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSystems } from '../src/data/systems';
-import { damageRaider } from '../src/sim/combat';
+import { damageTarget } from '../src/sim/combat';
 import { undock } from '../src/sim/docking';
 import { GOOD_IDS } from '../src/sim/goods';
 import {
@@ -247,8 +247,8 @@ describe('saved progress', () => {
 it('pays a bounty for each raider destroyed', () => {
   const world = createWorld(loadSystems()[0]!, STARTER_SHIP);
   const { credits } = world.pilot;
-  damageRaider(world, world.raiders[0]!, 1, []);
+  damageTarget(world, world.raiders[0]!, 1, []);
   expect(world.pilot.credits).toBe(credits);
-  damageRaider(world, world.raiders[0]!, 1000, []);
+  damageTarget(world, world.raiders[0]!, 1000, []);
   expect(world.pilot.credits).toBe(credits + BOUNTY);
 });

@@ -157,6 +157,15 @@
       "seed": 45
     }
   ],
+  "freighters": [
+    {
+      "id": "the-second-toll",
+      "name": "The Second Toll",
+      "description": "Carries whatever the Toll Keepers have taken this week.",
+      "route": [[-60000, 12000, 48000], [-20000, 14000, 10000], [30000, 12000, 50000]],
+      "cargo": ["relics", "crystals", "alloys", "medicine"]
+    }
+  ],
   "raiders": [
     { "id": "toll-keepers", "name": "Toll Keeper", "position": [-18600, 3000, 40600], "count": 2 },
     { "id": "scree-jackals", "name": "Scree Jackal", "position": [21100, 4300, 66700], "count": 2 },

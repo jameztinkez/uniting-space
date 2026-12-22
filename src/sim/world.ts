@@ -2,14 +2,15 @@ import {
   type Quat, type Vec3, distance, dot, fromRotationVector, identity, length, lookRotation, normalize, scale, sub, vec,
 } from './math';
 import {
-  type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
+  type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
 import { fly, updateAutopilot } from './autopilot';
 import { dock } from './docking';
 import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
+import { type Freighter, type Gun, createFreighters, stepFreighters } from './freighters';
 import { stepHeat } from './heat';
-import { type Hull, STATION_HULLS, STATION_REACH } from './hulls';
+import { FREIGHTER_REACH, type Hull, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
@@ -24,7 +25,7 @@ import { type Shell, doorOf, shellAround } from './shell';
 import { collide, softenApproach } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -53,6 +54,8 @@ export interface Place {
   /** Its exact shape, for places a ship can fly around closely or into. */
   hull: Hull | null;
   orientation: Quat;
+  /** Only cargo ships move. */
+  velocity: Vec3;
   /** The wall and doors of a hollow place. */
   shell: Shell | null;
   /** Id of the hollow place around it, if any. Nothing in there shows from outside. */
@@ -101,6 +104,8 @@ export type WorldEvent =
   | { type: 'under-attack'; raider: Raider }
   | { type: 'lock-broken' }
   | { type: 'raider-destroyed'; raider: Raider }
+  | { type: 'gun-destroyed'; gun: Gun; left: number }
+  | { type: 'freighter'; place: Place; phase: 'firing' | 'disabled' | 'open' }
   | { type: 'player-destroyed' }
   | { type: 'relaunched' };
 
@@ -145,9 +150,10 @@ export interface World {
   tractor: Tractor;
   crates: Crate[];
   mines: Mine[];
-  /** The raider the player's weapons are tracking. */
-  lock: Raider | null;
+  /** What the player's weapons are tracking. */
+  lock: Target | null;
   raiders: Raider[];
+  freighters: Freighter[];
   /** Seconds the player has been thrusting away from their course. */
   evadingFor: number;
   bolts: Bolt[];
@@ -189,6 +195,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
     ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
+    // Its mass holds the warp drive down well outside the reach of its guns.
+    ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   for (const p of places) {
     if (!p.shell) p.enclosure = shellAround(places, p.position)?.id ?? null;
@@ -228,6 +236,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     mines: [],
     lock: null,
     raiders: createRaiders(def),
+    freighters: createFreighters(def, places),
     evadingFor: 0,
     bolts: [],
     torpedoes: [],
@@ -263,6 +272,7 @@ const place = (
   cloud: null,
   hull: null,
   orientation: identity(),
+  velocity: vec(),
   shell: null,
   enclosure: null,
   heatRadius: 0,
@@ -313,6 +323,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   } else {
     stepPlayer(world, controls, dt, events);
   }
+  stepFreighters(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);

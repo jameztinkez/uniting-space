@@ -13,6 +13,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, add, clamp, length, lookRotation, rotate, scale, slerp, sub, vec } from '../sim/math';
 import { EMP_RANGE, raisedShield } from '../sim/gear';
 import { coastDown } from '../sim/ship';
+import { targets } from '../sim/combat';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
 import { type ShipModel, buildCrate, buildMine, buildRaider, glow, raiderPaint } from './models';
@@ -249,7 +250,7 @@ export class CombatView {
     this.crackleIn -= seconds;
     if (this.crackleIn > 0) return;
     this.crackleIn = 0.12;
-    for (const raider of world.raiders) {
+    for (const raider of targets(world)) {
       if (!raider.alive || raider.stunnedFor <= 0) continue;
       const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
       this.flash(add(sub(raider.position, world.ship.position), scale(way, 14)), raider.velocity, 'shield', 7 + Math.random() * 8, 0.16);

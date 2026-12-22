@@ -1,4 +1,4 @@
-import { type Vec3, add, distance, dot, length, normalize, scale, sub } from './math';
+import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
 import { type Solid, isInHull, overlap } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
@@ -28,7 +28,7 @@ export const collide = (world: World, mover: Mover): boolean => {
       continue;
     }
     if (p.hull) {
-      if (distance(p.position, mover.position) < p.radius + HULL_CLEARANCE) hit = bounceOffHull({ ...p, hull: p.hull }, mover) || hit;
+      if (distance(p.position, mover.position) < p.radius + HULL_CLEARANCE) hit = bounceOffHull({ ...p, hull: p.hull }, mover, p.velocity) || hit;
       continue;
     }
     if (p.kind !== 'field') {
@@ -81,14 +81,17 @@ const rebound = (mover: Mover, normal: Vec3): boolean => {
 };
 
 /** In a corner a ship touches two walls, so it takes more than one push to get clear. */
-export const bounceOffHull = (solid: Solid, mover: Mover): boolean => {
+export const bounceOffHull = (solid: Solid, mover: Mover, moving = vec()): boolean => {
   let hit = false;
+  // What matters is how fast they meet, not how fast either is going.
+  mover.velocity = sub(mover.velocity, moving);
   for (let i = 0; i < 3; i++) {
     const touch = overlap(solid, mover.position);
     if (!touch) break;
     mover.position = add(mover.position, scale(touch.normal, touch.depth + 0.01));
     hit = rebound(mover, touch.normal) || hit;
   }
+  mover.velocity = add(mover.velocity, moving);
   return hit;
 };
 

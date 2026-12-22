@@ -3,11 +3,17 @@ import {
 } from './math';
 import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
+import { type Gun, destroyGun } from './freighters';
 import type { Raider } from './raiders';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
 import { insideSolid } from './solids';
 import type { World, WorldEvent } from './world';
+
+/** Anything hostile that can be locked on to and destroyed. */
+export type Target = Raider | Gun;
+
+export const targets = (world: World): Target[] => [...world.raiders, ...world.freighters.flatMap((f) => f.guns)];
 
 /** Shield soaks up damage first; hull damage lasts until a station repairs it. */
 export interface Defences {
@@ -31,12 +37,12 @@ interface Shot {
 
 export interface Bolt extends Shot {
   from: 'player' | 'raider';
-  /** Follows this raider all the way. */
-  homing?: Raider | null;
+  /** Follows this all the way. */
+  homing?: Target | null;
 }
 
 export interface Torpedo extends Shot {
-  target: Raider | null;
+  target: Target | null;
 }
 
 export interface Arms {
@@ -53,7 +59,7 @@ export interface Arms {
 }
 
 const PLAYER_HIT_RADIUS = 9;
-const RAIDER_HIT_RADIUS = 13;
+const HIT_RADIUS: Record<Target['kind'], number> = { raider: 13, gun: 14 };
 const TORPEDO_HIT_RADIUS = 24;
 /** Guns swivel this far from straight ahead. */
 const GUN_CONE = 0.5;
@@ -162,6 +168,7 @@ const fireTorpedo = (world: World, aim: Vec3 | null, events: WorldEvent[]): void
 };
 
 export const stepShots = (world: World, dt: number, events: WorldEvent[]): void => {
+  const hostile = targets(world);
   world.bolts = world.bolts.filter((bolt) => {
     if (bolt.homing?.alive) {
       const speed = length(bolt.own);
@@ -169,16 +176,19 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
       bolt.own = scale(normalize(way), speed);
     }
     moveShot(world, bolt, dt);
+    // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
+    const target = bolt.from === 'player' ? hostile.find((t) => t.alive && strikes(bolt, t, HIT_RADIUS[t.kind])) : undefined;
+    if (target) {
+      damageTarget(world, target, bolt.damage, events);
+      return false;
+    }
     if (bolt.life <= 0 || insideSolid(world, bolt.position)) return false;
     if (bolt.from === 'raider') {
       if (world.relaunchIn > 0 || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
       damagePlayer(world, bolt.damage, events);
       return false;
     }
-    const target = world.raiders.find((r) => r.alive && strikes(bolt, r, RAIDER_HIT_RADIUS));
-    if (!target) return true;
-    damageRaider(world, target, bolt.damage, events);
-    return false;
+    return true;
   });
 
   const { torpedo: stats } = world.stats;
@@ -191,10 +201,10 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     torpedo.own = scale(heading, approach(length(torpedo.own), stats.speed, 0.7, dt));
     moveShot(world, torpedo, dt);
-    const target = world.raiders.find((r) => r.alive && strikes(torpedo, r, TORPEDO_HIT_RADIUS));
+    const target = hostile.find((t) => t.alive && strikes(torpedo, t, TORPEDO_HIT_RADIUS));
     if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
     events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
-    if (target) damageRaider(world, target, torpedo.damage, events);
+    if (target) damageTarget(world, target, torpedo.damage, events);
     return false;
   });
 };
@@ -226,11 +236,13 @@ export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' =>
   return layer;
 };
 
-export const damageRaider = (world: World, raider: Raider, damage: number, events: WorldEvent[]): void => {
-  const layer = absorb(raider.defences, damage);
-  raider.mode = 'attack';
-  events.push({ type: 'hit', layer, onPlayer: false, position: raider.position, velocity: raider.velocity });
-  if (raider.defences.hull <= 0) destroyRaider(world, raider, events);
+export const damageTarget = (world: World, target: Target, damage: number, events: WorldEvent[]): void => {
+  const layer = absorb(target.defences, damage);
+  if (target.kind === 'raider') target.mode = 'attack';
+  events.push({ type: 'hit', layer, onPlayer: false, position: target.position, velocity: target.velocity });
+  if (target.defences.hull > 0) return;
+  if (target.kind === 'raider') destroyRaider(world, target, events);
+  else destroyGun(world, target, events);
 };
 
 /** However it happened, the bounty is the player's. */
@@ -274,11 +286,11 @@ export const rechargeShield = (defences: Defences, stats: Pick<ShipStats, 'shiel
 const LOCK_RANGE = 5000;
 const LOCK_KEEP_RANGE = 7000;
 
-/** Keeps hold of the current target, or picks the nearest raider. The pilot can step through them. */
+/** Keeps hold of the current target, or picks the nearest. The pilot can step through them. */
 export const updateLock = (world: World, next: boolean): void => {
-  const range = (r: Raider): number => distance(r.position, world.ship.position);
+  const range = (t: Target): number => distance(t.position, world.ship.position);
   if (world.lock && (!world.lock.alive || range(world.lock) > LOCK_KEEP_RANGE)) world.lock = null;
   if (world.lock && !next) return;
-  const inRange = world.raiders.filter((r) => r.alive && range(r) < LOCK_RANGE).sort((a, b) => range(a) - range(b));
+  const inRange = targets(world).filter((t) => t.alive && range(t) < LOCK_RANGE).sort((a, b) => range(a) - range(b));
   world.lock = inRange[(inRange.indexOf(world.lock!) + 1) % Math.max(1, inRange.length)] ?? null;
 };

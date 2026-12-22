@@ -62,6 +62,23 @@ const refinery: Hull = {
   berth: null,
 };
 
+/** The body of a raider cargo ship: a long hold with its doors at the back. */
+export const FREIGHTER_BODY: Block[] = [
+  box(0, -64, -100, 200, 12, 320), box(0, 64, -100, 200, 12, 320), box(-94, 0, -100, 12, 116, 320), box(94, 0, -100, 12, 116, 320),
+  box(0, 0, 66, 200, 140, 12),
+  box(0, 0, 130, 160, 110, 116), box(0, -10, 215, 100, 70, 54), box(0, 86, 116, 60, 62, 64), box(0, 122, 124, 92, 14, 38),
+  box(-130, 0, -190, 60, 70, 150), box(130, 0, -190, 60, 70, 150),
+];
+/** One of its two doors, shut. Both slide `DOOR_TRAVEL` apart. */
+export const FREIGHTER_DOOR = box(44, 0, -266, 88, 116, 10);
+export const DOOR_TRAVEL = 90;
+const doorsAt = (x: number): Block[] => [1, -1].map((side) => ({ ...FREIGHTER_DOOR, at: vec(side * x, 0, FREIGHTER_DOOR.at.z) }));
+export const FREIGHTER: Record<'shut' | 'open', Hull> = {
+  shut: { blocks: [...FREIGHTER_BODY, ...doorsAt(FREIGHTER_DOOR.at.x)], balls: [], berth: null },
+  open: { blocks: [...FREIGHTER_BODY, ...doorsAt(FREIGHTER_DOOR.at.x + DOOR_TRAVEL)], balls: [], berth: null },
+};
+export const FREIGHTER_REACH = 345;
+
 export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
@@ -77,7 +94,7 @@ export interface Solid {
   hull: Hull;
 }
 
-const unturn = ({ x, y, z, w }: Quat): Quat => ({ x: -x, y: -y, z: -z, w });
+export const unturn = ({ x, y, z, w }: Quat): Quat => ({ x: -x, y: -y, z: -z, w });
 
 /** A point in space as the hull sees it. */
 export const toHull = ({ position, orientation }: Omit<Solid, 'hull'>, point: Vec3): Vec3 =>
@@ -121,3 +138,9 @@ export const overlap = (solid: Solid, point: Vec3, room = SHIP_ROOM): { normal: 
 };
 
 export const isInHull = (solid: Solid, point: Vec3): boolean => overlap(solid, point, 0.01) !== null;
+
+/** True if a point is inside the hold of a cargo ship. */
+export const isInHold = (ship: Omit<Solid, 'hull'>, point: Vec3): boolean => {
+  const p = toHull(ship, point);
+  return Math.abs(p.x) < 88 && Math.abs(p.y) < 58 && p.z > -262 && p.z < 60;
+};

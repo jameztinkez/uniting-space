@@ -177,6 +177,15 @@
       }
     }
   ],
+  "freighters": [
+    {
+      "id": "the-fat-magpie",
+      "name": "The Fat Magpie",
+      "description": "A raider cargo ship with six turrets and a hold full of other people's goods.",
+      "route": [[22000, 6000, 30000], [52000, 12000, -14000]],
+      "cargo": ["alloys", "machinery", "crystals", "electronics"]
+    }
+  ],
   "raiders": [
     { "id": "doorkeepers", "name": "Doorkeeper", "position": [-2100, 15600, 110300], "count": 2 },
     { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },
