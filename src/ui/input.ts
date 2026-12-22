@@ -19,7 +19,7 @@ const HELD = new Set([
 ]);
 
 /** Touch screens and some browsers have no mouse to hold. */
-const canHold = (): boolean => 'requestPointerLock' in HTMLElement.prototype && window.matchMedia('(pointer: fine)').matches;
+const canHold = (): boolean => 'requestPointerLock' in HTMLElement.prototype && window.matchMedia('(any-pointer: fine)').matches;
 const middle = (): { x: number; y: number } => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
 
 /** Turns keyboard and mouse into ship controls. */
@@ -35,6 +35,8 @@ export class Input {
 
   /** True while the browser keeps the mouse inside the game. `pointer` is then where it would be. */
   holding = false;
+  /** Whether this browser has ever agreed to it. */
+  private canHoldHere = false;
 
   private readonly held = new Set<string>();
   /** Keys pressed since the last read, so even the quickest tap counts once. */
@@ -100,6 +102,7 @@ export class Input {
     });
     document.addEventListener('pointerlockchange', () => {
       this.holding = document.pointerLockElement === surface;
+      this.canHoldHere ||= this.holding;
       // Escape or a menu let the mouse go. The ship should not keep turning meanwhile.
       if (!this.holding) this.pointer = null;
       else this.pointer ??= middle();
@@ -111,9 +114,11 @@ export class Input {
       this.pointer = null;
     });
     surface.addEventListener('pointerdown', (e) => {
-      // After Escape, the first click only takes hold of the mouse again.
-      if (this.enabled && this.mouseFlight && !this.holding && canHold()) this.hold();
-      else this.press(e.buttons);
+      const loose = !this.holding;
+      this.hold();
+      // After Escape, the first click only takes hold of the mouse again. Where that never works, it fires.
+      if (loose && this.canHoldHere && this.enabled && this.mouseFlight) return;
+      this.press(e.buttons);
     });
     window.addEventListener('pointerup', () => {
       this.buttons = 0;

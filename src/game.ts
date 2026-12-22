@@ -65,7 +65,7 @@ export class Game {
     this.tunnel = new Tunnel(this.engine);
     this.hud = new Hud(this.world);
     const toggleMute = bindSoundControls(this.sound);
-    const toggleFullScreen = bindFullScreen();
+    const toggleFullScreen = bindFullScreen(() => this.hud.explainFullScreen());
     this.input = new Input(canvas, (command) => {
       if (command === 'next-target') this.hud.nextTarget();
       else if (command === 'mute') toggleMute();
