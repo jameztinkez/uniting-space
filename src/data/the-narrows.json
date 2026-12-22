@@ -167,6 +167,12 @@
       "description": "There is frost on the marker, and it does not melt.",
       "position": [38000, -9000, 74000],
       "leadsTo": { "system": "long-winter", "wormhole": "thaw-door" }
+    },
+    {
+      "id": "slack-water",
+      "name": "Slack Water",
+      "description": "A quiet eddy off the racing line. Things drift out of it that nobody here has lost.",
+      "position": [90000, 0, -80000]
     }
   ],
   "holes": [

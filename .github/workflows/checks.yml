@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, testing]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the community folder
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ -n "$AUTHOR" ] && [ "$AUTHOR" != "$OWNER" ]; then
+            git show HEAD^1:community/approved.json > "$RUNNER_TEMP/before.json"
+            npm run community -- check --by "$AUTHOR" --before "$RUNNER_TEMP/before.json"
+          else
+            npm run community
+          fi
+      - run: npm run build
+      - run: npm test

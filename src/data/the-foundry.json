@@ -227,6 +227,12 @@
       "description": "Somebody is always standing beside it with a sign. The sign is blank. They are open to ideas.",
       "position": [88000, -4000, 40000],
       "leadsTo": { "system": "the-quarrel", "wormhole": "west-door" }
+    },
+    {
+      "id": "blank-door",
+      "name": "The Blank Door",
+      "description": "Finished, polished and stamped, with the space for the destination left empty.",
+      "position": [-90000, 0, 90000]
     }
   ],
   "raiders": [

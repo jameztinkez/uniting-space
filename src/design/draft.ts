@@ -1,4 +1,5 @@
-import { FORMAT_VERSION, type SystemDef, SystemFileError, findLayoutProblems, problemsWith, readSystem } from '../sim/system';
+import { z } from 'zod';
+import { FORMAT_VERSION, type SystemDef, SystemFileError, findLayoutProblems, planetSchema, problemsWith, readSystem } from '../sim/system';
 import { canLand, surfaceOf } from '../sim/surface';
 
 /**
@@ -275,12 +276,16 @@ export const add = (draft: SystemDef, ground: string | null, list: ListName, nea
   const stem = `New ${LISTS[list].one.toLowerCase()}`;
   const id = idFrom(stem, idsIn(draft));
   const name = stem + id.slice(idFrom(stem).length).replace('-', ' ');
-  const path = [...holderPath(draft, ground), list];
+  return settleIn(draft, { ground, list, id }, (position) => MAKE[list](draft, { id, name, position }, ground !== null), near);
+};
+
+/** Puts something new wherever there is room for it. */
+const settleIn = (draft: SystemDef, pick: Pick & { list: ListName }, make: (position: Point) => object, near: [number, number]): { draft: SystemDef; pick: Pick } | null => {
+  const { ground, list } = pick;
   const with_ = (position: Point): SystemDef => {
     const rounded = position.map((n) => Math.round(n / 100) * 100) as Point;
-    return change(draft, path, [...listOf(draft, ground, list), MAKE[list](draft, { id, name, position: rounded }, ground !== null)]);
+    return change(draft, [...holderPath(draft, ground), list], [...listOf(draft, ground, list), make(rounded)]);
   };
-  const pick: Pick = { ground, list, id };
   if (!PLACES.has(list)) return { draft: with_([0, 0, 0]), pick };
   const before = findLayoutProblems(layoutOf(draft, ground)).length;
   const spots = [...spotsFrom(draft, list, ground !== null, near)];
@@ -414,4 +419,40 @@ export const move = (draft: SystemDef, pick: Pick, [x, z]: [number, number], cor
     if (held.position && !('route' in held) && inside(held.position)) next = change(next, [...at, 'position'], shift(held.position));
   }
   return next;
+};
+
+// Planets to share -------------------------------------------------------------------------------
+
+/** One planet with everything on it, to put in any system. */
+const planetFile = z.strictObject({ formatVersion: z.literal(FORMAT_VERSION), author: z.string().min(1).max(40), planet: planetSchema });
+export type PlanetFile = z.infer<typeof planetFile>;
+
+export const readPlanetFile = (data: unknown): PlanetFile => {
+  const read = planetFile.safeParse(data);
+  if (!read.success) throw new SystemFileError(read.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`));
+  return read.data;
+};
+
+/** Takes a planet out of its system. Factions and the keys of gates belong to the system, so they stay behind. */
+export const planetFileOf = (draft: SystemDef, id: string): PlanetFile => {
+  const { land, ...rest } = draft.planets.find((p) => p.id === id)!;
+  const free = <T extends { faction?: string | undefined; route?: unknown }>({ faction: _, route: __, ...x }: T) => x;
+  const unlocked = <T extends { key?: unknown }>({ key: _, ...x }: T) => x;
+  return readPlanetFile({ formatVersion: FORMAT_VERSION, author: draft.author, planet: { ...rest, position: [0, 0, 0], ...(land && {
+    land: { ...land, stations: land.stations.map(free), raiders: land.raiders.map(free), derelicts: land.derelicts.map(unlocked), ruins: land.ruins.map(unlocked) },
+  }) } });
+};
+
+/** Puts a shared planet into a draft, with ids of its own. Null if there is no room. */
+export const addPlanet = (draft: SystemDef, { planet }: PlanetFile, near: [number, number] = [0, 0]): { draft: SystemDef; pick: Pick } | null => {
+  if (whyNotAdd(draft, null, 'planets')) return null;
+  const taken = idsIn(draft);
+  const own = <T extends { id: string; name: string }>(x: T): T => {
+    const id = idFrom(x.name, taken);
+    taken.add(id);
+    return { ...x, id };
+  };
+  const { land } = planet;
+  const fresh = { ...own(planet), ...(land && { land: { ...land, stations: land.stations.map(own), raiders: land.raiders.map(own), derelicts: land.derelicts.map(own), ruins: land.ruins.map(own) } }) };
+  return settleIn(draft, { ground: null, list: 'planets', id: fresh.id }, (position) => ({ ...fresh, position }), near);
 };

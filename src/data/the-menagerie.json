@@ -195,6 +195,12 @@
       "position": [-84000, -9000, -52000],
       "hidden": true,
       "leadsTo": { "system": "long-winter", "wormhole": "ice-cellar" }
+    },
+    {
+      "id": "empty-pen",
+      "name": "The Empty Pen",
+      "description": "The sign says Coming Soon. The sign is older than the zoo.",
+      "position": [96400, 0, 85100]
     }
   ],
   "raiders": [

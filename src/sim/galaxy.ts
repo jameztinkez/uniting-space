@@ -23,8 +23,8 @@ const found = (universe: Universe, id: string): { charted: string[]; detected: s
   return { charted: ids('charted'), detected: ids('detected') };
 };
 
-/** A system counts as discovered once the pilot has been there. */
-export const isDiscovered = (universe: Universe, id: string): boolean => universe.systems.has(id) && found(universe, id) !== null;
+/** A system counts as discovered once the pilot has been there, or if they added it to the game themselves. */
+export const isDiscovered = (universe: Universe, id: string): boolean => universe.systems.has(id) && (found(universe, id) !== null || universe.known.has(id));
 
 /** Wormholes the pilot knows of in a system. */
 export const knownDoors = (universe: Universe, def: SystemDef): SystemDef['wormholes'] => {

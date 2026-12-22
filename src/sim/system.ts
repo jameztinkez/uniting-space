@@ -254,7 +254,7 @@ const land = z.strictObject({
   ruins: z.array(ruin).max(2).default([]),
 });
 
-const planet = z.strictObject({
+export const planetSchema = z.strictObject({
   ...common,
   kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
   radius: z.number().min(500).max(30_000),
@@ -276,7 +276,7 @@ export const systemSchema = z.strictObject({
   factions: z.array(faction).max(6).default([]),
   /** Storms from the star knock out shields in the open: `minutes` between them, roughly, and `seconds` they last. */
   storms: z.strictObject({ minutes: z.number().min(3).max(60), seconds: z.number().min(15).max(120) }).optional(),
-  planets: z.array(planet).max(16),
+  planets: z.array(planetSchema).max(16),
   stations: z.array(station).max(16),
   fields: z.array(field).max(8),
   wormholes: z.array(wormhole).max(8),
@@ -302,7 +302,7 @@ export const systemSchema = z.strictObject({
 export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
 export type LandDef = z.infer<typeof land>;
 export type FactionDef = z.infer<typeof faction>;
-export type PlanetDef = z.infer<typeof planet>;
+export type PlanetDef = z.infer<typeof planetSchema>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;

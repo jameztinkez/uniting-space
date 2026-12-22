@@ -223,6 +223,12 @@
       "description": "There is a queue on both sides, for different reasons.",
       "position": [98000, 2000, -14000],
       "leadsTo": { "system": "the-menagerie", "wormhole": "service-door" }
+    },
+    {
+      "id": "neutral-door",
+      "name": "The Neutral Door",
+      "description": "Both sides have agreed not to argue about it, which took nine years.",
+      "position": [-96300, 0, -85200]
     }
   ],
   "raiders": [

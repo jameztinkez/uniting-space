@@ -10,8 +10,8 @@ import { STARTER_SHIP } from '../src/sim/ship';
 /** The two real systems and a third, joined in a line: first-light, lantern-reach, far-shore. */
 const network = (): SystemDef[] => {
   const [first, lantern] = loadSystems().map((s) => structuredClone(s)) as [any, any];
-  first.wormholes = first.wormholes.filter((w: any) => w.leadsTo.system === 'lantern-reach');
-  lantern.wormholes = lantern.wormholes.filter((w: any) => w.leadsTo.system === 'first-light');
+  first.wormholes = first.wormholes.filter((w: any) => w.leadsTo?.system === 'lantern-reach');
+  lantern.wormholes = lantern.wormholes.filter((w: any) => w.leadsTo?.system === 'first-light');
   lantern.stories = [];
   const far = structuredClone(first);
   Object.assign(far, { id: 'far-shore', name: 'Far Shore' });

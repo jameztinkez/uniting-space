@@ -20,6 +20,8 @@ export interface Universe {
   progress: Progress | null;
   /** The system chosen on the galaxy map. Until the pilot gets there, every wormhole leads to it. */
   bound: string | null;
+  /** Systems that are on the galaxy map from the start. */
+  known: ReadonlySet<string>;
 }
 
 export interface Exit {
@@ -30,7 +32,7 @@ export interface Exit {
 /** Ships leave a wormhole at least this fast, so they always clear its mouth. */
 const EXIT_SPEED = 140;
 
-export const createUniverse = (defs: SystemDef[], home: string, saved: Progress | null = null): Universe => {
+export const createUniverse = (defs: SystemDef[], home: string, saved: Progress | null = null, known: string[] = []): Universe => {
   const systems = new Map(defs.map((def) => [def.id, def]));
   // The system they were in may have been withdrawn since.
   const def = systems.get(saved?.system ?? home) ?? systems.get(home);
@@ -43,7 +45,7 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
     current.arms.mines = Math.min(saved.mines, current.stats.mineCapacity);
     restoreFound(current, saved);
   }
-  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null };
+  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null, known: new Set(known) };
   setCourse(universe, saved?.bound ?? null);
   return universe;
 };

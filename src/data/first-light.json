@@ -289,6 +289,12 @@
       "description": "It smells of apples. Sensors insist that this is impossible, and then ask if anybody else is hungry.",
       "position": [6000, 4000, 58000],
       "leadsTo": { "system": "the-orchard", "wormhole": "green-door" }
+    },
+    {
+      "id": "spare-door",
+      "name": "The Spare Door",
+      "description": "Built in case of visitors. It has a lamp over it, and somebody keeps changing the bulb.",
+      "position": [-84000, 0, 6000]
     }
   ],
   "clouds": [
