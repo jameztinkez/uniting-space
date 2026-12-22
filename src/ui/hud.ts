@@ -2,7 +2,7 @@ import type { Frame } from '../render/frame';
 import { leadPoint } from '../sim/combat';
 import { length, normalize, scale, sub } from '../sim/math';
 import { RAIDER, type Raider } from '../sim/raiders';
-import { type Place, type World, type WorldEvent, knownPlaces } from '../sim/world';
+import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
 
@@ -21,6 +21,8 @@ const UNCHARTED: Record<Place['kind'], string> = {
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE = 8000;
+/** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
+const GRAVITY_WARNING = 2.5;
 
 const labelOf = (p: Place): string => (p.charted ? p.name : UNCHARTED[p.kind]);
 
@@ -105,7 +107,7 @@ export class Hud {
       case 'ship': {
         const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
         if (event.event === 'warp-blocked') this.toast('', `Too close to ${source} to warp. Fly clear first.`);
-        if (event.event === 'warp-interrupted') this.toast('', `Pulled out of warp by ${source}.`);
+        if (event.event === 'warp-interrupted') this.toast('', `Pulled out of warp by ${source}. Cut the engine first to coast through.`);
       }
     }
   }
@@ -140,7 +142,9 @@ export class Hud {
     const { ship, stats, relaunchIn, gravitySource } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
-    if (ship.drive === 'warp') return 'Warp, weapons offline';
+    if (ship.drive === 'warp') {
+      return gravityAhead(this.world, GRAVITY_WARNING) ? 'Gravity ahead, Z to coast' : 'Warp, weapons offline';
+    }
     if (ship.engineCut) return speed > stats.thrusterSpeed * 1.2 ? 'Coasting, weapons live' : 'Engine cut, drifting';
     return gravitySource ? 'Warp unavailable: gravity' : 'Warp ready';
   }

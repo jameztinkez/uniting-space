@@ -39,7 +39,7 @@ export interface ShipStats {
   warpSpoolTime: number;
   /** Fraction of normal turn rate available in warp. */
   warpTurnFactor: number;
-  /** Time constant for shedding warp speed on a normal exit, or when gravity catches the ship. */
+  /** Time constant for shedding warp speed with the engine running, on a normal exit or when gravity ends the warp. */
   warpExitTime: number;
   /** Slowing while coasting faster than the thruster can push: a steady part, plus a part that grows with speed. */
   coastDrag: { steady: number; perSpeed: number };
@@ -216,7 +216,7 @@ export const stepShip = (
   updateDrive(ship, controls, stats, gravityLocked, dt, events);
   updateThruster(ship, controls, stats, dt);
   updateRotation(ship, controls, stats, dt);
-  updateVelocity(ship, controls, stats, gravityLocked, dt);
+  updateVelocity(ship, controls, stats, dt);
   ship.position = add(ship.position, scale(ship.velocity, dt));
   return events;
 };
@@ -255,7 +255,11 @@ const updateDrive = (
   }
 
   if (ship.drive !== 'normal' && controls.brake) leaveWarp('warp-exit', 'warp-cancelled');
-  if (ship.drive !== 'normal' && gravityLocked) leaveWarp('warp-interrupted', 'warp-interrupted');
+  if (ship.drive !== 'normal' && gravityLocked) {
+    // Losing a charge must not cost the speed you were coasting at.
+    if (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed) ship.engineCut = true;
+    leaveWarp('warp-interrupted', 'warp-interrupted');
+  }
 
   if (ship.drive === 'charging') {
     ship.warpCharge = Math.min(1, ship.warpCharge + dt / stats.warpChargeTime);
@@ -315,7 +319,6 @@ const updateVelocity = (
   ship: ShipState,
   controls: Controls,
   stats: ShipStats,
-  gravityLocked: boolean,
   dt: number,
 ): void => {
   const right = rotate(ship.orientation, vec(1, 0, 0));
@@ -352,7 +355,7 @@ const updateVelocity = (
   const speed = length(velocity);
   if (ship.drive !== 'warp' && speed > stats.thrusterSpeed) {
     const limited =
-      coasting && !gravityLocked
+      coasting
         ? coastDown(speed, stats.thrusterSpeed, stats.coastDrag, dt)
         : approach(speed, stats.thrusterSpeed, stats.warpExitTime, dt);
     velocity = scale(velocity, limited / speed);

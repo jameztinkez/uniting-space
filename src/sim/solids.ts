@@ -5,6 +5,9 @@ const HULL_CLEARANCE = 30;
 const ROCK_CLEARANCE = 7;
 const BOUNCE = 0.35;
 
+/** How much faster you may close on something large for each metre between you and its surface. */
+const CLOSING_RATE = 1.5;
+
 interface Mover {
   position: Vec3;
   velocity: Vec3;
@@ -25,6 +28,23 @@ export const collide = (world: World, mover: Mover): boolean => {
     }
   }
   return hit;
+};
+
+/**
+ * Brakes a ship heading straight for a star, planet or station, so nobody hits one at warp speed.
+ * Only the speed towards the surface is limited: flying past, over or away costs nothing.
+ */
+export const softenApproach = (world: World, mover: Mover): void => {
+  for (const p of world.places) {
+    if (p.kind === 'wormhole' || p.kind === 'field') continue;
+    const offset = sub(p.position, mover.position);
+    const range = length(offset);
+    const towards = scale(offset, 1 / range);
+    const closing = dot(mover.velocity, towards);
+    const gap = Math.max(0, range - p.radius - HULL_CLEARANCE);
+    const limit = world.stats.thrusterSpeed + gap * CLOSING_RATE;
+    if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
+  }
 };
 
 const bounce = (mover: Mover, centre: Vec3, radius: number): boolean => {

@@ -3,7 +3,7 @@ import firstLight from '../src/data/first-light.json';
 import { type Vec3, distance, dot, identity, length, lookRotation, normalize, rotate, slerp, sub, vec } from '../src/sim/math';
 import { type Controls, NO_CONTROLS, STARTER_SHIP as S, type ShipState, coastDown, createShip, forwardOf, stepShip } from '../src/sim/ship';
 import { SystemFileError, parseSystem } from '../src/sim/system';
-import { type World, type WorldEvent, createWorld, knownPlaces, stepWorld } from '../src/sim/world';
+import { type World, type WorldEvent, createWorld, gravityAhead, knownPlaces, stepWorld } from '../src/sim/world';
 
 const newShip = (): ShipState => createShip(vec(), identity(), S);
 const fly = (ship: ShipState, seconds: number, controls: Partial<Controls> = {}, locked = false, dt = 1 / 60) => {
@@ -166,13 +166,38 @@ describe('warp drive', () => {
     expect(dot(normalize(ship.velocity), way)).toBeGreaterThan(0.999);
   });
 
-  it('will not coast at warp speed into a planet', () => {
+  it('coasts and thrusts in gravity exactly as in open space', () => {
+    const run = (locked: boolean): number[] => {
+      const ship = newShip();
+      tap(ship, { toggleWarp: true });
+      fly(ship, 12);
+      tap(ship, { toggleEngineCut: true });
+      fly(ship, 3, {}, locked);
+      const coasted = length(ship.velocity);
+      fly(ship, 3, { thruster: true }, locked);
+      return [coasted, length(ship.velocity)];
+    };
+    expect(run(true)).toEqual(run(false));
+    expect(run(true)[0]).toBeGreaterThan(1500);
+  });
+
+  it('can thrust well past normal top speed in gravity with the engine cut', () => {
+    const ship = newShip();
+    tap(ship, { toggleEngineCut: true }, true);
+    fly(ship, 7, { thruster: true }, true);
+    expect(length(ship.velocity)).toBeGreaterThan(400);
+  });
+
+  it('goes back to coasting if gravity stops a charge', () => {
     const ship = newShip();
     tap(ship, { toggleWarp: true });
     fly(ship, 12);
     tap(ship, { toggleEngineCut: true });
-    fly(ship, 1, {}, true);
-    expect(length(ship.velocity)).toBeLessThan(S.thrusterSpeed * 1.05);
+    fly(ship, 1);
+    tap(ship, { toggleWarp: true });
+    expect(fly(ship, 1, {}, true)).toEqual(['warp-interrupted']);
+    expect(ship.engineCut).toBe(true);
+    expect(length(ship.velocity)).toBeGreaterThan(2000);
   });
 
   it('switches off when asked', () => {
@@ -220,6 +245,58 @@ describe('First Light', () => {
       expect(target.charted).toBe(true);
     },
   );
+
+  /** Coasting at 4,500 m/s with the engine cut, passing `miss` metres from the centre of a place. */
+  const coastPast = (world: World, id: string, miss: number, from: number): void => {
+    const { position } = world.places.find((p) => p.id === id)!;
+    world.raiders = [];
+    world.ship.position = vec(position.x + miss, position.y, position.z - from);
+    world.ship.velocity = vec(0, 0, 4500);
+    world.ship.engineCut = true;
+  };
+  const speedOf = (world: World): number => length(world.ship.velocity);
+
+  it('lets you coast through the gravity of an asteroid field at speed', () => {
+    const world = load();
+    world.rocks.set('the-shoals', []);
+    coastPast(world, 'the-shoals', 0, 6000);
+    run(world, 2);
+    expect(world.gravitySource?.id).toBe('the-shoals');
+    expect(speedOf(world)).toBeGreaterThan(2500);
+  });
+
+  it('lets you coast past a planet, close in, without being slowed', () => {
+    const world = load();
+    coastPast(world, 'cinder', 2300, 3000);
+    const free = coastDown(4500, S.thrusterSpeed, S.coastDrag, 1.2);
+    run(world, 1.2);
+    expect(world.gravitySource?.id).toBe('cinder');
+    expect(speedOf(world)).toBeGreaterThan(free * 0.8);
+  });
+
+  it.each(['cinder', 'concord-station', 'solace'])('brakes a ship coasting straight at %s', (id) => {
+    const world = load();
+    const target = world.places.find((p) => p.id === id)!;
+    coastPast(world, id, 0, target.radius + 6000);
+    let fastestTouch = 0;
+    for (let i = 0; i < 20 * 60; i++) {
+      stepWorld(world, NO_CONTROLS, 1 / 60);
+      const gap = distance(world.ship.position, target.position) - target.radius;
+      expect(gap).toBeGreaterThan(0);
+      if (gap < 60) fastestTouch = Math.max(fastestTouch, speedOf(world));
+    }
+    expect(fastestTouch).toBeLessThan(S.thrusterSpeed * 1.25);
+  });
+
+  it('warns of gravity on course before it ends the warp', () => {
+    const world = load();
+    coastPast(world, 'the-shoals', 0, 12_000);
+    world.ship.engineCut = false;
+    world.ship.drive = 'warp';
+    expect(gravityAhead(world, 2.5)?.id).toBe('the-shoals');
+    world.ship.velocity = vec(0, 0, -4500);
+    expect(gravityAhead(world, 2.5)).toBeNull();
+  });
 
   it('keeps the ship outside solid things', () => {
     const world = load();

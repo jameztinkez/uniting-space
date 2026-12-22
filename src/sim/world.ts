@@ -1,5 +1,5 @@
 import {
-  type Quat, type Vec3, distance, fromRotationVector, lookRotation, normalize, scale, sub, vec,
+  type Quat, type Vec3, distance, dot, fromRotationVector, length, lookRotation, normalize, scale, sub, vec,
 } from './math';
 import {
   type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
@@ -8,7 +8,7 @@ import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
-import { collide } from './solids';
+import { collide, softenApproach } from './solids';
 import { type FieldDef, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, toVec } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole';
@@ -147,6 +147,29 @@ const place = (
 export const knownPlaces = (world: World): Place[] => 
   world.places.filter((p) => p.charted || p.detected || !p.hidden);
 
+/** The known place whose gravity will end the warp within this many seconds on the current course, if any. */
+export const gravityAhead = (world: World, seconds: number): Place | null => {
+  const { ship } = world;
+  const speed = length(ship.velocity);
+  if (ship.drive !== 'warp' || speed === 0) return null;
+  const course = scale(ship.velocity, 1 / speed);
+  let nearest: Place | null = null;
+  let soonest = speed * seconds;
+  for (const p of knownPlaces(world)) {
+    const offset = sub(p.position, ship.position);
+    const along = dot(offset, course);
+    const missSquared = dot(offset, offset) - along * along;
+    const reachSquared = p.gravityRadius ** 2 - missSquared;
+    if (reachSquared <= 0) continue;
+    const entry = along - Math.sqrt(reachSquared);
+    if (entry > 0 && entry < soonest) {
+      soonest = entry;
+      nearest = p;
+    }
+  }
+  return nearest;
+};
+
 export const stepWorld = (world: World, controls: Controls, dt: number): WorldEvent[] => {
   const events: WorldEvent[] = [];
   world.time += dt;
@@ -171,6 +194,7 @@ const stepPlayer = (world: World, controls: Controls, dt: number, events: WorldE
   for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt)) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
+  if (ship.drive !== 'warp') softenApproach(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepScanner(world, controls.scan, dt, events);
