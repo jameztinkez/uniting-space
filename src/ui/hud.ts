@@ -1,6 +1,8 @@
 import type { Frame } from '../render/frame';
 import { leadPoint } from '../sim/combat';
+import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
+import { describeYields } from '../sim/mining';
 import { RAIDER, type Raider } from '../sim/raiders';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import type { Input } from './input';
@@ -53,6 +55,7 @@ export class Hud {
   private readonly hurt = el('hurt');
 
   private world!: World;
+  private holdShown = '';
 
   constructor(world: World) {
     this.navMarker = new Marker(el('markers'), 'nav');
@@ -128,6 +131,10 @@ export class Hud {
         return;
       case 'autopilot':
         return this.showAutopilot(event);
+      case 'hold-full':
+        return this.toast('', 'Your hold is full.');
+      case 'mined-out':
+        return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
         return this.toast('', 'Weapons are offline during warp. Cut the engine with Z to coast and fire.');
       case 'no-torpedoes':
@@ -162,6 +169,8 @@ export class Hud {
     this.speed.textContent = Math.round(speed).toLocaleString('en-GB');
     this.mode.textContent = this.describeMode(speed);
     this.updateGauges();
+    this.updateHold();
+    this.updatePrompt();
 
     document.body.classList.toggle('steering', input.enabled && input.mouseFlight);
     this.reticle.hidden = !input.mouseFlight;
@@ -187,6 +196,32 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
     else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : ''}.`);
+  }
+
+  private updateHold(): void {
+    const { hold, stats } = this.world;
+    const count = el('hold-count');
+    count.textContent = `Hold ${holdUsed(hold)} of ${stats.holdSize}`;
+    count.classList.toggle('full', holdSpace(hold, stats) < 1);
+    const wanted = GOOD_IDS.filter((id) => hold[id]).map((id) => `${GOODS[id].name}\t${hold[id]}`);
+    if (wanted.join() === this.holdShown) return;
+    this.holdShown = wanted.join();
+    el('hold').replaceChildren(...wanted.map((line) => {
+      const item = document.createElement('li');
+      item.append(...line.split('\t').map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+      return item;
+    }));
+  }
+
+  /** The one thing the pilot could do right here, if there is one. */
+  private updatePrompt(): void {
+    const { mining, hold, stats, relaunchIn } = this.world;
+    const prompt = el('prompt');
+    prompt.hidden = !mining.target || relaunchIn > 0;
+    if (!mining.target) return;
+    const what = describeYields(mining.target.yields);
+    if (holdSpace(hold, stats) < 1) prompt.textContent = 'Your hold is full';
+    else prompt.textContent = mining.active ? `Mining ${what}` : `Hold N to mine ${what}`;
   }
 
   private describeMode(speed: number): string {

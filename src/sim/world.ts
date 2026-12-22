@@ -5,6 +5,8 @@ import {
   type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
 import { fly, updateAutopilot } from './autopilot';
+import { type GoodId, type Hold, pickYield } from './goods';
+import { type Mining, createMining, oreIn, stepMining } from './mining';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
@@ -42,6 +44,11 @@ export interface Rock {
   orientation: Quat;
   /** Which of the rock shapes to draw. */
   variant: number;
+  good: GoodId;
+  /** Units left to mine. */
+  ore: number;
+  /** World time at which a mined-out rock can be mined again. */
+  renewsAt: number;
 }
 
 export type WorldEvent =
@@ -52,6 +59,9 @@ export type WorldEvent =
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off'; place: Place }
+  | { type: 'collected'; good: GoodId; count: number }
+  | { type: 'mined-out' }
+  | { type: 'hold-full' }
   | { type: 'weapons-locked' }
   | { type: 'no-torpedoes' }
   | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }
@@ -86,6 +96,8 @@ export interface World {
   scanCooldown: number;
   defences: Defences;
   arms: Arms;
+  hold: Hold;
+  mining: Mining;
   /** The raider the player's weapons are tracking. */
   lock: Raider | null;
   raiders: Raider[];
@@ -137,6 +149,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     scanCooldown: 0,
     defences: { shield: stats.shield, hull: stats.hull, sinceHit: 0 },
     arms: createArms(stats),
+    hold: {},
+    mining: createMining(),
     lock: null,
     raiders: createRaiders(def),
     evadingFor: 0,
@@ -238,6 +252,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   if (ship.drive !== 'warp') softenApproach(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
+  stepMining(world, controls, dt, events);
   stepScanner(world, controls.scan, dt, events);
   rechargeShield(world.defences, world.stats, dt);
   if (world.haven) service(world, dt);
@@ -278,6 +293,7 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
   world.ship = launchShip(world.def, world.places, world.stats);
   world.defences = { shield: world.stats.shield, hull: world.stats.hull, sinceHit: 0 };
   world.arms = createArms(world.stats);
+  world.hold = {};
   world.lock = null;
   world.bolts = [];
   world.torpedoes = [];
@@ -287,17 +303,23 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
 
 const scatterRocks = (field: FieldDef): Rock[] => {
   const rng = createRng(field.seed);
+  // A stream of its own, so changing what a field is made of never moves its rocks.
+  const oreRng = createRng(field.seed + 1);
   const [min, max] = field.rockSize;
   return Array.from({ length: field.count }, () => {
     const direction = normalize(vec(rng() - 0.5, rng() - 0.5, rng() - 0.5));
     const spread = scale(direction, field.radius * Math.cbrt(rng()));
+    // Cubed, so small rocks are common and huge ones are landmarks.
+    const radius = min + (max - min) * rng() ** 3;
     return {
       // Flattened into a thick disc, which reads better than a ball and is easier to fly around.
       position: vec(spread.x, spread.y * 0.35, spread.z),
-      // Cubed, so small rocks are common and huge ones are landmarks.
-      radius: min + (max - min) * rng() ** 3,
+      radius,
       orientation: fromRotationVector(vec(rng() * 6, rng() * 6, rng() * 6)),
       variant: Math.floor(rng() * ROCK_VARIANTS),
+      good: pickYield(field.yields, oreRng()),
+      ore: oreIn(radius),
+      renewsAt: 0,
     };
   });
 };

@@ -176,6 +176,7 @@ export const EFFECTS = {
   },
   charted: (kit, at) => chime(kit, at, [659, 988, 1319], 0.11, 0.09),
   discovery: (kit, at) => chime(kit, at, [440, 554, 831, 1109, 1661], 0.13, 0.11),
+  collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),
   autopilotOn: (kit, at) => chime(kit, at, [494, 740], 0.1, 0.09),
   autopilotOff: (kit, at) => chime(kit, at, [740, 494], 0.1, 0.09),
   relaunched: (kit, at) => chime(kit, at, [330, 494, 659], 0.14, 0.09),

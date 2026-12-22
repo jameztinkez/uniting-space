@@ -13,6 +13,8 @@ export interface LoopLevels {
   wormhole: number;
   /** Crackle of the plasma around the ship. */
   plasma: number;
+  /** The mining beam. */
+  beam: number;
 }
 
 const SETTLE = 0.09;
@@ -27,6 +29,7 @@ export class Loops {
   private readonly coast;
   private readonly wormhole;
   private readonly plasma;
+  private readonly beam;
 
   constructor(private readonly kit: Kit) {
     const hum = this.filter('lowpass', 200, 1.4);
@@ -74,10 +77,17 @@ export class Loops {
     this.oscillator('triangle', 61, swell);
     this.oscillator('triangle', 61.7, swell);
     this.plasma = { fizz: this.fader(fizz), swell: this.fader(swell) };
+
+    const buzz = this.filter('bandpass', 740, 2.2);
+    this.oscillator('sawtooth', 92, buzz);
+    this.oscillator('sawtooth', 93.7, buzz);
+    this.oscillator('square', 368, buzz);
+    this.noise(buzz);
+    this.beam = this.fader(buzz);
   }
 
   set(levels: LoopLevels): void {
-    const { engine, thruster, charge, warp, coast, wormhole, plasma } = levels;
+    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam } = levels;
     this.glide(this.engine.hum.gain, engine > 0 ? 0.014 + engine * 0.024 : 0);
     this.glide(this.engine.breath.gain, engine * 0.034);
     this.glide(this.engine.low.frequency, 42 + engine * 26);
@@ -95,6 +105,7 @@ export class Loops {
     this.glide(this.wormhole.gain, wormhole * 0.036);
     this.glide(this.plasma.fizz.gain, plasma * 0.012);
     this.glide(this.plasma.swell.gain, plasma * 0.06);
+    this.glide(this.beam.gain, beam * 0.05);
   }
 
   private glide(param: AudioParam, value: number): void {

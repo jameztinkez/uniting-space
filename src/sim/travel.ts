@@ -61,6 +61,7 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   };
   to.defences = { ...from.defences };
   to.arms = { ...from.arms };
+  to.hold = from.hold;
 
   for (const world of [from, to]) {
     world.bolts = [];

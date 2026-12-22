@@ -109,6 +109,10 @@ export class Sound {
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');
+      case 'collected':
+        return this.play('collected');
+      case 'hold-full':
+        return this.play('refused');
       case 'autopilot':
         return this.play(event.status === 'engaged' ? 'autopilotOn' : 'autopilotOff');
       case 'relaunched':

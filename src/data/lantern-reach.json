@@ -91,6 +91,7 @@
       "radius": 5000,
       "count": 440,
       "rockSize": [12, 150],
+      "yields": ["water", "helium", "crystals"],
       "colour": "#9fb3bd",
       "seed": 812
     },
@@ -102,6 +103,7 @@
       "radius": 3500,
       "count": 360,
       "rockSize": [14, 190],
+      "yields": ["silicates", "titanium", "crystals"],
       "colour": "#80604e",
       "seed": 1999
     }

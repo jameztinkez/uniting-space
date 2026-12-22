@@ -67,7 +67,7 @@ export class Clouds {
       const glows = mesh.material?.alphaMode === Constants.ALPHA_ADD;
       const roams = raiders.has(place) || mesh.name.startsWith('bolt') || mesh.name === 'torpedo';
       mesh.applyFog = !glows && (roams || placesInClouds.has(place));
-      const near = place === 'ship' || mesh.name.startsWith('flash') || mesh.name === 'dust' || mesh.name === 'scan-pulse';
+      const near = place === 'ship' || mesh.name.startsWith('flash') || mesh.name === 'dust' || mesh.name === 'scan-pulse' || mesh.name === 'mining-beam';
       (near || roams || placesInClouds.has(place) ? this.within : this.outside).push(mesh);
     }
   }

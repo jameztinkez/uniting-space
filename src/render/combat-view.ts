@@ -7,7 +7,7 @@ import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import { type Vec3, add, clamp, length, lookRotation, scale, slerp, sub, vec } from '../sim/math';
+import { type Vec3, add, clamp, length, lookRotation, rotate, scale, slerp, sub, vec } from '../sim/math';
 import { coastDown } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
@@ -72,6 +72,8 @@ export class CombatView {
   private readonly flashMaterials: Record<FlashColour, StandardMaterial>;
   private readonly flashMeshes: Mesh[];
   private readonly pulse: Mesh;
+  private readonly beam: Mesh;
+  private sparkIn = 0;
   private pulseAge = Infinity;
   private time = 0;
 
@@ -101,6 +103,12 @@ export class CombatView {
       plane.isVisible = false;
       return plane;
     });
+
+    this.beam = CreateBox('mining-beam', { size: 1 }, scene);
+    this.beam.material = glow(scene, 'mining-beam', '#ffc76a');
+    this.beam.alwaysSelectAsActiveMesh = true;
+    this.beam.rotationQuaternion = Quaternion.Identity();
+    this.beam.isVisible = false;
 
     this.pulse = CreateTorus('scan-pulse', { diameter: 2, thickness: 0.012, tessellation: 96 }, scene);
     const pulseMaterial = glow(scene, 'scan-pulse', '#8fb4ff');
@@ -154,6 +162,7 @@ export class CombatView {
     this.raiderBolts.draw(world.bolts.filter((b) => b.from === 'raider').map(streak));
     this.torpedoes.draw(world.torpedoes.map(streak));
 
+    this.drawBeam(frame, seconds);
     this.drawFlashes(world, seconds);
     this.pulseAge += seconds;
     const spread = this.pulseAge / 1.3;
@@ -163,6 +172,26 @@ export class CombatView {
       this.pulse.scaling.set(radius, radius, radius);
       this.pulse.visibility = (1 - spread) * 0.8;
     }
+  }
+
+  private drawBeam(frame: Frame, seconds: number): void {
+    const { mining } = frame.world;
+    this.beam.isVisible = mining.active;
+    if (!mining.active || !mining.target) return;
+    const nose = rotate(frame.orientation, vec(0, -1.6, 7));
+    const end = frame.offsetTo(mining.target.point);
+    const line = sub(end, nose);
+    const middle = add(nose, scale(line, 0.5));
+    const width = 0.35 + 0.12 * Math.sin(this.time * 70);
+    this.beam.position.set(middle.x, middle.y, middle.z);
+    this.beam.scaling.set(width, width, length(line));
+    const q = lookRotation(line);
+    this.beam.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
+    this.sparkIn -= seconds;
+    if (this.sparkIn > 0) return;
+    this.sparkIn = 0.06;
+    const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+    this.flash(end, scale(way, 60), Math.random() < 0.4 ? 'spark' : 'fire', 6 + Math.random() * 9, 0.35);
   }
 
   private flash(offset: Vec3, velocity: Vec3, colour: FlashColour, size: number, life: number): void {
