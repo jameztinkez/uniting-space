@@ -9,7 +9,8 @@ import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
-import { credits } from './station';
+import { followed, objective } from '../sim/stories';
+import { credits, storyNews } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { distance, length, normalize, scale, sub } from '../sim/math';
 import { gale, nearestShelter } from '../sim/storms';
@@ -108,6 +109,8 @@ export class Hud {
   private readonly gale = el('gale');
   private readonly shelter = new Marker(el('markers'), 'shelter');
   private readonly stone = new Marker(el('markers'), 'stone');
+  private readonly storyMarker = new Marker(el('markers'), 'story');
+  private storyShown = '';
 
   private world!: World;
   private holdShown = '';
@@ -195,6 +198,41 @@ export class Hud {
     const current = places.findIndex((p) => p === this.target);
     const next = places[(current + 1) % places.length];
     if (next) this.choose(next);
+  }
+
+  /** Makes the next step of the story the pilot is following the target, if it can be pointed at. */
+  targetStory(): void {
+    const tale = followed(this.world);
+    const now = tale && objective(this.world, tale);
+    if (!now) return this.toast('', 'You are not following a story. People at stations have them.');
+    if (now.place) return this.choose(now.place);
+    const where = now.isLost ? 'It is not on your charts yet' : this.elsewhere(now.system);
+    this.toast(tale.def.name, `${now.task}.${where ? ` ${where}.` : ''}`);
+  }
+
+  /** Says which way to go for something that is not in sight from here. */
+  private elsewhere(system: string): string | null {
+    const { def, network } = this.world;
+    if (system === def.id) return null;
+    return system === def.ground?.system ? 'Back up in space' : `In ${network.find((x) => x.id === system)?.name}`;
+  }
+
+  /** Keeps the next step of a story in sight, and points at it. */
+  private updateStory(frame: Frame, toScreen: ToScreen): void {
+    const tale = followed(this.world);
+    const now = tale && objective(this.world, tale);
+    const details = now && [now.progress, now.place ? null : now.isLost ? 'Not on your charts yet' : this.elsewhere(now.system)].filter(Boolean).join(', ');
+    const line = now ? [tale.def.name, now.task, details].join('\n') : '';
+    if (line !== this.storyShown) {
+      this.storyShown = line;
+      el('story').hidden = !now;
+      el('story-name').textContent = tale?.def.name ?? '';
+      el('story-task').textContent = now?.task ?? '';
+      el('story-details').textContent = details ?? '';
+    }
+    if (!now?.place || now.place === this.target) return this.storyMarker.hide();
+    const offset = frame.offsetTo(now.place.position);
+    this.storyMarker.show(toScreen(offset), `${labelOf(now.place)}  ${formatDistance(length(offset) - now.place.radius)}`);
   }
 
   choose(place: Place): void {
@@ -308,6 +346,10 @@ export class Hud {
         return this.toast(event.phase === 'open' ? `${event.place.name} is open` : '', event.phase === 'open' ? 'Fly in whenever you are ready.' : 'The stones know what you are carrying.');
       case 'no-mines':
         return this.toast('', 'No mines left. Stations sell them, and some raiders carry them.');
+      case 'story': {
+        const lines = storyNews(event);
+        return this.toast(event.phase === 'over' ? '' : event.name, lines.join(' '));
+      }
       case 'provoked':
         return this.toast(`${event.faction.name} will not forget that`, 'Everyone in that group is after you now.');
       case 'standing':
@@ -408,6 +450,7 @@ export class Hud {
     this.updateHostiles(frame, toScreen);
     this.updateWeather(frame, toScreen);
     this.updateStones(frame, toScreen);
+    this.updateStory(frame, toScreen);
     this.updateLoose(frame, toScreen);
   }
 

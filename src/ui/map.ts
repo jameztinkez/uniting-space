@@ -5,6 +5,7 @@ import { GOODS, type GoodId } from '../sim/goods';
 import { type Vec3, clamp, distance, normalize } from '../sim/math';
 import { forwardOf } from '../sim/ship';
 import { type PlanetDef, toVec } from '../sim/system';
+import { activeTales, objective } from '../sim/stories';
 import { called, factionOf, levelWith } from '../sim/factions';
 import { type Universe, exitOf, systemNow } from '../sim/travel';
 import { type Place, type World, knownPlaces } from '../sim/world';
@@ -227,13 +228,15 @@ export class MapScreen {
     const { ship } = world;
     const places = knownPlaces(world);
     const labels: Label[] = [];
+    const wanted = new Set(activeTales(world).map((t) => objective(world, t)?.place));
     const shapes = [...places].sort((a, b) => b.radius - a.radius).map((p) => {
       const [x, y] = this.at(p.position);
       const { nodes, clear } = this.glyph(p, x, y);
-      labels.push({ text: labelOf(p), x, y, clear, className: p === place ? 'picked' : p.charted ? '' : 'faint', must: p === place });
+      labels.push({ text: labelOf(p), x, y, clear, className: p === place ? 'picked' : p.charted ? '' : 'faint', must: p === place || wanted.has(p) });
       return s('g', { 'data-id': p.id, class: `spot${p === place ? ' picked' : ''}` },
         ...nodes,
         p === place ? s('circle', { cx: x, cy: y, r: clear + 5, class: 'ring' }) : null,
+        wanted.has(p) ? s('circle', { cx: x, cy: y, r: clear + 9, class: 'step' }) : null,
         s('circle', { cx: x, cy: y, r: Math.max(clear, 13), class: 'touch' }));
     });
     const rank = new Map(places.map((p) => [labelOf(p), IMPORTANCE.indexOf(p.kind) + (p.charted ? 0 : 20)]));
@@ -274,6 +277,7 @@ export class MapScreen {
   private placeDetails(p: Place): HTMLElement {
     const { def } = this.world;
     const facts: string[] = [];
+    const steps = activeTales(this.world).filter((t) => objective(this.world, t)?.place === p).map((t) => `${t.def.name}: ${objective(this.world, t)!.task}.`);
     if (p.charted) {
       const station = def.stations.find((x) => x.id === p.id);
       const owner = station && factionOf(this.world, station.faction);
@@ -291,6 +295,7 @@ export class MapScreen {
       h('h3', { textContent: labelOf(p) }),
       h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
+      ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),
       h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'P')));
   }

@@ -1,25 +1,27 @@
 import { GOODS, type GoodId, holdSpace, holdUsed } from '../sim/goods';
 import {
   MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, sellGoods, sellPrice, sellsHere,
-  toggleGear, wantsHere,
+  toggleFinery, toggleGear, wantsHere,
 } from '../sim/market';
 import {
-  GEAR, GEAR_IDS, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
+  FINERY, GEAR, GEAR_IDS, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
 import { type Level, TERMS, called, fineFor, isOutlaw, levelWith, ownerOf, payFine, standingWith } from '../sim/factions';
 import type { FactionDef } from '../sim/system';
-import type { Place, World } from '../sim/world';
+import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow, nodesOf, objective, topicsAt } from '../sim/stories';
+import type { ChoiceDef, NodeDef } from '../sim/story-file';
+import type { Place, World, WorldEvent } from '../sim/world';
 import { h } from './dom';
 
-type Tab = 'trade' | 'ship' | 'equipment' | 'factions';
-const TABS: Record<Tab, string> = { trade: 'Trade', ship: 'Ship', equipment: 'Equipment', factions: 'Factions' };
+type Tab = 'trade' | 'people' | 'ship' | 'equipment' | 'factions';
+const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', ship: 'Ship', equipment: 'Equipment', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
 export interface StationEvents {
   /** Something was bought, sold, fitted or painted. */
-  onChange(kind: 'trade' | 'fit' | 'paint'): void;
+  onChange(kind: 'trade' | 'fit' | 'paint' | 'story'): void;
   onLeave(): void;
 }
 
@@ -29,6 +31,10 @@ export class Station {
   private world!: World;
   private place!: Place;
   private tab: Tab = 'trade';
+  /** The conversation under way. */
+  private talk: { topic: Topic; node: NodeDef | null } | null = null;
+  /** What the last thing said led to. */
+  private news: string[] = [];
 
   constructor(private readonly events: StationEvents) {
     window.addEventListener('keydown', (e) => {
@@ -44,6 +50,8 @@ export class Station {
   open(world: World, place: Place): void {
     this.world = world;
     this.place = place;
+    this.talk = null;
+    this.news = [];
     this.root.hidden = false;
     this.draw();
     this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
@@ -57,15 +65,19 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const sheets = { trade: () => this.trade(), ship: () => this.ship(), equipment: () => this.equipment(), factions: () => this.factions() };
+    const sheets = { trade: () => this.trade(), people: () => this.people(), ship: () => this.ship(), equipment: () => this.equipment(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
     const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).map((id) => {
+      const waiting = id === 'people' ? topicsAt(this.world, this.place.id).filter((t) => t.kind === 'story').length : 0;
       const tab = this.button(TABS[id], `tab-${id}`, () => {
         this.tab = id;
+        this.talk = null;
+        this.news = [];
         this.draw();
       });
+      if (waiting > 0) tab.append(h('span', { className: 'badge', textContent: String(waiting), title: 'Somebody has a story for you' }));
       tab.role = 'tab';
       tab.ariaSelected = String(id === this.tab);
       return tab;
@@ -102,10 +114,114 @@ export class Station {
     return button;
   }
 
-  private act(kind: 'trade' | 'fit', done: boolean): void {
+  private act(kind: 'trade' | 'fit' | 'story', done: boolean): void {
     if (!done) return;
     this.events.onChange(kind);
     this.draw();
+  }
+
+  private people(): Node[] {
+    const { world, talk } = this;
+    if (talk) return this.conversation(talk.topic, talk.node);
+    const topics = topicsAt(world, this.place.id);
+    const people = [...new Set(topics.map((t) => t.person))];
+    const active = activeTales(world);
+    return [
+      ...this.newsLines(),
+      people.length === 0 ? h('p', { className: 'note', textContent: 'Nobody here has time to talk.' }) : null,
+      h('ul', { className: 'options wide people' }, ...people.map((person) => h('li', {},
+        h('div', {}, h('strong', { textContent: person.name }), h('p', { textContent: person.role })),
+        h('div', { className: 'topics' }, ...topics.filter((t) => t.person === person).map((topic) => {
+          const heard = topic.kind === 'chat' && world.pilot.heard.includes(topic.key);
+          const button = this.button(topic.kind === 'story' ? topic.tale.def.name : topic.conversation.about,
+            `talk-${topic.kind === 'story' ? topic.tale.key : topic.key}`, () => this.begin(topic));
+          button.className = topic.kind === 'story' ? 'story' : heard ? 'heard' : '';
+          if (topic.kind === 'story' && topic.isNew) button.append(h('span', { className: 'badge', textContent: 'New' }));
+          return button;
+        }))))),
+      active.length === 0 ? null : h('section', {}, h('h3', { textContent: 'Your stories' }),
+        h('ul', { className: 'options wide' }, ...active.map((tale) => this.tale(tale)))),
+    ].filter((n) => n !== null);
+  }
+
+  private tale(tale: Tale): HTMLLIElement {
+    const { world } = this;
+    const now = objective(world, tale)!;
+    const following = world.pilot.following === tale.key;
+    const where = world.network.find((x) => x.id === now.system);
+    const elsewhere = where && where.id !== (world.def.ground?.system ?? world.def.id) ? `In ${where.name}.` : null;
+    return h('li', { className: following ? 'fitted' : '' },
+      h('div', {}, h('strong', { textContent: tale.def.name, title: tale.def.description }), h('p', { textContent: now.task }),
+        h('p', { className: 'detail', textContent: [now.progress && `${now.progress}.`, elsewhere].filter(Boolean).join(' ') })),
+      this.button(following ? 'Stop following' : 'Follow', `follow-${tale.key}`, () => {
+        follow(world, following ? null : tale);
+        this.act('story', true);
+      }));
+  }
+
+  private begin(topic: Topic): void {
+    this.talk = { topic, node: nodesOf(topic)[0] ?? null };
+    this.news = [];
+    this.draw();
+    this.focusTalk();
+  }
+
+  /** The old buttons are gone, so the keyboard needs somewhere to go. */
+  private focusTalk(): void {
+    this.root.querySelector<HTMLElement>('.answers button, .people button')?.focus();
+  }
+
+  private conversation(topic: Topic, node: NodeDef | null): Node[] {
+    const { world } = this;
+    const { person } = topic;
+    const head = h('header', {}, h('h3', { textContent: person.name }), h('p', { textContent: person.role }));
+    const answers: Node[] = [];
+    if (topic.kind === 'story' && topic.step.do === 'bring') {
+      const { good, count } = topic.step;
+      const name = GOODS[good].name.toLowerCase();
+      const aboard = world.hold[good] ?? 0;
+      return [h('div', { className: 'talk' }, head,
+        h('p', { className: 'says', textContent: `${topic.step.task}. You have ${aboard} aboard.` }),
+        h('div', { className: 'answers' },
+          this.button(`Hand over ${count} ${name}`, 'deliver', () => this.said(topic, (events) => {
+            deliver(world, topic, events);
+            return null;
+          }), canDeliver(world, topic) ? null : `You need ${count - aboard} more`),
+          this.button('Not yet', 'talk-end', () => this.leaveTalk())))];
+    }
+    if (!node) return [];
+    const say = (choice: ChoiceDef | null) => () => this.said(topic, (events) => answer(world, topic, choice, events));
+    answers.push(...node.choices.map((choice, i) => this.button(choice.says, `say-${i}`, say(choice))));
+    if (answers.length === 0) answers.push(this.button('Goodbye', 'say-end', say(null)));
+    return [h('div', { className: 'talk' }, head, ...this.newsLines(), h('p', { className: 'says', role: 'status', textContent: node.says }), h('div', { className: 'answers' }, ...answers))];
+  }
+
+  /** Says something, then shows what it led to. */
+  private said(topic: Topic, speak: (events: WorldEvent[]) => NodeDef | null): void {
+    const events: WorldEvent[] = [];
+    const next = speak(events);
+    this.news = events.flatMap((e) => (e.type === 'story' ? storyNews(e) : e.type === 'standing' ? [`${e.faction.name} is now ${e.level} towards you.`] : []));
+    if (next) this.talk = { topic, node: next };
+    else {
+      // If the same person has the next thing to say, they carry straight on.
+      const more = topic.kind === 'story' && events.length > 0
+        ? topicsAt(this.world, this.place.id).find((t) => t.kind === 'story' && t.tale === topic.tale && t.step.do === 'talk') : undefined;
+      this.talk = more ? { topic: more, node: nodesOf(more)[0]! } : null;
+    }
+    if (events.length > 0) this.events.onChange('story');
+    this.draw();
+    this.root.querySelector('.sheet')!.scrollTop = 0;
+    this.focusTalk();
+  }
+
+  private leaveTalk(): void {
+    this.talk = null;
+    this.draw();
+    this.focusTalk();
+  }
+
+  private newsLines(): HTMLElement[] {
+    return this.news.length === 0 ? [] : [h('div', { className: 'news', role: 'status' }, ...this.news.map((textContent) => h('p', { textContent })))];
   }
 
   private trade(): Node[] {
@@ -156,12 +272,26 @@ export class Station {
         ...compare('Laser damage', stats.laser.damage, STARTER_SHIP.laser.damage)),
       h('section', {}, h('h3', {}, 'Hull', this.colour('hull', 'Hull'))),
       ...SLOTS.map((slot) => this.slot(slot)),
+      ...this.finery(),
     ];
+  }
+
+  private finery(): Node[] {
+    const { pilot } = this.world;
+    if (pilot.finery.length === 0) return [h('p', { className: 'note', textContent: 'Some parts and decorations are never sold. People at stations know how to come by them.' })];
+    const options = pilot.finery.map((id) => {
+      const worn = pilot.loadout.finery.includes(id);
+      return this.option(id, FINERY[id].name, FINERY[id].note, 'Changes nothing but how you look', {
+        fitted: worn, label: worn ? 'Take off' : 'Put on', problem: null, action: () => this.act('fit', toggleFinery(this.world, id)),
+      });
+    });
+    return [h('section', {}, h('h3', {}, 'Decorations', this.colour('finery', 'Decoration')), h('ul', { className: 'options' }, ...options))];
   }
 
   private slot(slot: Slot): HTMLElement {
     const { pilot } = this.world;
-    const options = partsFor(slot).map((id: PartId) => {
+    // Prizes stay a surprise until they are won.
+    const options = partsFor(slot).filter((id) => !PARTS[id].prize || pilot.parts.includes(id)).map((id: PartId) => {
       const part = PARTS[id];
       const fitted = pilot.loadout.parts[slot] === id;
       const problem = partProblem(this.world, id);
@@ -245,6 +375,13 @@ export class Station {
     return h('label', { className: 'colour' }, `${name} colour`, input);
   }
 }
+
+/** What a step in a story brought, in words. */
+export const storyNews = (e: Extract<WorldEvent, { type: 'story' }>): string[] => [
+  e.phase === 'over' ? `${e.name} is over.` : null,
+  e.got.length > 0 ? `You have been given ${e.got.length > 1 ? `${e.got.slice(0, -1).join(', ')} and ${e.got.at(-1)}` : e.got[0]}.` : null,
+  e.task && `Next: ${e.task}.`,
+].filter((x) => x !== null);
 
 const LEVEL_NAMES: Record<Level, string> = { hostile: 'Hostile', wary: 'Wary', neutral: 'Neutral', friendly: 'Friendly', allied: 'Allied' };
 const MEANING: Record<Level, string> = {

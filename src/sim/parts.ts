@@ -15,6 +15,8 @@ interface Part {
   note: string;
   /** Power it draws from the engine. For engines, the power supplied. */
   power: number;
+  /** Never sold: it has to be won. The part it is built on gives it its shape. */
+  prize?: PartBase;
   apply(stats: ShipStats): void;
 }
 
@@ -89,10 +91,50 @@ export const PARTS = define({
     slot: 'lasers', name: 'Lance', price: 7200, power: 4, note: 'Hits nearly twice as hard, from further away.',
     apply: (s) => { s.laser.damage *= 1.9; s.laser.range *= 1.25; s.laser.speed *= 1.15; },
   },
+
+  // Won in stories. Each is a little better than money can buy, or good in a way that nothing on sale is.
+  'engine-lodestar': {
+    slot: 'engine', name: 'Lodestar', price: 0, power: 15, prize: 'engine-colossus', note: 'Found, not built. It pulls towards somewhere, and gets there first.',
+    apply: (s) => { s.maxSpeed *= 1.32; s.thrusterSpeed *= 1.12; s.warpSpeed *= 1.35; s.weaponPower *= 1.7; s.weaponRecharge *= 1.7; },
+  },
+  'wings-umbra': {
+    slot: 'wings', name: 'Umbra', price: 0, power: 0, prize: 'wings-swept', note: 'Shaped after something with feathers. Fast, and still sharp in a turn.',
+    apply: (s) => { s.maxSpeed *= 1.12; s.thrusterSpeed *= 1.1; turn(s, 1.18); s.strafeSpeed *= 1.2; },
+  },
+  'hold-lamplighter': {
+    slot: 'hold', name: 'Lamplighter', price: 0, power: 0, prize: 'hold-60', note: '85 units, packed so well that the ship hardly notices.',
+    apply: (s) => { s.holdSize = 85; s.maxSpeed *= 0.98; },
+  },
+  'thrusters-comet': {
+    slot: 'thrusters', name: 'Comet', price: 0, power: 2, prize: 'thrusters-surge', note: 'Burns twice as long as it should, and nobody knows why.',
+    apply: (s) => { s.thrusterSpeed *= 1.22; s.thrusterCapacity *= 2; s.thrusterRecharge *= 1.7; s.coastAcceleration *= 1.6; },
+  },
+  'shield-verger': {
+    slot: 'shield', name: 'Verger', price: 0, power: 4, prize: 'shield-bulwark', note: 'Old, and very strict about what it lets through.',
+    apply: (s) => { s.shield *= 2.7; s.shieldRecharge *= 2; s.shieldDelay *= 0.7; },
+  },
+  'lasers-answer': {
+    slot: 'lasers', name: 'Answer', price: 0, power: 4, prize: 'lasers-lance', note: 'Fires sooner after every shot than the last people to see it expected.',
+    apply: (s) => { s.laser.damage *= 1.9; s.laser.interval *= 0.82; s.laser.range *= 1.3; s.laser.speed *= 1.2; },
+  },
 });
+/** Shapes that a prize can take after. */
+type PartBase = 'engine-colossus' | 'wings-swept' | 'hold-60' | 'thrusters-surge' | 'shield-bulwark' | 'lasers-lance';
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as [PartId, ...PartId[]];
 export const partsFor = (slot: Slot): PartId[] => PART_IDS.filter((id) => PARTS[id].slot === slot);
+export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'lasers-answer'] as const satisfies readonly PartId[];
+
+/** Things to wear, which change nothing but how the ship looks. All of them are won. */
+export const FINERY = {
+  lamps: { name: 'Running lights', note: 'A small lamp on every corner of the ship.' },
+  stripe: { name: 'Racing stripe', note: 'It does not make you faster. It has been tested.' },
+  runes: { name: 'Wing runes', note: 'Copied from a wall that nobody can read.' },
+  tail: { name: 'Tail feathers', note: 'Shed by something very large.' },
+  halo: { name: 'Halo', note: 'A ring of light behind the cockpit. Rings seem to approve.' },
+} as const;
+export type FineryId = keyof typeof FINERY;
+export const FINERY_IDS = Object.keys(FINERY) as [FineryId, ...FineryId[]];
 
 /** Equipment bolted on besides the parts. Its key is its place in this list, plus one: mines come first. */
 export const GEAR = {
@@ -111,19 +153,21 @@ export const GEAR_IDS = Object.keys(GEAR) as [GearId, ...GearId[]];
 export const gearKey = (id: GearId): string => String(GEAR_IDS.indexOf(id) + 2);
 
 /** Things on the ship whose colour the pilot picks. For thrusters it is the flame. */
-export const PAINTED = ['hull', ...SLOTS, 'turret'] as const;
+export const PAINTED = ['hull', ...SLOTS, 'turret', 'finery'] as const;
 export type Painted = (typeof PAINTED)[number];
 
 export interface Loadout {
   parts: Record<Slot, PartId>;
   gear: GearId[];
+  finery: FineryId[];
   colours: Record<Painted, string>;
 }
 
 export const starterLoadout = (): Loadout => ({
   parts: Object.fromEntries(SLOTS.map((slot) => [slot, partsFor(slot)[0]!])) as Record<Slot, PartId>,
   gear: [],
-  colours: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55' },
+  finery: [],
+  colours: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55', finery: '#8fe0ff' },
 });
 
 export const powerSupply = ({ parts }: Loadout): number => PARTS[parts.engine].power;

@@ -7,7 +7,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { type Loadout, starterLoadout } from '../sim/parts';
+import { type Loadout, PARTS, SLOTS, type Slot, starterLoadout } from '../sim/parts';
 import { type Point, type ShipModel, block, glow, hull, paint } from './models';
 
 export interface PlayerShip extends ShipModel {
@@ -54,7 +54,10 @@ const WINGS: Record<string, { chords: Chord[]; gun: Point; canard?: Chord[] }> =
 
 /** The player's ship, put together from the parts it carries. About 20 m long, nose towards +Z. */
 export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): PlayerShip => {
-  const { parts, gear, colours } = loadout;
+  const { gear, colours, finery } = loadout;
+  // Prizes borrow the shape of a part on sale, and shine.
+  const parts = Object.fromEntries(SLOTS.map((slot) => [slot, PARTS[loadout.parts[slot]].prize ?? loadout.parts[slot]])) as Loadout['parts'];
+  const isPrize = (slot: Slot): boolean => PARTS[loadout.parts[slot]].prize !== undefined;
   const before = new Set(scene.materials);
   const root = new TransformNode('ship', scene);
   const coat = (name: keyof Loadout['colours'], shine: number): StandardMaterial => {
@@ -187,6 +190,54 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     const strip = glow(scene, 'ship-cloak', '#4fd8c4');
     for (const side of [1, -1]) add(box(0.12, 0.12, 5), strip, side * 1.93, 0.05, -1.4);
   }
+
+  const shine = glow(scene, 'ship-prize', '#ffd98a');
+  const [tipX, tipFront, tipBack, tipY] = wings.chords.at(-1)!;
+  const [rootX, rootFront, rootBack, rootY] = wings.chords[0]!;
+  const band = (around: number, x: number, y: number, z: number): void => {
+    add(CreateTorus('band', { diameter: around, thickness: 0.14, tessellation: 28 }, scene), shine, x, y, z).rotation.x = Math.PI / 2;
+  };
+  if (isPrize('engine')) for (const e of engines) for (const side of e.x === 0 ? [1] : [1, -1]) for (const z of [0.2, -0.25]) band(e.radius * 2, side * e.x, e.y, e.z + z * e.length);
+  if (isPrize('hold')) for (const side of [1, -1]) add(box(0.1, 0.1, 5.6), shine, side * 1.52, -1.4, -0.8);
+  if (isPrize('thrusters')) for (const e of engines) for (const side of e.x === 0 ? [1] : [1, -1]) band(e.radius * 2.3, side * e.x, e.y, e.z - e.length / 2 - 0.5);
+  if (isPrize('shield')) band(5, 0, 0.1, -0.2);
+  if (isPrize('lasers')) for (const side of [1, -1]) for (const z of [4.6, 5.6, 6.6]) band(0.62, side * wings.gun[0], wings.gun[1], wings.gun[2] + z);
+  if (isPrize('wings')) {
+    for (const side of [1, -1]) {
+      const edge = (x: number, z: number, y: number): Point[] => [[side * x, y + 0.08, z + 0.1], [side * x, y + 0.08, z - 0.1], [side * x, y - 0.08, z - 0.1], [side * x, y - 0.08, z + 0.1]];
+      add(block(scene, 'edge', edge(rootX, rootBack, rootY), edge(tipX, tipBack, tipY)), shine).material!.backFaceCulling = false;
+    }
+  }
+
+  const trim = glow(scene, 'ship-finery', colours.finery);
+  trim.backFaceCulling = false;
+  for (const side of [1, -1]) {
+    if (finery.includes('lamps')) {
+      for (const [x, y, z] of [[tipX, tipY, tipFront], [tipX, tipY, tipBack], [2.65, 3, -7.4], [1.1, -0.2, 6.2]] as const) {
+        add(CreateSphere('lamp', { segments: 6, diameter: 0.36 }, scene), trim, side * x, y, z);
+      }
+    }
+    if (finery.includes('runes')) {
+      for (let i = 0; i < 5; i++) {
+        const along = 0.2 + i * 0.14;
+        const mid = (a: number, b: number): number => a + (b - a) * along;
+        const mark = add(box(0.14, 0.05, 1.5 - (i % 3) * 0.4), trim, side * mid(rootX, tipX), mid(rootY, tipY) + 0.32 * (1 - along * 0.5), (mid(rootFront, tipFront) + mid(rootBack, tipBack)) / 2);
+        mark.rotation.y = side * (i % 2 ? 0.7 : -0.35);
+      }
+    }
+    if (finery.includes('stripe')) {
+      add(box(0.22, 0.06, 7.4), trim, side * 0.62, 1.06, -2.6);
+      add(box(0.18, 0.06, 3.4), trim, side * 0.4, 0.6, 6.6).rotation.x = 0.09;
+    }
+    if (finery.includes('tail')) {
+      for (const [spread, long] of [[0.12, 5.2], [0.34, 4.6], [0.58, 3.8]] as const) {
+        const feather = add(box(0.55, 0.05, long), trim, side * Math.sin(spread) * (long / 2 + 0.6), 0.5, -7 - Math.cos(spread) * (long / 2));
+        feather.rotation.y = side * -spread;
+        feather.rotation.x = -0.12;
+      }
+    }
+  }
+  if (finery.includes('halo')) add(CreateTorus('halo', { diameter: 3.6, thickness: 0.09, tessellation: 40 }, scene), trim, 0, 2.1, 0.6).rotation.x = Math.PI / 2 - 0.25;
 
   // Some of these may be on no mesh at all, so they are not found through the ship.
   const materials = scene.materials.filter((m) => !before.has(m));

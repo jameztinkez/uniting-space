@@ -23,6 +23,7 @@ import type { Glut } from './market';
 import type { GearId } from './parts';
 import { type Level, levelWith, ownerOf } from './factions';
 import { type Pilot, createPilot } from './pilot';
+import { type Tale, stepStories, talesOf } from './stories';
 import { type Mine, stepMineRack, stepMines } from './mines';
 import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } from './salvage';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
@@ -125,6 +126,8 @@ export type WorldEvent =
   | { type: 'mined-out' }
   | { type: 'heat' }
   | { type: 'docked'; place: Place }
+  /** `got` lists what the pilot was given, in words. `task` is what to do next. */
+  | { type: 'story'; phase: 'begun' | 'step' | 'over' | 'given'; name: string; task: string | null; got: string[] }
   /** A faction has changed its mind about the pilot. */
   | { type: 'standing'; faction: FactionDef; level: Level; better: boolean }
   | { type: 'unwelcome'; faction: FactionDef; fine: number }
@@ -189,6 +192,9 @@ export interface World {
   arms: Arms;
   /** The player's money, parts and equipment. Shared by every system. */
   pilot: Pilot;
+  network: SystemDef[];
+  /** Every story there is to be part of. */
+  tales: Tale[];
   gear: Gear;
   glut: Glut;
   hold: Hold;
@@ -243,7 +249,8 @@ export const ROCK_VARIANTS = 4;
 /** How close you must come to stumble on something hidden in a plasma cloud. */
 const SIGHT_IN_CLOUD = 1000;
 
-export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot()): World => {
+/** `network` is every system there is, for stories that lead from one to another. */
+export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot(), network: SystemDef[] = [def]): World => {
   const places: Place[] = [
     ...(def.ground ? [] : [sun(def.star, 20_000)]),
     ...def.planets.map((p) => ({ ...place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000), hasLand: canLand(p) })),
@@ -321,6 +328,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     defences: { shield: stats.shield, hull: stats.hull, sinceHit: 0 },
     arms: createArms(stats),
     pilot,
+    network,
+    tales: talesOf(network),
     gear: createGear(),
     glut: new Map(),
     hold: {},
@@ -452,6 +461,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepStorm(world, dt, events);
   updateLock(world, controls.nextLock);
   if (controls.nextLock) beginSwing(world);
+  stepStories(world, events);
   return events;
 };
 

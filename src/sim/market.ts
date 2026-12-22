@@ -1,6 +1,6 @@
 import { GOODS, GOOD_IDS, type GoodId, adjustHold, holdSpace, holdUsed } from './goods';
 import { GEAR, type GearId, PARTS, type PartId, powerSupply, powerUse, statsFor } from './parts';
-import type { Loadout, Painted } from './parts';
+import type { FineryId, Loadout, Painted } from './parts';
 import { ownerOf, termsAt, thankForTrade } from './factions';
 import { createRng } from './rng';
 import type { World } from './world';
@@ -122,6 +122,7 @@ const reduced = (world: World, price: number): number => Math.round(price * (1 -
 /** Why the pilot cannot have this, or null. Owned things cost nothing to fit again. */
 export const partProblem = (world: World, id: PartId): string | null => {
   const { pilot } = world;
+  if (!pilot.parts.includes(id) && PARTS[id].prize) return 'Not for sale';
   if (!pilot.parts.includes(id) && pilot.credits < partPrice(world, id)) return 'Not enough credits';
   return objection(world, withPart(pilot, id));
 };
@@ -153,6 +154,15 @@ export const toggleGear = (world: World, id: GearId): boolean => {
     pilot.gear.push(id);
   }
   refit(world, withGear(pilot, id, !pilot.loadout.gear.includes(id)));
+  return true;
+};
+
+/** Puts something on, or takes it off. */
+export const toggleFinery = (world: World, id: FineryId): boolean => {
+  const { pilot } = world;
+  if (!pilot.finery.includes(id)) return false;
+  const { finery } = pilot.loadout;
+  pilot.loadout = { ...pilot.loadout, finery: finery.includes(id) ? finery.filter((f) => f !== id) : [...finery, id] };
   return true;
 };
 
