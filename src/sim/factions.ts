@@ -1,12 +1,8 @@
+import { FROM, type Level, levelAt } from './standing';
 import type { FactionDef } from './system';
 import type { World, WorldEvent } from './world';
 
-/** What a faction thinks of the pilot, from worst to best. */
-export const LEVELS = ['hostile', 'wary', 'neutral', 'friendly', 'allied'] as const;
-export type Level = (typeof LEVELS)[number];
-
-/** Standing runs from -100 to 100. Each level starts here. */
-const FROM: Record<Level, number> = { hostile: -100, wary: -40, neutral: -10, friendly: 25, allied: 60 };
+export { LEVELS, type Level, levelAt } from './standing';
 
 export const PROVOKED = -8;
 export const KILLED = -12;
@@ -18,8 +14,6 @@ const TRADE = 0.05;
 const TRADE_LIMIT = 45;
 /** Credits to win back a point of standing. Criminals charge more for their forgiveness. */
 const [POINT_PRICE, OUTLAW_PRICE] = [40, 160];
-
-export const levelAt = (standing: number): Level => [...LEVELS].reverse().find((level) => standing >= FROM[level]) ?? 'hostile';
 
 /** Its name as it reads in the middle of a sentence. */
 export const called = ({ name }: FactionDef): string => (/^The /.test(name) ? name.replace('The', 'the') : `the ${name}`);

@@ -82,6 +82,7 @@ export class Game {
     const toggleFullScreen = bindFullScreen(() => this.hud.explainFullScreen());
     this.input = new Input(canvas, (command) => {
       if (command === 'next-target') this.hud.nextTarget();
+      else if (command === 'story') this.hud.targetStory();
       else if (command === 'mute') toggleMute();
       else if (command === 'autopilot') this.toggleAutopilot();
       else if (command === 'full-screen') toggleFullScreen();
@@ -101,7 +102,7 @@ export class Game {
     };
     this.station = new Station({
       onChange: (kind) => {
-        this.sound.cue(kind === 'trade' ? 'traded' : kind === 'fit' ? 'fitted' : 'collected');
+        this.sound.cue(kind === 'trade' ? 'traded' : kind === 'fit' ? 'fitted' : kind === 'story' ? 'discovery' : 'collected');
         this.save();
       },
       onLeave: () => this.leaveStation(),

@@ -6,6 +6,7 @@ import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS,
 import { NEST_REACH, TERRITORY } from './birds';
 import type { GroundDef } from './ground';
 import { canLand, surfaceOf } from './surface';
+import { conversation, person, readRef, story, storyProblems } from './story-file';
 import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
@@ -291,6 +292,10 @@ const systemSchema = z.strictObject({
   ruins: z.array(ruin).max(3).default([]),
   birds: z.array(bird).max(2).default([]),
   worms: z.array(worm).max(2).default([]),
+  /** Who there is to talk to at the stations, what they say, and the stories they are part of. */
+  people: z.array(person).max(24).default([]),
+  conversations: z.array(conversation).max(80).default([]),
+  stories: z.array(story).max(8).default([]),
 });
 
 /** A solar system, or the surface of a planet dressed as one. Only a surface has `ground`. */
@@ -357,8 +362,26 @@ export const parseSystem = (input: unknown): SystemDef => {
     if (!canLand(planet)) problems.push(`${planet.id}: nobody can land on a gas planet`);
     else problems.push(...findLayoutProblems(surfaceOf(result.data, planet)).map((problem) => `on ${planet.id}: ${problem}`));
   }
+  problems.push(...storyProblems(result.data.id, result.data, namesIn(result.data)));
   if (problems.length > 0) throw new SystemFileError(problems);
   return result.data;
+};
+
+/** Everything in a system and on its planets that a story can mention. */
+const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden: string[]; groups: string[]; factions: string[] } => {
+  const lands = def.planets.flatMap((p) => p.land ?? []);
+  const ids = (list: { id: string }[]): string[] => list.map((x) => x.id);
+  const stations = ids([...def.stations, ...lands.flatMap((l) => l.stations)]);
+  return {
+    stations,
+    places: [...stations, ...ids([
+      def.star, ...def.planets, ...def.fields, ...def.wormholes, ...def.clouds, ...def.spheres, ...def.rings, ...def.comets, ...def.holes,
+      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
+    ])],
+    hidden: ids([...def.wormholes.filter((w) => w.hidden), ...def.fields.filter((f) => f.kind === 'debris')]),
+    groups: ids([...def.raiders, ...lands.flatMap((l) => l.raiders)]),
+    factions: ids(def.factions),
+  };
 };
 
 const findLayoutProblems = (def: SystemDef): string[] => {
@@ -584,6 +607,23 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
       const known = factions.get(f.id);
       if (known && (known.name !== f.name || known.colour !== f.colour || known.starts !== f.starts)) problems.push(`${def.id}: ${f.id} is not the same there as in another system`);
       factions.set(f.id, f);
+    }
+  }
+  for (const def of systems) {
+    for (const tale of def.stories) {
+      const check = (text: string | undefined, what: string, list: (other: SystemDef) => string[]): void => {
+        if (!text) return;
+        const at = readRef(text, def.id);
+        const other = byId.get(at.system);
+        if (!other) problems.push(`${def.id}, ${tale.id}: there is no system called ${at.system}`);
+        else if (!list(other).includes(at.id)) problems.push(`${def.id}, ${tale.id}: ${at.system} has no ${what} called ${at.id}`);
+      };
+      check(tale.needs?.after, 'story', (x) => x.stories.map((t) => t.id));
+      for (const at of tale.steps) {
+        if (at.do === 'talk' || at.do === 'bring') check(at.who, 'person', (x) => x.people.map((p) => p.id));
+        if (at.do === 'go') check(at.to, 'place', (x) => namesIn(x).places);
+        if (at.do === 'defeat') check(at.group, 'group of ships', (x) => namesIn(x).groups);
+      }
     }
   }
   const keys = new Set(systems.flatMap((def) => [def, ...def.planets.flatMap((p) => p.land ?? [])].flatMap((x) => [...x.derelicts, ...x.ruins]).map((d) => d.key?.id)));

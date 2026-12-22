@@ -133,6 +133,8 @@ export class Sound {
         return this.play(event.phase === 'mast' ? 'collected' : event.phase === 'open' ? 'discovery' : event.phase === 'charging' ? 'emp' : event.phase === 'fired' || event.phase === 'gone' ? 'explosion' : 'hostile');
       case 'derelict':
         return this.play(event.phase === 'awake' ? 'hostile' : event.phase === 'entered' ? 'debris' : 'discovery');
+      case 'story':
+        return this.play(event.phase === 'over' ? 'discovery' : 'charted');
       case 'crashed':
         return this.play('debris');
       case 'beast':

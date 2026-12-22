@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { GOOD_IDS, type Hold } from './goods';
 import {
-  GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
+  FINERY_IDS, type FineryId, GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
 } from './parts';
+import type { Thread } from './stories';
 import type { World } from './world';
 
 /** What belongs to the player rather than to a place, so it comes along everywhere. */
@@ -17,11 +18,19 @@ export interface Pilot {
   keys: { id: string; name: string }[];
   /** What each faction thinks of this pilot, for those with a reason to have changed their minds. */
   standing: Record<string, number>;
+  /** Stories begun, by system and story. */
+  stories: Record<string, Thread>;
+  /** The story whose next step is on the screen. */
+  following: string | null;
+  /** Small talk already had, oldest first. */
+  heard: string[];
+  /** Things to wear that this pilot has won. */
+  finery: FineryId[];
 }
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {} };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, stories: {}, following: null, heard: [], finery: [] };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -36,11 +45,16 @@ const progressFile = z.object({
     loadout: z.object({
       parts: z.record(z.enum(SLOTS), z.enum(PART_IDS)),
       gear: z.array(z.enum(GEAR_IDS)),
+      finery: z.array(z.enum(FINERY_IDS)).default([]),
       colours: z.partialRecord(z.enum(PAINTED), colour),
     }),
     taken: z.array(z.string()).default([]),
     keys: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
     standing: z.record(z.string(), z.number().min(-100).max(100)).default({}),
+    stories: z.record(z.string(), z.object({ step: z.string(), count, done: z.boolean() })).default({}),
+    following: z.string().nullable().default(null),
+    heard: z.array(z.string()).default([]),
+    finery: z.array(z.enum(FINERY_IDS)).default([]),
   }),
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,
@@ -92,6 +106,7 @@ export const parseProgress = (saved: unknown): Progress | null => {
   const loadout: Loadout = {
     parts: { ...pilot.loadout.parts },
     gear: [...new Set(pilot.loadout.gear)].filter((id) => pilot.gear.includes(id)),
+    finery: [...new Set(pilot.loadout.finery)].filter((id) => pilot.finery.includes(id)),
     colours: { ...starter.colours, ...pilot.loadout.colours },
   };
   for (const slot of SLOTS) {

@@ -36,7 +36,7 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
   const def = systems.get(saved?.system ?? home) ?? systems.get(home);
   if (!def) throw new Error(`There is no system called ${home}`);
   const pilot = saved?.pilot ?? createPilot();
-  const current = createWorld(def, statsFor(pilot.loadout), pilot);
+  const current = createWorld(def, statsFor(pilot.loadout), pilot, defs);
   if (saved) {
     current.hold = saved.hold;
     current.arms.torpedoes = Math.min(saved.torpedoes, current.stats.torpedo.capacity);
@@ -85,7 +85,7 @@ const visit = (universe: Universe, def: SystemDef): World => {
   const from = universe.current;
   let to = universe.worlds.get(def.id);
   if (!to) {
-    to = createWorld(def, from.stats, from.pilot);
+    to = createWorld(def, from.stats, from.pilot, [...universe.systems.values()]);
     if (universe.progress) restoreFound(to, universe.progress);
   }
   universe.worlds.set(def.id, to);

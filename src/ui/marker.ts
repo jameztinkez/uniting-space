@@ -17,7 +17,7 @@ export class Marker {
   private readonly text = document.createTextNode('');
   private readonly bars = [document.createElement('b'), document.createElement('b')] as const;
 
-  constructor(parent: HTMLElement, private readonly look: 'nav' | 'scanned' | 'hostile' | 'crate' | 'mine' | 'locked' | 'shelter' | 'stone') {
+  constructor(parent: HTMLElement, private readonly look: 'nav' | 'scanned' | 'hostile' | 'crate' | 'mine' | 'locked' | 'shelter' | 'stone' | 'story') {
     this.root.className = `marker ${look}`;
     this.label.append(this.text);
     if (look === 'locked') {
@@ -43,7 +43,7 @@ export class Marker {
   }
 
   show(at: ScreenPoint, text: string, health?: { shield: number; hull: number }): void {
-    const arrow = this.look === 'nav' || this.look === 'locked' || this.look === 'shelter' || this.look === 'stone';
+    const arrow = this.look === 'nav' || this.look === 'locked' || this.look === 'shelter' || this.look === 'stone' || this.look === 'story';
     this.root.hidden = !at.visible && !arrow;
     if (this.root.hidden) return;
     this.text.data = text;
@@ -60,7 +60,7 @@ export class Marker {
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
     const angle = Math.atan2(at.y - cy, at.x - cx);
-    const reach = this.look === 'locked' ? 0.5 : this.look === 'shelter' || this.look === 'stone' ? 0.6 : 0.72;
+    const reach = this.look === 'locked' ? 0.5 : this.look === 'shelter' || this.look === 'stone' ? 0.6 : this.look === 'story' ? 0.84 : 0.72;
     const radius = Math.max(60, Math.min(cx - 100, cy * reach));
     this.root.style.setProperty('--turn', `${angle + Math.PI / 2}rad`);
     place(this.root, cx + Math.cos(angle) * radius, Math.min(cy + Math.sin(angle) * radius, window.innerHeight - INSTRUMENTS));

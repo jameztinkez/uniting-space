@@ -3,7 +3,7 @@ import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { type MouseSettings, loadMouseSettings, nudge, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -83,6 +83,7 @@ export class Input {
         if (!e.repeat) { this.manual = false; onCommand('autopilot'); }
       }
       else if (e.code === 'KeyM') { if (!e.repeat) onCommand('map'); }
+      else if (e.code === 'KeyY') { if (!e.repeat) onCommand('story'); }
       else if (e.code === 'KeyJ') { if (!e.repeat) onCommand('galaxy'); }
       else if (e.code === 'KeyK') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
