@@ -8,6 +8,7 @@ import { fly, updateAutopilot } from './autopilot';
 import { dock } from './docking';
 import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
+import { stepHeat } from './heat';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
@@ -43,6 +44,8 @@ export interface Place {
   gravityRadius: number;
   /** Coming this close charts the place. */
   chartRadius: number;
+  /** A ship closer than this to a star burns. Zero for everything else. */
+  heatRadius: number;
   /** Id of the plasma cloud around it, if any. */
   cloud: string | null;
 }
@@ -71,6 +74,7 @@ export type WorldEvent =
   | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
+  | { type: 'heat' }
   | { type: 'docked'; place: Place }
   | { type: 'dock-refused'; reason: 'speed' | 'range' }
   | { type: 'gear'; id: GearId; phase: 'ready' | 'engaging' | 'active' | 'cooling' }
@@ -104,6 +108,8 @@ export interface World {
   cloud: Place | null;
   /** The debris field the player is stuck in. */
   debris: Place | null;
+  /** How hard a star is burning the player, 0 to 1. */
+  heat: number;
   /** Where the autopilot is heading, while it is on. */
   autopilot: Place | null;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
@@ -151,7 +157,7 @@ const SIGHT_IN_CLOUD = 1000;
 
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot()): World => {
   const places: Place[] = [
-    place('star', def.star, def.star.radius, heatReach(def.star.radius) + STAR_MARGIN, 20_000),
+    { ...place('star', def.star, def.star.radius, heatReach(def.star.radius) + STAR_MARGIN, 20_000), heatRadius: def.star.radius + heatReach(def.star.radius) },
     ...def.planets.map((p) => place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000)),
     ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
     ...def.fields.map((f) => (f.kind === 'debris'
@@ -177,6 +183,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     insideWormhole: null,
     cloud: null,
     debris: null,
+    heat: 0,
     autopilot: null,
     haven: null,
     docked: null,
@@ -229,6 +236,7 @@ const place = (
   charted: false,
   detected: false,
   cloud: null,
+  heatRadius: 0,
   gravityRadius: radius + gravityMargin,
   chartRadius: radius + chartMargin,
 });
@@ -274,6 +282,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
+  stepHeat(world, dt, events);
   updateLock(world, controls.nextLock);
   return events;
 };

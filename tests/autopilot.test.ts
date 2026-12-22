@@ -24,6 +24,7 @@ const travel = (world: World, id: string): number => {
   for (let t = 1; t < 240 * 60; t++) {
     if (statuses(events).includes('arrived')) return t / 60;
     events = step(world);
+    if (events.some((e) => e.type === 'heat')) throw new Error(`flew into the heat of a star on the way to ${id}`);
     if (events.some((e) => e.type === 'wormhole')) throw new Error(`flew into a wormhole on the way to ${id}`);
     for (const p of world.places) {
       if (p.kind === 'field' || p.kind === 'wormhole' || p.kind === 'cloud') continue;
@@ -41,8 +42,8 @@ describe('autopilot', () => {
         if (from === to) continue;
         const world = load(def);
         const start = placeOf(world, from);
-        // Deep inside asteroid fields, near the surface of everything else.
-        const out = start.kind === 'field' ? start.radius * 0.5 : start.radius + 400;
+        // Deep inside asteroid fields, just outside the heat of a star, near the surface of everything else.
+        const out = start.kind === 'field' ? start.radius * 0.5 : Math.max(start.radius, start.heatRadius) + 400;
         world.ship.position = add(start.position, scale(normalize(vec(0.4, 0.9, 0.3)), out));
         const target = placeOf(world, to);
         world.ship.orientation = lookRotation(sub(world.ship.position, target.position));
