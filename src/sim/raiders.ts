@@ -123,7 +123,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
       sendHome(raider);
     }
     fly(world, raider, dt);
-    if (raider.mode === 'attack') shoot(world, raider, dt);
+    if (raider.mode === 'attack') shoot(world, raider, dt, events);
     rechargeShield(raider.defences, RAIDER, dt);
   }
 };
@@ -182,7 +182,7 @@ const fly = (world: World, raider: Raider, dt: number): void => {
 const aimAtPlayer = (world: World, raider: Raider): Vec3 =>
   leadPoint(sub(world.ship.position, raider.position), sub(world.ship.velocity, raider.velocity), RAIDER.laserSpeed);
 
-const shoot = (world: World, raider: Raider, dt: number): void => {
+const shoot = (world: World, raider: Raider, dt: number, events: WorldEvent[]): void => {
   raider.cooldown -= dt;
   // The same rule as the player: no weapons during warp.
   if (raider.cooldown > 0 || world.ship.drive === 'warp') return;
@@ -201,6 +201,7 @@ const shoot = (world: World, raider: Raider, dt: number): void => {
     life: (RAIDER.laserRange * 1.2) / RAIDER.laserSpeed,
     damage: RAIDER.laserDamage,
   });
+  events.push({ type: 'shot', weapon: 'laser', from: 'raider', position });
   raider.shotsLeft -= 1;
   raider.cooldown = RAIDER.burstInterval;
   if (raider.shotsLeft <= 0) {

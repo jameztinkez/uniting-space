@@ -85,10 +85,10 @@ export const stepPlayerWeapons = (world: World, controls: Controls, dt: number, 
     return;
   }
   if (controls.fireLaser && arms.laserCooldown === 0 && arms.power >= stats.laser.power) {
-    fireLaser(world, controls.aim);
+    fireLaser(world, controls.aim, events);
   }
   if (controls.fireTorpedo && arms.torpedoCooldown === 0) {
-    if (arms.torpedoes > 0) fireTorpedo(world, controls.aim);
+    if (arms.torpedoes > 0) fireTorpedo(world, controls.aim, events);
     else if (!arms.warned) {
       events.push({ type: 'no-torpedoes' });
       arms.warned = true;
@@ -102,7 +102,7 @@ const aimedPoint = (world: World, aim: Vec3 | null): Vec3 => {
   return scale(turnTowards(forward, normalize(aim), GUN_CONE), Math.max(100, length(aim)));
 };
 
-const fireLaser = (world: World, aim: Vec3 | null): void => {
+const fireLaser = (world: World, aim: Vec3 | null, events: WorldEvent[]): void => {
   const { ship, stats, arms } = world;
   let point = aimedPoint(world, aim);
   if (world.lock) {
@@ -125,9 +125,10 @@ const fireLaser = (world: World, aim: Vec3 | null): void => {
   arms.side = arms.side === 1 ? -1 : 1;
   arms.power -= stats.laser.power;
   arms.laserCooldown = stats.laser.interval;
+  events.push({ type: 'shot', weapon: 'laser', from: 'player', position });
 };
 
-const fireTorpedo = (world: World, aim: Vec3 | null): void => {
+const fireTorpedo = (world: World, aim: Vec3 | null, events: WorldEvent[]): void => {
   const { ship, stats, arms, lock } = world;
   const forward = forwardOf(ship);
   const offset = lock ? sub(lock.position, ship.position) : null;
@@ -147,6 +148,7 @@ const fireTorpedo = (world: World, aim: Vec3 | null): void => {
   });
   arms.torpedoes -= 1;
   arms.torpedoCooldown = stats.torpedo.interval;
+  events.push({ type: 'shot', weapon: 'torpedo', from: 'player', position });
 };
 
 export const stepShots = (world: World, dt: number, events: WorldEvent[]): void => {

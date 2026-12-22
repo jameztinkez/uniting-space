@@ -1,7 +1,7 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 
-export type Command = 'next-target' | 'help';
+export type Command = 'next-target' | 'help' | 'mute';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -42,6 +42,7 @@ export class Input {
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
       else if (e.code === 'KeyT') onCommand('next-target');
+      else if (e.code === 'KeyM') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
       else return;
       e.preventDefault();

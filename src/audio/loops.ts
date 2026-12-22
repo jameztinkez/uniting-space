@@ -1,0 +1,125 @@
+import type { Kit } from './effects';
+
+/** The state of the ship that continuous sounds follow. Every value runs from 0 to 1 unless noted. */
+export interface LoopLevels {
+  engine: number;
+  thruster: number;
+  /** 0 when not charging. */
+  charge: number;
+  /** The roar of the warp drive itself. */
+  warp: number;
+  /** Speed left over from warp while coasting with the engine cut. */
+  coast: number;
+  wormhole: number;
+}
+
+const SETTLE = 0.09;
+
+/** Sounds that never stop, only rise and fall: engine, thruster, warp and nearby wormholes. */
+export class Loops {
+  private readonly last = new Map<AudioParam, number>();
+  private readonly engine;
+  private readonly thruster;
+  private readonly charge;
+  private readonly warp;
+  private readonly coast;
+  private readonly wormhole;
+
+  constructor(private readonly kit: Kit) {
+    const hum = this.filter('lowpass', 200, 1.4);
+    const [low, high] = [this.oscillator('sawtooth', 44, hum), this.oscillator('sawtooth', 44.6, hum)];
+    const breath = this.filter('lowpass', 260, 0.6);
+    this.noise(breath);
+    this.engine = { hum: this.fader(hum), breath: this.fader(breath), low, high, tone: hum, air: breath };
+
+    const roar = this.filter('bandpass', 620, 0.5);
+    this.noise(roar);
+    this.thruster = this.fader(roar);
+
+    const whine = this.filter('lowpass', 2600, 0.7);
+    this.charge = {
+      a: this.oscillator('triangle', 90, whine), b: this.oscillator('sawtooth', 90.8, whine), level: this.fader(whine),
+    };
+
+    const tunnel = this.filter('bandpass', 420, 0.6);
+    this.noise(tunnel);
+    const drone = this.filter('lowpass', 420, 0.8);
+    this.oscillator('sine', 55, drone);
+    this.oscillator('triangle', 82.6, drone);
+    this.oscillator('sine', 110.7, drone);
+    // A slow sweep stops the roar sounding like plain static.
+    const sweep = kit.ctx.createOscillator();
+    const depth = kit.ctx.createGain();
+    sweep.frequency.value = 0.23;
+    depth.gain.value = 170;
+    sweep.connect(depth).connect(tunnel.frequency);
+    sweep.start();
+    this.warp = { rush: this.fader(tunnel), drone: this.fader(drone) };
+
+    const wind = this.filter('bandpass', 300, 1.2);
+    this.noise(wind);
+    this.coast = { level: this.fader(wind), tone: wind };
+
+    const shimmer = this.filter('lowpass', 900, 0.7);
+    for (const note of [69.3, 103.8, 138.9, 207.4]) this.oscillator('sine', note, shimmer);
+    this.wormhole = this.fader(shimmer);
+  }
+
+  set(levels: LoopLevels): void {
+    const { engine, thruster, charge, warp, coast, wormhole } = levels;
+    this.glide(this.engine.hum.gain, engine > 0 ? 0.014 + engine * 0.024 : 0);
+    this.glide(this.engine.breath.gain, engine * 0.034);
+    this.glide(this.engine.low.frequency, 42 + engine * 26);
+    this.glide(this.engine.high.frequency, 42.7 + engine * 26.5);
+    this.glide(this.engine.tone.frequency, 150 + engine * 210);
+    this.glide(this.engine.air.frequency, 220 + engine * 420);
+    this.glide(this.thruster.gain, thruster * 0.13);
+    this.glide(this.charge.level.gain, charge > 0 ? 0.012 + charge * 0.045 : 0);
+    this.glide(this.charge.a.frequency, 90 * 2 ** (charge * 3));
+    this.glide(this.charge.b.frequency, 90.8 * 2 ** (charge * 3));
+    this.glide(this.warp.rush.gain, warp * 0.11);
+    this.glide(this.warp.drone.gain, warp * 0.052);
+    this.glide(this.coast.level.gain, coast * 0.15);
+    this.glide(this.coast.tone.frequency, 240 + coast * 500);
+    this.glide(this.wormhole.gain, wormhole * 0.036);
+  }
+
+  private glide(param: AudioParam, value: number): void {
+    const previous = this.last.get(param);
+    if (previous !== undefined && Math.abs(previous - value) <= Math.abs(value) * 0.004) return;
+    this.last.set(param, value);
+    param.setTargetAtTime(value, this.kit.ctx.currentTime, SETTLE);
+  }
+
+  private oscillator(type: OscillatorType, frequency: number, into: AudioNode): OscillatorNode {
+    const node = this.kit.ctx.createOscillator();
+    node.type = type;
+    node.frequency.value = frequency;
+    node.connect(into);
+    node.start();
+    return node;
+  }
+
+  private noise(into: AudioNode): void {
+    const node = this.kit.ctx.createBufferSource();
+    node.buffer = this.kit.noise;
+    node.loop = true;
+    node.connect(into);
+    node.start(0, Math.random());
+  }
+
+  private filter(type: BiquadFilterType, frequency: number, q: number): BiquadFilterNode {
+    const node = this.kit.ctx.createBiquadFilter();
+    node.type = type;
+    node.frequency.value = frequency;
+    node.Q.value = q;
+    return node;
+  }
+
+  private fader(from: AudioNode): GainNode {
+    const node = this.kit.ctx.createGain();
+    node.gain.value = 0;
+    from.connect(node).connect(this.kit.out);
+    return node;
+  }
+}

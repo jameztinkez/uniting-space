@@ -44,6 +44,7 @@ export type WorldEvent =
   | { type: 'charted'; place: Place }
   | { type: 'wormhole'; place: Place }
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
+  | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'weapons-locked' }
   | { type: 'no-torpedoes' }
   | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }

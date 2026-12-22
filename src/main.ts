@@ -1,6 +1,7 @@
 import '@fontsource/barlow-condensed/latin-400.css';
 import '@fontsource/barlow-condensed/latin-600.css';
 import './ui/style.css';
+import { Sound } from './audio/sound';
 import firstLight from './data/first-light.json';
 import { Frame } from './render/frame';
 import { View } from './render/view';
@@ -10,6 +11,7 @@ import { parseSystem } from './sim/system';
 import { createWorld, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
+import { bindSoundControls } from './ui/sound-controls';
 
 /** The simulation always advances in equal steps, so it behaves the same on any screen. */
 const STEP = 1 / 60;
@@ -24,8 +26,11 @@ const launch = (): void => {
   const world = createWorld(parseSystem(firstLight), STARTER_SHIP);
   const view = new View(canvas, world);
   const hud = new Hud(world);
+  const sound = new Sound();
+  const toggleMute = bindSoundControls(sound);
   const input = new Input(canvas, (command) => {
     if (command === 'next-target') hud.nextTarget();
+    else if (command === 'mute') toggleMute();
     else hud.toggleHelp();
   });
 
@@ -45,12 +50,15 @@ const launch = (): void => {
       for (const event of stepWorld(world, readControls(), STEP)) {
         hud.announce(event);
         view.react(event, world);
+        sound.react(event, world);
       }
     }
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(world, pending / STEP);
     view.render(frame, seconds);
-    if (input.enabled) hud.update(frame, input, (offset) => view.toScreen(offset));
+    if (!input.enabled) return;
+    hud.update(frame, input, (offset) => view.toScreen(offset));
+    sound.update(world);
   });
 
   status.textContent = world.def.description;
@@ -59,9 +67,10 @@ const launch = (): void => {
   start.addEventListener('click', () => {
     title.hidden = true;
     input.enabled = true;
+    sound.start();
     hud.show();
   });
-  if (import.meta.env.DEV) Object.assign(window, { unitingSpace: { world, view, input } });
+  if (import.meta.env.DEV) Object.assign(window, { unitingSpace: { world, view, input, sound } });
 };
 
 // Let the title paint before the textures are generated.
