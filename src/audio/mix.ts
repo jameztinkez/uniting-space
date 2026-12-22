@@ -38,7 +38,7 @@ export const loopLevels = (world: World): LoopLevels => {
     warp: inWarp ? 0.35 + 0.65 * fast : 0,
     coast: inWarp ? 0 : Math.sqrt(fast),
     wormhole: (1 - nearest / WORMHOLE_EARSHOT) ** 1.5,
-    beam: world.mining.active ? 1 : 0,
+    beam: world.mining.active || world.tractor.active ? 1 : 0,
     plasma: world.cloud ? clamp((1 - distance(world.cloud.position, ship.position) / world.cloud.radius) * 5, 0, 1) : 0,
   };
 };

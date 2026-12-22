@@ -7,6 +7,8 @@ import {
 import { fly, updateAutopilot } from './autopilot';
 import { type GoodId, type Hold, pickYield } from './goods';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
+import { type Mine, stepMineRack, stepMines } from './mines';
+import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } from './salvage';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
@@ -64,6 +66,9 @@ export type WorldEvent =
   | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
+  | { type: 'salvaged'; contents: Salvage }
+  | { type: 'mine-dropped'; from: 'player' | 'raider'; position: Vec3 }
+  | { type: 'no-mines' }
   | { type: 'hold-full' }
   | { type: 'weapons-locked' }
   | { type: 'no-torpedoes' }
@@ -103,6 +108,9 @@ export interface World {
   arms: Arms;
   hold: Hold;
   mining: Mining;
+  tractor: Tractor;
+  crates: Crate[];
+  mines: Mine[];
   /** The raider the player's weapons are tracking. */
   lock: Raider | null;
   raiders: Raider[];
@@ -159,6 +167,9 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     arms: createArms(stats),
     hold: {},
     mining: createMining(),
+    tractor: createTractor(),
+    crates: [],
+    mines: [],
     lock: null,
     raiders: createRaiders(def),
     evadingFor: 0,
@@ -230,12 +241,14 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   world.time += dt;
   if (world.relaunchIn > 0) {
     world.relaunchIn -= dt;
+    stepSalvage(world, null, dt, events);
     if (world.relaunchIn <= 0) relaunch(world, events);
   } else {
     stepPlayer(world, controls, dt, events);
   }
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
+  stepMines(world, dt, events);
   updateLock(world, controls.nextLock);
   return events;
 };
@@ -268,6 +281,8 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   if (ship.drive !== 'warp') softenApproach(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
+  stepMineRack(world, controls, dt, events);
+  stepSalvage(world, controls, dt, events);
   stepMining(world, controls, dt, events);
   stepScanner(world, controls.scan, dt, events);
   rechargeShield(world.defences, world.stats, dt);
@@ -313,6 +328,7 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
   world.lock = null;
   world.bolts = [];
   world.torpedoes = [];
+  world.mines = [];
   for (const raider of world.raiders) if (raider.alive) sendHome(raider);
   events.push({ type: 'relaunched' });
 };

@@ -3,6 +3,7 @@ import {
 } from './math';
 import type { Raider } from './raiders';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
+import { dropCrates } from './salvage';
 import { insideSolid } from './solids';
 import type { World, WorldEvent } from './world';
 
@@ -39,6 +40,8 @@ export interface Arms {
   laserCooldown: number;
   torpedoCooldown: number;
   torpedoes: number;
+  mines: number;
+  mineCooldown: number;
   /** Which wing fires next. */
   side: 1 | -1;
   /** True once the pilot has been told why the trigger does nothing, until they let go. */
@@ -60,6 +63,8 @@ export const createArms = (stats: ShipStats): Arms => ({
   laserCooldown: 0,
   torpedoCooldown: 0,
   torpedoes: stats.torpedo.capacity,
+  mines: Math.min(2, stats.mineCapacity),
+  mineCooldown: 0,
   side: 1,
   warned: false,
 });
@@ -162,7 +167,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     const target = world.raiders.find((r) => r.alive && strikes(bolt, r, RAIDER_HIT_RADIUS));
     if (!target) return true;
-    damageRaider(target, bolt.damage, events);
+    damageRaider(world, target, bolt.damage, events);
     return false;
   });
 
@@ -179,7 +184,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     const target = world.raiders.find((r) => r.alive && strikes(torpedo, r, TORPEDO_HIT_RADIUS));
     if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
     events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
-    if (target) damageRaider(target, torpedo.damage, events);
+    if (target) damageRaider(world, target, torpedo.damage, events);
     return false;
   });
 };
@@ -195,7 +200,7 @@ const moveShot = (world: World, shot: Shot, dt: number): void => {
 };
 
 /** Checks the whole path of the last step, so fast shots cannot jump through a target. */
-const strikes = (shot: Shot, target: { position: Vec3; previousPosition: Vec3 }, radius: number): boolean =>
+export const strikes = (shot: Pick<Shot, 'position' | 'previousPosition'>, target: { position: Vec3; previousPosition: Vec3 }, radius: number): boolean =>
   closestToOrigin(
     sub(shot.previousPosition, target.previousPosition),
     sub(shot.position, target.position),
@@ -211,17 +216,18 @@ const absorb = (defences: Defences, damage: number): 'shield' | 'hull' => {
   return layer;
 };
 
-const damageRaider = (raider: Raider, damage: number, events: WorldEvent[]): void => {
+export const damageRaider = (world: World, raider: Raider, damage: number, events: WorldEvent[]): void => {
   const layer = absorb(raider.defences, damage);
   raider.mode = 'attack';
   events.push({ type: 'hit', layer, onPlayer: false, position: raider.position, velocity: raider.velocity });
   if (raider.defences.hull > 0) return;
   raider.alive = false;
+  dropCrates(world, raider);
   events.push({ type: 'raider-destroyed', raider });
   events.push({ type: 'explosion', position: raider.position, velocity: raider.velocity, size: 60 });
 };
 
-const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
+export const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
   const { ship } = world;
   const layer = absorb(world.defences, damage);
   events.push({ type: 'hit', layer, onPlayer: true, position: ship.position, velocity: ship.velocity });

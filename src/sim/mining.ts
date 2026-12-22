@@ -47,7 +47,8 @@ export const oreIn = (radius: number): number => Math.round(3 + radius / 8);
 
 export const stepMining = (world: World, controls: Controls, dt: number, events: WorldEvent[]): void => {
   const { mining, ship, stats, hold } = world;
-  mining.target = ship.drive === 'warp' ? null : findTarget(world, controls.aim);
+  // Wreckage comes first: it drifts away, and rocks do not.
+  mining.target = ship.drive === 'warp' || world.tractor.target ? null : findTarget(world, controls.aim);
   mining.active = false;
   if (!controls.useBeam) {
     mining.progress = 0;

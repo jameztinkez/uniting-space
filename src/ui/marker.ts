@@ -14,7 +14,7 @@ export class Marker {
   private readonly text = document.createTextNode('');
   private readonly bars = [document.createElement('b'), document.createElement('b')] as const;
 
-  constructor(parent: HTMLElement, private readonly look: 'nav' | 'scanned' | 'hostile' | 'locked') {
+  constructor(parent: HTMLElement, private readonly look: 'nav' | 'scanned' | 'hostile' | 'crate' | 'mine' | 'locked') {
     this.root.className = `marker ${look}`;
     this.label.append(this.text);
     if (look === 'locked') {

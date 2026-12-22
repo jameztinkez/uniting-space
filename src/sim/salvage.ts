@@ -1,0 +1,122 @@
+import { type GoodId, adjustHold, holdSpace } from './goods';
+import { type Vec3, add, distance, length, normalize, scale, sub, vec } from './math';
+import type { Raider } from './raiders';
+import { type Controls, coastDown } from './ship';
+import type { World, WorldEvent } from './world';
+
+export type Salvage =
+  | { kind: 'goods'; good: GoodId; count: number }
+  | { kind: 'torpedoes'; count: number }
+  | { kind: 'mines'; count: number };
+
+/** Something a destroyed ship left behind, drifting until it is pulled in. */
+export interface Crate {
+  position: Vec3;
+  previousPosition: Vec3;
+  velocity: Vec3;
+  contents: Salvage;
+  life: number;
+}
+
+export interface Tractor {
+  /** The crate the beam would take hold of. */
+  target: Crate | null;
+  active: boolean;
+  warned: boolean;
+}
+
+export const createTractor = (): Tractor => ({ target: null, active: false, warned: false });
+
+export const TRACTOR_RANGE = 1500;
+const PULL_SPEED = 320;
+const CATCH_RANGE = 40;
+const CRATE_LIFE = 240;
+/** Below warp speeds, wreckage loses the speed it was thrown out with. */
+const SETTLE_TIME = 3;
+
+const CARGO: { good: GoodId; most: number; weight: number }[] = [
+  { good: 'scrap', most: 5, weight: 4 },
+  { good: 'alloys', most: 3, weight: 3 },
+  { good: 'crystals', most: 2, weight: 2 },
+  { good: 'relics', most: 1, weight: 1 },
+];
+
+/** What a raider was carrying: always some cargo, and sometimes the weapons it had not used. */
+export const dropCrates = (world: World, raider: Raider): void => {
+  const roll = world.random;
+  let pick = roll() * CARGO.reduce((sum, c) => sum + c.weight, 0);
+  const cargo = CARGO.find((c) => (pick -= c.weight) < 0) ?? CARGO[0]!;
+  const loot: Salvage[] = [{ kind: 'goods', good: cargo.good, count: 1 + Math.floor(roll() * cargo.most) }];
+  if (roll() < 0.4) loot.push({ kind: 'torpedoes', count: 1 + Math.floor(roll() * 2) });
+  const mines = Math.min(2, raider.mines);
+  if (mines > 0) loot.push({ kind: 'mines', count: mines });
+  for (const contents of loot) {
+    const burst = scale(vec(roll() - 0.5, roll() - 0.5, roll() - 0.5), 70);
+    world.crates.push({
+      position: raider.position,
+      previousPosition: raider.position,
+      velocity: add(raider.velocity, burst),
+      contents,
+      life: CRATE_LIFE,
+    });
+  }
+};
+
+/** Drifts along as a coasting ship would, then settles. */
+export const drift = (world: World, velocity: Vec3, dt: number): Vec3 => {
+  const { stats } = world;
+  const speed = length(velocity);
+  if (speed > stats.thrusterSpeed) return scale(velocity, coastDown(speed, stats.thrusterSpeed, stats.coastDrag, dt) / speed);
+  return scale(velocity, Math.exp(-dt / SETTLE_TIME));
+};
+
+const fits = (world: World, contents: Salvage): boolean => {
+  const { hold, stats, arms } = world;
+  switch (contents.kind) {
+    case 'goods': return holdSpace(hold, stats) >= 1;
+    case 'torpedoes': return arms.torpedoes < stats.torpedo.capacity;
+    case 'mines': return arms.mines < stats.mineCapacity;
+  }
+};
+
+/** Moves drifting crates, and pulls the nearest useful one in while the beam runs. */
+export const stepSalvage = (world: World, controls: Controls | null, dt: number, events: WorldEvent[]): void => {
+  const { tractor, ship } = world;
+  const range = (c: Crate): number => distance(c.position, ship.position);
+  const near = controls && ship.drive !== 'warp'
+    ? world.crates.filter((c) => range(c) < TRACTOR_RANGE).sort((a, b) => range(a) - range(b))
+    : [];
+  tractor.target = near.find((c) => fits(world, c.contents)) ?? null;
+  tractor.active = tractor.target !== null && controls!.useBeam;
+  if (!controls?.useBeam) tractor.warned = false;
+  else if (!tractor.target && near.length > 0 && !tractor.warned) {
+    tractor.warned = true;
+    events.push({ type: 'hold-full' });
+  }
+
+  for (const crate of world.crates) {
+    crate.previousPosition = crate.position;
+    crate.life -= dt;
+    crate.velocity = tractor.active && crate === tractor.target
+      ? add(ship.velocity, scale(normalize(sub(ship.position, crate.position)), PULL_SPEED))
+      : drift(world, crate.velocity, dt);
+    crate.position = add(crate.position, scale(crate.velocity, dt));
+  }
+  const caught = tractor.active && range(tractor.target!) < CATCH_RANGE ? tractor.target : null;
+  if (caught) take(world, caught, events);
+  world.crates = world.crates.filter((c) => c.life > 0 && c.contents.count > 0);
+};
+
+/** Takes aboard as much of a crate as there is room for, leaving the rest in it. */
+const take = (world: World, crate: Crate, events: WorldEvent[]): void => {
+  const { contents } = crate;
+  const { hold, stats, arms } = world;
+  const room = contents.kind === 'goods'
+    ? holdSpace(hold, stats)
+    : contents.kind === 'torpedoes' ? stats.torpedo.capacity - arms.torpedoes : stats.mineCapacity - arms.mines;
+  const count = Math.min(contents.count, room);
+  if (contents.kind === 'goods') adjustHold(hold, contents.good, count);
+  else arms[contents.kind] += count;
+  contents.count -= count;
+  events.push({ type: 'salvaged', contents: { ...contents, count } });
+};

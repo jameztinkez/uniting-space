@@ -3,7 +3,9 @@ import { leadPoint } from '../sim/combat';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
 import { describeYields } from '../sim/mining';
+import type { Mine } from '../sim/mines';
 import { RAIDER, type Raider } from '../sim/raiders';
+import { type Crate, type Salvage, TRACTOR_RANGE } from '../sim/salvage';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
@@ -29,6 +31,12 @@ const GRAVITY_WARNING = 2.5;
 
 const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : UNCHARTED[p.kind]);
 
+const describeSalvage = (s: Salvage): string => {
+  if (s.kind === 'goods') return `${s.count} ${GOODS[s.good].name.toLowerCase()}`;
+  const one = s.kind === 'mines' ? 'mine' : 'torpedo';
+  return `${s.count} ${s.count === 1 ? one : s.kind}`;
+};
+
 const formatDistance = (metres: number): string =>
   metres < 1000 ? `${Math.max(0, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
 
@@ -45,6 +53,7 @@ export class Hud {
   private readonly lockMarker: Marker;
   private readonly scanMarkers = new Map<Place, Marker>();
   private readonly hostileMarkers = new Map<Raider, Marker>();
+  private readonly looseMarkers = new Map<Crate | Mine, Marker>();
   private readonly lead = el('lead');
   private readonly drift = el('drift');
   private readonly reticle = el('reticle');
@@ -56,6 +65,7 @@ export class Hud {
 
   private world!: World;
   private holdShown = '';
+  private gadgetsShown = '';
 
   constructor(world: World) {
     this.navMarker = new Marker(el('markers'), 'nav');
@@ -73,7 +83,7 @@ export class Hud {
     this.rows.clear();
     this.list.replaceChildren();
     el('toasts').replaceChildren();
-    for (const old of [this.scanMarkers, this.hostileMarkers]) {
+    for (const old of [this.scanMarkers, this.hostileMarkers, this.looseMarkers]) {
       for (const marker of old.values()) marker.remove();
       old.clear();
     }
@@ -136,6 +146,10 @@ export class Hud {
         return this.showAutopilot(event);
       case 'hold-full':
         return this.toast('', 'Your hold is full.');
+      case 'salvaged':
+        return this.toast('', `${describeSalvage(event.contents)} aboard.`);
+      case 'no-mines':
+        return this.toast('', 'No mines left. Some raiders carry them.');
       case 'mined-out':
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
@@ -178,6 +192,7 @@ export class Hud {
     this.updateGauges();
     this.updateHold();
     this.updatePrompt();
+    this.updateGadgets();
 
     document.body.classList.toggle('steering', input.enabled && input.mouseFlight);
     this.reticle.hidden = !input.mouseFlight;
@@ -196,6 +211,7 @@ export class Hud {
     this.updateContacts(frame);
     this.updatePlaces(frame, toScreen);
     this.updateHostiles(frame, toScreen);
+    this.updateLoose(frame, toScreen);
   }
 
   private showAutopilot({ status, place }: Extract<WorldEvent, { type: 'autopilot' }>): void {
@@ -223,9 +239,14 @@ export class Hud {
 
   /** The one thing the pilot could do right here, if there is one. */
   private updatePrompt(): void {
-    const { mining, hold, stats, relaunchIn } = this.world;
+    const { mining, tractor, hold, stats, relaunchIn } = this.world;
     const prompt = el('prompt');
-    prompt.hidden = !mining.target || relaunchIn > 0;
+    prompt.hidden = !(mining.target || tractor.target) || relaunchIn > 0;
+    if (tractor.target) {
+      const what = describeSalvage(tractor.target.contents);
+      prompt.textContent = tractor.active ? `Pulling in ${what}` : `Hold N to pull in ${what}`;
+      return;
+    }
     if (!mining.target) return;
     const what = describeYields(mining.target.yields);
     if (holdSpace(hold, stats) < 1) prompt.textContent = 'Your hold is full';
@@ -330,6 +351,43 @@ export class Hud {
     }
     if (this.target) this.navMarker.show(...describe(this.target));
     else this.navMarker.hide();
+  }
+
+  /** Marks drifting wreckage and enemy mines close enough to matter. */
+  private updateLoose(frame: Frame, toScreen: ToScreen): void {
+    const { crates, mines } = this.world;
+    const loose = [...crates, ...mines.filter((m) => m.from === 'raider')];
+    for (const [thing, marker] of this.looseMarkers) {
+      if (loose.includes(thing)) continue;
+      marker.remove();
+      this.looseMarkers.delete(thing);
+    }
+    for (const thing of loose) {
+      const isCrate = 'contents' in thing;
+      let marker = this.looseMarkers.get(thing);
+      if (!marker) this.looseMarkers.set(thing, (marker = new Marker(el('markers'), isCrate ? 'crate' : 'mine')));
+      const offset = frame.offsetOf(thing);
+      const at = toScreen(offset);
+      if (length(offset) > (isCrate ? TRACTOR_RANGE * 2 : 1200) || !at.visible) marker.hide();
+      else marker.show(at, isCrate ? describeSalvage(thing.contents) : 'Mine');
+    }
+  }
+
+  private updateGadgets(): void {
+    const { arms } = this.world;
+    const shown = [{ key: '1', name: 'Mines', state: String(arms.mines), spent: arms.mines === 0 }];
+    const summary = JSON.stringify(shown);
+    if (summary === this.gadgetsShown) return;
+    this.gadgetsShown = summary;
+    el('gadgets').replaceChildren(...shown.map(({ key, name, state, spent }) => {
+      const item = document.createElement('li');
+      item.classList.toggle('spent', spent);
+      item.append(
+        Object.assign(document.createElement('kbd'), { textContent: key }), ` ${name}`,
+        Object.assign(document.createElement('b'), { textContent: state }),
+      );
+      return item;
+    }));
   }
 
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {

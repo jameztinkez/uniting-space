@@ -36,6 +36,9 @@ export interface Raider {
   lostFor: number;
   /** Seconds spent looking for a player hidden in plasma. */
   searchingFor: number;
+  /** Mines it still carries, dropped on anyone who gets behind it. */
+  mines: number;
+  mineCooldown: number;
   /** Seconds left in which it cannot be shaken off again. */
   waryFor: number;
   /** Where it thinks the player is: the course the player was on when it lost them. */
@@ -105,6 +108,8 @@ export const createRaiders = (def: SystemDef): Raider[] =>
         cooldown: 1,
         lostFor: 0,
         searchingFor: 0,
+        mines: 0,
+        mineCooldown: 0,
         waryFor: 0,
         lastSeen: { position: vec(), velocity: vec() },
       };
@@ -122,6 +127,9 @@ export const sendHome = (raider: Raider): void => {
   raider.alive = true;
   raider.deadFor = 0;
   raider.breakFor = 0;
+  // About half of them carry mines.
+  raider.mines = raider.phase % 4 > 2 ? 3 : 0;
+  raider.mineCooldown = 3;
   raider.lostFor = raider.waryFor = raider.searchingFor = 0;
 };
 

@@ -11,11 +11,12 @@ import { type Vec3, add, clamp, length, lookRotation, rotate, scale, slerp, sub,
 import { coastDown } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
-import { type ShipModel, buildRaider, glow, raiderPaint } from './models';
+import { type ShipModel, buildCrate, buildMine, buildRaider, glow, raiderPaint } from './models';
 
 const MAX_BOLTS = 240;
 const MAX_TORPEDOES = 12;
 const MAX_FLASHES = 90;
+const MAX_LOOSE = 32;
 
 /** A glow that grows and fades. Kept relative to the player so it holds steady at any speed. */
 interface Flash {
@@ -30,14 +31,11 @@ interface Flash {
 type FlashColour = 'fire' | 'spark' | 'shield';
 const FLASH_COLOURS: Record<FlashColour, string> = { fire: '#ff9a4a', spark: '#ffd9a0', shield: '#6fb4ff' };
 
-/** Many copies of one stretched box, drawn in a single call. */
-class Streaks {
-  private readonly mesh: Mesh;
+/** Many copies of one shape, drawn in a single call. */
+class Copies {
   private readonly matrices: Float32Array;
 
-  constructor(scene: Scene, name: string, colour: string, private readonly size: Vector3, private readonly max: number) {
-    this.mesh = CreateBox(name, { size: 1 }, scene);
-    this.mesh.material = glow(scene, name, colour);
+  constructor(private readonly mesh: Mesh, private readonly size: Vector3, private readonly max: number) {
     this.mesh.alwaysSelectAsActiveMesh = true;
     this.matrices = new Float32Array(max * 16);
     this.mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
@@ -62,17 +60,27 @@ class Streaks {
 }
 const scratch = new Matrix();
 
+/** Glowing bolts, stretched along the way they fly. */
+const streaks = (scene: Scene, name: string, colour: string, size: Vector3, max: number): Copies => {
+  const mesh = CreateBox(name, { size: 1 }, scene);
+  mesh.material = glow(scene, name, colour);
+  return new Copies(mesh, size, max);
+};
+
 /** Raiders, shots, explosions and the scanner pulse. */
 export class CombatView {
   private readonly raiders = new Map<string, ShipModel>();
-  private readonly playerBolts: Streaks;
-  private readonly raiderBolts: Streaks;
-  private readonly torpedoes: Streaks;
+  private readonly playerBolts: Copies;
+  private readonly raiderBolts: Copies;
+  private readonly torpedoes: Copies;
   private readonly flashes: Flash[] = [];
   private readonly flashMaterials: Record<FlashColour, StandardMaterial>;
   private readonly flashMeshes: Mesh[];
   private readonly pulse: Mesh;
+  private readonly crates: Copies;
+  private readonly mines: Record<'player' | 'raider', Copies>;
   private readonly beam: Mesh;
+  private readonly beamMaterials: Record<'mining' | 'tractor', StandardMaterial>;
   private sparkIn = 0;
   private pulseAge = Infinity;
   private time = 0;
@@ -84,9 +92,9 @@ export class CombatView {
       model.root.rotationQuaternion = Quaternion.Identity();
       this.raiders.set(raider.id, model);
     }
-    this.playerBolts = new Streaks(scene, 'bolt-player', '#7fd4ff', new Vector3(0.45, 0.45, 20), MAX_BOLTS);
-    this.raiderBolts = new Streaks(scene, 'bolt-raider', '#ff5540', new Vector3(0.45, 0.45, 15), MAX_BOLTS);
-    this.torpedoes = new Streaks(scene, 'torpedo', '#ffe2b0', new Vector3(1.1, 1.1, 7), MAX_TORPEDOES);
+    this.playerBolts = streaks(scene, 'bolt-player', '#7fd4ff', new Vector3(0.45, 0.45, 20), MAX_BOLTS);
+    this.raiderBolts = streaks(scene, 'bolt-raider', '#ff5540', new Vector3(0.45, 0.45, 15), MAX_BOLTS);
+    this.torpedoes = streaks(scene, 'torpedo', '#ffe2b0', new Vector3(1.1, 1.1, 7), MAX_TORPEDOES);
 
     const spot = softSpot(scene);
     const flashMaterial = (colour: FlashColour): StandardMaterial => {
@@ -104,8 +112,15 @@ export class CombatView {
       return plane;
     });
 
+    this.crates = new Copies(buildCrate(scene), Vector3.One(), MAX_LOOSE);
+    this.mines = {
+      player: new Copies(buildMine(scene, 'mine-player', '#1d4f80'), Vector3.One(), MAX_LOOSE),
+      raider: new Copies(buildMine(scene, 'mine-raider', '#a02818'), Vector3.One(), MAX_LOOSE),
+    };
+
     this.beam = CreateBox('mining-beam', { size: 1 }, scene);
-    this.beam.material = glow(scene, 'mining-beam', '#ffc76a');
+    this.beamMaterials = { mining: glow(scene, 'mining-beam', '#ffc76a'), tractor: glow(scene, 'tractor-beam', '#7fd4ff') };
+    this.beam.material = this.beamMaterials.mining;
     this.beam.alwaysSelectAsActiveMesh = true;
     this.beam.rotationQuaternion = Quaternion.Identity();
     this.beam.isVisible = false;
@@ -161,6 +176,12 @@ export class CombatView {
     this.playerBolts.draw(world.bolts.filter((b) => b.from === 'player').map(streak));
     this.raiderBolts.draw(world.bolts.filter((b) => b.from === 'raider').map(streak));
     this.torpedoes.draw(world.torpedoes.map(streak));
+    const tumbling = (thing: World['crates'][number] | World['mines'][number], i: number) => ({
+      offset: frame.offsetOf(thing),
+      heading: vec(Math.cos(this.time * 0.6 + i), Math.sin(this.time * 0.43 + i * 2) * 0.7, Math.sin(this.time * 0.6 + i)),
+    });
+    this.crates.draw(world.crates.map(tumbling));
+    for (const from of ['player', 'raider'] as const) this.mines[from].draw(world.mines.filter((m) => m.from === from).map(tumbling));
 
     this.drawBeam(frame, seconds);
     this.drawFlashes(world, seconds);
@@ -175,11 +196,14 @@ export class CombatView {
   }
 
   private drawBeam(frame: Frame, seconds: number): void {
-    const { mining } = frame.world;
-    this.beam.isVisible = mining.active;
-    if (!mining.active || !mining.target) return;
+    const { mining, tractor } = frame.world;
+    const crate = tractor.active ? tractor.target : null;
+    const point = crate ? frame.offsetOf(crate) : mining.active && mining.target ? frame.offsetTo(mining.target.point) : null;
+    this.beam.isVisible = point !== null;
+    if (!point) return;
+    this.beam.material = this.beamMaterials[crate ? 'tractor' : 'mining'];
     const nose = rotate(frame.orientation, vec(0, -1.6, 7));
-    const end = frame.offsetTo(mining.target.point);
+    const end = point;
     const line = sub(end, nose);
     const middle = add(nose, scale(line, 0.5));
     const width = 0.35 + 0.12 * Math.sin(this.time * 70);
@@ -188,7 +212,7 @@ export class CombatView {
     const q = lookRotation(line);
     this.beam.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
     this.sparkIn -= seconds;
-    if (this.sparkIn > 0) return;
+    if (crate || this.sparkIn > 0) return;
     this.sparkIn = 0.06;
     const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
     this.flash(end, scale(way, 60), Math.random() < 0.4 ? 'spark' : 'fire', 6 + Math.random() * 9, 0.35);

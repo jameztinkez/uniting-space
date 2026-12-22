@@ -27,7 +27,11 @@ body.steering #space { cursor: none; }
 .where ul { list-style: none; padding: 0; display: grid; gap: 2px; margin-top: 2px; }
 .where li { display: flex; justify-content: space-between; gap: 24px; font-variant-numeric: tabular-nums; }
 #hold-count.full { color: var(--amber); }
-#prompt { position: absolute; bottom: 142px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--panel); border-radius: 4px; white-space: nowrap; }
+#gadgets { position: absolute; bottom: 134px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 0; list-style: none; }
+#gadgets li { position: relative; padding: 4px 12px 7px; background: var(--panel); border-radius: 4px; white-space: nowrap; }
+#gadgets li.spent { color: var(--dim); }
+#gadgets b { margin-left: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#prompt { position: absolute; bottom: 186px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--panel); border-radius: 4px; white-space: nowrap; }
 
 .contacts { position: absolute; top: 18px; right: 20px; width: 262px; padding: 8px 6px; background: var(--panel); border-radius: 4px; }
 .contacts ul { list-style: none; padding: 0; }
@@ -79,6 +83,12 @@ body.steering #space { cursor: none; }
 .marker.scanned span { top: 16px; }
 .marker b { display: block; width: 60px; height: 3px; margin: 3px auto 0; transform-origin: left; background: currentColor; }
 .marker b.shield { background: var(--blue); }
+.marker.crate { color: #ffc76a; }
+.marker.crate i { width: 10px; height: 10px; left: -5px; top: -5px; clip-path: none; }
+.marker.crate span { top: 10px; }
+.marker.mine { color: var(--red); }
+.marker.mine i { width: 12px; height: 12px; left: -6px; top: -6px; border-radius: 50%; clip-path: none; }
+.marker.mine span { top: 10px; }
 .marker.away i { width: 0; height: 0; left: -9px; top: -8px; border: 9px solid transparent; border-bottom: 16px solid currentColor; border-top: 0; border-radius: 0;
   clip-path: none; transform: rotate(var(--turn)); }
 .marker.away span { top: 14px; }
