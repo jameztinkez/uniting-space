@@ -113,7 +113,7 @@ const DIFFUSE = `
   baseColor.rgb *= shade;
 }
 #endif
-#if defined(SURFACE_PANEL) || defined(SURFACE_WRECK)
+#if defined(SURFACE_PANEL) || defined(SURFACE_WRECK) || defined(SURFACE_CITY)
 {
   float foot = length(fwidth(vLocal));
   vec2 q = flat_(vLocal);
@@ -225,6 +225,20 @@ const GLOW = `
   color.rgb += vec3(1.0, 0.8, 0.52) * lit * visible(4.0, foot) * 0.8;
 }
 #endif
+#ifdef SURFACE_CITY
+{
+  // Rows of windows on every wall. From far off they blur into a glow, so the whole city shines.
+  float foot = length(fwidth(vLocal));
+  vec2 at = flat_(vLocal);
+  vec2 q = at / vec2(7.0, 9.0);
+  vec2 inset = abs(fract(q) - 0.5);
+  vec2 block = floor(at / vec2(42.0, 63.0));
+  float busy = 0.12 + 0.6 * step(0.42, hash(block + 5.0)) * hash(block + 9.0);
+  float lit = step(1.0 - busy, hash(floor(q))) * step(inset.x, 0.3) * step(inset.y, 0.26);
+  vec3 tone = mix(vec3(1.0, 0.76, 0.46), vec3(0.72, 0.86, 1.0), step(0.7, hash(block + 21.0)));
+  color.rgb += tone * mix(busy * 0.2, lit * (0.6 + 0.5 * hash(floor(q) + 2.0)), visible(7.0, foot));
+}
+#endif
 #ifdef SURFACE_LAND
 {
   // The inside of the shell: countryside under a sun that never sets.
@@ -257,7 +271,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;

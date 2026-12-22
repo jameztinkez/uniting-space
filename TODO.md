@@ -4,7 +4,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Showpieces
 
-- [ ] Massive space stations
 - [ ] Ancient civilisations
 - [ ] Giant birds to escape from
 - [ ] Space worms
@@ -61,3 +60,4 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] Solar storms that knock out shields unless you shelter behind something big
 - [x] An enemy station the size of a small moon, with a trench, a shaft and a core to blow up
 - [x] A softer picture on slower computers, so the game stays smooth
+- [x] A space station the size of a city, with an avenue to fly down and traffic in its lanes

@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
-import { SHIP_ROOM, type Solid, boreAhead, isInHull, overlap, toHull } from './hulls';
+import { SHIP_ROOM, type Solid, blockAhead, boreAhead, isInHull, overlap, toHull } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
 
@@ -52,8 +52,8 @@ export const collide = (world: World, mover: Mover): boolean => {
  */
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
-    // What matters near a fortress is whether there is metal ahead, not where its middle is.
-    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring' || p.kind === 'fortress') continue;
+    // What matters near a fortress or a city is whether there is metal ahead, not where its middle is.
+    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
     if (isHollow(p)) {
       softenShell(p, mover);
       continue;
@@ -100,6 +100,21 @@ export const softenBores = (world: World, mover: Mover): void => {
     const from = toHull(p, mover.position);
     const way = scale(sub(toHull(p, add(mover.position, mover.velocity)), from), 1 / speed);
     const ahead = boreAhead(bore, from, way, speed / CLOSING_RATE, SHIP_ROOM - 2);
+    if (ahead === null) continue;
+    const limit = TOUCH_SPEED + ahead * CLOSING_RATE;
+    if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
+  }
+};
+
+/** Brakes a ship about to hit part of a city. Down its avenue it keeps all its speed. */
+export const softenCities = (world: World, mover: Mover): void => {
+  for (const p of world.places) {
+    if (!p.hull?.vast) continue;
+    const speed = length(mover.velocity);
+    const sight = speed / CLOSING_RATE;
+    if (speed <= TOUCH_SPEED || distance(p.position, mover.position) > p.radius + sight) continue;
+    const to = add(mover.position, scale(mover.velocity, sight / speed));
+    const ahead = blockAhead(p.hull, toHull(p, mover.position), toHull(p, to), SHIP_ROOM - 2);
     if (ahead === null) continue;
     const limit = TOUCH_SPEED + ahead * CLOSING_RATE;
     if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);

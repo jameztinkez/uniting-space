@@ -10,6 +10,8 @@ const DEAR = 1.45;
 const MARGIN = 0.05;
 /** Each unit traded moves the price this much. Gentle enough that filling a large hold still pays. */
 const PRESSURE = 0.0025;
+/** A city is too large for one ship to move its prices as much. */
+const CITY_PRESSURE = 0.0008;
 /** Seconds for a price to drift most of the way back. */
 const RECOVERY = 600;
 export const MINE_PRICE = 60;
@@ -24,7 +26,7 @@ const hash = (text: string): number => [...text].reduce((h, c) => (Math.imul(h, 
 
 const stationDef = (world: World, station: string) => {
   const def = world.def.stations.find((s) => s.id === station)!;
-  return { sells: def.sells ?? DEFAULT_SELLS, wants: def.wants ?? [] };
+  return { sells: def.sells ?? DEFAULT_SELLS, wants: def.wants ?? [], pressure: def.design === 'city' ? CITY_PRESSURE : PRESSURE };
 };
 
 const glutOf = (world: World, station: string, good: GoodId): number => {
@@ -37,10 +39,10 @@ const push = (world: World, station: string, good: GoodId, units: number): void 
 };
 
 const middlePrice = (world: World, station: string, good: GoodId): number => {
-  const { sells, wants } = stationDef(world, station);
+  const { sells, wants, pressure } = stationDef(world, station);
   const local = 0.93 + 0.14 * createRng(hash(station + good))();
   const demand = sells.includes(good) ? CHEAP : wants.includes(good) ? DEAR : 1;
-  return GOODS[good].value * local * demand * Math.exp(-glutOf(world, station, good) * PRESSURE);
+  return GOODS[good].value * local * demand * Math.exp(-glutOf(world, station, good) * pressure);
 };
 
 export const sellsHere = (world: World, station: string): GoodId[] => stationDef(world, station).sells;

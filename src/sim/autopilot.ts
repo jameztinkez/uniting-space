@@ -167,7 +167,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Warp turns so wide that a place too far to one side could be circled for ever.
     const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
     // Nothing else ends the warp in front of a ring, or outside the pull of a black hole.
-    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress') && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress' || destination.hull?.vast) && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
     return steer(world, controls, course, 5);
   }
 

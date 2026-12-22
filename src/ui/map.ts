@@ -336,6 +336,8 @@ export class MapScreen {
           planet.rings ? s('ellipse', { cx: x, cy: y, rx: r * 1.8, ry: r * 0.5, class: 'outline', transform: `rotate(-18 ${x} ${y})` }) : null] };
       }
       case 'station':
+        if (p.hull?.vast) return { clear: 13, nodes: [
+          s('path', { d: `M${x} ${y - 8}l8 8-8 8-8-8Z`, class: known ? 'station' : 'station unknown' }), s('circle', { cx: x, cy: y, r: 11.5, class: known ? 'city' : 'city unknown' })] };
         return { clear: 9, nodes: [s('path', { d: `M${x} ${y - 7}l7 7-7 7-7-7Z`, class: known ? 'station' : 'station unknown' })] };
       case 'wormhole':
         return { clear: p.hull ? 13 : 10, nodes: [

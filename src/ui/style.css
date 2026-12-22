@@ -233,6 +233,8 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #map .outline { fill: none; stroke: #c9b79c; stroke-width: 1.5; opacity: 0.8; }
 #map .heat { fill: none; stroke: #ff7a1e; stroke-dasharray: 3 5; opacity: 0.6; }
 #map .station { fill: var(--ink); }
+#map .city { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+#map .city.unknown { stroke: #7d8194; }
 #map .station.unknown, #map .freighter.unknown, #map .derelict.unknown { fill: #7d8194; }
 #map .freighter { fill: var(--red); }
 #map .derelict { fill: #b7a893; }

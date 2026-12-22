@@ -1,3 +1,4 @@
+import { CITY_HULL, CITY_REACH } from './city';
 import { type Quat, type Vec3, add, clamp, distance, length, rotate, scale, sub, vec } from './math';
 
 /** A box, lined up with the hull it belongs to. */
@@ -24,6 +25,10 @@ export interface Hull {
   bore?: Bore;
   /** Where ships fly in, looking outwards along +Z. Null if there is no way in. */
   berth: Vec3 | null;
+  /** How close to the berth a ship must come to dock, for places so large that it has to fly in first. */
+  harbour?: number;
+  /** Set for places with so much open space in them that ships are only braked by what is straight ahead. */
+  vast?: boolean;
   /** The spaces inside, for hulls with walls between them. The tractor beam only works within one. */
   rooms?: Block[];
 }
@@ -200,13 +205,13 @@ export const boreAhead = (bore: Bore, from: Vec3, way: Vec3, reach: number, room
   return null;
 };
 
-export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
+export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
 /** The wheel spins, so ships are simply kept away from it. */
-export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery };
+export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL };
 /** How far each station reaches from its middle. */
-export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200 };
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH };
 
 /** Something with a hull, somewhere in space. */
 export interface Solid {
@@ -234,6 +239,7 @@ export const overlap = (solid: Solid, point: Vec3, room = SHIP_ROOM): { normal: 
     if (depth > (deepest?.depth ?? 0)) deepest = { normal, depth };
   };
   for (const { at, half } of solid.hull.blocks) {
+    if (Math.abs(p.x - at.x) > half.x + room || Math.abs(p.y - at.y) > half.y + room || Math.abs(p.z - at.z) > half.z + room) continue;
     const o = sub(p, at);
     const nearest = vec(clamp(o.x, -half.x, half.x), clamp(o.y, -half.y, half.y), clamp(o.z, -half.z, half.z));
     const away = sub(o, nearest);
@@ -277,6 +283,32 @@ export const roomOf = (solid: Omit<Solid, 'hull'> & { hull: Hull | null }, point
   return solid.hull?.rooms?.findIndex(({ at, half }) => Math.abs(p.x - at.x) < half.x && Math.abs(p.y - at.y) < half.y && Math.abs(p.z - at.z) < half.z) ?? -1;
 };
 
+/** How far along a line from `a` to `b` it enters a box, from 0 to 1, or null if it misses. */
+const enters = (a: Vec3, b: Vec3, { at, half }: Block, room = 0): number | null => {
+  let [enter, leave] = [0, 1];
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const [start, way, side] = [a[axis] - at[axis], b[axis] - a[axis], half[axis] + room];
+    if (Math.abs(way) < 1e-9) {
+      if (Math.abs(start) >= side) return null;
+      continue;
+    }
+    const [near, far] = [(-side - start) / way, (side - start) / way];
+    enter = Math.max(enter, Math.min(near, far));
+    leave = Math.min(leave, Math.max(near, far));
+  }
+  return enter < leave ? enter : null;
+};
+
+/** How far off the first box of a hull is, going from `a` to `b`, or null if none is in the way. Both are as the hull sees them. */
+export const blockAhead = (hull: Hull, a: Vec3, b: Vec3, room: number): number | null => {
+  let first: number | null = null;
+  for (const block of hull.blocks) {
+    const at = enters(a, b, block, room);
+    if (at !== null && (first === null || at < first)) first = at;
+  }
+  return first === null ? null : first * distance(a, b);
+};
+
 /** True if no wall of the hull stands between two points. */
 export const inSight = (solid: Solid, from: Vec3, to: Vec3): boolean => {
   const [a, b] = [toHull(solid, from), toHull(solid, to)];
@@ -287,18 +319,5 @@ export const inSight = (solid: Solid, from: Vec3, to: Vec3): boolean => {
     // A gun stands on the metal, so start a little way off it.
     if (boreAhead(bore, add(a, scale(way, 12)), way, apart - 12) !== null) return false;
   }
-  return !solid.hull.blocks.some(({ at, half }) => {
-    let [enter, leave] = [0, 1];
-    for (const axis of ['x', 'y', 'z'] as const) {
-      const [start, way] = [a[axis] - at[axis], b[axis] - a[axis]];
-      if (Math.abs(way) < 1e-9) {
-        if (Math.abs(start) >= half[axis]) return false;
-        continue;
-      }
-      const [near, far] = [(-half[axis] - start) / way, (half[axis] - start) / way];
-      enter = Math.max(enter, Math.min(near, far));
-      leave = Math.min(leave, Math.max(near, far));
-    }
-    return enter < leave;
-  });
+  return !solid.hull.blocks.some((block) => enters(a, b, block) !== null);
 };

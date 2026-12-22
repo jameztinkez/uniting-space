@@ -106,6 +106,8 @@ export class View {
   private readonly flecks: Dust;
   private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
+  /** Whatever moves by itself on a station, given the time. */
+  private readonly tickers: ((time: number) => void)[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
   private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
@@ -156,10 +158,11 @@ export class View {
     for (const place of world.places) {
       if (place.kind === 'station') {
         const { design } = world.def.stations.find((s) => s.id === place.id)!;
-        const { root, surfaces, spins } = buildStationOf(this.scene, place.id, design, this.noise);
+        const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise);
         this.anchors.push({ node: root, position: place.position });
         this.surfaces.push(...surfaces);
         const { x, y, z, w } = place.orientation;
+        if (tick) this.tickers.push(tick);
         if (spins) this.spinners.push({ node: root, rate: 0.05 });
         else root.rotationQuaternion = new Quaternion(x, y, z, w);
       }
@@ -231,6 +234,7 @@ export class View {
     const relative = (p: Vec3): Vector3 => new Vector3(p.x - position.x, p.y - position.y, p.z - position.z);
     for (const a of this.anchors) a.node.position.copyFrom(relative(a.position));
     for (const s of this.spinners) s.node.rotation.y += s.rate * seconds;
+    for (const tick of this.tickers) tick(this.time);
     // The shell of a sphere keeps the system's star out, and its own star lights everything inside.
     const daylight = this.anchors[0]!.node.position;
     this.sun.position.copyFrom(world.sphere ? relative(world.sphere.position) : daylight);
