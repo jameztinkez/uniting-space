@@ -1,5 +1,5 @@
 import { Sound } from './audio/sound';
-import { saveProgress } from './progress';
+import type { Progress } from './sim/pilot';
 import { Pace } from './render/pace';
 import { createEngine, setSharpness } from './render/engine';
 import { Frame } from './render/frame';
@@ -60,9 +60,10 @@ export class Game {
   /** Place to hand the autopilot at the next step, if the pilot asked. */
   private course: string | null = null;
 
-  static async create(canvas: HTMLCanvasElement, universe: Universe): Promise<Game> {
+  /** `keep` is given the pilot's progress every so often, to store. */
+  static async create(canvas: HTMLCanvasElement, universe: Universe, keep: (progress: Progress) => void): Promise<Game> {
     const painter = new Painter();
-    const game = new Game(canvas, universe, painter, await painter.prepare(universe.current.def));
+    const game = new Game(canvas, universe, painter, await painter.prepare(universe.current.def), keep);
     const giveUp = performance.now() + SHADER_PATIENCE * 1000;
     while (!game.view.ready && performance.now() < giveUp) await new Promise((done) => setTimeout(done, 50));
     return game;
@@ -73,6 +74,7 @@ export class Game {
     readonly universe: Universe,
     private readonly painter: Painter,
     painting: SystemPainting,
+    private readonly keep: (progress: Progress) => void,
   ) {
     this.engine = createEngine(canvas);
     this.view = new View(this.engine, canvas, this.world, painting);
@@ -224,7 +226,7 @@ export class Game {
   private save(): void {
     this.saveIn = SAVE_EVERY;
     this.universe.progress = progressOf(this.universe.worlds.values(), this.world, this.universe.progress, this.universe.bound);
-    saveProgress(this.universe.progress);
+    this.keep(this.universe.progress);
   }
 
   /** Hands the simulation the pilot's controls, aimed at whatever is under the mouse. */
