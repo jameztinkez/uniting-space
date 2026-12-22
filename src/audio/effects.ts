@@ -9,6 +9,8 @@ interface Shape {
   /** Seconds after the sound starts. */
   after?: number;
   attack?: number;
+  /** Seconds to stay at full strength before fading. This is what gives a sound weight. */
+  hold?: number;
   decay: number;
   peak: number;
 }
@@ -27,10 +29,12 @@ export const createNoiseBuffer = (ctx: BaseAudioContext): AudioBuffer => {
 const shaped = (kit: Kit, source: AudioScheduledSourceNode, last: AudioNode, at: number, shape: Shape): void => {
   const start = at + (shape.after ?? 0);
   const peakAt = start + (shape.attack ?? 0.004);
-  const end = peakAt + shape.decay;
+  const fadeAt = peakAt + (shape.hold ?? 0);
+  const end = fadeAt + shape.decay;
   const gain = kit.ctx.createGain();
   gain.gain.setValueAtTime(SILENCE, start);
   gain.gain.linearRampToValueAtTime(shape.peak, peakAt);
+  gain.gain.setValueAtTime(shape.peak, fadeAt);
   gain.gain.exponentialRampToValueAtTime(SILENCE, end);
   last.connect(gain).connect(kit.out);
   source.start(start);
@@ -45,7 +49,7 @@ const tone = (
   const oscillator = kit.ctx.createOscillator();
   oscillator.type = type;
   oscillator.frequency.setValueAtTime(from, start);
-  oscillator.frequency.exponentialRampToValueAtTime(to, start + (shape.attack ?? 0) + shape.decay);
+  oscillator.frequency.exponentialRampToValueAtTime(to, start + (shape.attack ?? 0) + (shape.hold ?? 0) + shape.decay);
   let last: AudioNode = oscillator;
   if (lowpass) {
     const filter = kit.ctx.createBiquadFilter();
@@ -69,7 +73,7 @@ const rush = (
   filter.type = type;
   filter.Q.value = q;
   filter.frequency.setValueAtTime(from, start);
-  filter.frequency.exponentialRampToValueAtTime(to, start + (shape.attack ?? 0) + shape.decay);
+  filter.frequency.exponentialRampToValueAtTime(to, start + (shape.attack ?? 0) + (shape.hold ?? 0) + shape.decay);
   shaped(kit, source, source.connect(filter), at, shape);
 };
 
@@ -79,54 +83,89 @@ const chime = (kit: Kit, at: number, notes: number[], gap: number, peak: number)
     tone(kit, at, 'triangle', note * 2, note * 2, { after: i * gap, attack: 0.008, decay: 0.35, peak: peak * 0.25 });
   });
 
+const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4));
+
+/**
+ * Overdrives everything played through it, then sets the level. The extra overtones make deep
+ * sounds carry on small speakers, which cannot play the lowest notes themselves.
+ */
+const driven = (kit: Kit, drive: number, level: number): Kit => {
+  const before = kit.ctx.createGain();
+  const shaper = kit.ctx.createWaveShaper();
+  const after = kit.ctx.createGain();
+  // The curve already multiplies by four before it bends.
+  before.gain.value = drive / 4;
+  shaper.curve = SATURATION;
+  after.gain.value = level;
+  before.connect(shaper).connect(after).connect(kit.out);
+  return { ...kit, out: before };
+};
+
 /** Slight pitch changes keep repeated shots from sounding like a machine. */
 const vary = (): number => 0.96 + Math.random() * 0.08;
 
 export const EFFECTS = {
   laser: (kit, at) => {
     const v = vary();
-    tone(kit, at, 'sawtooth', 1900 * v, 280 * v, { decay: 0.14, peak: 0.4 }, 4200);
-    tone(kit, at, 'sine', 520 * v, 110, { decay: 0.11, peak: 0.6 });
+    const hot = driven(kit, 2, 0.8);
+    tone(hot, at, 'sawtooth', 2100 * v, 240 * v, { hold: 0.02, decay: 0.2, peak: 0.6 }, 4200);
+    tone(hot, at, 'sine', 420 * v, 75, { hold: 0.03, decay: 0.17, peak: 1 });
+    rush(kit, at, 'bandpass', 3200, 900, { attack: 0.002, decay: 0.05, peak: 0.8 });
   },
   raiderLaser: (kit, at) => {
     const v = vary();
-    tone(kit, at, 'square', 820 * v, 150 * v, { decay: 0.19, peak: 0.4 }, 2400);
-    rush(kit, at, 'bandpass', 1500, 500, { decay: 0.1, peak: 0.32 });
+    const hot = driven(kit, 2, 0.6);
+    tone(hot, at, 'square', 900 * v, 120 * v, { hold: 0.03, decay: 0.24, peak: 0.7 }, 2600);
+    tone(hot, at, 'sine', 260 * v, 60, { hold: 0.03, decay: 0.18, peak: 0.8 });
+    rush(kit, at, 'bandpass', 1700, 500, { decay: 0.12, peak: 0.5 });
   },
   torpedo: (kit, at) => {
-    tone(kit, at, 'sine', 170, 48, { decay: 0.4, peak: 0.84 });
-    rush(kit, at, 'bandpass', 320, 1700, { attack: 0.09, decay: 1.1, peak: 0.77 }, 1.1);
+    const hot = driven(kit, 2.5, 1);
+    tone(hot, at, 'sine', 210, 42, { hold: 0.08, decay: 0.6, peak: 1 });
+    rush(hot, at, 'lowpass', 1400, 140, { decay: 0.3, peak: 0.9 });
+    rush(kit, at, 'bandpass', 320, 2000, { attack: 0.09, hold: 0.25, decay: 1.2, peak: 1.3 }, 1.1);
   },
   explosion: (kit, at) => {
-    rush(kit, at, 'lowpass', 2600, 60, { decay: 2.1, peak: 1 });
-    tone(kit, at, 'sine', 105, 27, { decay: 1.2, peak: 0.95 });
-    for (let i = 0; i < 5; i++) {
-      rush(kit, at, 'bandpass', 900 + Math.random() * 1600, 300, { after: 0.08 + Math.random() * 0.6, decay: 0.14, peak: 0.28 }, 2);
+    const hot = driven(kit, 3, 1.2);
+    // A sharp crack first, then the blast, then a long rumble.
+    rush(kit, at, 'highpass', 1800, 900, { attack: 0.001, decay: 0.09, peak: 1.2 });
+    rush(hot, at, 'lowpass', 3200, 70, { hold: 0.15, decay: 2.4, peak: 1 });
+    tone(hot, at, 'sine', 130, 26, { hold: 0.12, decay: 1.6, peak: 1 });
+    for (let i = 0; i < 6; i++) {
+      rush(kit, at, 'bandpass', 900 + Math.random() * 1600, 300, { after: 0.12 + Math.random() * 0.8, decay: 0.2, peak: 0.7 }, 2);
     }
   },
   shieldHit: (kit, at) => {
     const v = vary();
-    tone(kit, at, 'triangle', 1250 * v, 420 * v, { decay: 0.24, peak: 0.54 });
-    tone(kit, at, 'sine', 1890 * v, 1600 * v, { decay: 0.3, peak: 0.18 });
-    rush(kit, at, 'bandpass', 2800, 1400, { decay: 0.09, peak: 0.45 });
+    const hot = driven(kit, 2, 0.7);
+    tone(hot, at, 'triangle', 1250 * v, 320 * v, { hold: 0.02, decay: 0.32, peak: 0.8 });
+    tone(hot, at, 'sine', 240 * v, 70, { hold: 0.02, decay: 0.16, peak: 0.9 });
+    tone(kit, at, 'sine', 1890 * v, 1600 * v, { decay: 0.4, peak: 0.3 });
+    rush(kit, at, 'bandpass', 2800, 1400, { decay: 0.12, peak: 0.9 });
   },
   hullHit: (kit, at) => {
-    rush(kit, at, 'lowpass', 1500, 160, { decay: 0.24, peak: 1.6 });
-    tone(kit, at, 'triangle', 190, 58, { decay: 0.22, peak: 1.2 });
+    const hot = driven(kit, 3, 1.1);
+    rush(hot, at, 'lowpass', 2200, 160, { hold: 0.03, decay: 0.34, peak: 1.2 });
+    tone(hot, at, 'triangle', 210, 48, { hold: 0.04, decay: 0.32, peak: 1 });
+    // The ring of struck metal.
+    for (const note of [523, 811]) tone(kit, at, 'triangle', note, note * 0.97, { decay: 0.45, peak: 0.22 });
   },
   targetHit: (kit, at) => {
-    rush(kit, at, 'bandpass', 2300 * vary(), 1100, { decay: 0.07, peak: 1.2 }, 1.6);
+    const v = vary();
+    const hot = driven(kit, 2, 0.8);
+    rush(hot, at, 'bandpass', 2300 * v, 900, { hold: 0.015, decay: 0.12, peak: 1.6 }, 1.2);
+    tone(hot, at, 'triangle', 480 * v, 130, { hold: 0.01, decay: 0.12, peak: 0.8 });
   },
   shieldDown: (kit, at) => {
     [740, 554, 415].forEach((note, i) =>
-      tone(kit, at, 'square', note, note * 0.98, { after: i * 0.13, decay: 0.16, peak: 0.18 }, 1900));
+      tone(kit, at, 'square', note, note * 0.98, { after: i * 0.13, hold: 0.05, decay: 0.16, peak: 0.26 }, 2400));
   },
   hullAlarm: (kit, at) => {
-    for (const after of [0, 0.17]) tone(kit, at, 'square', 880, 870, { after, decay: 0.1, peak: 0.16 }, 2200);
+    for (const after of [0, 0.17]) tone(kit, at, 'square', 880, 870, { after, hold: 0.05, decay: 0.08, peak: 0.16 }, 2600);
   },
   hostile: (kit, at) => {
     [330, 247, 330, 247].forEach((note, i) =>
-      tone(kit, at, 'sawtooth', note, note, { after: i * 0.16, attack: 0.01, decay: 0.17, peak: 0.32 }, 1300));
+      tone(kit, at, 'sawtooth', note, note, { after: i * 0.16, attack: 0.01, hold: 0.06, decay: 0.12, peak: 0.48 }, 2000));
   },
   refused: (kit, at) => {
     for (const after of [0, 0.1]) tone(kit, at, 'square', 150, 115, { after, decay: 0.08, peak: 0.24 }, 900);

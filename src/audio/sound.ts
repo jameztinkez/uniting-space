@@ -11,6 +11,14 @@ const HULL_ALARM_EVERY = 1.6;
 /** The alarm stops once the fight has clearly moved on. */
 const HULL_ALARM_FOR = 10;
 const SAME_MOMENT = 0.03;
+/** Metres at which each sound falls to half strength. Most fights happen between 300 and 900 m. */
+const HEARD_FROM = { raiderLaser: 900, targetHit: 1300, explosion: 1800 };
+/** These push the engine and warp hum into the background for a moment, so they stand out. */
+const FOREGROUND: ReadonlySet<EffectName> = new Set<EffectName>([
+  'laser', 'torpedo', 'explosion', 'shieldHit', 'hullHit', 'shieldDown', 'hullAlarm', 'hostile',
+]);
+const DUCKED = 0.45;
+const DUCK_FOR = 0.25;
 
 const SHIP_SOUNDS: Partial<Record<ShipEvent, EffectName>> = {
   'warp-engaged': 'warpEngaged',
@@ -32,6 +40,8 @@ export class Sound {
   private kit: Kit | null = null;
   private master: GainNode | null = null;
   private loops: Loops | null = null;
+  /** Everything continuous passes through here, so it can dip under combat. */
+  private background: GainNode | null = null;
   private nextAlarm = 0;
   private readonly lastPlayed = new Map<EffectName, number>();
 
@@ -41,7 +51,9 @@ export class Sound {
     const { input, master } = buildOutput(ctx, ctx.destination);
     this.master = master;
     this.kit = { ctx, out: input, noise: createNoiseBuffer(ctx) };
-    this.loops = new Loops(this.kit);
+    this.background = ctx.createGain();
+    this.background.connect(input);
+    this.loops = new Loops({ ...this.kit, out: this.background });
     this.applySettings();
     // Frames stop while the page is hidden, so the engine would drone on without this.
     document.addEventListener('visibilitychange', () => {
@@ -70,15 +82,15 @@ export class Sound {
   react(event: WorldEvent, world: World): void {
     switch (event.type) {
       case 'shot':
-        if (event.from === 'raider') return this.playAt('raiderLaser', world, event.position, 350);
+        if (event.from === 'raider') return this.playAt('raiderLaser', world, event.position, HEARD_FROM.raiderLaser);
         return this.play(event.weapon);
       case 'hit':
-        if (!event.onPlayer) return this.playAt('targetHit', world, event.position, 500);
+        if (!event.onPlayer) return this.playAt('targetHit', world, event.position, HEARD_FROM.targetHit);
         this.play(event.layer === 'shield' ? 'shieldHit' : 'hullHit');
         if (event.layer === 'shield' && world.defences.shield === 0) this.play('shieldDown');
         return;
       case 'explosion':
-        return this.playAt('explosion', world, event.position, 700);
+        return this.playAt('explosion', world, event.position, HEARD_FROM.explosion);
       case 'under-attack':
         return this.play('hostile');
       case 'scan':
@@ -107,6 +119,15 @@ export class Sound {
     if (now - (this.lastPlayed.get(name) ?? -1) < SAME_MOMENT) return;
     this.lastPlayed.set(name, now);
     EFFECTS[name]({ ...this.kit, out: out ?? this.kit.out }, now + delay);
+    if (FOREGROUND.has(name)) this.duck(now + delay);
+  }
+
+  private duck(at: number): void {
+    const level = this.background?.gain;
+    if (!level) return;
+    level.cancelScheduledValues(at);
+    level.setTargetAtTime(DUCKED, at, 0.02);
+    level.setTargetAtTime(1, at + DUCK_FOR, 0.3);
   }
 
   /** Plays a sound out in the world: quieter and duller with distance, and from the correct side. */
@@ -147,10 +168,13 @@ export const buildOutput = (ctx: BaseAudioContext, destination: AudioNode): { in
   echo.buffer = createEcho(ctx);
   const echoLevel = ctx.createGain();
   echoLevel.gain.value = 0.16;
+  // The limiter lets the sharpest peaks through, so leave them room.
+  const headroom = ctx.createGain();
+  headroom.gain.value = 0.82;
   const master = ctx.createGain();
   input.connect(limiter);
   input.connect(echo).connect(echoLevel).connect(limiter);
-  limiter.connect(master).connect(destination);
+  limiter.connect(headroom).connect(master).connect(destination);
   return { input, master };
 };
 
