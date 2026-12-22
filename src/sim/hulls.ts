@@ -224,7 +224,7 @@ export type StationDesign = (typeof STATION_DESIGNS)[number];
 /** The wheel spins, so ships are simply kept away from it. */
 export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port };
 /** How far each station reaches from its middle. */
-export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 480 };
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540 };
 
 /** Something with a hull, somewhere in space. */
 export interface Solid {
