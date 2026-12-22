@@ -5,7 +5,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 ## Needed for go-live
 
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
-- [ ] Ten ready-made solar systems (three so far)
 - [ ] A way for players to design their own systems
 - [ ] Players submit systems for approval. An approved system is locked; its owner can take it down and submit it again
 - [ ] Free hosting on GitHub Pages
@@ -54,3 +53,4 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] Stories in the system files: people to talk to at stations, multiple-choice conversations, and steps to fly to, fetch, fight for and talk through
 - [x] Story rewards: ship parts that are never sold, and decorations
 - [x] AI-written dialogue for each system, saved as files, and a tool that has Claude write a new theme, small talk and story
+- [x] Ten ready-made solar systems, each with its own people, factions and story

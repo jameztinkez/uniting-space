@@ -237,6 +237,51 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       }
     }
   }
+  const cone = (long: number, wide: number, sides = 6): Mesh => CreateCylinder('cone', { height: long, diameterTop: 0, diameterBottom: wide, tessellation: sides }, scene);
+  for (const side of [1, -1]) {
+    if (finery.includes('garland')) {
+      for (let i = 0; i < 9; i++) {
+        const leaf = add(CreateSphere('leaf', { segments: 4, diameter: 1 }, scene), trim, side * (0.55 + (i % 2) * 0.16), 1.28 - Math.abs(i - 3) * 0.05, 1.2 - i * 0.85);
+        leaf.scaling.set(0.55, 0.08, 0.26);
+        leaf.rotation.y = side * (0.5 + (i % 3) * 0.25);
+        leaf.rotation.z = side * -0.35;
+      }
+    }
+    if (finery.includes('icicles')) {
+      for (let i = 0; i < 6; i++) {
+        const along = 0.18 + i * 0.14;
+        const long = 1.5 - (i % 3) * 0.4;
+        const mid = (a: number, b: number): number => a + (b - a) * along;
+        add(cone(long, 0.24), trim, side * mid(rootX, tipX), mid(rootY, tipY) - 0.15 - long / 2, mid(rootFront, tipFront) - 0.5).rotation.x = Math.PI;
+      }
+    }
+    if (finery.includes('claws')) {
+      for (const [x, z] of [[1.15, 5.6], [1.45, 4.5], [1.7, 3.4]] as const) {
+        const claw = add(cone(1.7, 0.42), trim, side * x, -0.75, z);
+        claw.rotation.x = Math.PI * 0.62;
+        claw.rotation.y = side * -0.2;
+      }
+    }
+    if (finery.includes('pennants')) {
+      for (const [drop, long] of [[0, 4.6], [0.35, 3.4]] as const) {
+        add(block(scene, 'pennant',
+          [[side * tipX, tipY + 0.16 - drop, tipBack], [side * tipX, tipY + 0.16 - drop, tipBack - 0.05], [side * tipX, tipY - 0.16 - drop, tipBack - 0.05], [side * tipX, tipY - 0.16 - drop, tipBack]],
+          [[side * (tipX + 0.5), tipY + 0.05 - drop, tipBack - long], [side * (tipX + 0.5), tipY + 0.05 - drop, tipBack - long - 0.05], [side * (tipX + 0.5), tipY - 0.05 - drop, tipBack - long - 0.05], [side * (tipX + 0.5), tipY - 0.05 - drop, tipBack - long]]), trim);
+      }
+    }
+  }
+  if (finery.includes('figurehead')) {
+    add(tube(1.3, 0.34, 0.34, 8), trim, 0, -0.35, 10.5);
+    add(tube(0.42, 0.85, 0.85, 6), trim, 0, -0.35, 11.3);
+  }
+  if (finery.includes('constellation')) {
+    for (let i = 0; i < 14; i++) {
+      // Spread evenly round the ship by the golden angle.
+      const angle = i * 2.4;
+      const z = 7 - i * 1.1;
+      add(CreateSphere('star', { segments: 4, diameter: 0.16 + (i % 3) * 0.09 }, scene), trim, Math.cos(angle) * 3.4, 0.4 + Math.sin(angle) * 2.6, z);
+    }
+  }
   if (finery.includes('halo')) add(CreateTorus('halo', { diameter: 3.6, thickness: 0.09, tessellation: 40 }, scene), trim, 0, 2.1, 0.6).rotation.x = Math.PI / 2 - 0.25;
 
   // Some of these may be on no mesh at all, so they are not found through the ship.

@@ -1,0 +1,279 @@
+{
+  "formatVersion": 1,
+  "id": "the-narrows",
+  "name": "The Narrows",
+  "author": "Uniting Space",
+  "description": "Two black holes, one star, and the fastest race in the network between them.",
+  "sky": { "colour": "#2d4f9a", "seed": 4242 },
+  "spawn": {
+    "position": [36500, 3000, -33000],
+    "facing": "the-paddock"
+  },
+  "star": {
+    "id": "sharp",
+    "name": "Sharp",
+    "description": "Small, bright and exactly where you do not want it on the last lap.",
+    "position": [0, 0, 0],
+    "radius": 9000,
+    "colour": "#d3e2ff"
+  },
+  "factions": [
+    {
+      "id": "stewards",
+      "name": "The Stewards",
+      "description": "They run the race. They have a rule for everything, and a flag for every rule.",
+      "colour": "#ffe45c",
+      "starts": 0,
+      "rivals": ["spoilers"]
+    },
+    {
+      "id": "spoilers",
+      "name": "The Spoilers",
+      "description": "They cannot win, so they see to it that nobody does.",
+      "colour": "#ff4f7b",
+      "starts": -60
+    }
+  ],
+  "planets": [
+    {
+      "id": "grandstand",
+      "name": "Grandstand",
+      "description": "One side of it has a wonderful view of the race. The other side is very cheap.",
+      "position": [52000, 1000, -52000],
+      "kind": "desert",
+      "radius": 6800,
+      "seed": 1066,
+      "land": {
+        "description": "Red cliffs, and seats cut into every one of them.",
+        "wet": 0,
+        "rugged": 0.7,
+        "stations": [
+          {
+            "id": "front-row",
+            "name": "Front Row",
+            "description": "A town of balconies. Nobody has ever bought a curtain.",
+            "position": [0, 0, 0],
+            "faction": "stewards",
+            "design": "port",
+            "turned": 160,
+            "sells": ["food", "electronics"],
+            "wants": ["water", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "hecklers",
+            "name": "Heckler",
+            "faction": "spoilers",
+            "position": [-8000, 900, 6500],
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "pitstop",
+      "name": "Pit Stop",
+      "description": "Green, quiet, and nine minutes from the start line. Eight, if you are any good.",
+      "position": [-44000, -2000, 36000],
+      "kind": "terran",
+      "radius": 5200,
+      "seed": 311,
+      "land": {
+        "description": "Lakes, and long flat meadows with black marks burnt across them.",
+        "wet": 0.5,
+        "rugged": 0.25,
+        "derelicts": [
+          {
+            "id": "second-place",
+            "name": "Second Place",
+            "description": "It was very nearly the fastest ship in the network.",
+            "position": [-1500, 190, 4500],
+            "turned": 20,
+            "leaning": 16,
+            "cargo": ["electronics", "machinery", "crystals"],
+            "credits": 2300,
+            "log": "Last bend. He is a nose ahead. If I leave my turn a little later than he does, I will have him."
+          }
+        ]
+      }
+    },
+    {
+      "id": "photo-finish",
+      "name": "Photo Finish",
+      "description": "The rings are the dust of every ship that tried to take the inside line.",
+      "position": [92000, 6000, 48000],
+      "kind": "gas",
+      "radius": 16000,
+      "seed": 777,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-paddock",
+      "name": "The Paddock",
+      "description": "Every engine in it is in pieces, and every piece belongs to somebody who will be back in a minute.",
+      "position": [33000, 3600, -29000],
+      "faction": "stewards",
+      "design": "hangar",
+      "turned": 120,
+      "sells": ["machinery", "electronics"],
+      "wants": ["hydrogen", "helium", "titanium"]
+    },
+    {
+      "id": "long-odds",
+      "name": "Long Odds",
+      "description": "You can bet on anything here. There is a very old bet that the station will still be here tomorrow.",
+      "position": [-58000, 3500, -24000],
+      "faction": "stewards",
+      "design": "wheel",
+      "sells": ["food", "hydrogen"],
+      "wants": ["relics", "crystals", "medicine"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-gravel-trap",
+      "name": "The Gravel Trap",
+      "description": "For people who brake too late. There are a good many of them.",
+      "position": [4000, 1500, -60000],
+      "radius": 4200,
+      "count": 360,
+      "rockSize": [12, 100],
+      "yields": ["silicates", "titanium", "crystals"],
+      "colour": "#a39d94",
+      "seed": 17
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "north-door",
+      "name": "The North Door",
+      "description": "They built the start line beside it, so that nobody could say they were lost.",
+      "position": [20000, 14000, -91000],
+      "leadsTo": { "system": "the-foundry", "wormhole": "loading-door" }
+    },
+    {
+      "id": "far-door",
+      "name": "The Far Door",
+      "description": "It sings when a ship goes through. The faster the ship, the higher the note.",
+      "position": [-90000, 1000, 4000],
+      "leadsTo": { "system": "lantern-reach", "wormhole": "narrow-door" }
+    },
+    {
+      "id": "cold-door",
+      "name": "The Cold Door",
+      "description": "There is frost on the marker, and it does not melt.",
+      "position": [38000, -9000, 74000],
+      "leadsTo": { "system": "long-winter", "wormhole": "thaw-door" }
+    }
+  ],
+  "holes": [
+    {
+      "id": "left-hand",
+      "name": "The Left Hand",
+      "description": "Pass it with your engine off and it will throw you. Pass it with your engine on and it will keep you.",
+      "position": [-26000, 4000, -88000],
+      "radius": 1500,
+      "colour": "#8fc6ff",
+      "tilt": [0.2, 1, 0.3]
+    },
+    {
+      "id": "right-hand",
+      "name": "The Right Hand",
+      "description": "The heavier of the two. The Stewards have moved the finishing line back from it four times.",
+      "position": [-16000, -6000, 78000],
+      "radius": 1800,
+      "colour": "#ffb066",
+      "tilt": [-0.4, 1, 0.1]
+    }
+  ],
+  "raiders": [
+    {
+      "id": "spoilsports",
+      "name": "Spoiler",
+      "faction": "spoilers",
+      "position": [12000, 3500, -56000],
+      "count": 3
+    },
+    {
+      "id": "back-markers",
+      "name": "Back Marker",
+      "faction": "spoilers",
+      "position": [-61000, 4500, 40000],
+      "count": 2
+    },
+    {
+      "id": "false-starters",
+      "name": "False Starter",
+      "faction": "spoilers",
+      "position": [64000, -3000, 28000],
+      "count": 2
+    },
+    {
+      "id": "safety-car",
+      "name": "Safety Car",
+      "faction": "stewards",
+      "position": [20000, 16000, -20000],
+      "count": 2,
+      "route": [
+        [20000, 16000, -20000],
+        [-20000, 15000, -22000],
+        [-22000, 16000, 18000],
+        [20000, 17000, 20000]
+      ]
+    }
+  ],
+  "rings": [
+    {
+      "id": "first-bell",
+      "name": "First Bell",
+      "description": "The start line. Fly through it fast enough and it cheers.",
+      "position": [28000, 5000, -14000],
+      "mood": "friendly",
+      "towards": [-0.6, 0, 1]
+    },
+    {
+      "id": "the-hairpin",
+      "name": "The Hairpin",
+      "description": "A ring in the tightest part of the course. It has seen some very bad flying, and says nothing.",
+      "position": [-34000, 3000, -8000],
+      "mood": "friendly",
+      "towards": [0.2, 0.1, 1]
+    },
+    {
+      "id": "last-bell",
+      "name": "Last Bell",
+      "description": "The finishing line, until it is moved again.",
+      "position": [28000, -1000, 42000],
+      "mood": "friendly",
+      "towards": [1, 0, -0.4]
+    },
+    {
+      "id": "the-referee",
+      "name": "The Referee",
+      "description": "It disagrees with every result it has ever seen, and it is armed.",
+      "position": [-72000, -6000, 30000],
+      "mood": "hostile",
+      "towards": [0.3, 0, 1]
+    }
+  ],
+  "comets": [
+    {
+      "id": "the-runner-up",
+      "name": "The Runner-up",
+      "description": "It has been in this race for six thousand years, and is still quite hopeful.",
+      "position": [3000, 22000, 16000],
+      "towards": [1, -0.1, 0.1],
+      "furthest": 80000,
+      "minutes": 13,
+      "startsAt": 0.6,
+      "radius": 340,
+      "tail": 15000,
+      "colour": "#a8c8ff",
+      "yields": ["water", "helium", "titanium"],
+      "seed": 909
+    }
+  ]
+}

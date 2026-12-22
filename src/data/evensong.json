@@ -1,0 +1,272 @@
+{
+  "formatVersion": 1,
+  "id": "evensong",
+  "name": "Evensong",
+  "author": "Uniting Space",
+  "description": "Where they went. It is evening here, and somebody has left the lights on.",
+  "sky": { "colour": "#5a3f8c", "seed": 7 },
+  "spawn": {
+    "position": [-72000, 3500, -44500],
+    "facing": "the-porch"
+  },
+  "star": {
+    "id": "vesper",
+    "name": "Vesper",
+    "description": "A star that somebody has turned down low, the way you would for a child asleep.",
+    "position": [0, 0, 0],
+    "radius": 10500,
+    "colour": "#d8b4ff"
+  },
+  "factions": [
+    {
+      "id": "the-scholars",
+      "name": "The Scholars",
+      "description": "They came to read The Hush. This is the next page.",
+      "colour": "#b9a6ff",
+      "starts": 5,
+      "rivals": ["unsung"]
+    },
+    {
+      "id": "unsung",
+      "name": "The Unsung",
+      "description": "They heard that there was treasure at the end. They have not found it, and they are getting cross.",
+      "colour": "#ff6fa8",
+      "starts": -60
+    }
+  ],
+  "planets": [
+    {
+      "id": "compline",
+      "name": "Compline",
+      "description": "The rows of trees go on here, exactly where Last Garden leaves off.",
+      "position": [49000, -1500, -37000],
+      "kind": "terran",
+      "radius": 7800,
+      "seed": 2718,
+      "land": {
+        "description": "The same rows, and the same trees. These have been watered this morning.",
+        "wet": 0.3,
+        "rugged": 0.35,
+        "rows": true,
+        "stations": [
+          {
+            "id": "the-watering-can",
+            "name": "The Watering Can",
+            "description": "Four scholars, two sheds and a tap. They hope it will become a town.",
+            "position": [1500, 0, -1000],
+            "faction": "the-scholars",
+            "design": "port",
+            "turned": 180,
+            "sells": ["food", "water"],
+            "wants": ["machinery", "electronics"]
+          }
+        ],
+        "ruins": [
+          {
+            "id": "the-host",
+            "name": "The Host",
+            "description": "It is sitting at the end of a row with a cup in its hand, and there is an empty seat beside it.",
+            "position": [0, 1330, 5500],
+            "design": "colossus",
+            "turned": 180,
+            "cargo": ["relics", "food", "relics"],
+            "credits": 4200,
+            "words": "YOU TOOK YOUR TIME. SIT DOWN. TELL ME ALL OF IT."
+          }
+        ]
+      }
+    },
+    {
+      "id": "matins",
+      "name": "Matins",
+      "description": "It is always just about to be morning here, all the way round.",
+      "position": [12000, 6000, 96000],
+      "kind": "ice",
+      "radius": 5400,
+      "seed": 5,
+      "land": {
+        "description": "Ice the colour of early light, and nobody else up yet.",
+        "wet": 0.4,
+        "rugged": 0.5,
+        "raiders": [
+          {
+            "id": "out-of-tune",
+            "name": "Unsung",
+            "faction": "unsung",
+            "position": [6500, 900, 7000],
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "the-bells",
+      "name": "The Bells",
+      "description": "Its storms go round in time with each other. Set your watch by them. They are never wrong.",
+      "position": [93000, -6000, 54000],
+      "kind": "gas",
+      "radius": 18500,
+      "seed": 1812,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-porch",
+      "name": "The Porch",
+      "description": "The scholars came through the gate and stopped here to argue about whose foot was first.",
+      "position": [-75000, 4200, -48000],
+      "faction": "the-scholars",
+      "design": "hangar",
+      "turned": 40,
+      "sells": ["relics", "silicates"],
+      "wants": ["food", "medicine", "electronics"]
+    },
+    {
+      "id": "candle-end",
+      "name": "Candle End",
+      "description": "A small station inside a very large room. Everybody in it whispers, and nobody knows why.",
+      "position": [-46000, 8000, 52000],
+      "faction": "the-scholars",
+      "design": "wheel",
+      "sells": ["crystals", "relics"],
+      "wants": ["water", "food", "machinery"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-hymnal",
+      "name": "The Hymnal",
+      "description": "Stones, each cut with one note. The scholars have put forty in order. It is a very good tune so far.",
+      "position": [24000, 3000, -74000],
+      "radius": 4600,
+      "count": 420,
+      "rockSize": [14, 120],
+      "yields": ["crystals", "silicates", "titanium"],
+      "colour": "#a898b8",
+      "seed": 1549
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "evening-gate",
+      "name": "The Evening Gate",
+      "description": "From here it was only ever closed to keep the draught out.",
+      "position": [-96000, 3000, -20000],
+      "gate": {},
+      "leadsTo": { "system": "the-hush", "wormhole": "evening-door" }
+    }
+  ],
+  "spheres": [
+    {
+      "id": "the-nave",
+      "name": "The Nave",
+      "description": "They built a sky round a star, and then a floor under the sky, and then they went in.",
+      "position": [-52000, 6000, 60000],
+      "radius": 17000,
+      "colour": "#8a7ea6",
+      "doors": [
+        {
+          "towards": [0.5, 0, -1],
+          "radius": 2400
+        },
+        {
+          "towards": [-1, 0.3, 0.2],
+          "radius": 1800
+        }
+      ],
+      "core": { "id": "nightlight", "name": "Nightlight", "description": "The light that has been left on.", "radius": 2600, "colour": "#ffcf9a" }
+    },
+    {
+      "id": "the-vestry",
+      "name": "The Vestry",
+      "description": "Much smaller, and quite empty, apart from the coats.",
+      "position": [-8000, -9000, -78000],
+      "radius": 9000,
+      "colour": "#a89cc0",
+      "doors": [
+        {
+          "towards": [0, 0.2, 1],
+          "radius": 2000
+        }
+      ]
+    }
+  ],
+  "raiders": [
+    {
+      "id": "the-flat-notes",
+      "name": "Unsung",
+      "faction": "unsung",
+      "position": [32000, 4500, -66000],
+      "count": 3
+    },
+    {
+      "id": "the-latecomers",
+      "name": "Unsung",
+      "faction": "unsung",
+      "position": [55000, 4000, 22000],
+      "count": 3
+    },
+    {
+      "id": "second-reading",
+      "name": "Second Reading",
+      "faction": "the-scholars",
+      "position": [-30000, 16000, -20000],
+      "count": 2,
+      "route": [
+        [-30000, 16000, -20000],
+        [-60000, 16000, -24000],
+        [-56000, 17000, 4000],
+        [-28000, 18000, 10000]
+      ]
+    }
+  ],
+  "rings": [
+    {
+      "id": "the-sexton",
+      "name": "The Sexton",
+      "description": "It looks after the place. It nods to people who wipe their feet.",
+      "position": [-34000, 3000, 20000],
+      "mood": "friendly",
+      "towards": [-0.4, 0.1, 1]
+    },
+    {
+      "id": "the-organist",
+      "name": "The Organist",
+      "description": "It does not like to be interrupted, and everything is an interruption.",
+      "position": [38000, 8000, 60000],
+      "mood": "hostile",
+      "towards": [1, 0, 0.3]
+    }
+  ],
+  "ruins": [
+    {
+      "id": "the-guest-book",
+      "name": "The Guest Book",
+      "description": "Every name that ever came here is cut into it. The last page is blank, and there is a chisel.",
+      "position": [-86000, -7000, 10000],
+      "design": "temple",
+      "turned": 80,
+      "cargo": ["crystals", "relics", "relics"],
+      "credits": 5000,
+      "words": "WE ASKED THE LAMP WHY IT WAS LIT. IT SAID THAT SOMEBODY WAS COMING. WE THINK IT MEANT YOU."
+    }
+  ],
+  "comets": [
+    {
+      "id": "the-long-note",
+      "name": "The Long Note",
+      "description": "You can hear it coming for an hour. Then for an hour you miss it.",
+      "position": [1000, -23000, 12000],
+      "towards": [1, 0, 0.1],
+      "furthest": 78000,
+      "minutes": 14,
+      "startsAt": 0.3,
+      "radius": 400,
+      "tail": 17000,
+      "colour": "#e6c8ff",
+      "yields": ["water", "crystals", "relics"],
+      "seed": 432
+    }
+  ]
+}

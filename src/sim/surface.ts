@@ -30,7 +30,8 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'star' | 'sky' | 'facti
     system: system.id, planet: planet.id, kind: planet.kind, seed: planet.seed, wet: land.wet, rugged: land.rugged, rows: land.rows, sun,
     pads: [
       ...land.stations.flatMap((s) => flat(STATION_REACH[s.design] + 60)(s)), ...land.derelicts.flatMap(flat(DERELICT_REACH)),
-      ...land.ruins.flatMap(flat(RUIN_REACH * 0.8)),
+      // Ruins are placed by their middles, which are a long way up.
+      ...land.ruins.map(({ position: [x, , z] }) => ({ x, z, radius: RUIN_REACH * 0.8 })),
     ],
   };
   const ground = createGround(def);

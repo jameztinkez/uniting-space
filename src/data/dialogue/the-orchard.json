@@ -1,0 +1,271 @@
+{
+  "formatVersion": 1,
+  "system": "the-orchard",
+  "theme": "Being given more than you asked for.",
+  "author": "Claude",
+  "people": [
+    { "id": "hettie", "name": "Hettie Bramley", "role": "Packs boxes. Talks while she does it", "station": "the-packing-house" },
+    { "id": "ossian", "name": "Ossian Quince", "role": "Breeds trees, and apologises to them", "station": "graft" },
+    { "id": "mabel", "name": "Mabel Costard", "role": "Has run the mill for sixty years", "station": "first-press" }
+  ],
+  "conversations": [
+    {
+      "id": "hettie-apple",
+      "who": "hettie",
+      "about": "An apple",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have an apple. No, have two. You are thin. Everybody who comes in off a ship is thin.",
+          "choices": [
+            { "says": "Thank you.", "then": "thank" },
+            { "says": "I have just eaten.", "then": "eaten" }
+          ]
+        },
+        {
+          "id": "thank",
+          "says": "And one for whoever is waiting at home. And one for the way. There. That is a box.",
+          "choices": [
+            {
+              "says": "This is very kind.",
+              "reward": {
+                "goods": { "good": "food", "count": 2 }
+              }
+            },
+            {
+              "says": "I will never eat all these.",
+              "reward": {
+                "goods": { "good": "food", "count": 2 }
+              }
+            }
+          ]
+        },
+        {
+          "id": "eaten",
+          "says": "You have just eaten something out of a packet, over a sink, standing up. I can always tell.",
+          "choices": [
+            { "says": "How did you know?", "then": "thank" },
+            { "says": "I really must go." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hettie-wasps",
+      "who": "hettie",
+      "about": "The Wasps",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You will have met the Wasps. Yellow ships, bad manners. They come for the freighter, mostly, because it is slow and it smells wonderful.",
+          "choices": [
+            { "says": "Can nobody stop them?", "then": "stop" },
+            { "says": "I will keep an eye out." }
+          ]
+        },
+        {
+          "id": "stop",
+          "says": "The Beekeepers do what they can. If you ever see three green ships having a bad day, go and make it better. They remember that sort of thing, and so does the shop.",
+          "choices": [
+            { "says": "The shop?", "then": "shop" },
+            { "says": "I will." }
+          ]
+        },
+        {
+          "id": "shop",
+          "says": "Friends of the Growers get their engine parts for less. That is not a bribe. It is a loyalty scheme.",
+          "choices": [
+            { "says": "I am feeling very loyal." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ossian-trees",
+      "who": "ossian",
+      "about": "Saying sorry",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "One moment. I have to say sorry to this one. I cut a branch off it this morning, and I did it in rather a hurry.",
+          "choices": [
+            { "says": "Does that help?", "then": "help" },
+            { "says": "Take your time." }
+          ]
+        },
+        {
+          "id": "help",
+          "says": "The tree, no. Me, enormously. And I cut more slowly now, because I know that I will have to say it.",
+          "choices": [
+            { "says": "What are you growing?", "then": "grow" },
+            { "says": "I may try that." }
+          ]
+        },
+        {
+          "id": "grow",
+          "says": "This was going to be a pear that keeps for a year. It has turned out to be a very good medicine for coughs. I have stopped arguing. I plant them, and they tell me what they are for.",
+          "choices": [
+            { "says": "I wish people worked like that.", "then": "people" },
+            { "says": "Clever trees." }
+          ]
+        },
+        {
+          "id": "people",
+          "says": "I rather think they do.",
+          "choices": [
+            { "says": "Good afternoon, Ossian." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mabel-mill",
+      "who": "mabel",
+      "about": "The oldest mill",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Mind your head on the beam. It has been there two hundred years, and it has hit everybody once.",
+          "choices": [
+            { "says": "How old is the mill?", "then": "old" },
+            { "says": "Ow.", "then": "ow" }
+          ]
+        },
+        {
+          "id": "ow",
+          "says": "There. Now you are a local.",
+          "choices": [
+            { "says": "How old is the mill?", "then": "old" },
+            { "says": "Is there a certificate?" }
+          ]
+        },
+        {
+          "id": "old",
+          "says": "Older than the town. Older than the trees, if you can work that out. They built it first, then sat in it and waited for something to put in.",
+          "choices": [
+            { "says": "For how long?", "then": "long" },
+            { "says": "That is faith." }
+          ]
+        },
+        {
+          "id": "long",
+          "says": "Nine years. They used to turn it every morning to keep it from sticking. Nothing in it. Just turning. I still do that, on the anniversary.",
+          "choices": [
+            { "says": "Can I come and listen?" },
+            { "says": "I like that very much." }
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "one-of-everything",
+      "name": "One of Everything",
+      "description": "Ossian Quince has a tree with no fruit, no name and no explanation.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Hear about Ossian Quince's tree",
+          "do": "talk",
+          "who": "ossian",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Would you look at this for me? It came up by itself, at the back. It is not one of ours. I have checked it against every tree we have ever planted, and it is not on the list.",
+              "choices": [
+                { "says": "What is wrong with it?", "then": "wrong" },
+                { "says": "I am no gardener." }
+              ]
+            },
+            {
+              "id": "wrong",
+              "says": "Nothing at all. It is perfectly well. It is just waiting for something, and it will not say what. The oldest records went down with the Seed Ship. I wondered if you might fly over and look.",
+              "choices": [
+                { "says": "I will find the Seed Ship.", "leads": "next" },
+                { "says": "Ask me another day." }
+              ]
+            }
+          ]
+        },
+        { "id": "ship", "task": "Find the Seed Ship, down on Windfall", "do": "go", "to": "the-seed-ship" },
+        {
+          "id": "mabel",
+          "task": "Ask Mabel Costard, at First Press, what the Seed Ship was carrying",
+          "do": "talk",
+          "who": "mabel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You have been out to the old ship. You have the dust on you. What did it say on the hold? No, let me guess. One of everything.",
+              "choices": [
+                { "says": "One box was marked twice.", "then": "twice" },
+                { "says": "How did you know?", "then": "know" }
+              ]
+            },
+            {
+              "id": "know",
+              "says": "My grandmother painted it. She said there were two of one kind, and that they only gave the growers the first. The other was for later. She never said what later was.",
+              "choices": [
+                { "says": "Where is the other one?", "then": "where" }
+              ]
+            },
+            {
+              "id": "twice",
+              "says": "Yes. She said that there were two of that one. They planted the first, and kept the second back for later. I asked her when later was, and she said I would know, and I have been cross about it for sixty years.",
+              "choices": [
+                { "says": "Where is the first one planted?", "then": "where" }
+              ]
+            },
+            {
+              "id": "where",
+              "says": "On Pippin, by the old stone. And if Ossian has a tree that nobody planted, then I think that somebody has decided it is later.",
+              "choices": [
+                { "says": "I will go to Pippin.", "leads": "next" }
+              ]
+            }
+          ]
+        },
+        { "id": "stone", "task": "Look at the First Tree, on Pippin", "do": "go", "to": "the-first-tree" },
+        { "id": "water", "task": "Bring Ossian Quince 10 water from another sun. Any will do", "do": "bring", "who": "ossian", "good": "water", "count": 10 },
+        {
+          "id": "end",
+          "task": "See what Ossian Quince's tree has done",
+          "reward": {
+            "finery": "garland",
+            "credits": 2200,
+            "standing": [
+              { "faction": "growers", "by": 18 }
+            ]
+          },
+          "do": "talk",
+          "who": "ossian",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It has flowered. In an hour. Every flower turned the same way, like people at a station when a train comes in. I have been standing here ever since with my mouth open.",
+              "choices": [
+                { "says": "Which way are they looking?", "then": "way" }
+              ]
+            },
+            {
+              "id": "way",
+              "says": "At the door you came through. I do not think it was waiting for water. I think it was waiting for somebody to have gone a long way and come back. Everything else here was planted. This was expected.",
+              "choices": [
+                { "says": "What will you call it?", "then": "call" }
+              ]
+            },
+            {
+              "id": "call",
+              "says": "I thought Later. Here, I have made you something from what fell. Do not worry, I said sorry first.",
+              "choices": [
+                { "says": "It is lovely.", "leads": "end" },
+                { "says": "Tell it that I will visit.", "leads": "end" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

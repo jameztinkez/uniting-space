@@ -1,11 +1,5 @@
 import { dialogueFile } from '../sim/story-file';
 import { type SystemDef, SystemFileError, networkProblems, parseSystem } from '../sim/system';
-import firstLightTalk from './dialogue/first-light.json';
-import lanternReachTalk from './dialogue/lantern-reach.json';
-import theHushTalk from './dialogue/the-hush.json';
-import firstLight from './first-light.json';
-import lanternReach from './lantern-reach.json';
-import theHush from './the-hush.json';
 
 /** Where new pilots begin. */
 export const HOME_SYSTEM = 'first-light';
@@ -23,16 +17,20 @@ export const withDialogue = (system: unknown, dialogue: unknown): SystemDef => {
   });
 };
 
+const systemFiles = import.meta.glob<{ id: string }>('./*.json', { eager: true, import: 'default' });
+const dialogueFiles = import.meta.glob<{ system: string }>('./dialogue/*.json', { eager: true, import: 'default' });
+/** The order they are found in by somebody taking the shortest way through. New files go on the end. */
+const ORDER = ['first-light', 'lantern-reach', 'the-hush', 'the-orchard', 'the-foundry', 'the-narrows', 'long-winter', 'the-menagerie', 'the-quarrel', 'evensong'];
+const rank = (id: string): number => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+
 /** The files of every system that ships with the game, unchecked. */
-export const FILES: { system: { id: string }; dialogue: unknown }[] = [
-  { system: firstLight, dialogue: firstLightTalk },
-  { system: lanternReach, dialogue: lanternReachTalk },
-  { system: theHush, dialogue: theHushTalk },
-];
+export const FILES: { system: { id: string }; dialogue: unknown }[] = Object.values(systemFiles)
+  .sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))
+  .map((system) => ({ system, dialogue: Object.values(dialogueFiles).find((d) => d.system === system.id) }));
 
 /** Every system that ships with the game, checked and linked. */
 export const loadSystems = (): SystemDef[] => {
-  const systems = FILES.map(({ system, dialogue }) => withDialogue(system, dialogue));
+  const systems = FILES.map(({ system, dialogue }) => (dialogue ? withDialogue(system, dialogue) : parseSystem(system)));
   const problems = networkProblems(systems);
   if (problems.length > 0) throw new SystemFileError(problems);
   return systems;

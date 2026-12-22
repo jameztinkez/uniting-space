@@ -365,8 +365,9 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
 
 export const launchShip = (def: SystemDef, places: Place[], stats: ShipStats): ShipState => {
   const spawn = toVec(def.spawn.position);
-  const facing = places.find((p) => p.id === def.spawn.facing)!;
-  return createShip(spawn, lookRotation(sub(facing.position, spawn)), stats);
+  // On a planet with nothing standing on it, that is the sun, which is no place there.
+  const facing = places.find((p) => p.id === def.spawn.facing)?.position ?? { ...toVec(def.star.position), y: spawn.y };
+  return createShip(spawn, lookRotation(sub(facing, spawn)), stats);
 };
 
 const place = (

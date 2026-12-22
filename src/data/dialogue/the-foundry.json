@@ -1,0 +1,317 @@
+{
+  "formatVersion": 1,
+  "system": "the-foundry",
+  "theme": "Work, and what it is for.",
+  "author": "Claude",
+  "people": [
+    { "id": "bet", "name": "Bet Harrow", "role": "Shop steward, floor nine hundred and four", "station": "works-number-one" },
+    { "id": "lorcan", "name": "Lorcan Pyke", "role": "Counts bolts. Is one short", "station": "the-tally-office" },
+    { "id": "sunny", "name": "Sunny Adair", "role": "Goes in between breaths", "station": "bellows-intake" },
+    { "id": "moss", "name": "Moss", "role": "Pours iron. Seldom speaks", "station": "cold-corner" }
+  ],
+  "conversations": [
+    {
+      "id": "bet-meeting",
+      "who": "bet",
+      "about": "A meeting about meetings",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You are not in the union. It is all right, nobody is perfect. We have a meeting now, about whether there are too many meetings.",
+          "choices": [
+            { "says": "Are there?", "then": "are" },
+            { "says": "I will not keep you." }
+          ]
+        },
+        {
+          "id": "are",
+          "says": "That is what the last three were about. It is very close. Tea helps, and there is no tea unless it is a meeting, so you see the problem.",
+          "choices": [
+            { "says": "You could just have tea.", "then": "tea" },
+            { "says": "I do see." }
+          ]
+        },
+        {
+          "id": "tea",
+          "says": "I am going to put that forward. I shall say it was a comrade from outside. They will want a meeting about it.",
+          "choices": [
+            { "says": "Good luck." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bet-under",
+      "who": "bet",
+      "about": "The Undercutters",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "See this bolt? Ours. See this one? Theirs. Go on, squeeze it.",
+          "choices": [
+            { "says": "It bent.", "then": "bent" },
+            { "says": "I would rather not." }
+          ]
+        },
+        {
+          "id": "bent",
+          "says": "Now think of it holding a door shut, with you on the inside. That is what half the price means. If you see one of their haulers out past the clinker, I would not be sad if it lost its turrets.",
+          "choices": [
+            { "says": "What does it carry?", "then": "carry" },
+            { "says": "I will think about it." }
+          ]
+        },
+        {
+          "id": "carry",
+          "says": "Machinery and electronics. All ours, with the numbers filed off. Finders keepers, as far as floor nine hundred and four is concerned.",
+          "choices": [
+            { "says": "Noted." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lorcan-bolt",
+      "who": "lorcan",
+      "about": "One bolt",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Nine hundred million, four hundred and twelve thousand, and six. Do not say a number. Please. Whatever you say next, do not let it be a number.",
+          "choices": [
+            { "says": "Hello.", "then": "hello" },
+            { "says": "Seven.", "then": "seven" }
+          ]
+        },
+        {
+          "id": "hello",
+          "says": "Thank you. Thank you. You have no idea. There. Written down. We are one bolt short, you see. We always have been. Since the first day.",
+          "choices": [
+            { "says": "Does it matter?", "then": "matter" },
+            { "says": "I hope you find it." }
+          ]
+        },
+        {
+          "id": "seven",
+          "says": "That is the cruellest thing anybody has said to me this week, and I sit next to accounts.",
+          "choices": [
+            { "says": "I am so sorry.", "then": "hello" }
+          ]
+        },
+        {
+          "id": "matter",
+          "says": "Somewhere there is a thing with a bolt missing, and it has been holding for two hundred years on the other three. I would like to thank it. And then I would like it to have its bolt.",
+          "choices": [
+            { "says": "You are a good man, Lorcan." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sunny-breath",
+      "who": "sunny",
+      "about": "Breathing in",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Listen. There. That is it breathing out. We have about nineteen hours. I was going to have a bath.",
+          "choices": [
+            { "says": "What happens when it breathes in?", "then": "in" },
+            { "says": "Enjoy your bath." }
+          ]
+        },
+        {
+          "id": "in",
+          "says": "Everything not tied down goes to visit it. We lost a piano. I know, I know, who has a piano. We did. We were very happy.",
+          "choices": [
+            { "says": "Did it ever come back?", "then": "back" },
+            { "says": "I will tie my ship down." }
+          ]
+        },
+        {
+          "id": "back",
+          "says": "One note. About a year later, at night, from a long way down. We all heard it. Nobody has said anything about it since.",
+          "choices": [
+            { "says": "Which note?", "then": "which" },
+            { "says": "I believe you." }
+          ]
+        },
+        {
+          "id": "which",
+          "says": "I could hum it. But then you would have it as well.",
+          "choices": [
+            { "says": "Best not." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moss-iron",
+      "who": "moss",
+      "about": "Iron",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hot.",
+          "choices": [
+            { "says": "It is, rather.", "then": "rather" },
+            { "says": "What are you making?", "then": "making" }
+          ]
+        },
+        {
+          "id": "rather",
+          "says": "Colder over there.",
+          "choices": [
+            { "says": "What are you making?", "then": "making" },
+            { "says": "Thank you, Moss." }
+          ]
+        },
+        {
+          "id": "making",
+          "says": "Bell.",
+          "choices": [
+            { "says": "Who is it for?", "then": "who" },
+            { "says": "It is beautiful." }
+          ]
+        },
+        {
+          "id": "who",
+          "says": "Nobody asked for it. Seemed like there should be one.",
+          "choices": [
+            { "says": "There should." }
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-missing-bolt",
+      "name": "The Missing Bolt",
+      "description": "The Foundry has been one bolt short since the day it opened. Lorcan Pyke thinks that he has found out where it went.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Hear what Lorcan Pyke has found",
+          "do": "talk",
+          "who": "lorcan",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I have it. I have it. Not the bolt. The day. Look, the first shift, the very first page. They made four thousand bolts and counted four thousand. And then there is a line in pencil, and it says, less one.",
+              "choices": [
+                { "says": "Less one for what?", "then": "what" },
+                { "says": "Perhaps somebody dropped it.", "then": "dropped" }
+              ]
+            },
+            {
+              "id": "dropped",
+              "says": "That is what everybody says. But you do not write down a bolt that you dropped. You write down a bolt that you gave.",
+              "choices": [
+                { "says": "Gave to whom?", "then": "what" },
+                { "says": "I must be going." }
+              ]
+            },
+            {
+              "id": "what",
+              "says": "It only says, Batch Nine. That was a ship. The strongest that was ever made here, and it was never seen again. It is down on Quench somewhere. Would you look? I would go, but I am in the middle of a number.",
+              "choices": [
+                { "says": "I will look.", "leads": "next" },
+                { "says": "Not just now." }
+              ]
+            }
+          ]
+        },
+        { "id": "batch", "task": "Find Batch Nine, down on Quench", "do": "go", "to": "batch-nine" },
+        {
+          "id": "report",
+          "task": "Tell Lorcan Pyke about Batch Nine",
+          "do": "talk",
+          "who": "lorcan",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Tell me slowly. I want to write it down.",
+              "choices": [
+                { "says": "It was cast in one piece. There is no door.", "then": "door" }
+              ]
+            },
+            {
+              "id": "door",
+              "says": "No door. Then the crew were never in it. Then where did they go? Wait. Wait. They would have been on the floor when it was poured. All of them. They would have seen that there was no way in, and somebody would have had to say so to the owners.",
+              "choices": [
+                { "says": "And the owners were not pleased.", "then": "owners" }
+              ]
+            },
+            {
+              "id": "owners",
+              "says": "They walked out. That was the first strike. That was the union. There is a bolt in the picture, over the platform in the hall, in a little frame. I have walked under it every day for thirty years. I thought it was art.",
+              "choices": [
+                { "says": "Then you know where it is.", "then": "know" }
+              ]
+            },
+            {
+              "id": "know",
+              "says": "Bet Harrow has the key to that frame. And the Undercutters have wanted that hall for years. If they hear that I have been asking, they will come for it. Would you see to them first?",
+              "choices": [
+                { "says": "Leave them to me.", "leads": "next" },
+                { "says": "I will just go and see Bet.", "leads": "bet" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "undercut",
+          "task": "Shoot down 4 ships of the Undercutters",
+          "do": "defeat",
+          "count": 4,
+          "faction": "undercutters",
+          "reward": {
+            "credits": 1400,
+            "standing": [
+              { "faction": "foundry-union", "by": 6 }
+            ]
+          }
+        },
+        {
+          "id": "bet",
+          "task": "Ask Bet Harrow about the bolt in the hall",
+          "reward": {
+            "finery": "figurehead",
+            "credits": 1800,
+            "standing": [
+              { "faction": "foundry-union", "by": 16 }
+            ]
+          },
+          "do": "talk",
+          "who": "bet",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He wants to count it. Two hundred years, and somebody finally wants to count it. You know that if I give it back, the numbers come out even, and he has nothing to do.",
+              "choices": [
+                { "says": "He would like to thank it.", "then": "thank" },
+                { "says": "Then keep it.", "then": "keep" }
+              ]
+            },
+            {
+              "id": "thank",
+              "says": "Oh, for goodness' sake. Now I have something in my eye. Here is what we will do. It stays on the wall, and he comes to see it, every payday. And in the book he can write, not missing. On loan.",
+              "choices": [
+                { "says": "I will tell him.", "leads": "end" },
+                { "says": "That is a good answer.", "leads": "end" }
+              ]
+            },
+            {
+              "id": "keep",
+              "says": "That is what I would have said at your age. No. He has been one short his whole life. He can come and hold it whenever he likes, and he can write down that it was only ever lent.",
+              "choices": [
+                { "says": "That is kind.", "leads": "end" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
