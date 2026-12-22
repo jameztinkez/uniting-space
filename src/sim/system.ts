@@ -1,0 +1,147 @@
+import { z } from 'zod';
+import { type Vec3, distance, vec } from './math';
+
+/**
+ * The solar system file format. The game, the future editor, player submissions and
+ * AI-written systems all go through `parseSystem`, so this is the single source of truth.
+ * Positions are [x, y, z] in metres with the star normally at the centre.
+ */
+export const FORMAT_VERSION = 1;
+
+/** Furthest anything may be from the centre. */
+export const MAX_EXTENT = 150_000;
+
+const coordinate = z.number().min(-MAX_EXTENT).max(MAX_EXTENT);
+const position = z.tuple([coordinate, coordinate, coordinate]);
+const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a colour like #ffcc88');
+const seed = z.int().min(0).max(0xffffffff);
+
+const common = {
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/, 'must be lowercase letters, digits and hyphens'),
+  name: z.string().min(1).max(40),
+  /** Shown when a player first charts the place. */
+  description: z.string().max(280).default(''),
+  position,
+};
+
+const star = z.strictObject({ ...common, radius: z.number().min(1000).max(12_000), colour });
+
+const planet = z.strictObject({
+  ...common,
+  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
+  radius: z.number().min(500).max(9000),
+  seed,
+  rings: z.boolean().default(false),
+});
+
+const station = z.strictObject({ ...common });
+
+const field = z.strictObject({
+  ...common,
+  radius: z.number().min(500).max(8000),
+  count: z.int().min(10).max(800),
+  rockSize: z.tuple([z.number().min(4), z.number().max(200)]),
+  colour,
+  seed,
+});
+
+const wormhole = z.strictObject({
+  ...common,
+  /** Hidden wormholes stay off the contact list until a ship flies close. */
+  hidden: z.boolean().default(false),
+});
+
+/** A group of hostile ships that circles a spot and attacks pilots who come near. */
+const raiders = z.strictObject({
+  id: common.id,
+  name: common.name,
+  position,
+  count: z.int().min(1).max(5),
+});
+
+const systemSchema = z.strictObject({
+  formatVersion: z.literal(FORMAT_VERSION),
+  id: common.id,
+  name: common.name,
+  author: z.string().min(1).max(40),
+  description: common.description,
+  sky: z.strictObject({ colour, seed }),
+  spawn: z.strictObject({ position, facing: common.id }),
+  star,
+  planets: z.array(planet).max(16),
+  stations: z.array(station).max(16),
+  fields: z.array(field).max(8),
+  wormholes: z.array(wormhole).max(8),
+  raiders: z.array(raiders).max(6).default([]),
+});
+
+export type SystemDef = z.infer<typeof systemSchema>;
+export type PlanetDef = z.infer<typeof planet>;
+export type FieldDef = z.infer<typeof field>;
+
+/** Raiders attack anyone this close to them. */
+export const RAIDER_SIGHT = 4500;
+export const STATION_RADIUS = 150;
+export const WORMHOLE_RADIUS = 220;
+
+export const toVec = (p: readonly [number, number, number]): Vec3 => vec(p[0], p[1], p[2]);
+
+/** Every problem in one error, so a player fixing a system sees the whole list at once. */
+export class SystemFileError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`This solar system file has problems:\n- ${problems.join('\n- ')}`);
+    this.name = 'SystemFileError';
+  }
+}
+
+export const parseSystem = (input: unknown): SystemDef => {
+  const result = systemSchema.safeParse(input);
+  if (!result.success) {
+    throw new SystemFileError(
+      result.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`),
+    );
+  }
+  const problems = findLayoutProblems(result.data);
+  if (problems.length > 0) throw new SystemFileError(problems);
+  return result.data;
+};
+
+const findLayoutProblems = (def: SystemDef): string[] => {
+  const problems: string[] = [];
+  const solids = [
+    def.star,
+    ...def.planets,
+    ...def.stations.map((s) => ({ ...s, radius: STATION_RADIUS })),
+    ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
+  ];
+  const all = [...solids, ...def.fields, ...def.raiders];
+
+  const seen = new Set<string>();
+  for (const { id } of all) {
+    if (seen.has(id)) problems.push(`${id}: this id is used more than once`);
+    seen.add(id);
+  }
+  solids.forEach((a, i) => {
+    for (const b of solids.slice(i + 1)) {
+      if (distance(toVec(a.position), toVec(b.position)) < a.radius + b.radius) {
+        problems.push(`${a.id} and ${b.id} overlap`);
+      }
+    }
+    if (distance(toVec(a.position), toVec(def.spawn.position)) < a.radius + 100) {
+      problems.push(`spawn: players would start inside ${a.id}`);
+    }
+  });
+  for (const f of def.fields) {
+    if (f.rockSize[0] > f.rockSize[1]) problems.push(`${f.id}: smallest rock is bigger than the largest`);
+    if (distance(toVec(f.position), toVec(def.spawn.position)) < f.radius) {
+      problems.push(`spawn: players would start inside ${f.id}`);
+    }
+  }
+  for (const r of def.raiders) {
+    if (distance(toVec(r.position), toVec(def.spawn.position)) < RAIDER_SIGHT * 1.5) {
+      problems.push(`${r.id}: raiders are too close to where players start`);
+    }
+  }
+  if (![...solids, ...def.fields].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  return problems;
+};

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uniting Space</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23090b14'/><path d='M16 5 24 26 16 21 8 26Z' fill='%23f0a04b'/></svg>" />
+  </head>
+  <body>
+    <canvas id="space" aria-label="View from behind your ship"></canvas>
+
+    <div id="hud" hidden>
+      <header class="where">
+        <h2 id="system-name"></h2>
+        <p id="chart-count"></p>
+      </header>
+
+      <nav class="contacts" aria-label="Contacts">
+        <ul id="contacts"></ul>
+      </nav>
+
+      <div id="toasts" role="status"></div>
+      <div id="markers" aria-hidden="true"></div>
+      <div id="drift" class="drift" aria-hidden="true"></div>
+      <div id="lead" class="lead" aria-hidden="true"></div>
+      <div id="reticle" class="reticle" aria-hidden="true"></div>
+      <div class="centre" aria-hidden="true"></div>
+      <div id="hurt" aria-hidden="true"></div>
+
+      <section class="flight" aria-label="Flight instruments">
+        <div class="side">
+          <div class="gauge shield"><label>Shield</label><div><i id="shield"></i></div></div>
+          <div class="gauge hull"><label>Hull</label><div><i id="hull"></i></div></div>
+          <div class="gauge"><label>Throttle</label><div><i id="throttle"></i></div></div>
+        </div>
+        <div class="middle">
+          <p id="mode"></p>
+          <p class="speed"><b id="speed">0</b><span>m/s</span></p>
+        </div>
+        <div class="side">
+          <div class="gauge power"><label>Lasers</label><div><i id="power"></i></div></div>
+          <div class="gauge torpedoes"><label>Torpedoes</label><div id="torpedoes"></div></div>
+          <div class="gauge thruster"><label>Thruster</label><div><i id="thruster"></i></div></div>
+        </div>
+      </section>
+
+      <p class="hint"><kbd>H</kbd> controls</p>
+
+      <aside id="help" hidden>
+        <h3>Controls</h3>
+        <dl>
+          <dt>Mouse</dt><dd>Steer and aim</dd>
+          <dt>Left button</dt><dd>Lasers (or hold <kbd>G</kbd>)</dd>
+          <dt>Right button</dt><dd>Torpedo (or <kbd>B</kbd>)</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Next enemy</dd>
+          <dt><kbd>V</kbd></dt><dd>Scan for places nearby</dd>
+          <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Throttle up, down</dd>
+          <dt><kbd>Shift</kbd></dt><dd>Thruster (hold)</dd>
+          <dt><kbd>A</kbd> <kbd>D</kbd> <kbd>R</kbd> <kbd>F</kbd></dt><dd>Strafe left, right, up, down</dd>
+          <dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Roll</dd>
+          <dt><kbd>X</kbd></dt><dd>Brake, then reverse (hold)</dd>
+          <dt><kbd>Z</kbd></dt><dd>Cut engine and coast</dd>
+          <dt><kbd>C</kbd></dt><dd>Warp drive on, off</dd>
+          <dt><kbd>T</kbd></dt><dd>Next place to fly to</dd>
+          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off</dd>
+          <dt>Arrows</dt><dd>Steer without a mouse</dd>
+        </dl>
+      </aside>
+    </div>
+
+    <main id="title">
+      <h1>Uniting Space</h1>
+      <p id="title-status">Charting the system</p>
+      <button id="start" hidden>Launch</button>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

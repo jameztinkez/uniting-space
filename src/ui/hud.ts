@@ -1,0 +1,265 @@
+import type { Frame } from '../render/frame';
+import { leadPoint } from '../sim/combat';
+import { length, normalize, scale, sub } from '../sim/math';
+import { RAIDER, type Raider } from '../sim/raiders';
+import { type Place, type World, type WorldEvent, knownPlaces } from '../sim/world';
+import type { Input } from './input';
+import { Marker, type ToScreen, place } from './marker';
+
+const el = <T extends HTMLElement>(id: string): T => {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing #${id} in index.html`);
+  return found as T;
+};
+
+const UNCHARTED: Record<Place['kind'], string> = {
+  star: 'Uncharted star',
+  planet: 'Uncharted planet',
+  station: 'Unknown station',
+  field: 'Uncharted field',
+  wormhole: 'Unknown anomaly',
+};
+const HIGHLIGHT_SECONDS = 14;
+const HOSTILE_RANGE = 8000;
+
+const labelOf = (p: Place): string => (p.charted ? p.name : UNCHARTED[p.kind]);
+
+const formatDistance = (metres: number): string =>
+  metres < 1000 ? `${Math.max(0, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
+
+export class Hud {
+  private target: Place | null = null;
+  private highlighted: Place[] = [];
+  private highlightUntil = 0;
+  private readonly rows = new Map<string, { button: HTMLButtonElement; name: HTMLElement; range: HTMLElement }>();
+  private readonly root = el('hud');
+  private readonly list = el('contacts');
+  private readonly navMarker: Marker;
+  private readonly lockMarker: Marker;
+  private readonly scanMarkers = new Map<Place, Marker>();
+  private readonly hostileMarkers = new Map<Raider, Marker>();
+  private readonly lead = el('lead');
+  private readonly drift = el('drift');
+  private readonly reticle = el('reticle');
+  private readonly mode = el('mode');
+  private readonly speed = el('speed');
+  private readonly help = el('help');
+  private readonly hurt = el('hurt');
+
+  constructor(private readonly world: World) {
+    el('system-name').textContent = world.def.name;
+    this.target = world.places.find((p) => p.id === world.def.spawn.facing) ?? null;
+    const markers = el('markers');
+    for (const p of world.places) this.scanMarkers.set(p, new Marker(markers, 'scanned'));
+    for (const r of world.raiders) this.hostileMarkers.set(r, new Marker(markers, 'hostile'));
+    this.navMarker = new Marker(markers, 'nav');
+    this.lockMarker = new Marker(markers, 'locked');
+    for (let i = 0; i < world.stats.torpedo.capacity; i++) el('torpedoes').append(document.createElement('i'));
+  }
+
+  show(): void {
+    this.root.hidden = false;
+    this.help.hidden = false;
+  }
+
+  toggleHelp(): void {
+    this.help.hidden = !this.help.hidden;
+  }
+
+  nextTarget(): void {
+    const places = this.byDistance();
+    const current = places.findIndex((p) => p === this.target);
+    this.target = places[(current + 1) % places.length] ?? null;
+  }
+
+  announce(event: WorldEvent): void {
+    switch (event.type) {
+      case 'charted':
+        return this.toast(event.place.name, event.place.description);
+      case 'wormhole':
+        return this.toast(event.place.name, 'Nothing is linked to the other side yet.');
+      case 'scan':
+        return this.showScan(event);
+      case 'weapons-locked':
+        return this.toast('', 'Weapons are offline during warp. Cut the engine with Z to coast and fire.');
+      case 'no-torpedoes':
+        return this.toast('', 'No torpedoes left. Stations restock them.');
+      case 'under-attack':
+        return this.toast(event.raider.name, 'Hostile, and closing on you.');
+      case 'raider-destroyed':
+        return this.toast('', `${event.raider.name} destroyed.`);
+      case 'player-destroyed':
+        return this.toast('Ship destroyed', 'A new one is being readied.');
+      case 'relaunched':
+        return this.toast('', 'Relaunched with a fresh ship.');
+      case 'hit':
+        if (event.onPlayer) this.flashHurt(event.layer);
+        return;
+      case 'ship': {
+        const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
+        if (event.event === 'warp-blocked') this.toast('', `Too close to ${source} to warp. Fly clear first.`);
+        if (event.event === 'warp-interrupted') this.toast('', `Pulled out of warp by ${source}.`);
+      }
+    }
+  }
+
+  update(frame: Frame, input: Input, toScreen: ToScreen): void {
+    const { ship } = this.world;
+    const speed = length(ship.velocity);
+    this.speed.textContent = Math.round(speed).toLocaleString('en-GB');
+    this.mode.textContent = this.describeMode(speed);
+    this.updateGauges();
+
+    document.body.classList.toggle('steering', input.enabled && input.mouseFlight);
+    this.reticle.hidden = !input.mouseFlight;
+    const reach = Math.min(window.innerWidth, window.innerHeight) * 0.38;
+    place(
+      this.reticle,
+      input.pointer?.x ?? window.innerWidth / 2 + input.steer.x * reach,
+      input.pointer?.y ?? window.innerHeight / 2 - input.steer.y * reach,
+    );
+
+    // Shows where the ship is really going, which differs from where it points while drifting.
+    const heading = toScreen(scale(normalize(ship.velocity), 1000));
+    this.drift.hidden = speed < 8 || !heading.visible;
+    place(this.drift, heading.x, heading.y, 'rotate(45deg)');
+
+    this.updateContacts(frame);
+    this.updatePlaces(frame, toScreen);
+    this.updateHostiles(frame, toScreen);
+  }
+
+  private describeMode(speed: number): string {
+    const { ship, stats, relaunchIn, gravitySource } = this.world;
+    if (relaunchIn > 0) return 'Relaunching';
+    if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
+    if (ship.drive === 'warp') return 'Warp, weapons offline';
+    if (ship.engineCut) return speed > stats.thrusterSpeed * 1.2 ? 'Coasting, weapons live' : 'Engine cut, drifting';
+    return gravitySource ? 'Warp unavailable: gravity' : 'Warp ready';
+  }
+
+  private updateGauges(): void {
+    const { ship, stats, defences, arms } = this.world;
+    const fill = (id: string, amount: number): void => {
+      el(id).style.transform = `scaleX(${amount})`;
+    };
+    fill('throttle', ship.throttle);
+    fill('thruster', ship.thrusterEnergy / stats.thrusterCapacity);
+    fill('shield', defences.shield / stats.shield);
+    fill('hull', defences.hull / stats.hull);
+    fill('power', arms.power / stats.weaponPower);
+    el('thruster').closest('.gauge')!.classList.toggle('empty', ship.thrusterLockout);
+    el('hull').closest('.gauge')!.classList.toggle('low', defences.hull < stats.hull * 0.35);
+    [...el('torpedoes').children].forEach((pip, i) => pip.classList.toggle('loaded', i < arms.torpedoes));
+  }
+
+  private showScan({ nearby, revealed, faintNear }: Extract<WorldEvent, { type: 'scan' }>): void {
+    this.highlighted = nearby;
+    this.highlightUntil = this.world.time + HIGHLIGHT_SECONDS;
+    const found = revealed[0];
+    if (found) {
+      this.target = found;
+      const range = formatDistance(length(sub(found.position, this.world.ship.position)) - found.radius);
+      this.toast('Hidden signal found', `Something is out there, ${range} away. It is now your target.`);
+    } else if (faintNear) {
+      this.target = faintNear;
+      const name = faintNear.charted ? faintNear.name : `an ${UNCHARTED[faintNear.kind].toLowerCase()}`;
+      this.toast('Faint signal', `Strongest near ${name}, now your target. Fly there and scan again.`);
+    } else {
+      this.toast('', nearby.length > 0 ? 'Scan complete. Nearby places are marked in blue.' : 'Scan complete. Nothing in range.');
+    }
+  }
+
+  private byDistance(): Place[] {
+    const from = this.world.ship.position;
+    return knownPlaces(this.world).sort((a, b) => length(sub(a.position, from)) - length(sub(b.position, from)));
+  }
+
+  private updateContacts(frame: Frame): void {
+    const places = knownPlaces(this.world);
+    const charted = places.filter((p) => p.charted).length;
+    el('chart-count').textContent = `${charted} of ${this.world.places.length} places charted`;
+    for (const p of places) {
+      let row = this.rows.get(p.id);
+      if (!row) {
+        const button = document.createElement('button');
+        const name = document.createElement('span');
+        const range = document.createElement('span');
+        button.append(name, range);
+        button.addEventListener('click', () => {
+          this.target = p;
+          button.blur();
+        });
+        const item = document.createElement('li');
+        item.append(button);
+        this.list.append(item);
+        row = { button, name, range };
+        this.rows.set(p.id, row);
+      }
+      row.name.textContent = labelOf(p);
+      row.range.textContent = formatDistance(length(frame.offsetTo(p.position)) - p.radius);
+      row.button.classList.toggle('charted', p.charted);
+      row.button.setAttribute('aria-pressed', String(p === this.target));
+    }
+  }
+
+  private updatePlaces(frame: Frame, toScreen: ToScreen): void {
+    const highlighting = this.world.time < this.highlightUntil;
+    const describe = (p: Place): [ReturnType<ToScreen>, string] => {
+      const offset = frame.offsetTo(p.position);
+      return [toScreen(offset), `${labelOf(p)}  ${formatDistance(length(offset) - p.radius)}`];
+    };
+    for (const [p, marker] of this.scanMarkers) {
+      if (highlighting && p !== this.target && this.highlighted.includes(p)) marker.show(...describe(p));
+      else marker.hide();
+    }
+    if (this.target) this.navMarker.show(...describe(this.target));
+    else this.navMarker.hide();
+  }
+
+  private updateHostiles(frame: Frame, toScreen: ToScreen): void {
+    const { lock, ship, stats } = this.world;
+    for (const [raider, marker] of this.hostileMarkers) {
+      const offset = frame.offsetOf(raider);
+      if (raider.alive && raider !== lock && length(offset) < HOSTILE_RANGE) marker.show(toScreen(offset), '');
+      else marker.hide();
+    }
+    this.lead.hidden = true;
+    if (!lock) {
+      this.lockMarker.hide();
+      return;
+    }
+    const offset = frame.offsetOf(lock);
+    const range = length(offset);
+    this.lockMarker.show(toScreen(offset), `${lock.name}  ${formatDistance(range)}`, {
+      shield: lock.defences.shield / RAIDER.shield,
+      hull: lock.defences.hull / RAIDER.hull,
+    });
+    if (range > stats.laser.range || ship.drive === 'warp') return;
+    const aim = toScreen(leadPoint(offset, sub(lock.velocity, ship.velocity), stats.laser.speed));
+    this.lead.hidden = !aim.visible;
+    place(this.lead, aim.x, aim.y);
+  }
+
+  private flashHurt(layer: 'shield' | 'hull'): void {
+    this.hurt.classList.toggle('shielded', layer === 'shield');
+    this.hurt.animate([{ opacity: layer === 'shield' ? 0.6 : 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
+  }
+
+  private toast(title: string, body: string): void {
+    const toast = document.createElement('div');
+    toast.className = title ? 'toast' : 'toast brief';
+    if (title) {
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      toast.append(heading);
+    }
+    const text = document.createElement('p');
+    text.textContent = body;
+    toast.append(text);
+    toast.addEventListener('animationend', () => toast.remove());
+    const box = el('toasts');
+    box.append(toast);
+    while (box.children.length > 3) box.firstElementChild!.remove();
+  }
+}

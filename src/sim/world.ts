@@ -1,0 +1,236 @@
+import {
+  type Quat, type Vec3, distance, fromRotationVector, lookRotation, normalize, scale, sub, vec,
+} from './math';
+import {
+  type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
+} from './combat';
+import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
+import { createRng } from './rng';
+import { stepScanner } from './scanner';
+import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
+import { collide } from './solids';
+import { type FieldDef, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, toVec } from './system';
+
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole';
+
+/** Anything with a name that a pilot can find and fly to. */
+export interface Place {
+  id: string;
+  name: string;
+  description: string;
+  kind: PlaceKind;
+  position: Vec3;
+  radius: number;
+  hidden: boolean;
+  charted: boolean;
+  /** Found by the scanner, so it shows as a contact even if hidden. */
+  detected: boolean;
+  /** The warp drive cannot run within this distance. */
+  gravityRadius: number;
+  /** Coming this close charts the place. */
+  chartRadius: number;
+}
+
+export interface Rock {
+  position: Vec3;
+  radius: number;
+  orientation: Quat;
+  /** Which of the rock shapes to draw. */
+  variant: number;
+}
+
+export type WorldEvent =
+  | { type: 'ship'; event: ShipEvent; gravitySource: Place | null }
+  | { type: 'charted'; place: Place }
+  | { type: 'wormhole'; place: Place }
+  | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
+  | { type: 'weapons-locked' }
+  | { type: 'no-torpedoes' }
+  | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }
+  | { type: 'explosion'; position: Vec3; velocity: Vec3; size: number }
+  | { type: 'under-attack'; raider: Raider }
+  | { type: 'raider-destroyed'; raider: Raider }
+  | { type: 'player-destroyed' }
+  | { type: 'relaunched' };
+
+export interface World {
+  def: SystemDef;
+  stats: ShipStats;
+  ship: ShipState;
+  places: Place[];
+  /** Rocks by field id. Positions are relative to the centre of the field. */
+  rocks: Map<string, Rock[]>;
+  /** What is currently holding the warp drive down, if anything. */
+  gravitySource: Place | null;
+  insideWormhole: Place | null;
+  /** The station whose protection the player is under. It also repairs and rearms the ship. */
+  haven: Place | null;
+  /** Seconds since the system was entered. */
+  time: number;
+  random: () => number;
+  scanCooldown: number;
+  defences: Defences;
+  arms: Arms;
+  /** The raider the player's weapons are tracking. */
+  lock: Raider | null;
+  raiders: Raider[];
+  bolts: Bolt[];
+  torpedoes: Torpedo[];
+  /** Counts down to a fresh ship after the player is destroyed. Zero while flying. */
+  relaunchIn: number;
+  torpedoRestock: number;
+}
+
+const REPAIR_RATE = 10;
+const RESTOCK_TIME = 1.5;
+export const ROCK_VARIANTS = 4;
+
+export const createWorld = (def: SystemDef, stats: ShipStats): World => {
+  const places: Place[] = [
+    place('star', def.star, def.star.radius, 5000, 12_000),
+    ...def.planets.map((p) => place('planet', p, p.radius, 1500 + p.radius * 0.45, 6000)),
+    ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
+    ...def.fields.map((f) => place('field', f, f.radius, 1200, 2000)),
+    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden })),
+  ];
+  return {
+    def,
+    stats,
+    ship: launchShip(def, places, stats),
+    places,
+    rocks: new Map(def.fields.map((f) => [f.id, scatterRocks(f)])),
+    gravitySource: null,
+    insideWormhole: null,
+    haven: null,
+    time: 0,
+    random: createRng(def.sky.seed),
+    scanCooldown: 0,
+    defences: { shield: stats.shield, hull: stats.hull, sinceHit: 0 },
+    arms: createArms(stats),
+    lock: null,
+    raiders: createRaiders(def),
+    bolts: [],
+    torpedoes: [],
+    relaunchIn: 0,
+    torpedoRestock: 0,
+  };
+};
+
+const launchShip = (def: SystemDef, places: Place[], stats: ShipStats): ShipState => {
+  const spawn = toVec(def.spawn.position);
+  const facing = places.find((p) => p.id === def.spawn.facing)!;
+  return createShip(spawn, lookRotation(sub(facing.position, spawn)), stats);
+};
+
+const place = (
+  kind: PlaceKind,
+  source: { id: string; name: string; description: string; position: [number, number, number] },
+  radius: number,
+  gravityMargin: number,
+  chartMargin: number,
+): Place => ({
+  id: source.id,
+  name: source.name,
+  description: source.description,
+  kind,
+  position: toVec(source.position),
+  radius,
+  hidden: false,
+  charted: false,
+  detected: false,
+  gravityRadius: radius + gravityMargin,
+  chartRadius: radius + chartMargin,
+});
+
+/** Places the pilot knows about: everything except hidden places not yet found. */
+export const knownPlaces = (world: World): Place[] => 
+  world.places.filter((p) => p.charted || p.detected || !p.hidden);
+
+export const stepWorld = (world: World, controls: Controls, dt: number): WorldEvent[] => {
+  const events: WorldEvent[] = [];
+  world.time += dt;
+  if (world.relaunchIn > 0) {
+    world.relaunchIn -= dt;
+    if (world.relaunchIn <= 0) relaunch(world, events);
+  } else {
+    stepPlayer(world, controls, dt, events);
+  }
+  stepRaiders(world, dt, events);
+  stepShots(world, dt, events);
+  updateLock(world, controls.nextLock);
+  return events;
+};
+
+const stepPlayer = (world: World, controls: Controls, dt: number, events: WorldEvent[]): void => {
+  const { ship } = world;
+  const within = (p: Place): boolean => distance(p.position, ship.position) < p.gravityRadius;
+  world.gravitySource = world.places.find(within) ?? null;
+  world.haven = world.places.find((p) => p.kind === 'station' && within(p)) ?? null;
+
+  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt)) {
+    events.push({ type: 'ship', event, gravitySource: world.gravitySource });
+  }
+  collide(world, ship);
+  stepPlayerWeapons(world, controls, dt, events);
+  stepScanner(world, controls.scan, dt, events);
+  rechargeShield(world.defences, world.stats, dt);
+  if (world.haven) service(world, dt);
+
+  for (const p of world.places) {
+    if (!p.charted && distance(p.position, ship.position) < p.chartRadius) {
+      p.charted = true;
+      events.push({ type: 'charted', place: p });
+    }
+  }
+
+  const wormhole =
+    world.places.find(
+      (p) => p.kind === 'wormhole' && distance(p.position, ship.position) < p.radius,
+    ) ?? null;
+  if (wormhole && wormhole !== world.insideWormhole) events.push({ type: 'wormhole', place: wormhole });
+  world.insideWormhole = wormhole;
+};
+
+/** Stations patch up and rearm any ship that stays close. */
+const service = (world: World, dt: number): void => {
+  const { defences, arms, stats } = world;
+  defences.hull = Math.min(stats.hull, defences.hull + REPAIR_RATE * dt);
+  if (arms.torpedoes >= stats.torpedo.capacity) {
+    world.torpedoRestock = 0;
+    return;
+  }
+  world.torpedoRestock += dt;
+  if (world.torpedoRestock >= RESTOCK_TIME) {
+    world.torpedoRestock = 0;
+    arms.torpedoes += 1;
+  }
+};
+
+const relaunch = (world: World, events: WorldEvent[]): void => {
+  world.relaunchIn = 0;
+  world.ship = launchShip(world.def, world.places, world.stats);
+  world.defences = { shield: world.stats.shield, hull: world.stats.hull, sinceHit: 0 };
+  world.arms = createArms(world.stats);
+  world.lock = null;
+  world.bolts = [];
+  world.torpedoes = [];
+  for (const raider of world.raiders) if (raider.alive) sendHome(raider);
+  events.push({ type: 'relaunched' });
+};
+
+const scatterRocks = (field: FieldDef): Rock[] => {
+  const rng = createRng(field.seed);
+  const [min, max] = field.rockSize;
+  return Array.from({ length: field.count }, () => {
+    const direction = normalize(vec(rng() - 0.5, rng() - 0.5, rng() - 0.5));
+    const spread = scale(direction, field.radius * Math.cbrt(rng()));
+    return {
+      // Flattened into a thick disc, which reads better than a ball and is easier to fly around.
+      position: vec(spread.x, spread.y * 0.35, spread.z),
+      // Cubed, so small rocks are common and huge ones are landmarks.
+      radius: min + (max - min) * rng() ** 3,
+      orientation: fromRotationVector(vec(rng() * 6, rng() * 6, rng() * 6)),
+      variant: Math.floor(rng() * ROCK_VARIANTS),
+    };
+  });
+};

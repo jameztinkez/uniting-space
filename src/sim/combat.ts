@@ -1,0 +1,252 @@
+import {
+  type Vec3, add, angleBetween, approach, closestToOrigin, distance, length, normalize, rotate, scale, sub, turnTowards, vec,
+} from './math';
+import type { Raider } from './raiders';
+import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
+import { insideSolid } from './solids';
+import type { World, WorldEvent } from './world';
+
+/** Shield soaks up damage first; hull damage lasts until a station repairs it. */
+export interface Defences {
+  shield: number;
+  hull: number;
+  sinceHit: number;
+}
+
+/**
+ * A shot moves with the ship that fired it (`carry`) plus its own speed (`own`). The carried part
+ * slows just as a coasting ship does, so aiming feels the same at a standstill and at 4 km/s.
+ */
+interface Shot {
+  position: Vec3;
+  previousPosition: Vec3;
+  carry: Vec3;
+  own: Vec3;
+  life: number;
+  damage: number;
+}
+
+export interface Bolt extends Shot {
+  from: 'player' | 'raider';
+}
+
+export interface Torpedo extends Shot {
+  target: Raider | null;
+}
+
+export interface Arms {
+  power: number;
+  laserCooldown: number;
+  torpedoCooldown: number;
+  torpedoes: number;
+  /** Which wing fires next. */
+  side: 1 | -1;
+  /** True once the pilot has been told why the trigger does nothing, until they let go. */
+  warned: boolean;
+}
+
+const PLAYER_HIT_RADIUS = 9;
+const RAIDER_HIT_RADIUS = 13;
+const TORPEDO_HIT_RADIUS = 24;
+/** Guns swivel this far from straight ahead. */
+const GUN_CONE = 0.5;
+/** Shots aimed this close to a moving target's lead point are nudged onto it. */
+const AIM_ASSIST = 0.045;
+const TORPEDO_LOCK_RANGE = 5000;
+const TORPEDO_LOCK_CONE = 1.2;
+
+export const createArms = (stats: ShipStats): Arms => ({
+  power: stats.weaponPower,
+  laserCooldown: 0,
+  torpedoCooldown: 0,
+  torpedoes: stats.torpedo.capacity,
+  side: 1,
+  warned: false,
+});
+
+/** Where to aim, relative to the shooter, so a shot meets a target moving at `drift` relative to it. */
+export const leadPoint = (offset: Vec3, drift: Vec3, shotSpeed: number): Vec3 => {
+  let time = length(offset) / shotSpeed;
+  for (let i = 0; i < 3; i++) time = length(add(offset, scale(drift, time))) / shotSpeed;
+  return add(offset, scale(drift, time));
+};
+
+export const stepPlayerWeapons = (world: World, controls: Controls, dt: number, events: WorldEvent[]): void => {
+  const { ship, stats, arms } = world;
+  arms.power = Math.min(stats.weaponPower, arms.power + stats.weaponRecharge * dt);
+  arms.laserCooldown = Math.max(0, arms.laserCooldown - dt);
+  arms.torpedoCooldown = Math.max(0, arms.torpedoCooldown - dt);
+
+  const pulling = controls.fireLaser || controls.fireTorpedo;
+  if (!pulling) arms.warned = false;
+  if (pulling && ship.drive === 'warp') {
+    if (!arms.warned) events.push({ type: 'weapons-locked' });
+    arms.warned = true;
+    return;
+  }
+  if (controls.fireLaser && arms.laserCooldown === 0 && arms.power >= stats.laser.power) {
+    fireLaser(world, controls.aim);
+  }
+  if (controls.fireTorpedo && arms.torpedoCooldown === 0) {
+    if (arms.torpedoes > 0) fireTorpedo(world, controls.aim);
+    else if (!arms.warned) {
+      events.push({ type: 'no-torpedoes' });
+      arms.warned = true;
+    }
+  }
+};
+
+const aimedPoint = (world: World, aim: Vec3 | null): Vec3 => {
+  const forward = forwardOf(world.ship);
+  if (!aim) return scale(forward, 800);
+  return scale(turnTowards(forward, normalize(aim), GUN_CONE), Math.max(100, length(aim)));
+};
+
+const fireLaser = (world: World, aim: Vec3 | null): void => {
+  const { ship, stats, arms } = world;
+  let point = aimedPoint(world, aim);
+  if (world.lock) {
+    const lead = leadPoint(
+      sub(world.lock.position, ship.position), sub(world.lock.velocity, ship.velocity), stats.laser.speed,
+    );
+    if (angleBetween(normalize(point), normalize(lead)) < AIM_ASSIST) point = lead;
+  }
+  const muzzle = rotate(ship.orientation, vec(5.5 * arms.side, -0.8, 1));
+  const position = add(ship.position, muzzle);
+  world.bolts.push({
+    from: 'player',
+    position,
+    previousPosition: position,
+    carry: ship.velocity,
+    own: scale(normalize(sub(point, muzzle)), stats.laser.speed),
+    life: stats.laser.range / stats.laser.speed,
+    damage: stats.laser.damage,
+  });
+  arms.side = arms.side === 1 ? -1 : 1;
+  arms.power -= stats.laser.power;
+  arms.laserCooldown = stats.laser.interval;
+};
+
+const fireTorpedo = (world: World, aim: Vec3 | null): void => {
+  const { ship, stats, arms, lock } = world;
+  const forward = forwardOf(ship);
+  const offset = lock ? sub(lock.position, ship.position) : null;
+  const homing =
+    offset !== null &&
+    length(offset) < TORPEDO_LOCK_RANGE &&
+    angleBetween(forward, normalize(offset)) < TORPEDO_LOCK_CONE;
+  const position = add(ship.position, rotate(ship.orientation, vec(0, -2.5, 4)));
+  world.torpedoes.push({
+    position,
+    previousPosition: position,
+    carry: ship.velocity,
+    own: scale(normalize(aimedPoint(world, aim)), 80),
+    life: stats.torpedo.life,
+    damage: stats.torpedo.damage,
+    target: homing ? lock : null,
+  });
+  arms.torpedoes -= 1;
+  arms.torpedoCooldown = stats.torpedo.interval;
+};
+
+export const stepShots = (world: World, dt: number, events: WorldEvent[]): void => {
+  world.bolts = world.bolts.filter((bolt) => {
+    moveShot(world, bolt, dt);
+    if (bolt.life <= 0 || insideSolid(world, bolt.position)) return false;
+    if (bolt.from === 'raider') {
+      if (world.relaunchIn > 0 || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
+      damagePlayer(world, bolt.damage, events);
+      return false;
+    }
+    const target = world.raiders.find((r) => r.alive && strikes(bolt, r, RAIDER_HIT_RADIUS));
+    if (!target) return true;
+    damageRaider(target, bolt.damage, events);
+    return false;
+  });
+
+  const { torpedo: stats } = world.stats;
+  world.torpedoes = world.torpedoes.filter((torpedo) => {
+    let heading = normalize(torpedo.own);
+    if (torpedo.target?.alive) {
+      const offset = sub(torpedo.target.position, torpedo.position);
+      const drift = sub(torpedo.target.velocity, torpedo.carry);
+      heading = turnTowards(heading, normalize(leadPoint(offset, drift, stats.speed)), stats.turnRate * dt);
+    }
+    torpedo.own = scale(heading, approach(length(torpedo.own), stats.speed, 0.7, dt));
+    moveShot(world, torpedo, dt);
+    const target = world.raiders.find((r) => r.alive && strikes(torpedo, r, TORPEDO_HIT_RADIUS));
+    if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
+    events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
+    if (target) damageRaider(target, torpedo.damage, events);
+    return false;
+  });
+};
+
+const moveShot = (world: World, shot: Shot, dt: number): void => {
+  const speed = length(shot.carry);
+  if (speed > world.stats.thrusterSpeed) {
+    shot.carry = scale(shot.carry, coastDown(speed, world.stats.thrusterSpeed, world.stats.coastDrag, dt) / speed);
+  }
+  shot.previousPosition = shot.position;
+  shot.position = add(shot.position, scale(add(shot.carry, shot.own), dt));
+  shot.life -= dt;
+};
+
+/** Checks the whole path of the last step, so fast shots cannot jump through a target. */
+const strikes = (shot: Shot, target: { position: Vec3; previousPosition: Vec3 }, radius: number): boolean =>
+  closestToOrigin(
+    sub(shot.previousPosition, target.previousPosition),
+    sub(shot.position, target.position),
+  ) < radius;
+
+/** Takes the damage off the shield, then the hull. Returns what the hit landed on. */
+const absorb = (defences: Defences, damage: number): 'shield' | 'hull' => {
+  const layer = defences.shield > 0 ? 'shield' : 'hull';
+  const spill = Math.max(0, damage - defences.shield);
+  defences.shield = Math.max(0, defences.shield - damage);
+  defences.hull = Math.max(0, defences.hull - spill);
+  defences.sinceHit = 0;
+  return layer;
+};
+
+const damageRaider = (raider: Raider, damage: number, events: WorldEvent[]): void => {
+  const layer = absorb(raider.defences, damage);
+  raider.mode = 'attack';
+  events.push({ type: 'hit', layer, onPlayer: false, position: raider.position, velocity: raider.velocity });
+  if (raider.defences.hull > 0) return;
+  raider.alive = false;
+  events.push({ type: 'raider-destroyed', raider });
+  events.push({ type: 'explosion', position: raider.position, velocity: raider.velocity, size: 60 });
+};
+
+const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
+  const { ship } = world;
+  const layer = absorb(world.defences, damage);
+  events.push({ type: 'hit', layer, onPlayer: true, position: ship.position, velocity: ship.velocity });
+  if (world.defences.hull > 0) return;
+  world.relaunchIn = 3.5;
+  ship.velocity = vec();
+  ship.previousPosition = ship.position;
+  ship.previousOrientation = ship.orientation;
+  events.push({ type: 'player-destroyed' });
+  events.push({ type: 'explosion', position: ship.position, velocity: ship.velocity, size: 70 });
+};
+
+export const rechargeShield = (defences: Defences, stats: Pick<ShipStats, 'shield' | 'shieldRecharge' | 'shieldDelay'>, dt: number): void => {
+  defences.sinceHit += dt;
+  if (defences.sinceHit > stats.shieldDelay) {
+    defences.shield = Math.min(stats.shield, defences.shield + stats.shieldRecharge * dt);
+  }
+};
+
+const LOCK_RANGE = 5000;
+const LOCK_KEEP_RANGE = 7000;
+
+/** Keeps hold of the current target, or picks the nearest raider. The pilot can step through them. */
+export const updateLock = (world: World, next: boolean): void => {
+  const range = (r: Raider): number => distance(r.position, world.ship.position);
+  if (world.lock && (!world.lock.alive || range(world.lock) > LOCK_KEEP_RANGE)) world.lock = null;
+  if (world.lock && !next) return;
+  const inRange = world.raiders.filter((r) => r.alive && range(r) < LOCK_RANGE).sort((a, b) => range(a) - range(b));
+  world.lock = inRange[(inRange.indexOf(world.lock!) + 1) % Math.max(1, inRange.length)] ?? null;
+};

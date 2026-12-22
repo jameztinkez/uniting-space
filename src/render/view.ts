@@ -1,0 +1,382 @@
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent';
+import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
+import { Scene } from '@babylonjs/core/scene';
+import { type Quat, type Vec3, approach, clamp, fromRotationVector, length, mul, slerp, sub, vec } from '../sim/math';
+import type { ShipState } from '../sim/ship';
+import type { PlanetDef } from '../sim/system';
+import { type Place, ROCK_VARIANTS, type World, type WorldEvent } from '../sim/world';
+import { Dust, buildSky } from './backdrop';
+import { CombatView } from './combat-view';
+import type { Frame } from './frame';
+import { type ShipModel, buildRock, buildShip, buildStation, paint } from './models';
+import { atmosphereMaterial, wormholeMaterial } from './shaders';
+import { planetTexture, ringTexture, starTexture } from './textures';
+
+const NORMAL_FOV = 0.95;
+const WARP_FOV = 1.4;
+const CAMERA_LAG = 0.16;
+const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
+
+const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
+  terran: { colour: '#5aa0ff', depth: 0.045 },
+  desert: { colour: '#e0a070', depth: 0.03 },
+  ice: { colour: '#a0d0f0', depth: 0.025 },
+  lava: { colour: '#ff6030', depth: 0.03 },
+  gas: { colour: '#e8c090', depth: 0.03 },
+};
+
+/** Where something appears on screen, in CSS pixels. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+  /** False when it is outside the view; x and y then only give a direction from the centre. */
+  visible: boolean;
+}
+
+/**
+ * Draws the world. The ship always sits at the origin and everything else is placed relative to it,
+ * which keeps graphics-card precision high no matter how far the player flies.
+ */
+export class View {
+  private readonly engine: Engine;
+  private readonly scene: Scene;
+  private readonly camera: TargetCamera;
+  private readonly sun: PointLight;
+  private readonly ship: ShipModel;
+  private readonly dust: Dust;
+  private readonly combat: CombatView;
+  private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
+  private readonly spinners: { node: TransformNode; rate: number }[] = [];
+  private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
+  private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
+  private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private cameraOrientation: Quat;
+  private lastPosition: Vec3;
+  private bank = 0;
+  private thrust = 0;
+  private time = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement, world: World) {
+    this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false });
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.engine.setHardwareScalingLevel(1 / pixelRatio);
+    this.scene = new Scene(this.engine);
+    this.scene.clearColor = new Color4(0.01, 0.012, 0.025, 1);
+    this.scene.skipPointerMovePicking = true;
+    this.cameraOrientation = world.ship.orientation;
+    this.lastPosition = world.ship.position;
+
+    this.camera = new TargetCamera('chase', Vector3.Zero(), this.scene);
+    this.camera.rotationQuaternion = Quaternion.Identity();
+    this.camera.minZ = 1;
+    this.camera.maxZ = 400_000;
+    this.camera.fov = NORMAL_FOV;
+
+    const { star } = world.def;
+    this.sun = new PointLight('sun', Vector3.Zero(), this.scene);
+    this.sun.diffuse = Color3.Lerp(Color3.FromHexString(star.colour), Color3.White(), 0.6);
+    this.sun.intensity = 1.25;
+    const ambient = new HemisphericLight('ambient', Vector3.Up(), this.scene);
+    ambient.diffuse = new Color3(0.09, 0.1, 0.15);
+    ambient.groundColor = new Color3(0.05, 0.05, 0.09);
+    ambient.specular = Color3.Black();
+
+    const sky = buildSky(this.scene, world.def.sky, pixelRatio);
+    this.buildStar(world);
+    for (const planet of world.def.planets) this.buildPlanet(planet);
+    for (const place of world.places) {
+      if (place.kind === 'station') {
+        const station = buildStation(this.scene, place.id);
+        this.anchors.push({ node: station, position: place.position });
+        this.spinners.push({ node: station, rate: 0.05 });
+      }
+      if (place.kind === 'wormhole') this.buildWormhole(place);
+    }
+    this.buildFields(world);
+    this.ship = buildShip(this.scene);
+    this.ship.root.rotationQuaternion = Quaternion.Identity();
+    this.dust = new Dust(this.scene);
+    this.combat = new CombatView(this.scene, world);
+
+    // The sky is group 0; the depth buffer clears before group 1, so nothing can fall behind it.
+    for (const mesh of this.scene.meshes) mesh.renderingGroupId = sky.includes(mesh as Mesh) ? 0 : 1;
+
+    const effects = new DefaultRenderingPipeline('effects', true, this.scene, [this.camera]);
+    effects.samples = 4;
+    effects.bloomEnabled = true;
+    effects.bloomThreshold = 0.72;
+    effects.bloomWeight = 0.45;
+    effects.bloomKernel = 72;
+    effects.bloomScale = 0.5;
+    effects.imageProcessing.vignetteEnabled = true;
+    effects.imageProcessing.vignetteWeight = 1.6;
+    effects.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
+    effects.imageProcessing.contrast = 1.12;
+
+    window.addEventListener('resize', () => this.engine.resize());
+  }
+
+  onFrame(callback: (seconds: number) => void): void {
+    this.engine.runRenderLoop(() => callback(this.engine.getDeltaTime() / 1000));
+  }
+
+  react(event: WorldEvent, world: World): void {
+    this.combat.react(event, world);
+  }
+
+  render(frame: Frame, seconds: number): void {
+    const { position, orientation, world } = frame;
+    const { ship } = world;
+    this.time += seconds;
+    const relative = (p: Vec3): Vector3 => new Vector3(p.x - position.x, p.y - position.y, p.z - position.z);
+    for (const a of this.anchors) a.node.position.copyFrom(relative(a.position));
+    for (const s of this.spinners) s.node.rotation.y += s.rate * seconds;
+    this.sun.position.copyFrom(this.anchors[0]!.node.position);
+
+    this.ship.root.setEnabled(world.relaunchIn <= 0);
+    this.moveShip(ship, orientation, seconds);
+    this.moveCamera(ship, orientation, seconds);
+
+    for (const { material, position: centre, airRadius } of this.atmospheres) {
+      const c = relative(centre);
+      const inside = Vector3.Distance(c, this.camera.position) < airRadius * 1.002;
+      // From within the air the near side of the shell is behind us, so draw the far side instead.
+      material.cullBackFaces = !inside;
+      material.setVector3('eye', this.camera.position);
+      material.setVector3('centre', c);
+      material.setVector3('sunDirection', this.sun.position.subtract(c).normalize());
+    }
+    for (const { material, place } of this.wormholes) {
+      material.setFloat('time', this.time);
+      // A hidden wormhole only shimmers into view around the distance where it gets charted.
+      const range = length(sub(place.position, position)) / place.chartRadius;
+      material.setFloat('presence', place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1);
+    }
+
+    this.dust.update(sub(position, this.lastPosition), ship.velocity);
+    this.lastPosition = position;
+    this.combat.draw(frame, seconds);
+    this.scene.render();
+  }
+
+  /** `offset` is relative to the ship. */
+  toScreen(offset: Vec3): ScreenPoint {
+    const p = Vector3.TransformCoordinates(new Vector3(offset.x, offset.y, offset.z), this.camera.getViewMatrix());
+    const width = this.canvas.clientWidth;
+    const height = this.canvas.clientHeight;
+    const half = Math.tan(this.camera.fov / 2);
+    const depth = Math.max(Math.abs(p.z), 1e-3);
+    const x = p.x / (depth * half * (width / height));
+    const y = p.y / (depth * half);
+    return {
+      x: (x * 0.5 + 0.5) * width,
+      y: (0.5 - y * 0.5) * height,
+      visible: p.z > 0 && Math.abs(x) < 0.96 && Math.abs(y) < 0.94,
+    };
+  }
+
+  /** The point `distance` metres away under a spot on screen, relative to the ship. */
+  aimPoint(x: number, y: number, distance: number): Vec3 {
+    const half = Math.tan(this.camera.fov / 2);
+    const [width, height] = [this.canvas.clientWidth, this.canvas.clientHeight];
+    const ray = new Vector3(((x / width) * 2 - 1) * half * (width / height), (1 - (y / height) * 2) * half, 1);
+    ray.normalize().rotateByQuaternionToRef(this.camera.rotationQuaternion!, ray);
+    const reach = distance - CAMERA_OFFSET.z;
+    const { position } = this.camera;
+    return vec(position.x + ray.x * reach, position.y + ray.y * reach, position.z + ray.z * reach);
+  }
+
+  private moveShip(ship: ShipState, orientation: Quat, seconds: number): void {
+    // Lean into turns. This is only for show; the simulation does not know about it.
+    this.bank = approach(this.bank, clamp(-ship.angularVelocity.y * 0.55, -0.7, 0.7), 0.18, seconds);
+    const q = mul(orientation, fromRotationVector(vec(0, 0, this.bank)));
+    this.ship.root.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
+    const target = ship.engineCut && !ship.thrusterActive
+      ? 0
+      : ship.drive === 'warp' ? 2.6 : ship.thrusterActive ? 1.9 : ship.throttle;
+    this.thrust = approach(this.thrust, target, 0.12, seconds);
+    this.ship.setThrust(this.thrust, Math.sin(this.time * 47) * Math.sin(this.time * 31));
+  }
+
+  private moveCamera(ship: ShipState, orientation: Quat, seconds: number): void {
+    this.cameraOrientation = slerp(orientation, this.cameraOrientation, Math.exp(-seconds / CAMERA_LAG));
+    const q = this.cameraOrientation;
+    const rotation = this.camera.rotationQuaternion!;
+    rotation.set(q.x, q.y, q.z, q.w);
+
+    const speed = length(ship.velocity);
+    const rush = clamp((speed - 120) / 140, 0, 1) * 0.1 + clamp((speed - 300) / 4500, 0, 1) * (WARP_FOV - NORMAL_FOV - 0.1);
+    this.camera.fov = approach(this.camera.fov, NORMAL_FOV + (this.calm ? 0 : rush), 0.25, seconds);
+
+    const shake = this.calm
+      ? 0
+      : ship.drive === 'charging' ? ship.warpCharge * 0.12 : ship.drive === 'warp' ? 0.07 : ship.thrusterActive ? 0.04 : 0;
+    const offset = CAMERA_OFFSET.add(new Vector3(
+      Math.sin(this.time * 61) * shake, Math.sin(this.time * 73 + 1) * shake, 0,
+    ));
+    offset.rotateByQuaternionToRef(rotation, this.camera.position);
+  }
+
+  private anchor(name: string, position: Vec3): TransformNode {
+    const node = new TransformNode(name, this.scene);
+    this.anchors.push({ node, position });
+    return node;
+  }
+
+  private buildStar(world: World): void {
+    const { star } = world.def;
+    // First anchor: the light follows it.
+    const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
+    const surface = new StandardMaterial('star', this.scene);
+    surface.emissiveTexture = starTexture(this.scene, star.colour);
+    surface.disableLighting = true;
+    surface.useLogarithmicDepth = true;
+    const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 48 }, this.scene);
+    ball.material = surface;
+    ball.parent = root;
+    this.spinners.push({ node: ball, rate: 0.01 });
+
+    const size = 512;
+    const halo = new DynamicTexture('halo', size, this.scene, true);
+    const context = halo.getContext();
+    const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    const tint = Color3.FromHexString(star.colour).scale(255);
+    const stop = (at: number, light: number): void => {
+      const c = tint.scale(light);
+      gradient.addColorStop(at, `rgb(${c.r | 0}, ${c.g | 0}, ${c.b | 0})`);
+    };
+    stop(0, 1); stop(0.12, 0.85); stop(0.2, 0.36); stop(0.4, 0.11); stop(0.7, 0.025); stop(1, 0);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, size, size);
+    halo.update();
+    const glare = new StandardMaterial('glare', this.scene);
+    glare.emissiveTexture = halo;
+    glare.disableLighting = true;
+    glare.alpha = 0.999;
+    glare.alphaMode = Constants.ALPHA_ADD;
+    glare.disableDepthWrite = true;
+    glare.useLogarithmicDepth = true;
+    const plane = CreatePlane('glare', { size: star.radius * 14 }, this.scene);
+    plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    plane.material = glare;
+    plane.parent = root;
+  }
+
+  private buildPlanet(planet: PlanetDef): void {
+    const position = { x: planet.position[0], y: planet.position[1], z: planet.position[2] };
+    const root = this.anchor(planet.id, position);
+    const texture = planetTexture(this.scene, planet);
+    const surface = paint(this.scene, planet.id, '#ffffff', planet.kind === 'terran' ? 0.12 : 0.02);
+    surface.diffuseTexture = texture;
+    surface.specularPower = 24;
+    if (planet.kind === 'lava') {
+      surface.emissiveTexture = texture;
+      surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
+    }
+    const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 64 }, this.scene);
+    globe.material = surface;
+    globe.parent = root;
+    this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
+
+    const { colour, depth } = AIR[planet.kind];
+    const airRadius = planet.radius * (1 + depth);
+    const air = atmosphereMaterial(`${planet.id}-air`, this.scene);
+    air.setColor3('colour', Color3.FromHexString(colour));
+    air.setFloat('planetRadius', planet.radius);
+    air.setFloat('airRadius', airRadius);
+    const shell = CreateSphere(`${planet.id}-air`, { diameter: airRadius * 2, segments: 64 }, this.scene);
+    shell.material = air;
+    shell.parent = root;
+    this.atmospheres.push({ material: air, position, airRadius });
+
+    if (planet.rings) this.buildRings(planet, root);
+  }
+
+  private buildRings(planet: PlanetDef, root: TransformNode): void {
+    const segments = 160;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i <= segments; i++) {
+      const angle = (i / segments) * Math.PI * 2;
+      for (const [edge, r] of [[0, 1.35], [1, 2.3]] as const) {
+        positions.push(Math.cos(angle) * planet.radius * r, 0, Math.sin(angle) * planet.radius * r);
+        normals.push(0, 1, 0);
+        uvs.push(edge, 0.5);
+      }
+      if (i < segments) indices.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const rings = new Mesh(`${planet.id}-rings`, this.scene);
+    const data = new VertexData();
+    Object.assign(data, { positions, normals, uvs, indices });
+    data.applyToMesh(rings);
+    const material = new StandardMaterial(`${planet.id}-rings`, this.scene);
+    material.emissiveTexture = ringTexture(this.scene, planet.seed);
+    material.opacityTexture = material.emissiveTexture;
+    material.disableLighting = true;
+    material.backFaceCulling = false;
+    material.useLogarithmicDepth = true;
+    material.alpha = 0.8;
+    rings.material = material;
+    rings.parent = root;
+    rings.rotation.set(0.32, 0, 0.18);
+  }
+
+  private buildWormhole(place: Place): void {
+    const { id, position, radius } = place;
+    const root = this.anchor(id, position);
+    const material = wormholeMaterial(id, this.scene);
+    const plane = CreatePlane(id, { size: radius * 2.6 }, this.scene);
+    plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    plane.material = material;
+    plane.parent = root;
+    this.wormholes.push({ material, place });
+  }
+
+  private buildFields(world: World): void {
+    for (const field of world.def.fields) {
+      const root = this.anchor(field.id, { x: field.position[0], y: field.position[1], z: field.position[2] });
+      const material = paint(this.scene, field.id, field.colour, 0.05);
+      material.backFaceCulling = false;
+      const rocks = world.rocks.get(field.id)!;
+      for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
+        const matrices = rocks
+          .filter((r) => r.variant === variant)
+          .map((r) => Matrix.Compose(
+            new Vector3(r.radius, r.radius, r.radius),
+            new Quaternion(r.orientation.x, r.orientation.y, r.orientation.z, r.orientation.w),
+            new Vector3(r.position.x, r.position.y, r.position.z),
+          ));
+        if (matrices.length === 0) continue;
+        const rock = buildRock(this.scene, field.seed + variant);
+        rock.material = material;
+        rock.parent = root;
+        rock.alwaysSelectAsActiveMesh = true;
+        rock.thinInstanceAdd(matrices);
+        const tints = matrices.flatMap((_, i) => {
+          const shade = 0.75 + ((i * 37) % 50) / 100;
+          return [shade, shade, shade, 1];
+        });
+        rock.thinInstanceSetBuffer(VertexBuffer.ColorKind, new Float32Array(tints), 4, true);
+      }
+    }
+  }
+}

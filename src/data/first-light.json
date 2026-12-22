@@ -1,0 +1,106 @@
+{
+  "formatVersion": 1,
+  "id": "first-light",
+  "name": "First Light",
+  "author": "Uniting Space",
+  "description": "A quiet system at the edge of the network, where new pilots earn their wings.",
+  "sky": { "colour": "#5a4a86", "seed": 71 },
+  "spawn": { "position": [21300, 950, 9600], "facing": "concord-station" },
+  "star": {
+    "id": "solace",
+    "name": "Solace",
+    "description": "A mild yellow star. Its gravity reaches a long way, so warp drives cut out early.",
+    "position": [0, 0, 0],
+    "radius": 5000,
+    "colour": "#ffd9a0"
+  },
+  "planets": [
+    {
+      "id": "haven",
+      "name": "Haven",
+      "description": "Shallow seas and long summers. Most people in this system were born here.",
+      "position": [26000, 0, 14000],
+      "kind": "terran",
+      "radius": 2600,
+      "seed": 12
+    },
+    {
+      "id": "cinder",
+      "name": "Cinder",
+      "description": "The crust splits every few days. Nobody has landed twice.",
+      "position": [-16000, -800, 9000],
+      "kind": "lava",
+      "radius": 1700,
+      "seed": 5
+    },
+    {
+      "id": "ochre",
+      "name": "Ochre",
+      "description": "Dust storms the size of oceans, and the best copper this side of the jump network.",
+      "position": [12000, 1500, -34000],
+      "kind": "desert",
+      "radius": 2200,
+      "seed": 33
+    },
+    {
+      "id": "goliath",
+      "name": "Goliath",
+      "description": "Fuel skimmers work the upper clouds. The rings are what is left of a moon.",
+      "position": [-52000, 3000, -30000],
+      "kind": "gas",
+      "radius": 6500,
+      "seed": 8,
+      "rings": true
+    },
+    {
+      "id": "rime",
+      "name": "Rime",
+      "description": "Ice all the way down, or so the only survey claims.",
+      "position": [-61000, 4500, -14000],
+      "kind": "ice",
+      "radius": 1500,
+      "seed": 21
+    }
+  ],
+  "stations": [
+    {
+      "id": "concord-station",
+      "name": "Concord Station",
+      "description": "The meeting place for every crew in First Light.",
+      "position": [21800, 900, 10400]
+    },
+    {
+      "id": "tarn-refinery",
+      "name": "Tarn Refinery",
+      "description": "Turns Goliath's clouds into fuel, day and night.",
+      "position": [-42000, 3800, -24000]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-shoals",
+      "name": "The Shoals",
+      "description": "Instruments drift here. Something further out, directly away from the star, is pulling at them.",
+      "position": [44000, -1000, -18000],
+      "radius": 4500,
+      "count": 420,
+      "rockSize": [10, 170],
+      "colour": "#8d7f72",
+      "seed": 404
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "quiet-door",
+      "name": "The Quiet Door",
+      "description": "A stable wormhole that appears on no chart. It could lead to anyone's system.",
+      "position": [62000, -4000, -27000],
+      "hidden": true
+    }
+  ],
+  "raiders": [
+    { "id": "lone-raider", "name": "Lone Raider", "position": [30400, 200, -1400], "count": 1 },
+    { "id": "shoal-runners", "name": "Shoal Runners", "position": [38500, -300, -14000], "count": 2 },
+    { "id": "ring-wolves", "name": "Ring Wolves", "position": [-40500, 8500, -34000], "count": 3 }
+  ]
+}
