@@ -131,6 +131,12 @@ export const FINERY = {
   stripe: { name: 'Racing stripe', note: 'It does not make you faster. It has been tested.' },
   runes: { name: 'Wing runes', note: 'Copied from a wall that nobody can read.' },
   tail: { name: 'Tail feathers', note: 'Shed by something very large.' },
+  garland: { name: 'Garland', note: 'Leaves along the spine. They have not wilted, and they are not going to.' },
+  figurehead: { name: 'Figurehead', note: 'One bolt, very large, on the nose. On loan.' },
+  icicles: { name: 'Icicles', note: 'For bravery.' },
+  claws: { name: 'Claws', note: 'So that they know you are one of theirs.' },
+  pennants: { name: 'Pennants', note: 'Meant for a wedding. They have been in a box for ninety years.' },
+  constellation: { name: 'Constellation', note: 'Every light that you passed on the way.' },
   halo: { name: 'Halo', note: 'A ring of light behind the cockpit. Rings seem to approve.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

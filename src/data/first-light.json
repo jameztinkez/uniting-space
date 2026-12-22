@@ -282,6 +282,13 @@
       "position": [78000, -16000, 84000],
       "leadsTo": { "system": "the-hush", "wormhole": "hushed-gate" },
       "gate": { "key": "masons-key", "hint": "Carved beside the seal: two figures back to back in one ship, and a key between them." }
+    },
+    {
+      "id": "garden-door",
+      "name": "The Garden Door",
+      "description": "It smells of apples. Sensors insist that this is impossible, and then ask if anybody else is hungry.",
+      "position": [6000, 4000, 58000],
+      "leadsTo": { "system": "the-orchard", "wormhole": "green-door" }
     }
   ],
   "clouds": [

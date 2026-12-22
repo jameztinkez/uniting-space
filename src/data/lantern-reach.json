@@ -197,6 +197,13 @@
       "position": [77200, -8500, -63300],
       "hidden": true,
       "leadsTo": { "system": "first-light", "wormhole": "short-way" }
+    },
+    {
+      "id": "narrow-door",
+      "name": "The Narrow Door",
+      "description": "Somebody has painted a chequered line across the way in, and a very small arrow.",
+      "position": [90000, 4000, -8000],
+      "leadsTo": { "system": "the-narrows", "wormhole": "far-door" }
     }
   ],
   "clouds": [

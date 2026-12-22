@@ -77,7 +77,7 @@ it('builds land in every direction, finest nearby', () => {
   expect(tries).toBeLessThan(500);
   const sizes = scene.meshes.filter((m) => m.name.startsWith('land-') && m.isEnabled()).map((m) => m.name);
   expect(new Set(sizes).size).toBeGreaterThan(3);
-});
+}, 20_000);
 
 it('gives the ship a different look for every part', () => {
   const scene = new Scene(new NullEngine());

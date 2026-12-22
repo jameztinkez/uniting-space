@@ -158,23 +158,20 @@ describe('comets', () => {
     expect(world.mining.target).toBeNull();
   });
 
-  it('can be caught by the autopilot, which ends up riding along', () => {
-    for (const from of [vec(38_300, 2350, 16_700), vec(-60_000, 20_000, 30_000), vec(3000, 40_000, -80_000)]) {
-      for (const later of [0, 200, 400, 600]) {
-        const { world, comet } = load();
-        world.time = later;
-        world.ship.position = from;
-        const events = step(world, { autopilot: 'old-faithless' });
-        let seconds = 0;
-        for (; seconds < 120 && !events.some((e) => e.type === 'autopilot' && e.status === 'arrived'); seconds += DT) events.push(...step(world));
-        expect(seconds).toBeLessThan(75);
-        expect(world.ride?.comet).toBe(comet);
-        expect(angleBetween(forwardOf(world.ship), normalize(sub(comet.place.position, world.ship.position)))).toBeLessThan(0.3);
-        run(world, 10);
-        expect(distance(world.ship.position, comet.place.position)).toBeLessThan(comet.place.gravityRadius);
-      }
-    }
-  });
+  const starts = [vec(38_300, 2350, 16_700), vec(-60_000, 20_000, 30_000), vec(3000, 40_000, -80_000)];
+  it.each(starts.flatMap((from) => [0, 200, 400, 600].map((later) => [from.x, later, from] as const)))('can be caught by the autopilot from x = %d after %d s, which ends up riding along', (_, later, from) => {
+    const { world, comet } = load();
+    world.time = later;
+    world.ship.position = from;
+    const events = step(world, { autopilot: 'old-faithless' });
+    let seconds = 0;
+    for (; seconds < 120 && !events.some((e) => e.type === 'autopilot' && e.status === 'arrived'); seconds += DT) events.push(...step(world));
+    expect(seconds).toBeLessThan(75);
+    expect(world.ride?.comet).toBe(comet);
+    expect(angleBetween(forwardOf(world.ship), normalize(sub(comet.place.position, world.ship.position)))).toBeLessThan(0.3);
+    run(world, 10);
+    expect(distance(world.ship.position, comet.place.position)).toBeLessThan(comet.place.gravityRadius);
+  }, 20_000);
 
   it('need a clear way round', () => {
     const problems = (change: (comet: any) => void): string[] => {

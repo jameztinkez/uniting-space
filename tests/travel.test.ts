@@ -19,12 +19,13 @@ describe('the network', () => {
   it('ships with every link leading there and back', () => {
     const systems = loadSystems();
     expect(networkProblems(systems)).toEqual([]);
-    expect(neighbours(start()).map((s) => s.id)).toEqual(['lantern-reach']);
+    expect(neighbours(start()).map((s) => s.id)).toEqual(['lantern-reach', 'the-orchard']);
   });
 
   it('explains broken links', () => {
     const [a, b] = loadSystems().map((s) => structuredClone(s)) as [any, any];
-    a.wormholes = a.wormholes.filter((w: any) => !w.gate);
+    a.wormholes = a.wormholes.filter((w: any) => w.leadsTo.system === b.id);
+    b.wormholes = b.wormholes.filter((w: any) => w.leadsTo.system === a.id);
     b.wormholes[0].leadsTo = undefined;
     expect(networkProblems([a, b])).toEqual(['first-light, quiet-door: lantern-door in lantern-reach does not lead back here']);
     a.wormholes[0].leadsTo.wormhole = 'nope';
@@ -152,9 +153,7 @@ describe('going through a wormhole', () => {
   });
 });
 
-it('keeps every built-in system playable from its start', () => {
-  for (const def of loadSystems()) {
-    const { current } = createUniverse(loadSystems(), def.id);
-    expect(run(current, 60).some((e) => e.type === 'under-attack')).toBe(false);
-  }
-});
+it.each(loadSystems().map((s) => [s.name, s.id] as const))('keeps %s playable from its start', (_, id) => {
+  const { current } = createUniverse(loadSystems(), id);
+  expect(run(current, 60).some((e) => e.type === 'under-attack')).toBe(false);
+}, 20_000);

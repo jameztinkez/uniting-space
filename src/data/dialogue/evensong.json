@@ -1,0 +1,286 @@
+{
+  "formatVersion": 1,
+  "system": "evensong",
+  "theme": "Arriving.",
+  "author": "Claude",
+  "people": [
+    { "id": "ada", "name": "Ada Lindgren", "role": "First through the gate. She says so", "station": "the-porch" },
+    { "id": "tobias", "name": "Tobias Crane", "role": "First through the gate. He says so", "station": "the-porch" },
+    { "id": "hush", "name": "Sister Hush", "role": "Keeps the candles", "station": "candle-end" },
+    { "id": "rafe", "name": "Rafe Quill", "role": "The professor's nephew. On the tap", "station": "the-watering-can" }
+  ],
+  "conversations": [
+    {
+      "id": "ada-first",
+      "who": "ada",
+      "about": "Whose foot",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "For the record, it was my foot. Tobias will tell you that it was his. Tobias was holding the lamp, and you cannot hold a lamp and be first. It stands to reason.",
+          "choices": [
+            { "says": "What did you see?", "then": "see" },
+            { "says": "I will not take sides." }
+          ]
+        },
+        {
+          "id": "see",
+          "says": "A table, laid for forty. We were expecting a tomb. You get used to tombs, in this job. And there was a table, and forty cups, and one of them was still warm.",
+          "choices": [
+            { "says": "Still warm?", "then": "warm" },
+            { "says": "Who was it for?" }
+          ]
+        },
+        {
+          "id": "warm",
+          "says": "There were forty of us. We had not told anybody how many we were. That was when Tobias dropped the lamp, and he will not tell you that, either.",
+          "choices": [
+            { "says": "I will not mention it." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tobias-first",
+      "who": "tobias",
+      "about": "Whose foot",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "It was mine. I do not make a thing of it. I have had a small plaque made, but it is a very plain one.",
+          "choices": [
+            { "says": "Ada says that it was hers.", "then": "ada" },
+            { "says": "Congratulations." }
+          ]
+        },
+        {
+          "id": "ada",
+          "says": "Ada was second, by about the width of a boot. It is all in my paper. She has written a paper as well. Hers is longer, but mine has a diagram.",
+          "choices": [
+            { "says": "Does it matter?", "then": "matter" },
+            { "says": "I would like to see the diagram." }
+          ]
+        },
+        {
+          "id": "matter",
+          "says": "No. Not in the least. We had been writing to each other for eleven years before this, and we ran out of things to disagree about. We were both so relieved. If you would like some quiet, go in through the door of The Nave. Sister Hush is in there, with the candles.",
+          "choices": [
+            { "says": "I think that is lovely." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hush-whisper",
+      "who": "hush",
+      "about": "Whispering",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hello.",
+          "choices": [
+            { "says": "Why does everybody whisper?", "then": "why" },
+            { "says": "Hello.", "then": "why" }
+          ]
+        },
+        {
+          "id": "why",
+          "says": "Nobody told us to. You come in through that door, and there is the light, and all that room round it, and you find that you have already started.",
+          "choices": [
+            { "says": "Who lit it?", "then": "who" },
+            { "says": "I see what you mean." }
+          ]
+        },
+        {
+          "id": "who",
+          "says": "They did. And then they went on, and left it. There is a last page in the guest book, out past the sphere. It is blank. Somebody has left a chisel. We have been here for a year, and none of us has liked to.",
+          "choices": [
+            { "says": "Perhaps it is meant for you.", "then": "meant" },
+            { "says": "I would not know what to put." }
+          ]
+        },
+        {
+          "id": "meant",
+          "says": "Perhaps. Or perhaps it is nice to have one page that is still going to be good.",
+          "choices": [
+            { "says": "Good night, Sister." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rafe-tap",
+      "who": "rafe",
+      "about": "On the tap",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My uncle sent me. He said that it would be an adventure. It is a tap. I turn it on in the morning, and I turn it off at night.",
+          "choices": [
+            { "says": "Do the trees need it?", "then": "need" },
+            { "says": "Somebody has to." }
+          ]
+        },
+        {
+          "id": "need",
+          "says": "That is the thing. They were wet when we got here. They are wet every morning, before I turn it on. I have not told the others. I do not think that it is a leak.",
+          "choices": [
+            { "says": "What do you think it is?", "then": "think" },
+            { "says": "Have you stayed up to see?", "then": "stay" }
+          ]
+        },
+        {
+          "id": "think",
+          "says": "I think that they were managing perfectly well, and that somebody is being polite about my help.",
+          "choices": [
+            { "says": "Then keep helping." }
+          ]
+        },
+        {
+          "id": "stay",
+          "says": "Once. I fell asleep. When I woke up there was a blanket on me, and it was not one of ours.",
+          "choices": [
+            { "says": "I think that you are welcome here." }
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-empty-seat",
+      "name": "The Empty Seat",
+      "description": "There is a cup in front of it, and the cup is warm. Sister Hush thinks that it is yours.",
+      "needs": { "after": "the-hush/one-star-too-many" },
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Hear what Sister Hush has been waiting to say",
+          "do": "talk",
+          "who": "hush",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It is you. You are the one who asked the keeper how old the lamp was. We had a letter about it. Will you sit down for a moment?",
+              "choices": [
+                { "says": "What is it?", "then": "what" },
+                { "says": "I cannot stay." }
+              ]
+            },
+            {
+              "id": "what",
+              "says": "That thing in your engine room, that points the same way whatever you do. It came from here. They put it under a lamp, and lit it, and then they went home to wait, and laid the table. We thought that the table was for us. I do not think so now.",
+              "choices": [
+                { "says": "Who is it for?", "then": "who" }
+              ]
+            },
+            {
+              "id": "who",
+              "says": "For whoever followed the light because they wanted to know why it was lit. Go and see the one who stayed behind. He is sitting at the end of a row, on Compline. There is a seat.",
+              "choices": [
+                { "says": "I will go.", "leads": "next" },
+                { "says": "I am not ready." }
+              ]
+            }
+          ]
+        },
+        { "id": "host", "task": "Go and see The Host, on Compline", "do": "go", "to": "the-host" },
+        {
+          "id": "rafe",
+          "task": "Ask Rafe Quill, at The Watering Can, what he has seen",
+          "do": "talk",
+          "who": "rafe",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You went out there. So you saw it. The cup in front of the empty seat. I fill it, every night. It is the only useful thing that I do. And in the morning it has been drunk.",
+              "choices": [
+                { "says": "By whom?", "then": "whom" }
+              ]
+            },
+            {
+              "id": "whom",
+              "says": "I left a note once. I wrote, who are you? And underneath, in the morning, somebody had written, who is asking? And I did not know what to say. I am just on the tap.",
+              "choices": [
+                { "says": "What should we write?", "then": "write" }
+              ]
+            },
+            {
+              "id": "write",
+              "says": "I think that they want to hear about it. All of it. The lamp, and the way here, and who you met. My uncle would say that it needs a paper. I think that it needs you to go and tell it to somebody. The guest book is still open.",
+              "choices": [
+                { "says": "I will go to the guest book.", "leads": "next" }
+              ]
+            }
+          ]
+        },
+        { "id": "book", "task": "Go to The Guest Book", "do": "go", "to": "the-guest-book" },
+        {
+          "id": "unsung",
+          "task": "The Unsung have followed you. Shoot down 4 of them",
+          "do": "defeat",
+          "count": 4,
+          "faction": "unsung",
+          "reward": {
+            "credits": 1600,
+            "standing": [
+              { "faction": "the-scholars", "by": 6 }
+            ]
+          }
+        },
+        {
+          "id": "end",
+          "task": "Tell Sister Hush what you wrote",
+          "reward": {
+            "finery": "constellation",
+            "credits": 4000,
+            "standing": [
+              { "faction": "the-scholars", "by": 25 }
+            ]
+          },
+          "do": "talk",
+          "who": "hush",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You used the chisel. I can see it on your hands. You do not have to tell me what you put.",
+              "choices": [
+                { "says": "I put everybody's names.", "then": "names" },
+                { "says": "I put, thank you for waiting.", "then": "thank" },
+                { "says": "I put, theory thirty-one.", "then": "theory" }
+              ]
+            },
+            {
+              "id": "names",
+              "says": "All of them? Then that is what they were waiting to read. Not who was first. Who came along.",
+              "choices": [
+                { "says": "What happens now?", "then": "now" }
+              ]
+            },
+            {
+              "id": "thank",
+              "says": "And they will say, it was no trouble. You will see. It will be there in the morning, underneath.",
+              "choices": [
+                { "says": "What happens now?", "then": "now" }
+              ]
+            },
+            {
+              "id": "theory",
+              "says": "Oh, the professor will be unbearable. Good. He has earned it.",
+              "choices": [
+                { "says": "What happens now?", "then": "now" }
+              ]
+            },
+            {
+              "id": "now",
+              "says": "Now there is a new page. There was not one yesterday. And there is this. It was on the seat. I think that it is every light you passed on the way here, so that you can find your way back, and bring somebody.",
+              "choices": [
+                { "says": "I will.", "leads": "end" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

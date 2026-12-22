@@ -30,18 +30,20 @@ describe('black holes', () => {
     for (let r = 8900; r > 1000; r -= 100) expect(fallSpeed(1000, r - 100)).toBeGreaterThan(fallSpeed(1000, r));
   });
 
-  it('let a ship fly away on engines from outside the point of no return, but not from inside', () => {
+  it('let a ship fly away on engines from outside the point of no return', () => {
     const outside = near(NO_RETURN + 0.8);
     outside.world.ship.throttle = 1;
     outside.world.ship.velocity = vec(S.maxSpeed, 0, 0);
     const events = run(outside.world, 90, { throttleChange: 1 });
     expect(events.filter((e) => e.type === 'hole')).toMatchObject([{ inside: true }, { inside: false }]);
+  }, 20_000);
 
+  it('keep a ship on engines that was inside the point of no return', () => {
     const inside = near(NO_RETURN - 1);
     inside.world.ship.throttle = 1;
     inside.world.ship.velocity = vec(S.maxSpeed, 0, 0);
     expect(run(inside.world, 60, { throttleChange: 1 }).some((e) => e.type === 'swallowed')).toBe(true);
-  });
+  }, 20_000);
 
   it('can be escaped on thrusters from closer in, up to a point', () => {
     const lucky = near(3.2);

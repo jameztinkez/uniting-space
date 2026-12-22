@@ -149,6 +149,14 @@
       "position": [84000, 6500, -39000],
       "leadsTo": { "system": "first-light", "wormhole": "masons-gate" },
       "gate": {}
+    },
+    {
+      "id": "evening-door",
+      "name": "The Evening Door",
+      "description": "It hums. The scholars have written forty papers about the note, and not one about the door.",
+      "position": [92000, -3000, 52000],
+      "leadsTo": { "system": "evensong", "wormhole": "evening-gate" },
+      "gate": { "key": "evening-key", "hint": "Carved beside the seal: a figure sitting with an animal asleep in its lap, and one long note above them both." }
     }
   ],
   "clouds": [

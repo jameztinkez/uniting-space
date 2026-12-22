@@ -1,0 +1,367 @@
+{
+  "formatVersion": 1,
+  "system": "the-quarrel",
+  "theme": "How a thing gets started, and who has to stop it.",
+  "author": "Claude",
+  "people": [
+    { "id": "sabine", "name": "Sabine Okoro", "role": "Keeps the table. Counts the knives", "station": "the-long-table" },
+    { "id": "lucan", "name": "Lord Lucan Amaranth", "role": "Quite sure that they started it", "station": "amaranth-hold" },
+    { "id": "ysolde", "name": "Lady Ysolde Verdigris", "role": "Quite sure that they started it", "station": "verdigris-hold" },
+    { "id": "fenn", "name": "Fenn", "role": "Sergeant. Has not been told what for", "station": "high-ground" }
+  ],
+  "conversations": [
+    {
+      "id": "sabine-table",
+      "who": "sabine",
+      "about": "The seating plan",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Sit anywhere, except there, or there, or on that side after six. What can I get you?",
+          "choices": [
+            { "says": "How do you keep the peace?", "then": "peace" },
+            { "says": "Something hot." }
+          ]
+        },
+        {
+          "id": "peace",
+          "says": "Soup. It is very hard to declare war with a spoon in your hand. I have stopped three offensives with leek and potato.",
+          "choices": [
+            { "says": "Which side are you on?", "then": "side" },
+            { "says": "I will have the soup." }
+          ]
+        },
+        {
+          "id": "side",
+          "says": "The side with the washing up. Be nice to both of them, if you can. Friends of one are not always friends of the other, and the patrols will tell you so with their guns.",
+          "choices": [
+            { "says": "Can I be friends with both?", "then": "both" },
+            { "says": "I will be careful." }
+          ]
+        },
+        {
+          "id": "both",
+          "says": "You can trade with both. That goes down well. Shoot the scavengers, and that goes down well with everybody. It is one of the two things that they agree on.",
+          "choices": [
+            { "says": "What is the other?", "then": "other" },
+            { "says": "Good to know." }
+          ]
+        },
+        {
+          "id": "other",
+          "says": "The soup.",
+          "choices": [
+            { "says": "Naturally." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lucan-started",
+      "who": "lucan",
+      "about": "Who started it",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "They did. I see that you were about to ask.",
+          "choices": [
+            { "says": "How did they start it?", "then": "how" },
+            { "says": "I was not." }
+          ]
+        },
+        {
+          "id": "how",
+          "says": "It is well known. It is so well known that nobody has needed to write it down. I could ask my grandmother, but she becomes heated, and she has a very good arm.",
+          "choices": [
+            { "says": "So you do not know.", "then": "know" },
+            { "says": "I will take your word for it." }
+          ]
+        },
+        {
+          "id": "know",
+          "says": "I know that my father fought, and that he was a good man. If it was about nothing, then what do I do with that?",
+          "choices": [
+            { "says": "You could ask what he wanted for you.", "then": "wanted" },
+            { "says": "I am sorry." }
+          ]
+        },
+        {
+          "id": "wanted",
+          "says": "A pony. He wrote that he was going to come home and get me a pony. Good day to you.",
+          "choices": [
+            { "says": "Good day, my lord." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ysolde-started",
+      "who": "ysolde",
+      "about": "Who started it",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "They did. Do sit down.",
+          "choices": [
+            { "says": "Lord Lucan says that you did.", "then": "says" },
+            { "says": "Thank you." }
+          ]
+        },
+        {
+          "id": "says",
+          "says": "Lucan. Is he eating? He was a thin boy. We met once, at the table, when we were six. We were told not to talk, so we made faces for four hours. I have never laughed so much.",
+          "choices": [
+            { "says": "Have you met him since?", "then": "since" },
+            { "says": "I can take him a message.", "then": "message" }
+          ]
+        },
+        {
+          "id": "since",
+          "says": "On screens. We each have a good one for being terrible on. It is surprising how much of it is lighting.",
+          "choices": [
+            { "says": "I can take him a message.", "then": "message" },
+            { "says": "That is rather sad." }
+          ]
+        },
+        {
+          "id": "message",
+          "says": "Oh. No. What would one say? No. But if you should happen to see him, you might cross your eyes, and put out your tongue, and say that it is from me.",
+          "choices": [
+            { "says": "I will consider it." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fenn-orders",
+      "who": "fenn",
+      "about": "Orders",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Halt! Who goes there? Do not mind me. I have to say it, and then you can go where you like.",
+          "choices": [
+            { "says": "What are your orders?", "then": "orders" },
+            { "says": "A friend.", "then": "friend" }
+          ]
+        },
+        {
+          "id": "friend",
+          "says": "That is not on the list. The list is just the one word. I will put you down as weather.",
+          "choices": [
+            { "says": "What are your orders?", "then": "orders" },
+            { "says": "Carry on, sergeant." }
+          ]
+        },
+        {
+          "id": "orders",
+          "says": "Hold the high ground. So I am holding it. Between us, it does not need much holding. It is a hill. It was here before, and it is not going anywhere.",
+          "choices": [
+            { "says": "What will you do afterwards?", "then": "after" },
+            { "says": "Hold on tight." }
+          ]
+        },
+        {
+          "id": "after",
+          "says": "After? Nobody has asked me that before. I think that I would put a bench on it. There is a very good view, and we have all been facing the wrong way.",
+          "choices": [
+            { "says": "I would sit on that bench." }
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-wedding",
+      "name": "The Wedding",
+      "description": "Sabine Okoro has found an invitation in the cellar. It is ninety years old, and it has both names on it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "See what Sabine Okoro found in the cellar",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I was looking for a pan. Behind the pans there was a box, and in the box there was this. Read it. No, read it out.",
+              "choices": [
+                { "says": "Amaranth and Verdigris request the pleasure.", "then": "read" },
+                { "says": "I would rather not get involved." }
+              ]
+            },
+            {
+              "id": "read",
+              "says": "Of your company. At a wedding. At this table. Ninety years ago next week, which is the day before the war began. Nobody has ever said one word to me about a wedding.",
+              "choices": [
+                { "says": "Somebody must have a record of it.", "then": "record" }
+              ]
+            },
+            {
+              "id": "record",
+              "says": "There is a ship out past the front, drifting. They call it The First Shot. If there is a log on it, then it will say. Would you go? I would like to know what it is that I have been serving soup to.",
+              "choices": [
+                { "says": "I will find it.", "leads": "next" },
+                { "says": "Some things are best left alone." }
+              ]
+            }
+          ]
+        },
+        { "id": "shot", "task": "Find The First Shot", "do": "go", "to": "the-first-shot" },
+        {
+          "id": "tell",
+          "task": "Tell Sabine Okoro what was in the log",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You have gone a funny colour. Sit down. Tell me.",
+              "choices": [
+                { "says": "It was a weapons test. They hit the wedding by accident.", "then": "accident" }
+              ]
+            },
+            {
+              "id": "accident",
+              "says": "An accident. Ninety years. And each of them thought that it was the other. Because who would say so? Who would stand up, after that, and say, it was only somebody not looking?",
+              "choices": [
+                { "says": "Somebody has to say so now.", "then": "now" }
+              ]
+            },
+            {
+              "id": "now",
+              "says": "They will not hear it from me. I am the soup. It will have to be you, and you will have to choose who hears it first, because whoever it is will have to be brave.",
+              "choices": [
+                { "says": "Lord Lucan.", "leads": "lucan" },
+                { "says": "Lady Ysolde.", "leads": "ysolde" },
+                { "says": "Nobody. Let it lie.", "leads": "end" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lucan",
+          "task": "Tell Lord Lucan Amaranth, at Amaranth Hold",
+          "reward": {
+            "standing": [
+              { "faction": "house-amaranth", "by": 10 }
+            ]
+          },
+          "do": "talk",
+          "who": "lucan",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You have something to tell me. You are standing the way that people stand.",
+              "choices": [
+                { "says": "Nobody started it. It was an accident.", "then": "accident" }
+              ]
+            },
+            {
+              "id": "accident",
+              "says": "I see. I see. Then my father. Then all of them. I should like you to leave, please. No. Wait. Does she know?",
+              "choices": [
+                { "says": "Not yet.", "then": "yet" }
+              ]
+            },
+            {
+              "id": "yet",
+              "says": "Then she is still in it, by herself, and I am the only one who is out. That will not do. That will not do at all. Tell Sabine to lay the table. Tell her both ends, and then tell her, no. Tell her the middle.",
+              "choices": [
+                { "says": "I will tell her.", "leads": "scavengers" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ysolde",
+          "task": "Tell Lady Ysolde Verdigris, at Verdigris Hold",
+          "reward": {
+            "standing": [
+              { "faction": "house-verdigris", "by": 10 }
+            ]
+          },
+          "do": "talk",
+          "who": "ysolde",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Close the door. Whatever it is, it is the kind of thing that one closes a door for.",
+              "choices": [
+                { "says": "Nobody started it. It was an accident.", "then": "accident" }
+              ]
+            },
+            {
+              "id": "accident",
+              "says": "How very stupid. How very, very stupid. I think that I shall be sick, and then I think that I shall want my coat. Has anybody told Lucan?",
+              "choices": [
+                { "says": "Not yet.", "then": "yet" }
+              ]
+            },
+            {
+              "id": "yet",
+              "says": "He will take it badly. He always wanted there to be a reason. Tell Sabine that I am coming to the table. I shall sit in the middle, and I shall make a face at him, and we will see.",
+              "choices": [
+                { "says": "I will tell her.", "leads": "scavengers" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scavengers",
+          "task": "The Picked Clean do not want peace. Shoot down 5 of them before the dinner",
+          "do": "defeat",
+          "count": 5,
+          "faction": "picked-clean",
+          "reward": { "credits": 1800 }
+        },
+        {
+          "id": "end",
+          "task": "Go to dinner at The Long Table",
+          "reward": {
+            "finery": "pennants",
+            "credits": 2600,
+            "standing": [
+              { "faction": "house-amaranth", "by": 14 },
+              { "faction": "house-verdigris", "by": 14 }
+            ]
+          },
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Shh. Stand here, behind the hatch. They have been sitting there for an hour, and neither of them has said a word.",
+              "choices": [
+                { "says": "What are they doing?", "then": "doing" }
+              ]
+            },
+            {
+              "id": "doing",
+              "says": "Look at her. Look at her face. She has crossed her eyes. Oh, and he has seen it. Oh, look at him. He is trying so hard not to.",
+              "choices": [
+                { "says": "He has gone.", "then": "gone" }
+              ]
+            },
+            {
+              "id": "gone",
+              "says": "They are both gone. I have not heard anybody laugh in here for ninety years. It will not all stop tomorrow, you know. There are a lot of people out there who have not been told. But somebody has asked for a bench, for the top of that hill.",
+              "choices": [
+                { "says": "I know who that was.", "then": "bench" },
+                { "says": "Then it was worth it.", "leads": "end" }
+              ]
+            },
+            {
+              "id": "bench",
+              "says": "These were for the wedding. They were in the box as well. They go on the back of a ship, and they are meant to be both colours.",
+              "choices": [
+                { "says": "I will fly them.", "leads": "end" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

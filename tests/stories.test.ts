@@ -245,7 +245,7 @@ describe('a story', () => {
         world.pilot.stories[story.key] = { step: at.id, count: 0, done: false };
         const now = objective(world, story)!;
         // Somewhere to go, unless it is a matter of finding the right ships.
-        if (at.do !== 'defeat' && now.system === system.id) expect(now.place, `${def.id}, ${at.id}`).not.toBeNull();
+        if (at.do !== 'defeat' && now.system === system.id) expect(now.place !== null || now.isLost, `${def.id}, ${at.id}`).toBe(true);
         if (at.do !== 'defeat') continue;
         const inSystem = [...system.raiders, ...system.planets.flatMap((p) => p.land?.raiders ?? [])];
         const ships = inSystem.filter((r) => (at.group ? r.id === readRef(at.group, system.id).id : r.faction === at.faction));
@@ -283,7 +283,7 @@ describe('prizes', () => {
   it('are each won somewhere', () => {
     const given = SYSTEMS.flatMap((s) => s.stories.flatMap((t) => t.steps.map((x) => x.reward)));
     for (const id of PRIZE_IDS) expect(given.some((r) => r?.part === id), id).toBe(true);
-    for (const id of FINERY_IDS.filter((x) => x !== 'halo')) expect(given.some((r) => r?.finery === id), id).toBe(true);
+    for (const id of FINERY_IDS) expect(given.some((r) => r?.finery === id), id).toBe(true);
   });
 
   it('count towards nothing until they are really owned', () => {

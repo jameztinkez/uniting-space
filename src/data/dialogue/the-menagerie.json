@@ -1,0 +1,288 @@
+{
+  "formatVersion": 1,
+  "system": "the-menagerie",
+  "theme": "Looking after things that will never thank you.",
+  "author": "Claude",
+  "people": [
+    { "id": "idris", "name": "Idris Vane", "role": "Head Warden. Has been bitten by most things", "station": "wardens-lodge" },
+    { "id": "coral", "name": "Coral", "role": "Apprentice. Has named all the worms", "station": "wardens-lodge" },
+    { "id": "bertil", "name": "Bertil Ask", "role": "Sells small models of large animals", "station": "the-gift-shop" },
+    { "id": "oona", "name": "Oona Reed", "role": "Has been watching one bush since spring", "station": "hide-number-three" }
+  ],
+  "conversations": [
+    {
+      "id": "idris-bites",
+      "who": "idris",
+      "about": "A tour of the scars",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "This one was a young bird. This one was its mother. This one was a door, but I tell people that it was a bird.",
+          "choices": [
+            { "says": "What should I know?", "then": "know" },
+            { "says": "I will keep my distance." }
+          ]
+        },
+        {
+          "id": "know",
+          "says": "The birds guard their nests, and they dive. When one folds its wings, turn hard. You cannot kill them, thank goodness, but you can make them think better of it.",
+          "choices": [
+            { "says": "And the worms?", "then": "worms" },
+            { "says": "Turn hard. Right." }
+          ]
+        },
+        {
+          "id": "worms",
+          "says": "They hear engines. Two of them live here, one in each field of rocks. Go quiet and drift, and they will pass you by. Old Digby once slept for a week with his head on a parked ship. We did not like to wake him.",
+          "choices": [
+            { "says": "What happened to the pilot?", "then": "pilot" },
+            { "says": "I will go quiet." }
+          ]
+        },
+        {
+          "id": "pilot",
+          "says": "He read a book. He said that it was the best week of his life.",
+          "choices": [
+            { "says": "I can believe it." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coral-names",
+      "who": "coral",
+      "about": "Naming worms",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You are not supposed to name them. Idris says that if you name them you get fond of them. So I asked him what the big one was called, and he said Old Digby, and then he went red.",
+          "choices": [
+            { "says": "What did you name the other?", "then": "other" },
+            { "says": "Your secret is safe." }
+          ]
+        },
+        {
+          "id": "other",
+          "says": "The Mole. It is not very good, but it was dark, and I was hiding.",
+          "choices": [
+            { "says": "Do they know their names?", "then": "know" },
+            { "says": "I like it." }
+          ]
+        },
+        {
+          "id": "know",
+          "says": "You cannot tell. They have no eyes and no ears and nothing like a face. But I say good night to them, on the big transmitter, and since I started there have been no ships eaten on a Tuesday.",
+          "choices": [
+            { "says": "What about the other days?", "then": "days" },
+            { "says": "Keep doing that." }
+          ]
+        },
+        {
+          "id": "days",
+          "says": "I have only got the transmitter on Tuesdays.",
+          "choices": [
+            { "says": "Ah." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bertil-shop",
+      "who": "bertil",
+      "about": "Souvenirs",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome, welcome. Bird, worm, bird with worm. The worm with a small ship in its mouth is very popular with families.",
+          "choices": [
+            { "says": "Do you have the statue?", "then": "statue" },
+            { "says": "Just looking." }
+          ]
+        },
+        {
+          "id": "statue",
+          "says": "The First Warden! Yes. Four sizes. The real one is out past the station, sitting in the dark with something in its lap. People say that it hums. I have put a little motor in mine.",
+          "choices": [
+            { "says": "Why does it hum?", "then": "hum" },
+            { "says": "I will take the small one." }
+          ]
+        },
+        {
+          "id": "hum",
+          "says": "The scholars came to listen to it, from The Hush. They said that it was a note, and that they knew a door at home that hums the same one. They were very excited. They bought eleven.",
+          "choices": [
+            { "says": "Which door?", "then": "door" },
+            { "says": "Good for business." }
+          ]
+        },
+        {
+          "id": "door",
+          "says": "I did not ask. I was wrapping. But they said that the note was something you could pick up and carry, if you got its stones to wake.",
+          "choices": [
+            { "says": "Thank you, Bertil." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oona-bush",
+      "who": "oona",
+      "about": "A bush",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Down. Lower. Do not look at it. Look next to it.",
+          "choices": [
+            { "says": "At what?", "then": "what" },
+            { "says": "I will come back later." }
+          ]
+        },
+        {
+          "id": "what",
+          "says": "That bush. In the spring, something in it sneezed.",
+          "choices": [
+            { "says": "And since then?", "then": "since" },
+            { "says": "Something?" }
+          ]
+        },
+        {
+          "id": "since",
+          "says": "Nothing. But you do not sit still for this long without seeing other things. I have seen the grass change colour four times. I have seen every sunrise. I think that the sneeze was just to get me to sit down.",
+          "choices": [
+            { "says": "What if it sneezes again?", "then": "again" },
+            { "says": "May I sit with you?" }
+          ]
+        },
+        {
+          "id": "again",
+          "says": "Then I will say, bless you. I have been practising.",
+          "choices": [
+            { "says": "Good luck, Oona." }
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-last-egg",
+      "name": "The Last Egg",
+      "description": "An egg is missing from the new nest, and the bird that laid it is not taking it well.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Hear why Idris Vane has not slept",
+          "do": "talk",
+          "who": "idris",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "There were three eggs in the new nest last night. There are two this morning. That is a young bird, on her first try, and she has flown round the system four times looking for it. I have not heard a sound like that before, and I hope that I never do again.",
+              "choices": [
+                { "says": "Who would take it?", "then": "who" },
+                { "says": "That is terrible, but I cannot help." }
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Poachers. There is a buyer somewhere for anything. An egg only keeps warm for so long. Would you help us get it back?",
+              "choices": [
+                { "says": "Tell me where to go.", "leads": "next" },
+                { "says": "I have to be somewhere." }
+              ]
+            }
+          ]
+        },
+        { "id": "nest", "task": "Look at The New Nest, from as far off as you can", "do": "go", "to": "the-new-nest" },
+        {
+          "id": "poachers",
+          "task": "Shoot down 4 Poachers, and find out which one has it",
+          "do": "defeat",
+          "count": 4,
+          "faction": "poachers",
+          "reward": {
+            "credits": 1500,
+            "standing": [
+              { "faction": "wardens", "by": 8 }
+            ]
+          }
+        },
+        {
+          "id": "coral",
+          "task": "Talk to Coral. She has the egg",
+          "do": "talk",
+          "who": "coral",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It is here. It is in my bunk. It is still warm, I have had it under my jumper. But there is a crack in it, and something is tapping, and I do not know if I should help it.",
+              "choices": [
+                { "says": "Do not help. It has to do it.", "then": "wait" },
+                { "says": "Tap back.", "then": "tap" }
+              ]
+            },
+            {
+              "id": "wait",
+              "says": "That is what Idris said. He said that if you open it for them, they never learn to push. It is the worst thing that I have ever had to do, and I am only sitting here.",
+              "choices": [
+                { "says": "You are doing it well.", "then": "home" }
+              ]
+            },
+            {
+              "id": "tap",
+              "says": "I did. I tapped twice, and it tapped twice. I tapped three times, and it tapped three times. Then it did five, and I had not done anything.",
+              "choices": [
+                { "says": "It likes you.", "then": "home" }
+              ]
+            },
+            {
+              "id": "home",
+              "says": "I want to keep it. I know that I cannot. If it opens its eyes in here then it will think that I am a bird, and I am not a very good one. We need medicine to keep the heat in, and then you will have to fly it home.",
+              "choices": [
+                { "says": "I will bring the medicine.", "leads": "next" }
+              ]
+            }
+          ]
+        },
+        { "id": "medicine", "task": "Bring Coral 4 medicine", "do": "bring", "who": "coral", "good": "medicine", "count": 4 },
+        { "id": "back", "task": "Take the egg back to The New Nest. Go gently", "do": "go", "to": "the-new-nest" },
+        {
+          "id": "end",
+          "task": "Tell Coral that it is home",
+          "reward": {
+            "finery": "claws",
+            "credits": 2000,
+            "standing": [
+              { "faction": "wardens", "by": 18 }
+            ]
+          },
+          "do": "talk",
+          "who": "coral",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did she see you? Did she dive?",
+              "choices": [
+                { "says": "She followed me the whole way back. She never dived once.", "then": "followed" }
+              ]
+            },
+            {
+              "id": "followed",
+              "says": "She knew. She knew what you had. I listened on the big transmitter, and it is not even Tuesday. There was the big voice, and then, very small, five taps.",
+              "choices": [
+                { "says": "It remembered you.", "then": "you" }
+              ]
+            },
+            {
+              "id": "you",
+              "says": "Idris says that I am not an apprentice any more. He says that you are not, either. He made you a set of claws for the ship, so that they will know you are one of theirs.",
+              "choices": [
+                { "says": "I am honoured, Warden.", "leads": "end" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

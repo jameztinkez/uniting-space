@@ -29,7 +29,7 @@ const behind = (world: World, id: string): Vec3 => {
 
 describe('solar storms', () => {
   it('leave new arrivals alone, then give fair warning', () => {
-    for (const def of loadSystems()) {
+    for (const def of loadSystems().filter((d) => d.storms)) {
       const world = createWorld(def, S);
       expect(world.storm!.phase).toBe('calm');
       expect(world.storm!.left).toBeGreaterThanOrEqual(240);

@@ -1,0 +1,304 @@
+{
+  "formatVersion": 1,
+  "id": "the-menagerie",
+  "name": "The Menagerie",
+  "author": "Uniting Space",
+  "description": "Everything that flies, swims or burrows between the stars comes here to have its young.",
+  "sky": { "colour": "#7a6a2c", "seed": 555 },
+  "spawn": {
+    "position": [44000, 3000, 30500],
+    "facing": "wardens-lodge"
+  },
+  "star": {
+    "id": "lion",
+    "name": "Lion",
+    "description": "It has a mane. The wardens will show you, if you bring dark glasses.",
+    "position": [0, 0, 0],
+    "radius": 12500,
+    "colour": "#ffc46b"
+  },
+  "factions": [
+    {
+      "id": "wardens",
+      "name": "The Wardens",
+      "description": "They look after the animals. It is less clear who looks after the wardens.",
+      "colour": "#7ddb9b",
+      "starts": 5,
+      "rivals": ["poachers"]
+    },
+    {
+      "id": "poachers",
+      "name": "The Poachers",
+      "description": "They only ever take one. There are a great many of them.",
+      "colour": "#d08a4b",
+      "starts": -60
+    }
+  ],
+  "planets": [
+    {
+      "id": "meadow",
+      "name": "Meadow",
+      "description": "Grass to the horizon, and things in the grass.",
+      "position": [56000, 1500, 38000],
+      "kind": "terran",
+      "radius": 9000,
+      "seed": 1859,
+      "land": {
+        "description": "Open grass under a big sky. Fly low, and it all runs beside you.",
+        "wet": 0.25,
+        "rugged": 0.3,
+        "stations": [
+          {
+            "id": "hide-number-three",
+            "name": "Hide Number Three",
+            "description": "A town built very quietly, so as not to disturb anybody.",
+            "position": [0, 0, 0],
+            "faction": "wardens",
+            "design": "port",
+            "turned": 170,
+            "sells": ["food", "water"],
+            "wants": ["electronics", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "trappers",
+            "name": "Trapper",
+            "faction": "poachers",
+            "position": [-8500, 800, 6500],
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "paddling-pool",
+      "name": "Paddling Pool",
+      "description": "One warm sea, waist deep, all the way round.",
+      "position": [-37000, -3000, -49000],
+      "kind": "terran",
+      "radius": 4400,
+      "seed": 930,
+      "land": {
+        "description": "Shallow water, white sand, and very large footprints.",
+        "wet": 0.72,
+        "rugged": 0.15,
+        "derelicts": [
+          {
+            "id": "ark-two",
+            "name": "Ark Two",
+            "description": "Everybody asks about Ark One.",
+            "position": [2000, 190, 4500],
+            "turned": 55,
+            "leaning": -8,
+            "cargo": ["medicine", "food", "relics"],
+            "credits": 2500,
+            "log": "The animals went in two by two and came out five by five. I do not think anybody had read to the end of the instructions."
+          }
+        ]
+      }
+    },
+    {
+      "id": "burrow",
+      "name": "Burrow",
+      "description": "From orbit it looks like a cheese. Nobody has seen what is eating it.",
+      "position": [-68000, 2500, 46000],
+      "kind": "desert",
+      "radius": 6000,
+      "seed": 512,
+      "land": {
+        "description": "Holes in the ground, each a perfect circle, and each a little bigger than the last.",
+        "wet": 0,
+        "rugged": 0.65,
+        "raiders": [
+          {
+            "id": "ivory-hunters",
+            "name": "Ivory Hunter",
+            "faction": "poachers",
+            "position": [7000, 900, 6500],
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "big-quiet",
+      "name": "Big Quiet",
+      "description": "Something swims in it. It comes up once a century, and has not said when it will be next.",
+      "position": [-22000, 9000, 112000],
+      "kind": "gas",
+      "radius": 18000,
+      "seed": 1701
+    }
+  ],
+  "stations": [
+    {
+      "id": "wardens-lodge",
+      "name": "Warden's Lodge",
+      "description": "Mind the animals. Mind the wardens as well, before breakfast.",
+      "position": [40500, 2400, 34000],
+      "faction": "wardens",
+      "design": "gantry",
+      "turned": 140,
+      "sells": ["medicine", "food"],
+      "wants": ["machinery", "electronics", "alloys"]
+    },
+    {
+      "id": "the-gift-shop",
+      "name": "The Gift Shop",
+      "description": "You have to go through it to get out. It is the same everywhere.",
+      "position": [-52000, 4000, -16000],
+      "faction": "wardens",
+      "design": "wheel",
+      "sells": ["relics", "food"],
+      "wants": ["crystals", "water", "silicates"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-warren",
+      "name": "The Warren",
+      "description": "Rocks with holes through them. The holes line up, which is the worrying part.",
+      "position": [14000, 2000, -68000],
+      "radius": 4800,
+      "count": 430,
+      "rockSize": [14, 120],
+      "yields": ["titanium", "silicates", "crystals"],
+      "colour": "#a98f68",
+      "seed": 234
+    },
+    {
+      "id": "the-molehills",
+      "name": "The Molehills",
+      "description": "There were half as many last year.",
+      "position": [-4000, -4000, 64000],
+      "radius": 4200,
+      "count": 380,
+      "rockSize": [14, 110],
+      "yields": ["iron", "silicates", "titanium"],
+      "colour": "#8d7a66",
+      "seed": 235
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "service-door",
+      "name": "The Service Door",
+      "description": "Staff only. Nobody has ever checked.",
+      "position": [92000, 5000, -8000],
+      "leadsTo": { "system": "the-quarrel", "wormhole": "east-door" }
+    },
+    {
+      "id": "burrow-door",
+      "name": "The Burrow Door",
+      "description": "Something digs through here every spring. It has worn the edges smooth.",
+      "position": [-84000, -9000, -52000],
+      "hidden": true,
+      "leadsTo": { "system": "long-winter", "wormhole": "ice-cellar" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "gamekeepers-turned",
+      "name": "Poacher",
+      "faction": "poachers",
+      "position": [-7000, 3500, -62000],
+      "count": 3
+    },
+    {
+      "id": "big-game",
+      "name": "Poacher",
+      "faction": "poachers",
+      "position": [60000, -2000, -30000],
+      "count": 2
+    },
+    {
+      "id": "last-of-its-kind",
+      "name": "Poacher",
+      "faction": "poachers",
+      "position": [-42000, 6000, 30000],
+      "count": 3
+    },
+    {
+      "id": "head-count",
+      "name": "Head Count",
+      "faction": "wardens",
+      "position": [20000, 20000, 24000],
+      "count": 3,
+      "route": [
+        [20000, 20000, 24000],
+        [-24000, 20000, 20000],
+        [-24000, 21000, -20000],
+        [24000, 20000, -20000]
+      ]
+    }
+  ],
+  "freighters": [
+    {
+      "id": "the-open-cage",
+      "name": "The Open Cage",
+      "description": "It carries animals away. The wardens would like a word with it.",
+      "faction": "poachers",
+      "route": [
+        [30000, -16000, -24000],
+        [74000, -14000, -30000],
+        [60000, -18000, 4000]
+      ],
+      "cargo": ["medicine", "relics", "crystals", "food"]
+    }
+  ],
+  "ruins": [
+    {
+      "id": "the-first-warden",
+      "name": "The First Warden",
+      "description": "A stone figure with something asleep in its lap. The wardens think of it as the founder.",
+      "position": [-82000, 6000, 4000],
+      "design": "colossus",
+      "turned": 90,
+      "cargo": ["crystals", "relics", "relics"],
+      "credits": 3600,
+      "words": "IT WOKE ONCE. I SANG TO IT. IF YOU ARE READING THIS, KEEP SINGING.",
+      "key": {
+        "id": "evening-key",
+        "name": "The Evening Key",
+        "description": "A long note, cut into stone. Hold it close and you can feel it humming, towards The Hush."
+      }
+    }
+  ],
+  "birds": [
+    {
+      "id": "the-rookery",
+      "name": "The Rookery",
+      "description": "The oldest nest in the system. There are ships at the bottom of it that nobody makes any more.",
+      "position": [31000, 15000, -104000],
+      "bird": "Mother Midnight",
+      "cargo": ["relics", "alloys", "electronics", "crystals"],
+      "credits": 4200
+    },
+    {
+      "id": "the-new-nest",
+      "name": "The New Nest",
+      "description": "It is not very well made. It is their first.",
+      "position": [-70000, 18000, 88000],
+      "bird": "Young Corvane",
+      "cargo": ["alloys", "scrap", "crystals"],
+      "credits": 2400
+    }
+  ],
+  "worms": [
+    {
+      "id": "old-digby",
+      "name": "Old Digby",
+      "field": "the-warren",
+      "cargo": ["titanium", "crystals", "relics"],
+      "credits": 3800
+    },
+    {
+      "id": "the-mole",
+      "name": "The Mole",
+      "field": "the-molehills",
+      "cargo": ["iron", "titanium", "electronics"],
+      "credits": 2800
+    }
+  ]
+}
