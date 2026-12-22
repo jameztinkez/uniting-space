@@ -53,4 +53,6 @@ A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly
 
 `comets` go round the star for ever. `position` is the closest they come to it, `towards` the way they are going there, `furthest` the far end of the orbit and `minutes` the time it takes. Ships in the `tail` are carried along and can gather its gas; the ice itself holds what `yields` lists. See `src/sim/comets.ts`.
 
+`holes` are black holes. `radius` is the point nothing comes back from, and the pull reaches nine times as far: from half way in an ordinary engine cannot get out, and closer still not even thrusters can. A ship that cuts its engine falls past freely, which bends its path. Nothing else may sit within the pull. See `src/sim/holes.ts`.
+
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

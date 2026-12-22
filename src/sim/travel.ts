@@ -112,6 +112,7 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
     world.evadingFor = 0;
     world.swing = null;
     world.ride = null;
+    world.fall = null;
   }
   // Only one system runs at a time, so the clocks of all of them add up to the time played.
   const played = [...universe.worlds.values()].reduce((sum, w) => sum + w.time, 0);

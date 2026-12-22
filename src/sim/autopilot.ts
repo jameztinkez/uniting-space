@@ -58,6 +58,10 @@ const inFront = (world: World, ring: Place): Vec3 => {
   return fromHull(ring, vec(0, 0, side * (ring.radius + (hostile ? GUN.range + 500 : 900))));
 };
 
+/** Just out of reach of a black hole, on the near side. Any closer and there is no keeping still. */
+const offshore = (world: World, hole: Place): Vec3 =>
+  add(hole.position, scale(normalize(sub(world.ship.position, hole.position)), hole.gravityRadius + 900));
+
 /** Where a comet will be by the time the ship gets there. Once in its gas, the ship keeps pace by itself. */
 const ahead = (world: World, place: Place): Vec3 => {
   const { ship, ride } = world;
@@ -100,6 +104,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Stop in front of the way in, not behind it.
     : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
     : destination.kind === 'comet' ? waypoint(destination, ahead(world, destination))
+    : destination.kind === 'hole' ? waypoint(destination, offshore(world, destination))
     : destination.kind === 'ring' ? waypoint(destination, inFront(world, destination))
     : destination;
   const controls: Controls = {
@@ -153,8 +158,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   if (ship.drive === 'warp') {
     // Warp turns so wide that a place too far to one side could be circled for ever.
     const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
-    // A ring has no gravity to end the warp.
-    controls.toggleWarp = (destination.kind === 'ring' && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    // Nothing else ends the warp in front of a ring, or outside the pull of a black hole.
+    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole') && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
     return steer(world, controls, course, 5);
   }
 

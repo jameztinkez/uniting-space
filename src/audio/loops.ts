@@ -19,6 +19,8 @@ export interface LoopLevels {
   heat: number;
   /** The gas of a comet blowing past. */
   gas: number;
+  /** The groan of a black hole pulling at the ship. */
+  pull: number;
 }
 
 const SETTLE = 0.09;
@@ -36,6 +38,7 @@ export class Loops {
   private readonly beam;
   private readonly heat;
   private readonly gas;
+  private readonly pull;
 
   constructor(private readonly kit: Kit) {
     const hum = this.filter('lowpass', 200, 1.4);
@@ -119,11 +122,17 @@ export class Loops {
     // Thin, glassy notes for the ice.
     const chime = this.filter('bandpass', 1250, 0.5);
     for (const note of [830.6, 1244.5, 1247.9, 1661.2]) this.oscillator('sine', note, chime);
+    const groan = this.filter('lowpass', 160, 1.6);
+    this.oscillator('sawtooth', 31, groan);
+    this.oscillator('sawtooth', 31.4, groan);
+    this.oscillator('sine', 46.5, groan);
+    this.noise(groan);
+    this.pull = { level: this.fader(groan), tone: groan };
     this.gas = { gale: this.fader(gale), chime: this.fader(chime) };
   }
 
   set(levels: LoopLevels): void {
-    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam, heat, gas } = levels;
+    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam, heat, gas, pull } = levels;
     this.glide(this.engine.hum.gain, engine > 0 ? 0.014 + engine * 0.024 : 0);
     this.glide(this.engine.breath.gain, engine * 0.034);
     this.glide(this.engine.low.frequency, 42 + engine * 26);
@@ -144,6 +153,8 @@ export class Loops {
     this.glide(this.beam.gain, beam * 0.05);
     this.glide(this.heat.blaze.gain, heat * 0.22);
     this.glide(this.heat.tone.frequency, 260 + heat * 700);
+    this.glide(this.pull.level.gain, pull * 0.2);
+    this.glide(this.pull.tone.frequency, 90 + pull * 260);
     this.glide(this.gas.gale.gain, gas * 0.045);
     this.glide(this.gas.chime.gain, gas * 0.005);
     this.glide(this.heat.alarm.gain, heat > 0 ? 0.012 + heat * 0.02 : 0);

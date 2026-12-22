@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
+import { HOLE_REACH } from './holes';
 import { FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
@@ -144,6 +145,16 @@ const comet = z.strictObject({
   seed,
 });
 
+/** A black hole. `radius` is the point nothing comes back from; its pull reaches nine times as far. */
+const hole = z.strictObject({
+  ...common,
+  radius: z.number().min(600).max(3000),
+  /** The colour of the hot gas circling it. */
+  colour: colour.default('#ffb066'),
+  /** Which way is up for that disc of gas. */
+  tilt: z.tuple([z.number(), z.number(), z.number()]).refine((v) => v.some((n) => n !== 0), 'must point somewhere').default([0.35, 1, 0.1]),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -163,6 +174,7 @@ const systemSchema = z.strictObject({
   clouds: z.array(cloud).max(6).default([]),
   spheres: z.array(sphere).max(2).default([]),
   comets: z.array(comet).max(3).default([]),
+  holes: z.array(hole).max(2).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -170,6 +182,7 @@ export type PlanetDef = z.infer<typeof planet>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;
+export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
 
@@ -226,10 +239,18 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.stations.map((s) => ({ ...s, radius: STATION_REACH[s.design] })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
     ...def.rings.map((r) => ({ ...r, radius: RING_REACH })),
+    // Everything keeps right out of the pull.
+    ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
   const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));
   const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders, ...def.spheres, ...cores];
   problems.push(...def.spheres.flatMap((s) => sphereProblems(def, s, solids)));
+
+  for (const { id, radius, position } of solids.filter((x) => def.holes.some((o) => o.id === x.id))) {
+    for (const other of [...def.fields, ...def.clouds, ...def.spheres, ...def.raiders.map((r) => ({ ...r, radius: 1500 }))]) {
+      if (distance(toVec(other.position), toVec(position)) < radius + other.radius) problems.push(`${other.id}: within the pull of ${id}`);
+    }
+  }
 
   for (const s of def.stations) {
     const both = s.sells?.find((good) => s.wants?.includes(good));
