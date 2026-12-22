@@ -9,6 +9,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Hull, STATION_HULLS, type StationDesign } from '../sim/hulls';
+import { buildCity } from './city';
 import { buildStation, glow, paint } from './models';
 import { type Gloom, Surface, type SurfaceKind } from './surface';
 
@@ -64,7 +65,8 @@ export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour:
 
 export const buildStationOf = (
   scene: Scene, name: string, design: StationDesign, noise: BaseTexture,
-): { root: TransformNode; surfaces: Surface[]; spins: boolean } => {
+): { root: TransformNode; surfaces: Surface[]; spins: boolean; tick?: (time: number) => void } => {
+  if (design === 'city') return { ...buildCity(scene, name, noise), spins: false };
   const hull = STATION_HULLS[design];
   if (!hull) return { root: buildStation(scene, name), surfaces: [], spins: true };
   const root = new TransformNode(name, scene);

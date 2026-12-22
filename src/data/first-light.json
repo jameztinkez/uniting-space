@@ -99,6 +99,16 @@
       "design": "hangar",
       "sells": ["relics", "crystals"],
       "wants": ["food", "medicine", "electronics"]
+    },
+    {
+      "id": "unison",
+      "name": "Unison",
+      "description": "A city four kilometres long. Every road in First Light was meant to end here, and for once the plan worked. Fly in at either end.",
+      "position": [40000, 8000, 50000],
+      "design": "city",
+      "turned": 205,
+      "sells": ["food", "medicine", "machinery", "titanium"],
+      "wants": ["relics", "crystals", "alloys", "scrap", "helium"]
     }
   ],
   "fields": [

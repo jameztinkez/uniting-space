@@ -1,19 +1,23 @@
 import { fromHull } from './hulls';
-import { length, lookRotation, rotate, sub, vec } from './math';
+import { distance, length, lookRotation, rotate, sub, vec } from './math';
 import { sendHome } from './raiders';
 import type { World, WorldEvent } from './world';
 
 /** Ships must be slower than this to dock. */
 export const DOCKING_SPEED = 550;
 
+/** True near a station so large that ships must fly into it before they can dock. */
+export const mustFlyIn = ({ haven, ship }: World): boolean =>
+  Boolean(haven?.hull?.harbour && distance(fromHull(haven, haven.hull.berth!), ship.position) > haven.hull.harbour);
+
 export const canDock = (world: World): boolean =>
-  world.haven !== null && world.relaunchIn <= 0 && world.ship.drive !== 'warp' && length(world.ship.velocity) < DOCKING_SPEED;
+  world.haven !== null && !mustFlyIn(world) && world.relaunchIn <= 0 && world.ship.drive !== 'warp' && length(world.ship.velocity) < DOCKING_SPEED;
 
 /** Brings the ship in, repairs and rearms it. Time stands still in this system until it leaves. */
 export const dock = (world: World, events: WorldEvent[]): void => {
   const { ship, stats, defences, arms, haven } = world;
   if (!canDock(world)) {
-    events.push({ type: 'dock-refused', reason: haven ? 'speed' : 'range' });
+    events.push({ type: 'dock-refused', reason: !haven ? 'range' : mustFlyIn(world) ? 'outside' : 'speed' });
     return;
   }
   world.docked = haven!;

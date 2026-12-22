@@ -2,7 +2,7 @@ import type { Frame } from '../render/frame';
 import { type Target, leadPoint, targets } from '../sim/combat';
 import { FUSE, shaftMouth } from '../sim/fortress';
 import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
-import { canDock } from '../sim/docking';
+import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { BOUNTY } from '../sim/market';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
@@ -255,7 +255,7 @@ export class Hud {
       case 'no-mines':
         return this.toast('', 'No mines left. Stations sell them, and some raiders carry them.');
       case 'dock-refused':
-        return this.toast('', event.reason === 'speed' ? 'Too fast to dock. Slow down first.' : 'No station close enough to dock at.');
+        return this.toast('', event.reason === 'speed' ? 'Too fast to dock. Slow down first.' : event.reason === 'outside' ? 'The harbour is in the middle. Fly in to dock.' : 'No station close enough to dock at.');
       case 'gear':
         return this.showGear(event);
       case 'gear-refused':
@@ -414,7 +414,8 @@ export class Hud {
     const { mining, tractor, hold, stats, relaunchIn } = this.world;
     const prompt = el('prompt');
     const landing = canDock(this.world) ? this.world.haven : null;
-    prompt.hidden = !(mining.target || tractor.target || landing) || relaunchIn > 0;
+    const inwards = mustFlyIn(this.world) ? this.world.haven : null;
+    prompt.hidden = !(mining.target || tractor.target || landing || inwards) || relaunchIn > 0;
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
       prompt.textContent = tractor.active ? `Pulling in ${what}` : `Hold N to pull in ${what}`;
@@ -422,6 +423,7 @@ export class Hud {
     }
     if (!mining.target) {
       if (landing) prompt.textContent = `Press L to dock at ${landing.name}`;
+      else if (inwards) prompt.textContent = `Fly in to dock at ${inwards.name}`;
       return;
     }
     const what = describeYields(mining.target.yields);

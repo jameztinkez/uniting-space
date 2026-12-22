@@ -31,7 +31,7 @@ import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
-import { collide, softenApproach, softenBores, softenRings } from './solids';
+import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress';
@@ -108,7 +108,7 @@ export type WorldEvent =
   | { type: 'mined-out' }
   | { type: 'heat' }
   | { type: 'docked'; place: Place }
-  | { type: 'dock-refused'; reason: 'speed' | 'range' }
+  | { type: 'dock-refused'; reason: 'speed' | 'range' | 'outside' }
   | { type: 'gear'; id: GearId; phase: 'ready' | 'engaging' | 'active' | 'cooling' }
   | { type: 'gear-refused'; id: GearId; reason: GearRefusal }
   | { type: 'turret'; on: boolean }
@@ -445,6 +445,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   if (ship.drive !== 'warp') softenApproach(world, ship);
   softenRings(world, ship);
   softenBores(world, ship);
+  softenCities(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepTurret(world, dt, events);

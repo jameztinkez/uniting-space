@@ -45,7 +45,7 @@ Fields can say what they are made of with `yields`, most common first. The goods
 
 A system can list `spheres`: Dyson spheres, hollow shells that ships fly into through round `doors`, with a small star at the `core`. Stations and raiders can sit inside, where nobody sees them until they go in. `src/sim/shell.ts` has the walls and doors.
 
-A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly into a hangar and through a gantry, and `turned` points the way in. The shapes are plain boxes and balls in `src/sim/hulls.ts`, used both to draw them and to bump into them.
+A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships can fly into a hangar and through a gantry, and `turned` points the way in. The shapes are plain boxes and balls in `src/sim/hulls.ts`, used both to draw them and to bump into them. A `city` is over four kilometres long: ships fly down the avenue between its towers and dock at the harbour in the middle, and its markets are too large for one ship to move the prices much. Its plan is in `src/sim/city.ts`.
 
 `freighters` are raider cargo ships that sail round a `route`. Destroy all six turrets and the ship stops and opens its doors; fly in from behind to take the `cargo`. Their guns are tuned in `GUN` in `src/sim/guns.ts`.
 
