@@ -1,3 +1,4 @@
+import { HOME_REPO, approvedPlanets } from '../data/community';
 import { FILES, loadSystems } from '../data/systems';
 import { STARTER_SHIP } from '../sim/ship';
 import { type SystemDef, SystemFileError, toVec } from '../sim/system';
@@ -5,11 +6,12 @@ import { canLand, surfaceOf } from '../sim/surface';
 import { type World, createWorld } from '../sim/world';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from '../ui/chart';
 import { type Child, h, s } from '../ui/dom';
-import { LISTS, type ListName, type Path, type Pick, type Problem, add, change, copyOf, fileText, listsIn, move, nameOf, newDraft, openFile, pathTo, problemsIn, remove, rename, valueAt, whyNotAdd } from './draft';
+import { LISTS, type ListName, type Path, type Pick, type PlanetFile, type Problem, add, addPlanet, change, copyOf, fileText, idFrom, listsIn, move, nameOf, newDraft, openFile, pathTo, planetFileOf, problemsIn, readPlanetFile, remove, rename, valueAt, whyNotAdd } from './draft';
 import { foldAll, renderField } from './fields';
 import { formFor, isListName, stepOf } from './form';
 import { type Design, forgetDesign, keepDesign, loadDesigns, newKey } from './store';
 import { paintGround } from './ground-picture';
+import { planetUnready, unready } from './submit';
 
 const SHIPPED = new Set(FILES.map((f) => f.system.id));
 const MOST_UNDO = 100;
@@ -35,6 +37,7 @@ export class Designer {
   private readonly bar = h('header', {});
   private readonly trouble = h('div', { className: 'trouble', role: 'status' });
   private readonly adding = h('div', { className: 'adding', hidden: true });
+  private readonly sending = h('section', { className: 'sending', hidden: true, ariaLabel: 'Send it in' });
   private key = '';
   private draft!: SystemDef;
   private pick: Pick = SYSTEM;
@@ -65,7 +68,7 @@ export class Designer {
 
   private welcome(problem = ''): void {
     const designs = loadDesigns();
-    const author = h('input', { type: 'text', id: 'author', maxLength: 40, value: designs[0]?.draft.author ?? '', autocomplete: 'name' });
+    const author = h('input', { type: 'text', id: 'author', maxLength: 40, value: designs.find((d) => d.draft.author !== 'Anonymous')?.draft.author ?? '', autocomplete: 'name' });
     const name = h('input', { type: 'text', id: 'name', maxLength: 40 });
     const base = h('select', { id: 'base' }, h('option', { value: '', textContent: 'An empty system, with a star, a planet and a station' }),
       ...FILES.map(({ system }) => h('option', { value: system.id, textContent: `A copy of ${(system as unknown as SystemDef).name}, to take apart` })));
@@ -133,13 +136,14 @@ export class Designer {
 
   private open({ key, draft }: Design): void {
     Object.assign(this, { key, draft, pick: SYSTEM, ground: null, past: [], future: [], showProblems: false, news: '' });
+    this.sending.hidden = true;
     foldAll();
     history.replaceState(null, '', `?design=${key}`);
     const zoom = h('div', { className: 'zoom' },
       h('button', { type: 'button', textContent: '+', ariaLabel: 'Zoom in', onclick: () => this.zoom(1.4) }),
       h('button', { type: 'button', textContent: '\u2212', ariaLabel: 'Zoom out', onclick: () => this.zoom(1 / 1.4) }),
       h('button', { type: 'button', textContent: 'Show all', onclick: () => this.fit() }));
-    this.root.replaceChildren(this.bar, h('div', { className: 'body' }, this.list, h('div', { className: 'frame' }, this.chart, this.trouble, zoom, this.adding), this.form));
+    this.root.replaceChildren(this.bar, h('div', { className: 'body' }, this.list, h('div', { className: 'frame' }, this.chart, this.trouble, zoom, this.adding, this.sending), this.form));
     this.refresh();
     this.fit();
   }
@@ -274,11 +278,59 @@ export class Designer {
           history.replaceState(null, '', location.pathname);
           this.welcome();
         } }),
-        h('button', { type: 'button', textContent: 'Save as a file', onclick: () => this.saveFile() }), fly));
+        h('button', { type: 'button', textContent: 'Save as a file', onclick: () => this.saveFile(`${this.draft.id}.json`, fileText(this.draft)) }),
+        h('button', { type: 'button', textContent: 'Send it in', onclick: () => this.sendIn('systems', this.draft.id, fileText(this.draft), unready(this.draft, SHIPPED)) }), fly));
   }
 
-  private saveFile(): void {
-    const link = h('a', { href: URL.createObjectURL(new Blob([fileText(this.draft)], { type: 'application/json' })), download: `${this.draft.id}.json` });
+  /** Shows what is left to do before something can be sent in, or how to send it. */
+  private sendIn(folder: 'systems' | 'planets', id: string, text: string, left: string[]): void {
+    const what = folder === 'systems' ? 'system' : 'planet';
+    const copied = h('span', { className: 'note', role: 'status' });
+    const copy = async (): Promise<void> => {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied.textContent = 'Copied';
+      } catch {
+        copied.textContent = 'The browser would not copy it. Save it as a file, and copy it from there.';
+      }
+    };
+    const close = h('button', { type: 'button', textContent: 'Close', onclick: () => { this.sending.hidden = true; } });
+    this.sending.replaceChildren(h('h2', { textContent: `Send in this ${what}` }), ...(left.length > 0
+      ? [h('p', { textContent: 'A few things first:' }), h('ul', {}, ...left.map((textContent) => h('li', { textContent })))]
+      : [h('p', { textContent: `Once it is approved, everyone who plays gets this ${what}. After that it cannot be changed, but you can take it down and send in another. You need a GitHub account, and your name there will be public.` }),
+        h('ol', {},
+          h('li', {}, h('button', { type: 'button', textContent: 'Copy the file', onclick: () => void copy() }), copied),
+          h('li', {}, h('a', { href: `https://github.com/${HOME_REPO}/new/main/community/${folder}?filename=${id}.json`, target: '_blank', rel: 'noopener', textContent: 'Open a new file on GitHub' }), ' and paste it in.'),
+          h('li', { textContent: 'Choose Propose changes, then Create pull request.' }))]), close);
+    this.adding.hidden = true;
+    this.sending.hidden = false;
+    close.focus();
+  }
+
+  private bringPlanet(file: PlanetFile): void {
+    const result = addPlanet(this.draft, file, [this.view.x, this.view.z]);
+    this.adding.hidden = true;
+    if (result) this.commit(result.draft, result.pick);
+    else this.tell('There is no room left for that planet.');
+  }
+
+  private planetOpener(): HTMLElement[] {
+    const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    file.addEventListener('change', async () => {
+      const [chosen] = file.files ?? [];
+      if (!chosen) return;
+      try {
+        this.bringPlanet(readPlanetFile(JSON.parse(await chosen.text())));
+      } catch {
+        this.adding.hidden = true;
+        this.tell(`${chosen.name} is not the file of a planet.`);
+      }
+    });
+    return [file, h('button', { type: 'button', onclick: () => file.click() }, h('strong', { textContent: 'Planet from a file' }))];
+  }
+
+  private saveFile(name: string, text: string): void {
+    const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     if (this.problems.length > 0) this.tell('Saved. It still has things to put right.');
@@ -322,7 +374,17 @@ export class Designer {
       return h('button', { type: 'button', disabled: why !== null, title: why ?? '', onclick: () => this.addNew(list) },
         h('strong', { textContent: LISTS[list].one }), why ? h('span', { textContent: why }) : null);
     });
-    this.adding.replaceChildren(...buttons);
+    const full = whyNotAdd(this.draft, null, 'planets') !== null;
+    const shared = this.ground !== null || full ? [] : approvedPlanets().flatMap(({ file }) => {
+      try {
+        const planet = readPlanetFile(file);
+        return [h('button', { type: 'button', onclick: () => this.bringPlanet(planet) }, h('strong', { textContent: planet.planet.name }), h('span', { textContent: `A planet by ${planet.author}` }))];
+      } catch {
+        return [];
+      }
+    });
+    this.sending.hidden = true;
+    this.adding.replaceChildren(...buttons, ...(this.ground !== null || full ? [] : this.planetOpener()), ...shared);
     this.adding.querySelector<HTMLButtonElement>('button:enabled')?.focus();
   }
 
@@ -341,6 +403,12 @@ export class Designer {
       pick.list === 'wormholes' ? h('p', { className: 'note', textContent: 'Where it leads is settled when your system joins the others. Give it at least one.' }) : '',
       ...formFor(draft, pick, path).filter((f) => !(pick.list === 'star' && f.kind === 'point')).map((f) => renderField(f, path, holder, events)),
       planet?.land ? h('button', { type: 'button', id: 'visit', className: 'more', textContent: `Work on the surface of ${planet.name}`, onclick: () => { this.pick = { ground: null, list: 'planets', id: planet.id }; this.lookAt(planet.id); this.refresh(); } }) : '',
+      planet ? h('div', { className: 'tools' },
+        h('button', { type: 'button', textContent: 'Save this planet as a file', onclick: () => this.saveFile(`${planet.id}.json`, planetText(planetFileOf(draft, planet.id))) }),
+        h('button', { type: 'button', textContent: 'Send in this planet', onclick: () => {
+          const file = planetFileOf(draft, planet.id);
+          this.sendIn('planets', idFrom(planet.name), planetText(file), planetUnready(file));
+        } })) : '',
       isListName(pick.list) ? h('button', { type: 'button', id: 'remove', className: 'remove', textContent: 'Take it out', onclick: () => this.commit(remove(draft, pick), SYSTEM) }) : '');
   }
 
@@ -478,6 +546,8 @@ export class Designer {
         e.preventDefault();
         if (e.shiftKey) this.travel(this.future, this.past);
         else this.travel(this.past, this.future);
+      } else if (e.code === 'Escape' && !this.sending.hidden) {
+        this.sending.hidden = true;
       } else if (e.code === 'Escape' && !this.adding.hidden) {
         this.adding.hidden = true;
         document.getElementById('add')?.focus();
@@ -520,5 +590,7 @@ export class Designer {
     this.drawChart();
   }
 }
+
+const planetText = (file: PlanetFile): string => `${JSON.stringify(file, null, 2)}\n`;
 
 const isPlace = (pick: Pick): boolean => pick.list !== 'system' && !['factions', 'people', 'conversations', 'stories'].includes(pick.list);

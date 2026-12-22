@@ -4,10 +4,9 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Needed for go-live
 
+- [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions) once `main` is ready. The workflow is waiting
+- [ ] Choose a licence for the code, and for what players send in
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
-- [ ] Players submit systems for approval. An approved system is locked; its owner can take it down and submit it again
-- [ ] Free hosting on GitHub Pages
-- [ ] A folder of system and planet files that people add to with pull requests, and a way to load systems from their own repos
 - [ ] Check that nobody else has the name Uniting Space as a trademark
 
 ## Later
@@ -55,3 +54,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] AI-written dialogue for each system, saved as files, and a tool that has Claude write a new theme, small talk and story
 - [x] Ten ready-made solar systems, each with its own people, factions and story
 - [x] A designer page for making solar systems, planets, people and stories, with test flights
+- [x] Sending in systems and planets from the designer, approval that locks them, and taking them down again
+- [x] A community folder for pull requests, checked by GitHub, and systems loaded from other people's repositories
+- [x] Everything GitHub Pages needs to host the game for free

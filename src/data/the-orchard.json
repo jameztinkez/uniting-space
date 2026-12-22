@@ -220,6 +220,12 @@
       "description": "Boxes go in at this end. Now and then a box comes back with a note in it.",
       "position": [60000, 9000, -88000],
       "leadsTo": { "system": "the-foundry", "wormhole": "delivery-door" }
+    },
+    {
+      "id": "side-gate",
+      "name": "The Side Gate",
+      "description": "Left on the latch for neighbours nobody has met yet.",
+      "position": [96000, 0, 60000]
     }
   ],
   "clouds": [

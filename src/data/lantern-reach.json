@@ -204,6 +204,12 @@
       "description": "Somebody has painted a chequered line across the way in, and a very small arrow.",
       "position": [90000, 4000, -8000],
       "leadsTo": { "system": "the-narrows", "wormhole": "far-door" }
+    },
+    {
+      "id": "unlit-door",
+      "name": "The Unlit Door",
+      "description": "The only thing in the Reach without a lantern. The keepers say it is saving itself.",
+      "position": [84000, 0, 80000]
     }
   ],
   "clouds": [

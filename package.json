@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "dialogue": "node tools/dialogue-cli.mjs"
+    "dialogue": "node tools/dialogue-cli.mjs",
+    "community": "node tools/community-cli.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^9.40.0",

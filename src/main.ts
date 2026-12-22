@@ -1,10 +1,14 @@
 import '@fontsource/barlow-condensed/latin-400.css';
 import '@fontsource/barlow-condensed/latin-600.css';
 import './ui/style.css';
+import { approvedSystems } from './data/community';
+import { fitTogether } from './data/network';
+import { chosenRepos, fromRepos, loadRepos } from './data/repos';
 import { HOME_SYSTEM, loadSystems } from './data/systems';
 import { Game } from './game';
 import { loadDesign } from './design/store';
 import { eraseProgress, loadProgress, saveProgress } from './progress';
+import { setUpRepos } from './ui/repos';
 import { credits } from './ui/station';
 import { parseSystem } from './sim/system';
 import { type Universe, createUniverse } from './sim/travel';
@@ -46,7 +50,16 @@ const testFlight = async (key: string): Promise<void> => {
 
 const launch = async (): Promise<void> => {
   const progress = loadProgress();
-  const game = await Game.create(canvas, createUniverse(loadSystems(), HOME_SYSTEM, progress), saveProgress);
+  const chosen = chosenRepos();
+  if (chosen.length > 0) status.textContent = 'Fetching systems from GitHub';
+  const repos = await loadRepos(chosen);
+  const [approved, theirs] = [approvedSystems(), fromRepos(repos)];
+  const shipped = fitTogether(loadSystems(), approved.extras, approved.links);
+  const all = fitTogether(shipped.systems, theirs.extras, theirs.links);
+  if (shipped.problems.length > 0) console.warn(shipped.problems);
+  status.textContent = 'Charting the system';
+  const game = await Game.create(canvas, createUniverse(all.systems, HOME_SYSTEM, progress, all.added), saveProgress);
+  setUpRepos(repos, all.added, all.problems);
   const { def, pilot } = game.world;
   status.textContent = progress ? `Welcome back to ${def.name}. You have ${credits(pilot.credits)}.` : def.description;
   start.textContent = progress ? 'Continue' : 'Launch';

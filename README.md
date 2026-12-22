@@ -36,6 +36,20 @@ Salvage is in `src/sim/salvage.ts` and mines in `src/sim/mines.ts`.
 
 The easiest way to make a system is the designer: choose "Design a solar system" on the title screen, or open `/designer.html`. Drag things about on the chart, fill in the form beside it, and press Test flight to fly round what you have made with a ship of its own. It lists anything that would not work and will not let you fly until that is put right. Designs are kept in the browser, and "Save as a file" gives you the JSON file described here. The forms are built from the file format itself (`src/design/form.ts`), so a new value in the format turns up in the designer without more work; only its label is written by hand.
 
+Systems and planets from players live in [`community`](community/README.md), which says how to send one in and how approval works. An approved file is locked by its fingerprint. Which wormholes join is kept in `community/approved.json`, apart from the systems, so a system can be joined to others without being changed. One that does not fit is left out with a warning; it can never stop the game from starting.
+
+Players can also keep systems in a GitHub repository of their own, with no approval, for anyone who adds it under "Systems from other players" on the title screen. The repository has to be public, with a file called `uniting-space.json` in its top folder:
+
+```json
+{
+  "formatVersion": 1,
+  "systems": ["my-system.json", "more/another-system.json"],
+  "links": [["my-system/way-in", "another-system/way-in"]]
+}
+```
+
+`links` is optional and joins wormholes that lead nowhere yet, including those in the ready-made systems. The player's browser fetches the files straight from GitHub. They are only ever read as data, and go through the same checks as any other system.
+
 A system is one JSON file. `src/sim/system.ts` defines the format and rejects bad files with a list of what to fix. `src/data/first-light.json` is a working example.
 
 To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, in files in `src/data`, where the game finds them. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed. One with a `gate` stands in an ancient ring of stone; if that has a `key`, it stays shut until a pilot brings the key, which has to be aboard a derelict or inside a ruin in some system. See `src/sim/gates.ts`.
@@ -93,3 +107,10 @@ Prize parts and decorations are in `src/sim/parts.ts`, next to the parts on sale
 A planet with `land` can be flown down to. `wet` and `rugged`, from 0 to 1, decide how much of it is sea and how high its hills are, and `rows` plants its trees in lines. It can list `stations`, `raiders`, `derelicts` and `ruins` as a system does, with positions in metres from the middle of the map and heights above the ground. Stations there use the `port` design. On the surface engines are slower, a ship under power skims over whatever it meets, and one with its engine cut falls and can crash. Warping, or climbing past 9000 metres, leads back to space. Gas planets have no ground. See `src/sim/ground.ts` and `src/sim/surface.ts`.
 
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.
+
+## Putting it online
+
+The game is only files, so any web server will do, in any folder: `npm run build` puts them in `dist`. Two GitHub workflows are ready:
+
+- `checks.yml` runs the community check, the build and the tests on every pull request, and on `main` and `testing`.
+- `pages.yml` puts `main` on GitHub Pages, which is free for a public repository. It does nothing until Pages is switched on. To do that, open the repository's Settings, choose Pages, and set Source to GitHub Actions. Then run the Website workflow from the Actions tab, or push to `main`.

@@ -179,6 +179,12 @@
       "position": [-38000, -14000, -74000],
       "hidden": true,
       "leadsTo": { "system": "the-menagerie", "wormhole": "burrow-door" }
+    },
+    {
+      "id": "draughty-door",
+      "name": "The Draughty Door",
+      "description": "It does not lead anywhere, but there is a warm breeze coming under it.",
+      "position": [90000, 0, -8000]
     }
   ],
   "clouds": [
