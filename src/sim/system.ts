@@ -3,6 +3,7 @@ import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
+import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -185,6 +186,21 @@ const fortress = z.strictObject({
   cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'machinery']),
 });
 
+/** Something an ancient people left. It opens for a pilot who wakes all of its standing stones before the first falls quiet. */
+const ruin = z.strictObject({
+  ...common,
+  design: z.enum(RUIN_DESIGNS),
+  /** Degrees it is turned around. At 0 its way in faces +Z. */
+  turned: z.number().min(-180).max(180).default(0),
+  /** What was left inside, the best last. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['crystals', 'relics']),
+  credits: z.int().min(1).max(10_000).default(2500),
+  /** What is cut into the wall. */
+  words: z.string().min(1).max(240),
+  /** Something that opens an ancient gate. */
+  key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -209,6 +225,7 @@ const systemSchema = z.strictObject({
   holes: z.array(hole).max(2).default([]),
   derelicts: z.array(derelict).max(3).default([]),
   fortresses: z.array(fortress).max(1).default([]),
+  ruins: z.array(ruin).max(3).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -218,6 +235,7 @@ export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;
 export type DerelictDef = z.infer<typeof derelict>;
 export type FortressDef = z.infer<typeof fortress>;
+export type RuinDef = z.infer<typeof ruin>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
@@ -279,6 +297,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.rings.map((r) => ({ ...r, radius: RING_REACH })),
     ...def.derelicts.map((d) => ({ ...d, radius: DERELICT_REACH })),
     ...def.fortresses.map((f) => ({ ...f, radius: FORTRESS.radius })),
+    ...def.ruins.map((r) => ({ ...r, radius: RUIN_REACH })),
     // Everything keeps right out of the pull.
     ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
@@ -469,10 +488,10 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     if (byId.has(def.id)) problems.push(`${def.id}: two systems share this id`);
     byId.set(def.id, def);
   }
-  const keys = new Set(systems.flatMap((def) => def.derelicts.map((d) => d.key?.id)));
+  const keys = new Set(systems.flatMap((def) => [...def.derelicts, ...def.ruins].map((d) => d.key?.id)));
   for (const def of systems) {
     for (const { id, leadsTo, gate } of def.wormholes) {
-      if (gate?.key && !keys.has(gate.key)) problems.push(`${def.id}, ${id}: no derelict anywhere has the key ${gate.key}`);
+      if (gate?.key && !keys.has(gate.key)) problems.push(`${def.id}, ${id}: no derelict or ruin anywhere has the key ${gate.key}`);
       if (!leadsTo) continue;
       const here = `${def.id}, ${id}`;
       const other = byId.get(leadsTo.system)?.wormholes.find((w) => w.id === leadsTo.wormhole);

@@ -35,7 +35,7 @@ Salvage is in `src/sim/salvage.ts` and mines in `src/sim/mines.ts`.
 
 A system is one JSON file. `src/sim/system.ts` defines the format and rejects bad files with a list of what to fix. `src/data/first-light.json` is a working example.
 
-To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed. One with a `gate` stands in an ancient ring of stone; if that has a `key`, it stays shut until a pilot brings the key, which has to be aboard a derelict in some system. See `src/sim/gates.ts`.
+To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed. One with a `gate` stands in an ancient ring of stone; if that has a `key`, it stays shut until a pilot brings the key, which has to be aboard a derelict or inside a ruin in some system. See `src/sim/gates.ts`.
 
 A field with `"kind": "debris"` is wreckage: it knocks ships out of warp, chokes their engines and is invisible to the autopilot.
 
@@ -56,6 +56,8 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 `holes` are black holes. `radius` is the point nothing comes back from, and the pull reaches nine times as far: from half way in an ordinary engine cannot get out, and closer still not even thrusters can. A ship that cuts its engine falls past freely, which bends its path. Nothing else may sit within the pull. See `src/sim/holes.ts`.
 
 `storms` make the star flare now and then: about `minutes` apart, lasting `seconds`. They strip the shield off every ship in the open, raiders included. A planet between you and the star keeps one off, and so does a station, a Dyson sphere or the inside of a wreck. See `src/sim/storms.ts`.
+
+`ruins` are what an ancient people left: a `temple` or a `colossus`, with standing stones round it. Wake every stone by flying close, before the first falls quiet again, and the way in opens for good. `cargo` and `credits` lie inside, `words` are cut into the wall, and a ruin can hold the `key` to a gate. See `src/sim/ruins.ts`.
 
 `fortresses` are enemy stations the size of a small moon, at most one to a system. Shoot down the four masts to drop the field, fly along the trench and down the shaft, and break the core; then get out before it goes up. It pays `bounty` once and stays destroyed. Everything peaceful must be 14 km away. See `src/sim/fortress.ts`.
 

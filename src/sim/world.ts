@@ -30,11 +30,12 @@ import { stepScanner } from './scanner';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
+import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -104,6 +105,8 @@ export type WorldEvent =
   | { type: 'fortress'; place: Place; phase: 'firing' | 'charging' | 'fired' | 'mast' | 'open' | 'breaking' | 'gone'; left: number }
   /** `log` is what the ship's log says, at the moment it is found. */
   | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
+  /** `awake` of its `total` stones are awake. `words` are what the wall says, once they have been found. */
+  | { type: 'ruin'; place: Place; phase: 'near' | 'stone' | 'quiet' | 'opening' | 'open' | 'entered' | 'words'; awake: number; total: number; words: string | null }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
@@ -178,6 +181,7 @@ export interface World {
   freighters: Freighter[];
   derelicts: Derelict[];
   fortresses: Fortress[];
+  ruins: Ruin[];
   rings: Ring[];
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
@@ -244,11 +248,15 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.fortresses.map((f) => ({
       ...place('fortress', f, FORTRESS.radius, 3000, 12_000), orientation: fromRotationVector(vec(0, (f.turned * Math.PI) / 180, 0)),
     })),
+    ...def.ruins.map((r) => ({
+      ...place('ruin', r, RUIN_REACH, 1200, 9000), hull: RUIN_HULLS[r.design].shut, orientation: fromRotationVector(vec(0, (r.turned * Math.PI) / 180, 0)),
+    })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   const random = createRng(def.sky.seed);
   const comets = createComets(def, places);
   const derelicts = createDerelicts(def, places);
+  const ruins = createRuins(def, places, pilot.taken);
   for (const p of places) {
     if (!p.shell) p.enclosure = shellAround(places, p.position)?.id ?? null;
     const around = places.find((c) => c.kind === 'cloud' && c !== p && distance(c.position, p.position) < c.radius);
@@ -284,12 +292,13 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     hold: {},
     mining: createMining(),
     tractor: createTractor(),
-    crates: derelicts.flatMap((d) => stow(d, pilot.taken)),
+    crates: [...derelicts.flatMap((d) => stow(d, pilot.taken)), ...ruins.flatMap((r) => treasure(r, pilot.taken))],
     mines: [],
     lock: null,
     raiders: createRaiders(def),
     freighters: createFreighters(def, places),
     derelicts,
+    ruins,
     fortresses: createFortresses(def, places, pilot.taken),
     rings: createRings(def, places),
     comets,
@@ -391,6 +400,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepRings(world, dt, events);
   stepDerelicts(world, dt, events);
   stepFortresses(world, dt, events);
+  stepRuins(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);

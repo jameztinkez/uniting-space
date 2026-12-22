@@ -108,6 +108,6 @@ describe('ancient gates', () => {
   it('are refused by the game if nobody has the key', () => {
     const systems = loadSystems().map((s) => structuredClone(s));
     for (const s of systems) for (const d of s.derelicts) delete d.key;
-    expect(networkProblems(systems)).toEqual(['first-light, masons-gate: no derelict anywhere has the key masons-key']);
+    expect(networkProblems(systems)).toEqual(['first-light, masons-gate: no derelict or ruin anywhere has the key masons-key']);
   });
 });

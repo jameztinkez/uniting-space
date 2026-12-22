@@ -7,6 +7,7 @@ import { FreighterModel } from '../src/render/freighter';
 import { CometModel } from '../src/render/comet';
 import { DerelictModel } from '../src/render/derelict';
 import { FortressModel } from '../src/render/fortress';
+import { RuinModel } from '../src/render/ruin';
 import { GateModel } from '../src/render/gate';
 import { HoleModel } from '../src/render/hole';
 import { RingModel } from '../src/render/ring';
@@ -36,6 +37,7 @@ it('builds every model', () => {
   const dark = createWorld(loadSystems()[1]!, STARTER_SHIP);
   new HoleModel(scene, dark.places.find((p) => p.kind === 'hole')!, dark.def.holes[0]!, noiseTexture(scene), noiseTexture(scene), false);
   new FortressModel(scene, dark.fortresses[0]!, noiseTexture(scene));
+  for (const ruin of createWorld(loadSystems()[2]!, STARTER_SHIP).ruins) new RuinModel(scene, ruin, noiseTexture(scene));
   buildRock(scene, 1);
   buildCrate(scene);
   buildMine(scene, 'mine', '#ff0000');
