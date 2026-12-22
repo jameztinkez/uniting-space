@@ -30,4 +30,6 @@ A system is one JSON file. `src/sim/system.ts` defines the format and rejects ba
 
 To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed.
 
+Asteroid `fields` can say what they are made of with `yields`, most common first. The goods are listed in `src/sim/goods.ts`.
+
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

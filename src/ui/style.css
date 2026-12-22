@@ -24,6 +24,11 @@ body.steering #space { cursor: none; }
 .where h2 { font-size: 1.7rem; font-weight: 600; line-height: 1; }
 .where p { margin-top: 6px; color: var(--dim); }
 
+.where ul { list-style: none; padding: 0; display: grid; gap: 2px; margin-top: 2px; }
+.where li { display: flex; justify-content: space-between; gap: 24px; font-variant-numeric: tabular-nums; }
+#hold-count.full { color: var(--amber); }
+#prompt { position: absolute; bottom: 142px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--panel); border-radius: 4px; white-space: nowrap; }
+
 .contacts { position: absolute; top: 18px; right: 20px; width: 262px; padding: 8px 6px; background: var(--panel); border-radius: 4px; }
 .contacts ul { list-style: none; padding: 0; }
 .contacts button {

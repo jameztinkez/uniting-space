@@ -49,6 +49,8 @@ export interface ShipStats {
   /** Seconds without a hit before the shield starts to recharge. */
   shieldDelay: number;
   hull: number;
+  /** Units of cargo it can carry. */
+  holdSize: number;
   /** Lasers draw on this; it refills by itself. */
   weaponPower: number;
   weaponRecharge: number;
@@ -103,6 +105,7 @@ export const STARTER_SHIP: ShipStats = {
   shieldRecharge: 14,
   shieldDelay: 4,
   hull: 100,
+  holdSize: 30,
   weaponPower: 100,
   weaponRecharge: 18,
   laser: { damage: 8, speed: 1400, range: 1500, interval: 0.13, power: 3.5 },
@@ -148,6 +151,8 @@ export interface Controls {
   nextLock: boolean;
   fireLaser: boolean;
   fireTorpedo: boolean;
+  /** Runs the mining beam. */
+  useBeam: boolean;
   /** One-shot: the id of a place to fly to by autopilot. The same place again turns it off. */
   autopilot: string | null;
   /** One-shot: the pilot touched a flight control, which takes over from the autopilot. */
@@ -171,6 +176,7 @@ export const NO_CONTROLS: Readonly<Controls> = {
   nextLock: false,
   fireLaser: false,
   fireTorpedo: false,
+  useBeam: false,
   autopilot: null,
   manual: false,
   aim: null,

@@ -6,10 +6,13 @@ export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute'
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
+const BEAM_KEY = 'KeyN';
+/** Keys that leave the autopilot in charge. */
+const HANDS_OFF = new Set([LASER_KEY, TORPEDO_KEY, BEAM_KEY]);
 
 const HELD = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyX',
-  LASER_KEY, TORPEDO_KEY, 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  LASER_KEY, TORPEDO_KEY, BEAM_KEY, 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
 ]);
 
 /** Turns keyboard and mouse into ship controls. */
@@ -38,7 +41,7 @@ export class Input {
   constructor(surface: HTMLElement, onCommand: (command: Command) => void) {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
-      const flying = HELD.has(e.code) && e.code !== LASER_KEY && e.code !== TORPEDO_KEY;
+      const flying = HELD.has(e.code) && !HANDS_OFF.has(e.code);
       if (!e.repeat && (flying || e.code === 'KeyZ' || e.code === 'KeyC')) this.manual = true;
       if (HELD.has(e.code)) this.held.add(e.code);
       else if (e.code === 'Space') { if (!e.repeat) this.setMouseFlight(!this.mouseFlight); }
@@ -109,6 +112,7 @@ export class Input {
       nextLock: this.nextLock,
       fireLaser: (buttons & 1) !== 0 || this.held.has(LASER_KEY),
       fireTorpedo: (buttons & 2) !== 0 || this.held.has(TORPEDO_KEY),
+      useBeam: this.held.has(BEAM_KEY),
       autopilot: null,
       manual: this.manual,
       aim: null,
