@@ -121,6 +121,7 @@ export class Game {
       this.pending -= STEP;
       if (!this.input.enabled) continue;
       for (const event of stepWorld(this.world, this.readControls(), STEP)) this.announce(event);
+      if (this.world.swing) this.input.centre();
       if (this.journey) return;
     }
     this.saveIn -= seconds;

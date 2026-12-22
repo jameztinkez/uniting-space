@@ -276,6 +276,7 @@ export const damagePlayer = (world: World, damage: number, events: WorldEvent[])
 export const destroyPlayer = (world: World, events: WorldEvent[]): void => {
   const { ship } = world;
   world.relaunchIn = 3.5;
+  world.swing = null;
   ship.velocity = vec();
   ship.previousPosition = ship.position;
   ship.previousOrientation = ship.orientation;

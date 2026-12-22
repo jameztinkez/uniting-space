@@ -61,7 +61,7 @@
           <dt>Mouse</dt><dd>Steer and aim</dd>
           <dt>Left button</dt><dd>Lasers (or hold <kbd>G</kbd>)</dd>
           <dt>Right button</dt><dd>Torpedo (or <kbd>B</kbd>)</dd>
-          <dt><kbd>Tab</kbd></dt><dd>Next enemy</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Next enemy, and swing round to face it</dd>
           <dt><kbd>1</kbd></dt><dd>Drop a mine behind you</dd>
           <dt><kbd>2</kbd> to <kbd>7</kbd></dt><dd>EMP, battleship shield, slingshot, turret, cloak, one-shot shield, once fitted</dd>
           <dt><kbd>L</kbd></dt><dd>Dock at a station to trade and upgrade</dd>
@@ -106,8 +106,10 @@
     <main id="title">
       <h1>Uniting Space</h1>
       <p id="title-status">Charting the system</p>
-      <button id="start" hidden>Launch</button>
-      <button class="full-screen" hidden>Full screen</button>
+      <div class="actions">
+        <button id="start" hidden>Launch</button>
+        <button class="full-screen" hidden>Full screen</button>
+      </div>
       <button id="restart" hidden>Start again as a new pilot</button>
     </main>
     <script type="module" src="/src/main.ts"></script>

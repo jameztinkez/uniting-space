@@ -17,7 +17,7 @@ export const bindFullScreen = (onRefused: () => void): (() => void) => {
     const ignored = new Promise((_, reject) => setTimeout(reject, PATIENCE));
     Promise.race([asked ?? Promise.reject(), ignored]).catch(() => {
       if (document.fullscreenElement) return;
-      label('Full screen only works in a normal browser tab');
+      label('Not available here');
       onRefused();
     });
   };

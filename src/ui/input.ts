@@ -38,6 +38,10 @@ export class Input {
   /** Whether this browser has ever agreed to it. */
   private canHoldHere = false;
 
+  /** Where the mouse really is over the view, and how far `pointer` has been moved from it. Unused while holding it. */
+  private seen: { x: number; y: number } | null = null;
+  private shift = { x: 0, y: 0 };
+
   private readonly held = new Set<string>();
   /** Keys pressed since the last read, so even the quickest tap counts once. */
   private readonly tapped = new Set<string>();
@@ -97,12 +101,16 @@ export class Input {
       // Pressing or releasing a second button while one is held reports as a move.
       if (this.buttons !== 0) this.press(e.buttons);
       if (this.holding) this.pointer = nudge(this.pointer ?? middle(), e.movementX, e.movementY, window.innerWidth, window.innerHeight);
-      else this.pointer = overView ? { x: e.clientX, y: e.clientY } : null;
+      else {
+        this.seen = overView ? { x: e.clientX, y: e.clientY } : null;
+        this.pointer = this.seen && nudge(this.seen, this.shift.x, this.shift.y, window.innerWidth, window.innerHeight);
+      }
       this.aimShip();
     });
     document.addEventListener('pointerlockchange', () => {
       this.holding = document.pointerLockElement === surface;
       this.canHoldHere ||= this.holding;
+      this.shift = { x: 0, y: 0 };
       // Escape or a menu let the mouse go. The ship should not keep turning meanwhile.
       if (!this.holding) this.pointer = null;
       else this.pointer ??= middle();
@@ -110,6 +118,8 @@ export class Input {
     });
     document.documentElement.addEventListener('pointerleave', () => {
       if (this.holding) return;
+      this.shift = { x: 0, y: 0 };
+      this.seen = null;
       this.steer = { x: 0, y: 0 };
       this.pointer = null;
     });
@@ -139,6 +149,14 @@ export class Input {
   /** Hands the mouse back, for menus and panels. */
   release(): void {
     if (this.holding) document.exitPointerLock();
+  }
+
+  /** Puts the aiming circle back in the middle, so the ship flies straight on until the mouse moves again. */
+  centre(): void {
+    if (!this.mouseFlight || !this.pointer) return;
+    this.pointer = middle();
+    if (!this.holding && this.seen) this.shift = { x: this.pointer.x - this.seen.x, y: this.pointer.y - this.seen.y };
+    this.aimShip();
   }
 
   private aimShip(): void {
@@ -208,6 +226,9 @@ export class Input {
 
   private setMouseFlight(on: boolean): void {
     this.mouseFlight = on;
+    // With steering off the real pointer shows, so aim where that is.
+    this.shift = { x: 0, y: 0 };
+    if (!this.holding) this.pointer = this.seen;
     if (!on) this.steer = { x: 0, y: 0 };
   }
 }
