@@ -30,6 +30,8 @@ export class Input {
   enabled = false;
 
   private readonly held = new Set<string>();
+  /** Keys pressed since the last read, so even the quickest tap counts once. */
+  private readonly tapped = new Set<string>();
   /** Mouse buttons held since a press that began on the view: 1 is left, 2 is right, 3 is both. */
   private buttons = 0;
   /** Buttons pressed since the last read, so even the quickest click fires once. */
@@ -40,7 +42,8 @@ export class Input {
   private nextLock = false;
   private mine = false;
   private dock = false;
-  private gear: GearId | null = null;
+  /** Equipment keys pressed, handed over one at a time. */
+  private gear: GearId[] = [];
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
   private manual = false;
 
@@ -49,14 +52,17 @@ export class Input {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
       const flying = HELD.has(e.code) && !HANDS_OFF.has(e.code);
       if (!e.repeat && (flying || e.code === 'KeyZ' || e.code === 'KeyC')) this.manual = true;
-      if (HELD.has(e.code)) this.held.add(e.code);
+      if (HELD.has(e.code)) {
+        this.held.add(e.code);
+        this.tapped.add(e.code);
+      }
       else if (e.code === 'Space') { if (!e.repeat) this.setMouseFlight(!this.mouseFlight); }
       else if (e.code === 'KeyZ') { if (!e.repeat) this.cut = true; }
       else if (e.code === 'KeyC') { if (!e.repeat) this.warp = true; }
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
       else if (e.code === 'KeyL') { if (!e.repeat) this.dock = true; }
       else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
-      else if (gearFor(e.code)) { if (!e.repeat) this.gear = gearFor(e.code); }
+      else if (gearFor(e.code)) { if (!e.repeat) this.gear.push(gearFor(e.code)!); }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
       else if (e.code === 'KeyT') onCommand('next-target');
       else if (e.code === 'KeyP') {
@@ -99,6 +105,23 @@ export class Input {
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Stops flying, for a screen that needs the mouse and keyboard. */
+  pause(): void {
+    this.enabled = false;
+    this.held.clear();
+    this.tapped.clear();
+    this.gear = [];
+    this.buttons = this.clicked = 0;
+    this.steer = { x: 0, y: 0 };
+    this.pointer = null;
+  }
+
+  /** Drops anything pressed but not yet acted on. Keys still held stay held. */
+  forget(): void {
+    this.take();
+    this.gear = [];
+  }
+
   /** Reads the controls. One-shot presses are handed over once, then forgotten. */
   take(): Controls {
     if (!this.enabled) return NO_CONTROLS;
@@ -119,18 +142,18 @@ export class Input {
       toggleWarp: this.warp,
       scan: this.scan,
       nextLock: this.nextLock,
-      fireLaser: (buttons & 1) !== 0 || this.held.has(LASER_KEY),
-      fireTorpedo: (buttons & 2) !== 0 || this.held.has(TORPEDO_KEY),
+      fireLaser: (buttons & 1) !== 0 || this.tapped.has(LASER_KEY) || this.held.has(LASER_KEY),
+      fireTorpedo: (buttons & 2) !== 0 || this.tapped.has(TORPEDO_KEY) || this.held.has(TORPEDO_KEY),
       dropMine: this.mine,
       useBeam: this.held.has(BEAM_KEY),
       dock: this.dock,
-      useGear: this.gear,
+      useGear: this.gear.shift() ?? null,
       autopilot: null,
       manual: this.manual,
       aim: null,
     };
     this.cut = this.warp = this.scan = this.nextLock = this.dock = this.mine = this.manual = false;
-    this.gear = null;
+    this.tapped.clear();
     return controls;
   }
 

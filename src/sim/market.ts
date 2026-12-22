@@ -1,6 +1,6 @@
 import { GOODS, GOOD_IDS, type GoodId, adjustHold, holdSpace, holdUsed } from './goods';
 import { GEAR, type GearId, PARTS, type PartId, powerSupply, powerUse, statsFor } from './parts';
-import type { Loadout } from './parts';
+import type { Loadout, Painted } from './parts';
 import { createRng } from './rng';
 import type { World } from './world';
 
@@ -8,8 +8,8 @@ const CHEAP = 0.72;
 const DEAR = 1.45;
 /** The station's cut, on each side of a trade. */
 const MARGIN = 0.05;
-/** Each unit traded moves the price this much. */
-const PRESSURE = 0.012;
+/** Each unit traded moves the price this much. Gentle enough that filling a large hold still pays. */
+const PRESSURE = 0.0025;
 /** Seconds for a price to drift most of the way back. */
 const RECOVERY = 600;
 export const MINE_PRICE = 60;
@@ -146,6 +146,12 @@ export const toggleGear = (world: World, id: GearId): boolean => {
   }
   refit(world, withGear(pilot, id, !pilot.loadout.gear.includes(id)));
   return true;
+};
+
+/** Repaints one part of the ship. Free, because it should be. */
+export const repaint = (world: World, item: Painted, colour: string): void => {
+  const { loadout } = world.pilot;
+  world.pilot.loadout = { ...loadout, colours: { ...loadout.colours, [item]: colour } };
 };
 
 export const buyMine = (world: World): boolean => {

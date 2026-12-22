@@ -1,0 +1,207 @@
+import { Constants } from '@babylonjs/core/Engines/constants';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
+import { type Loadout, starterLoadout } from '../sim/parts';
+import { type Point, type ShipModel, block, glow, hull, paint } from './models';
+
+export interface PlayerShip extends ShipModel {
+  /** 1 is solid; lower is see-through, for the cloak. */
+  setVisibility(amount: number): void;
+  dispose(): void;
+}
+
+interface Nozzle {
+  x: number;
+  y: number;
+  /** Middle of the engine pod. */
+  z: number;
+  length: number;
+  radius: number;
+}
+
+const ENGINES: Record<string, Nozzle[]> = {
+  'engine-wren': [{ x: 2.5, y: -0.15, z: -5, length: 5.4, radius: 0.85 }],
+  'engine-kestrel': [{ x: 2.7, y: -0.1, z: -5.2, length: 6.8, radius: 1.15 }],
+  'engine-colossus': [
+    { x: 2.9, y: -0.2, z: -5.2, length: 7.2, radius: 1.35 },
+    { x: 0, y: 1.5, z: -5.6, length: 5.6, radius: 1.1 },
+  ],
+};
+
+/** A wing as chords from root to tip: [x, front z, back z, y, half thickness]. */
+type Chord = [number, number, number, number, number];
+const WINGS: Record<string, { chords: Chord[]; gun: Point; canard?: Chord[] }> = {
+  'wings-standard': {
+    chords: [[1.4, 2.2, -5, -0.1, 0.28], [6.6, -2.8, -6, -0.75, 0.1], [8.2, -4.4, -6.8, -0.95, 0.06]],
+    gun: [4.6, -0.6, -0.6],
+  },
+  'wings-swept': {
+    chords: [[1.4, 1.6, -4.4, 0, 0.26], [6.2, -4.6, -8, 0.2, 0.09], [7.6, -7.2, -10.4, 0.3, 0.04]],
+    gun: [3.9, -0.1, -1.2],
+  },
+  'wings-broad': {
+    chords: [[1.4, 1.2, -5.6, 0.1, 0.32], [8.6, 0.2, -4.6, 0.7, 0.14], [10.2, -0.6, -3.8, 1.5, 0.08]],
+    gun: [5.4, 0.3, 1.2],
+    canard: [[0.9, 6.6, 4.8, 0, 0.12], [3.6, 5.4, 4.5, 0.15, 0.05]],
+  },
+};
+
+/** The player's ship, put together from the parts it carries. About 20 m long, nose towards +Z. */
+export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): PlayerShip => {
+  const { parts, gear, colours } = loadout;
+  const before = new Set(scene.materials);
+  const root = new TransformNode('ship', scene);
+  const coat = (name: keyof Loadout['colours'], shine: number): StandardMaterial => {
+    const material = paint(scene, `ship-${name}`, colours[name], shine);
+    material.backFaceCulling = false;
+    return material;
+  };
+  const coats = {
+    hull: coat('hull', 0.08), wings: coat('wings', 0.08), hold: coat('hold', 0.3), engine: coat('engine', 0.4),
+    shield: coat('shield', 0.5), lasers: coat('lasers', 0.3), turret: coat('turret', 0.4),
+  };
+  const steel = paint(scene, 'ship-steel', '#4a4d55', 0.4);
+  const glass = paint(scene, 'ship-glass', '#10202c', 0.9);
+  const throat = glow(scene, 'ship-throat', '#ffd9a8');
+  const flame = glow(scene, 'ship-flame', colours.thrusters);
+  flame.alphaMode = Constants.ALPHA_ADD;
+  flame.alpha = 0.55;
+  flame.backFaceCulling = false;
+
+  const meshes: Mesh[] = [];
+  const add = (mesh: Mesh, material: StandardMaterial, x = 0, y = 0, z = 0): Mesh => {
+    mesh.material = material;
+    mesh.parent = root;
+    mesh.position.set(x, y, z);
+    meshes.push(mesh);
+    return mesh;
+  };
+  /** A cylinder lying along the ship, wider or narrower at the back. */
+  const tube = (length: number, front: number, back: number, sides = 12): Mesh => {
+    const mesh = CreateCylinder('tube', { height: length, diameterTop: front, diameterBottom: back, tessellation: sides }, scene);
+    mesh.rotation.x = Math.PI / 2;
+    return mesh;
+  };
+  const box = (width: number, height: number, depth: number): Mesh => CreateBox('box', { width, height, depth }, scene);
+  const wing = (chords: Chord[], side: number, material: StandardMaterial): void => {
+    const edge = ([x, front, back, y, thick]: Chord): Point[] =>
+      [[side * x, y + thick, front], [side * x, y + thick, back], [side * x, y - thick, back], [side * x, y - thick, front]];
+    for (let i = 0; i < chords.length - 1; i++) {
+      // The outermost piece carries the colour of the guns.
+      add(block(scene, 'wing', edge(chords[i]!), edge(chords[i + 1]!)), i === 1 ? coats.lasers : material);
+    }
+  };
+
+  add(hull(scene, 'body', [
+    [10, 0.25, 0.15, -0.35], [6.5, 1.0, 0.55, -0.2], [2, 1.75, 1.0, 0], [-4, 1.9, 1.15, 0], [-7, 1.2, 0.8, 0.05],
+  ]), coats.hull);
+  add(CreateSphere('canopy', { segments: 12, diameter: 1 }, scene), glass, 0, 0.72, 3.1).scaling.set(1.5, 1.25, 4.2);
+
+  add(hull(scene, 'spine', [[1.4, 0.35, 0.25, 1.0], [-1.5, 0.6, 0.45, 1.2], [-6.6, 0.4, 0.3, 0.9]]), coats.hold);
+  if (parts.hold !== 'hold-30') {
+    const deep = parts.hold === 'hold-110' ? 1.5 : 1;
+    add(hull(scene, 'belly', [
+      [4.2, 0.7, 0.3, -1.1], [2.6, 1.5, 0.7 * deep, -1 - 0.45 * deep], [-4.4, 1.5, 0.7 * deep, -1 - 0.45 * deep], [-6, 0.8, 0.35, -1.1],
+    ]), coats.hold);
+  }
+  if (parts.hold === 'hold-110') {
+    for (const side of [1, -1]) {
+      for (const z of [1.2, -2.2]) add(box(1.9, 1.9, 3), coats.hold, side * 2.6, -1.5, z);
+      add(box(2.1, 0.3, 6.8), steel, side * 2.6, -0.45, -0.5);
+    }
+  }
+
+  const wings = WINGS[parts.wings]!;
+  const engines = ENGINES[parts.engine]!;
+  const flames: Mesh[] = [];
+  for (const side of [1, -1]) {
+    wing(wings.chords, side, coats.wings);
+    if (wings.canard) wing(wings.canard, side, coats.wings);
+    const flip = (points: Point[]): Point[] => points.map(([x, y, z]) => [side * x, y, z]);
+    add(block(
+      scene, 'fin',
+      flip([[1.5, 0.6, -3.4], [1.8, 0.6, -3.4], [1.8, 0.6, -6.8], [1.5, 0.6, -6.8]]),
+      flip([[2.6, 2.9, -6.0], [2.7, 2.9, -6.0], [2.7, 2.9, -7.8], [2.6, 2.9, -7.8]]),
+    ), coats.wings);
+
+    const [gx, gy, gz] = wings.gun;
+    if (parts.lasers === 'lasers-standard') add(tube(2.6, 0.18, 0.28, 8), steel, side * gx, gy, gz + 1);
+    if (parts.lasers === 'lasers-twin') {
+      add(box(1, 0.5, 2.4), coats.lasers, side * gx, gy, gz);
+      for (const apart of [0.3, -0.3]) add(tube(3.4, 0.2, 0.28, 8), steel, side * gx + apart, gy, gz + 2.2);
+    }
+    if (parts.lasers === 'lasers-lance') {
+      add(hull(scene, 'lance', [[2.6, 0.25, 0.25, 0], [1, 0.55, 0.45, 0], [-2.6, 0.5, 0.4, 0]]), coats.lasers, side * gx, gy, gz);
+      add(tube(5.4, 0.22, 0.4, 8), steel, side * gx, gy, gz + 4.6);
+      add(tube(0.5, 0.6, 0.6, 8), throat, side * gx, gy, gz + 3.2);
+    }
+
+    for (const e of engines) {
+      if (e.x === 0 && side === -1) continue;
+      const [x, back] = [side * e.x, e.z - e.length / 2];
+      add(tube(e.length, e.radius * 1.55, e.radius * 2.05), coats.engine, x, e.y, e.z);
+      if (parts.engine !== 'engine-wren') add(tube(0.7, e.radius * 1.9, e.radius * 2.1), coats.engine, x, e.y, e.z + e.length / 2 - 0.2);
+      add(tube(0.1, e.radius * 1.6, e.radius * 1.6, 16), throat, x, e.y, back - 0.02);
+      if (parts.thrusters === 'thrusters-surge') {
+        for (const turn of [0, 1, 2, 3]) {
+          const angle = Math.PI / 4 + (turn * Math.PI) / 2;
+          const vane = add(box(0.16, e.radius * 1.1, 1.7), steel, x + Math.cos(angle) * e.radius, e.y + Math.sin(angle) * e.radius, back - 0.5);
+          vane.rotation.z = angle + Math.PI / 2;
+        }
+      }
+      // The base sits on the origin so scaling lengthens the flame backwards only.
+      const plume = CreateCylinder('plume', { height: 1, diameterTop: 0, diameterBottom: e.radius * 1.42, tessellation: 12 }, scene);
+      plume.rotation.x = -Math.PI / 2;
+      plume.position.z = -0.5;
+      plume.bakeCurrentTransformIntoVertices();
+      flames.push(add(plume, flame, x, e.y, back));
+    }
+    if (parts.thrusters === 'thrusters-long') {
+      const { x, y, radius } = engines[0]!;
+      const tank = add(CreateSphere('tank', { segments: 8, diameter: 1 }, scene), steel, side * (x + 0.2), y + radius + 0.45, -4);
+      tank.scaling.set(1, 1, 4);
+    }
+  }
+
+  // Shield emitters: a dome behind the cockpit, then rings around the hull.
+  add(CreateSphere('emitter', { segments: 8, diameter: 0.9 }, scene), coats.shield, 0, 1.25, 0.6);
+  const rings = parts.shield === 'shield-bulwark' ? [1.2, -1.6] : parts.shield === 'shield-reinforced' ? [-0.2] : [];
+  for (const z of rings) {
+    const ring = add(CreateTorus('ring', { diameter: 4.6, thickness: 0.42, tessellation: 24 }, scene), coats.shield, 0, 0.1, z);
+    ring.rotation.x = Math.PI / 2;
+  }
+
+  if (gear.includes('turret')) {
+    const base = add(CreateCylinder('mount', { height: 0.9, diameterTop: 1.5, diameterBottom: 1.9, tessellation: 12 }, scene), coats.turret, 0, 2, -1.8);
+    base.scaling.z = 1.2;
+    add(CreateSphere('turret', { segments: 8, diameter: 1.7 }, scene), coats.turret, 0, 2.6, -1.8);
+    for (const apart of [0.35, -0.35]) add(tube(2.8, 0.2, 0.26, 8), steel, apart, 2.75, -0.2);
+  }
+  if (gear.includes('cloak')) {
+    const strip = glow(scene, 'ship-cloak', '#4fd8c4');
+    for (const side of [1, -1]) add(box(0.12, 0.12, 5), strip, side * 1.93, 0.05, -1.4);
+  }
+
+  // Some of these may be on no mesh at all, so they are not found through the ship.
+  const materials = scene.materials.filter((m) => !before.has(m));
+  return {
+    root,
+    setThrust(level, flicker) {
+      const length = 0.6 + level * 5.5 * (1 + flicker * 0.12);
+      for (const f of flames) f.scaling.set(1 + level * 0.12, 1 + level * 0.12, length);
+    },
+    setVisibility(amount) {
+      for (const mesh of meshes) mesh.visibility = amount;
+    },
+    dispose() {
+      root.dispose();
+      for (const material of materials) material.dispose();
+    },
+  };
+};

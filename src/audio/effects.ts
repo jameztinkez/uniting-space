@@ -186,6 +186,47 @@ export const EFFECTS = {
     EFFECTS.engineCut(kit, at);
     chime(kit, at + 0.12, [1480, 1480], 0.09, 0.05);
   },
+  docked: (kit, at) => {
+    const hot = driven(kit, 2.5, 0.7);
+    tone(hot, at, 'sine', 120, 46, { hold: 0.05, decay: 0.5, peak: 0.9 });
+    rush(kit, at, 'bandpass', 900, 260, { after: 0.1, attack: 0.05, decay: 0.7, peak: 0.4 });
+    chime(kit, at + 0.35, [392, 523, 659], 0.12, 0.08);
+  },
+  undocked: (kit, at) => {
+    rush(kit, at, 'bandpass', 400, 1600, { attack: 0.05, decay: 0.8, peak: 0.45 });
+    chime(kit, at + 0.1, [659, 523], 0.12, 0.07);
+  },
+  traded: (kit, at) => chime(kit, at, [988, 1319], 0.05, 0.06),
+  fitted: (kit, at) => {
+    tone(driven(kit, 2, 0.5), at, 'triangle', 300, 90, { hold: 0.02, decay: 0.14, peak: 0.8 });
+    chime(kit, at + 0.12, [523, 784], 0.08, 0.07);
+  },
+  gearReady: (kit, at) => chime(kit, at, [784, 1047], 0.06, 0.05),
+  emp: (kit, at) => {
+    const hot = driven(kit, 3, 0.9);
+    tone(hot, at, 'sawtooth', 1600, 40, { hold: 0.02, decay: 0.9, peak: 0.8 }, 3000);
+    tone(hot, at, 'sine', 180, 28, { hold: 0.08, decay: 1.1, peak: 1 });
+    for (let i = 0; i < 7; i++) rush(kit, at, 'highpass', 3000, 1800, { after: 0.1 + Math.random() * 0.7, decay: 0.05, peak: 0.5 });
+  },
+  aegisOn: (kit, at) => {
+    [131, 196, 262, 392].forEach((note, i) =>
+      tone(kit, at, 'triangle', note, note * 1.5, { after: i * 0.05, attack: 0.25, hold: 0.2, decay: 0.7, peak: 0.24 }));
+    rush(kit, at, 'bandpass', 500, 3200, { attack: 0.2, decay: 0.7, peak: 0.45 });
+  },
+  slingshot: (kit, at) => {
+    EFFECTS.torpedo(kit, at);
+    EFFECTS.warpEngaged(kit, at + 0.05);
+  },
+  /** Lasts the five seconds the cloak needs, rising as it takes hold. */
+  cloakOn: (kit, at) => {
+    tone(kit, at, 'sine', 110, 440, { attack: 0.6, hold: 3.6, decay: 0.8, peak: 0.16 });
+    tone(kit, at, 'triangle', 165, 662, { attack: 1.4, hold: 2.8, decay: 0.8, peak: 0.08 });
+    rush(kit, at, 'bandpass', 400, 3600, { attack: 3, hold: 1, decay: 1, peak: 0.16 }, 2);
+  },
+  cloakOff: (kit, at) => {
+    tone(kit, at, 'sine', 520, 90, { decay: 0.6, peak: 0.35 });
+    rush(kit, at, 'bandpass', 3000, 300, { decay: 0.5, peak: 0.35 });
+  },
   collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),
   autopilotOn: (kit, at) => chime(kit, at, [494, 740], 0.1, 0.09),
   autopilotOff: (kit, at) => chime(kit, at, [740, 494], 0.1, 0.09),

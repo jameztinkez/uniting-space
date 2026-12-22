@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { GOOD_IDS, type Hold, holdUsed } from './goods';
+import { GOOD_IDS, type Hold } from './goods';
 import {
-  GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout, statsFor,
+  GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
 } from './parts';
 import type { World } from './world';
 
@@ -65,19 +65,27 @@ export const progressOf = (worlds: Iterable<World>, current: World, before: Prog
   }])) },
 });
 
-/** Reads saved progress, or returns null if it is missing, damaged or describes a ship that could not fly. */
+/**
+ * Reads saved progress, or returns null if it is missing or damaged. If the rules have changed since
+ * and the ship could no longer fly, everything owned is kept and only what does not fit is taken off.
+ */
 export const parseProgress = (saved: unknown): Progress | null => {
   const read = progressFile.safeParse(saved);
   if (!read.success) return null;
-  const { pilot, hold } = read.data;
-  const loadout: Loadout = { ...pilot.loadout, colours: { ...starterLoadout().colours, ...pilot.loadout.colours } };
-  const sound =
-    SLOTS.every((slot) => PARTS[loadout.parts[slot]].slot === slot && pilot.parts.includes(loadout.parts[slot])) &&
-    loadout.gear.every((id) => pilot.gear.includes(id)) &&
-    new Set(loadout.gear).size === loadout.gear.length &&
-    powerUse(loadout) <= powerSupply(loadout) &&
-    holdUsed(hold) <= statsFor(loadout).holdSize;
-  return sound ? { ...read.data, pilot: { ...pilot, loadout } } : null;
+  const { pilot } = read.data;
+  const starter = starterLoadout();
+  const owned = [...new Set([...SLOTS.map((slot) => starter.parts[slot]), ...pilot.parts])];
+  const loadout: Loadout = {
+    parts: { ...pilot.loadout.parts },
+    gear: [...new Set(pilot.loadout.gear)].filter((id) => pilot.gear.includes(id)),
+    colours: { ...starter.colours, ...pilot.loadout.colours },
+  };
+  for (const slot of SLOTS) {
+    if (PARTS[loadout.parts[slot]].slot !== slot || !owned.includes(loadout.parts[slot])) loadout.parts[slot] = starter.parts[slot];
+  }
+  while (powerUse(loadout) > powerSupply(loadout) && loadout.gear.length > 0) loadout.gear.pop();
+  if (powerUse(loadout) > powerSupply(loadout)) loadout.parts = { ...starter.parts, engine: loadout.parts.engine };
+  return { ...read.data, pilot: { ...pilot, parts: owned, loadout } };
 };
 
 /** Puts what was found before back on the charts. */

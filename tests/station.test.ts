@@ -87,6 +87,20 @@ describe('trading', () => {
     expect(world.hold.food).toBeUndefined();
   });
 
+  it('still rewards a full large hold, more than a small one', () => {
+    const profit = (units: number): number => {
+      const world = docked('tarn-refinery');
+      world.stats = { ...world.stats, holdSize: units };
+      world.pilot.credits = 1e6;
+      buyGoods(world, 'tarn-refinery', 'helium', units);
+      sellGoods(world, 'concord-station', 'helium', units);
+      return world.pilot.credits - 1e6;
+    };
+    expect(profit(30)).toBeGreaterThan(200);
+    expect(profit(110)).toBeGreaterThan(profit(60));
+    expect(profit(60)).toBeGreaterThan(profit(30));
+  });
+
   it('stops at an empty purse, a full hold and goods not on sale', () => {
     const world = docked();
     world.pilot.credits = 50;
@@ -197,20 +211,36 @@ describe('saved progress', () => {
     expect(progressOf(worlds.values(), current, old).found['lantern-reach']!.charted).toEqual(['dun']);
   });
 
-  it('is ignored when damaged or impossible', () => {
+  const saved = () => {
     const { current, worlds } = universe();
-    const good = () => JSON.parse(JSON.stringify(progressOf(worlds.values(), current, null)));
-    expect(parseProgress(good())).not.toBeNull();
+    return JSON.parse(JSON.stringify(progressOf(worlds.values(), current, null)));
+  };
+
+  it('is ignored when damaged', () => {
+    expect(parseProgress(saved())).not.toBeNull();
     expect(parseProgress({})).toBeNull();
-    const cheat = good();
-    cheat.pilot.loadout.parts.engine = 'engine-colossus';
-    expect(parseProgress(cheat)).toBeNull();
-    const swapped = good();
-    swapped.pilot.loadout.parts.engine = 'wings-standard';
-    expect(parseProgress(swapped)).toBeNull();
-    const heavy = good();
-    heavy.hold = { iron: 500 };
-    expect(parseProgress(heavy)).toBeNull();
+    expect(parseProgress({ ...saved(), hold: { unobtainium: 3 } })).toBeNull();
+    expect(parseProgress({ ...saved(), torpedoes: -1 })).toBeNull();
+  });
+
+  it('keeps what you own but takes off what no longer fits', () => {
+    const old = saved();
+    old.pilot.credits = 777;
+    old.pilot.gear = [...GEAR_IDS];
+    old.pilot.loadout.gear = [...GEAR_IDS];
+    const { pilot } = parseProgress(old)!;
+    expect(pilot.credits).toBe(777);
+    expect(pilot.gear).toEqual([...GEAR_IDS]);
+    expect(pilot.loadout.gear).toEqual(['emp']);
+    expect(powerUse(pilot.loadout)).toBeLessThanOrEqual(powerSupply(pilot.loadout));
+  });
+
+  it('never fits a part you do not own, or in the wrong place', () => {
+    const old = saved();
+    old.pilot.loadout.parts.engine = 'engine-colossus';
+    old.pilot.loadout.parts.wings = 'hold-110';
+    old.pilot.loadout.gear = ['cloak'];
+    expect(parseProgress(old)!.pilot.loadout).toEqual(starterLoadout());
   });
 });
 

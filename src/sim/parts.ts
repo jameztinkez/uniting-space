@@ -120,7 +120,7 @@ export interface Loadout {
 export const starterLoadout = (): Loadout => ({
   parts: Object.fromEntries(SLOTS.map((slot) => [slot, partsFor(slot)[0]!])) as Record<Slot, PartId>,
   gear: [],
-  colours: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#4a4d55', turret: '#4a4d55' },
+  colours: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55' },
 });
 
 export const powerSupply = ({ parts }: Loadout): number => PARTS[parts.engine].power;

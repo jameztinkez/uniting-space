@@ -1,5 +1,10 @@
 import type { Frame } from '../render/frame';
 import { leadPoint } from '../sim/combat';
+import { canDock } from '../sim/docking';
+import { GEAR_TIMES } from '../sim/gear';
+import { BOUNTY } from '../sim/market';
+import { GEAR, type GearId, gearKey } from '../sim/parts';
+import { credits } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
 import { describeYields } from '../sim/mining';
@@ -37,6 +42,11 @@ const describeSalvage = (s: Salvage): string => {
   return `${s.count} ${s.count === 1 ? one : s.kind}`;
 };
 
+const formatCountdown = (seconds: number): string => {
+  const whole = Math.ceil(seconds);
+  return whole < 60 ? `${whole} s` : `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+};
+
 const formatDistance = (metres: number): string =>
   metres < 1000 ? `${Math.max(0, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
 
@@ -65,7 +75,8 @@ export class Hud {
 
   private world!: World;
   private holdShown = '';
-  private gadgetsShown = '';
+  private gadgetsShown: string | null = null;
+  private readonly gadgets = new Map<GearId | 'mines', { item: HTMLElement; state: HTMLElement; bar: HTMLElement }>();
 
   constructor(world: World) {
     this.navMarker = new Marker(el('markers'), 'nav');
@@ -104,6 +115,12 @@ export class Hud {
   setTravelling(travelling: boolean): void {
     this.root.hidden = travelling;
     if (!travelling) this.toast(this.world.def.name, this.world.def.description);
+  }
+
+  /** Steps aside while the station's own screen is up. */
+  setDocked(docked: boolean): void {
+    this.root.hidden = docked;
+    if (docked) document.body.classList.remove('steering');
   }
 
   toggleHelp(): void {
@@ -149,7 +166,15 @@ export class Hud {
       case 'salvaged':
         return this.toast('', `${describeSalvage(event.contents)} aboard.`);
       case 'no-mines':
-        return this.toast('', 'No mines left. Some raiders carry them.');
+        return this.toast('', 'No mines left. Stations sell them, and some raiders carry them.');
+      case 'dock-refused':
+        return this.toast('', event.reason === 'speed' ? 'Too fast to dock. Slow down first.' : 'No station close enough to dock at.');
+      case 'gear':
+        return this.showGear(event);
+      case 'gear-refused':
+        return this.toast('', this.refusal(event));
+      case 'turret':
+        return this.toast('', event.on ? 'Turret on. It will fire at anyone attacking you.' : 'Turret off.');
       case 'mined-out':
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
@@ -162,9 +187,9 @@ export class Hud {
         if (this.world.cloud) return;
         return this.toast('', 'You shook them off. They will need a moment to find you.');
       case 'raider-destroyed':
-        return this.toast('', `${event.raider.name} destroyed.`);
+        return this.toast('', `${event.raider.name} destroyed. Bounty: ${credits(BOUNTY)}.`);
       case 'player-destroyed':
-        return this.toast('Ship destroyed', 'A new one is being readied.');
+        return this.toast('Ship destroyed', 'A new one is being readied. Its cargo is lost.');
       case 'relaunched':
         return this.toast('', 'Relaunched with a fresh ship.');
       case 'hit':
@@ -222,8 +247,27 @@ export class Hud {
     else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : ''}.`);
   }
 
+  private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
+    if (phase === 'ready') this.toast('', `${GEAR[id].name} ready.`);
+    if (id === 'cloak' && phase === 'active') this.toast('Cloaked', 'Nobody can see you. Firing or being hit ends it.');
+    if (id === 'cloak' && phase === 'cooling') this.toast('', `Cloak down. It needs ${GEAR_TIMES.cloak.cooling} seconds.`);
+    if (id === 'aegis' && phase === 'active') this.toast('', 'Battleship shield up. Weapons cannot hurt you for a minute.');
+    if (id === 'aegis' && phase === 'cooling') this.toast('', 'Battleship shield down.');
+    if (id === 'emp' && phase === 'cooling') this.toast('', 'Raiders in range are knocked out.');
+    if (id === 'slingshot' && phase === 'cooling') this.toast('', 'Engine cut to keep your speed. Z starts it again.');
+  }
+
+  private refusal({ id, reason }: Extract<WorldEvent, { type: 'gear-refused' }>): string {
+    const { name } = GEAR[id];
+    if (reason === 'missing') return `No ${id === 'emp' ? 'EMP' : name.toLowerCase()} fitted. Stations sell them.`;
+    if (reason === 'warp') return `${name} will not work during warp.`;
+    if (reason === 'debris') return `${name} will not work among debris.`;
+    return `${name} is still recharging.`;
+  }
+
   private updateHold(): void {
-    const { hold, stats } = this.world;
+    const { hold, stats, pilot } = this.world;
+    el('credits').textContent = credits(pilot.credits);
     const count = el('hold-count');
     count.textContent = `Hold ${holdUsed(hold)} of ${stats.holdSize}`;
     count.classList.toggle('full', holdSpace(hold, stats) < 1);
@@ -241,13 +285,17 @@ export class Hud {
   private updatePrompt(): void {
     const { mining, tractor, hold, stats, relaunchIn } = this.world;
     const prompt = el('prompt');
-    prompt.hidden = !(mining.target || tractor.target) || relaunchIn > 0;
+    const landing = canDock(this.world) ? this.world.haven : null;
+    prompt.hidden = !(mining.target || tractor.target || landing) || relaunchIn > 0;
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
       prompt.textContent = tractor.active ? `Pulling in ${what}` : `Hold N to pull in ${what}`;
       return;
     }
-    if (!mining.target) return;
+    if (!mining.target) {
+      if (landing) prompt.textContent = `Press L to dock at ${landing.name}`;
+      return;
+    }
     const what = describeYields(mining.target.yields);
     if (holdSpace(hold, stats) < 1) prompt.textContent = 'Your hold is full';
     else prompt.textContent = mining.active ? `Mining ${what}` : `Hold N to mine ${what}`;
@@ -262,7 +310,10 @@ export class Hud {
       return gravitySource && gravitySource !== autopilot ? 'Autopilot, leaving gravity' : 'Autopilot on';
     }
     if (debris) return ship.thrusterLockout ? 'Thrusters recharging' : 'Debris: thrusters only';
+    const { phase } = this.world.gear.timers.cloak;
+    if (phase === 'engaging') return 'Cloaking: no thrust or weapons';
     if (cloud) return 'Hidden in plasma, no warp';
+    if (phase === 'active' && ship.drive === 'normal') return 'Cloaked';
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
     if (ship.drive === 'warp') {
       const ahead = gravityAhead(this.world, GRAVITY_WARNING);
@@ -373,21 +424,48 @@ export class Hud {
     }
   }
 
+  /** Shows what each piece of equipment is doing, with a bar that fills or drains. */
   private updateGadgets(): void {
-    const { arms } = this.world;
-    const shown = [{ key: '1', name: 'Mines', state: String(arms.mines), spent: arms.mines === 0 }];
-    const summary = JSON.stringify(shown);
-    if (summary === this.gadgetsShown) return;
-    this.gadgetsShown = summary;
-    el('gadgets').replaceChildren(...shown.map(({ key, name, state, spent }) => {
-      const item = document.createElement('li');
-      item.classList.toggle('spent', spent);
-      item.append(
-        Object.assign(document.createElement('kbd'), { textContent: key }), ` ${name}`,
-        Object.assign(document.createElement('b'), { textContent: state }),
-      );
-      return item;
-    }));
+    const { arms, gear, pilot } = this.world;
+    const { gear: fitted } = pilot.loadout;
+    if (this.gadgetsShown !== fitted.join()) {
+      this.gadgetsShown = fitted.join();
+      this.gadgets.clear();
+      this.addGadget('mines', '1', 'Mines');
+      for (const id of [...fitted].sort((x, y) => Number(gearKey(x)) - Number(gearKey(y)))) this.addGadget(id, gearKey(id), GEAR[id].name);
+      el('gadgets').replaceChildren(...[...this.gadgets.values()].map((g) => g.item));
+    }
+    const show = (id: GearId | 'mines', state: string, look: string, amount = 0): void => {
+      const gadget = this.gadgets.get(id);
+      if (!gadget) return;
+      gadget.state.textContent = state;
+      gadget.item.className = look;
+      gadget.bar.style.transform = `scaleX(${amount})`;
+    };
+    show('mines', String(arms.mines), arms.mines === 0 ? 'spent' : '');
+    show('turret', gear.turretOn ? 'On' : 'Off', gear.turretOn ? 'active' : '');
+    for (const id of ['emp', 'aegis', 'slingshot', 'cloak'] as const) {
+      const { phase, left } = gear.timers[id];
+      if (phase === 'ready') show(id, 'Ready', '');
+      else {
+        const share = left / GEAR_TIMES[id][phase];
+        show(id, formatCountdown(left), phase, phase === 'active' ? share : 1 - share);
+      }
+    }
+
+    const { phase, left } = gear.timers.cloak;
+    const gauge = el('cloak-gauge');
+    gauge.hidden = !fitted.includes('cloak');
+    gauge.className = `gauge cloak ${phase}`;
+    const share = phase === 'ready' ? 1 : left / GEAR_TIMES.cloak[phase];
+    el('cloak').style.transform = `scaleX(${phase === 'active' ? share : 1 - share})`;
+  }
+
+  private addGadget(id: GearId | 'mines', key: string, name: string): void {
+    const item = document.createElement('li');
+    const [state, bar] = [document.createElement('b'), document.createElement('i')];
+    item.append(Object.assign(document.createElement('kbd'), { textContent: key }), ` ${name}`, state, bar);
+    this.gadgets.set(id, { item, state, bar });
   }
 
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {

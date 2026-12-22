@@ -1,4 +1,5 @@
 import { Sound } from './audio/sound';
+import { saveProgress } from './progress';
 import { createEngine } from './render/engine';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
@@ -6,11 +7,14 @@ import type { SystemPainting } from './render/painting';
 import { Tunnel } from './render/tunnel';
 import { View } from './render/view';
 import { distance } from './sim/math';
+import { undock } from './sim/docking';
+import { progressOf } from './sim/pilot';
 import type { Controls } from './sim/ship';
 import { type Exit, type Universe, exitOf, jump, neighbours } from './sim/travel';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
+import { Station } from './ui/station';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
@@ -19,6 +23,7 @@ const STEP = 1 / 60;
 const MAX_CATCH_UP = 0.25;
 /** The shortest a trip between systems takes. It lasts longer only if the next one is still being painted. */
 const TUNNEL_SECONDS = 3.4;
+const SAVE_EVERY = 10;
 
 interface Journey {
   exit: Exit;
@@ -35,8 +40,11 @@ export class Game {
   private readonly engine;
   private readonly tunnel: Tunnel;
   private readonly hud: Hud;
+  private readonly station: Station;
+  private saveIn = SAVE_EVERY;
   private journey: Journey | null = null;
   private pending = 0;
+  private started = false;
   /** Place to hand the autopilot at the next step, if the pilot asked. */
   private course: string | null = null;
 
@@ -68,6 +76,16 @@ export class Game {
     this.hud.onChoose = (place) => {
       if (this.world.autopilot && this.world.autopilot !== place) this.course = place.id;
     };
+    this.station = new Station({
+      onChange: (kind) => {
+        this.sound.cue(kind === 'trade' ? 'traded' : kind === 'fit' ? 'fitted' : 'collected');
+        this.save();
+      },
+      onLeave: () => this.leaveStation(),
+    });
+    window.addEventListener('pagehide', () => {
+      if (this.started) this.save();
+    });
     this.prepareNeighbours();
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
   }
@@ -77,6 +95,7 @@ export class Game {
   }
 
   start(): void {
+    this.started = true;
     this.input.enabled = true;
     this.sound.start();
     this.hud.show();
@@ -95,6 +114,8 @@ export class Game {
       for (const event of stepWorld(this.world, this.readControls(), STEP)) this.announce(event);
       if (this.journey) return;
     }
+    this.saveIn -= seconds;
+    if (this.input.enabled && this.saveIn <= 0) this.save();
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);
     this.view.render(frame, seconds);
@@ -108,6 +129,32 @@ export class Game {
     this.hud.announce(event);
     this.view.react(event, this.world);
     this.sound.react(event, this.world);
+    if (event.type === 'docked') this.enterStation(event.place);
+  }
+
+  private enterStation(place: Place): void {
+    this.input.pause();
+    this.course = null;
+    this.hud.setDocked(true);
+    this.station.open(this.world, place);
+    this.save();
+  }
+
+  private leaveStation(): void {
+    undock(this.world);
+    this.station.close();
+    this.hud.setDocked(false);
+    this.sound.cue('undocked');
+    this.input.enabled = true;
+    // Anything pressed at the station should not take effect now.
+    this.input.forget();
+    this.save();
+  }
+
+  private save(): void {
+    this.saveIn = SAVE_EVERY;
+    this.universe.progress = progressOf(this.universe.worlds.values(), this.world, this.universe.progress);
+    saveProgress(this.universe.progress);
   }
 
   /** Hands the simulation the pilot's controls, aimed at whatever is under the mouse. */
@@ -135,7 +182,7 @@ export class Game {
     void this.painter.prepare(exit.system).then((painting) => {
       journey.painting = painting;
     });
-    this.tunnel.begin(this.world.def.star.colour, exit.system.star.colour);
+    this.tunnel.begin(this.world.def.star.colour, exit.system.star.colour, this.world.pilot.loadout);
     this.hud.setTravelling(true);
     this.sound.travel('enter');
     flash(500);
@@ -159,11 +206,12 @@ export class Game {
     this.sound.travel('exit');
     flash(1100);
     // Anything pressed in the tunnel should not take effect now.
-    this.input.take();
+    this.input.forget();
     this.course = null;
     this.pending = 0;
     this.journey = null;
     this.prepareNeighbours();
+    this.save();
   }
 
   private prepareNeighbours(): void {

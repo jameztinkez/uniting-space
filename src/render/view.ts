@@ -19,6 +19,8 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
 import { type Quat, type Vec3, approach, clamp, fromRotationVector, length, mul, slerp, sub, vec } from '../sim/math';
+import { GEAR_TIMES, isCloaking } from '../sim/gear';
+import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
 import type { PlanetDef } from '../sim/system';
 import { type Place, ROCK_VARIANTS, type World, type WorldEvent } from '../sim/world';
@@ -26,7 +28,8 @@ import { Dust, buildSky } from './backdrop';
 import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
-import { type ShipModel, buildRock, buildShip, buildStation, buildWreckage, paint } from './models';
+import { type PlayerShip, buildShip } from './ship-model';
+import { buildRock, buildStation, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { ringTexture, sphereTexture } from './textures';
@@ -34,6 +37,8 @@ import { ringTexture, sphereTexture } from './textures';
 const NORMAL_FOV = 0.95;
 const WARP_FOV = 1.4;
 const CAMERA_LAG = 0.16;
+/** Below this width the station's screen covers the view. This and its size match the stylesheet. */
+const DOCK_NARROW = 1000;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
 const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
@@ -42,6 +47,12 @@ const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
   ice: { colour: '#a0d0f0', depth: 0.025 },
   lava: { colour: '#ff6030', depth: 0.03 },
   gas: { colour: '#e8c090', depth: 0.03 },
+};
+
+/** How far the cloak has taken hold, 0 to 1. */
+const cloakAmount = ({ gear }: World): number => {
+  const { phase, left } = gear.timers.cloak;
+  return phase === 'active' ? 1 : phase === 'engaging' ? 1 - left / GEAR_TIMES.cloak.engaging : 0;
 };
 
 /** Where something appears on screen, in CSS pixels. */
@@ -60,7 +71,10 @@ export class View {
   private readonly scene: Scene;
   private readonly camera: TargetCamera;
   private readonly sun: PointLight;
-  private readonly ship: ShipModel;
+  private ship!: PlayerShip;
+  private shownLoadout: Loadout;
+  /** Lights the ship while it is docked, so its colours can be seen. */
+  private readonly dockLight: HemisphericLight;
   private readonly dust: Dust;
   private readonly combat: CombatView;
   private readonly clouds: Clouds;
@@ -73,6 +87,7 @@ export class View {
   private cameraOrientation: Quat;
   private lastPosition: Vec3;
   private bank = 0;
+  private dockAngle = 2.5;
   private thrust = 0;
   private time = 0;
 
@@ -115,15 +130,19 @@ export class View {
       if (place.kind === 'wormhole') this.buildWormhole(place);
     }
     this.buildFields(world);
-    this.ship = buildShip(this.scene);
-    this.ship.root.rotationQuaternion = Quaternion.Identity();
+    this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
+    this.dockLight.intensity = 0.6;
+    this.dockLight.groundColor = new Color3(0.35, 0.35, 0.42);
+    this.dockLight.setEnabled(false);
     this.dust = new Dust(this.scene);
     this.combat = new CombatView(this.scene, world);
     this.clouds = new Clouds(this.scene, world, this.calm);
     this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
 
+    this.shownLoadout = world.pilot.loadout;
     // The sky is group 0; the depth buffer clears before group 1, so nothing can fall behind it.
     for (const mesh of this.scene.meshes) mesh.renderingGroupId = sky.includes(mesh as Mesh) ? 0 : 1;
+    this.fitShip(world);
 
     const effects = (this.effects = new DefaultRenderingPipeline('effects', true, this.scene, [this.camera]));
     effects.samples = 4;
@@ -158,9 +177,13 @@ export class View {
     for (const s of this.spinners) s.node.rotation.y += s.rate * seconds;
     this.sun.position.copyFrom(this.anchors[0]!.node.position);
 
+    if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
-    this.moveShip(ship, orientation, seconds, world.debris !== null);
-    this.moveCamera(ship, orientation, seconds);
+    this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
+    this.moveShip(ship, orientation, seconds, world.debris !== null || isCloaking(world));
+    this.dockLight.setEnabled(world.docked !== null);
+    if (world.docked) this.circleShip(orientation, seconds);
+    else this.moveCamera(ship, orientation, seconds);
 
     for (const { material, position: centre, airRadius } of this.atmospheres) {
       const c = relative(centre);
@@ -185,6 +208,39 @@ export class View {
     this.lastPosition = position;
     this.combat.draw(frame, seconds);
     this.scene.render();
+  }
+
+  private fitShip(world: World): void {
+    this.shownLoadout = world.pilot.loadout;
+    this.ship = buildShip(this.scene, this.shownLoadout);
+    this.ship.root.rotationQuaternion = Quaternion.Identity();
+    const meshes = this.ship.root.getChildMeshes() as Mesh[];
+    for (const mesh of meshes) mesh.renderingGroupId = 1;
+    this.clouds.adopt(meshes, world);
+  }
+
+  private refitShip(world: World): void {
+    this.clouds.forget(this.ship.root.getChildMeshes() as Mesh[]);
+    this.ship.dispose();
+    this.fitShip(world);
+  }
+
+  /** While docked, turns slowly around the ship and keeps it clear of the station's screen on the left. */
+  private circleShip(orientation: Quat, seconds: number): void {
+    this.cameraOrientation = orientation;
+    this.camera.fov = NORMAL_FOV;
+    this.dockAngle += this.calm ? 0 : seconds * 0.28;
+    const q = mul(orientation, fromRotationVector(vec(0, this.dockAngle, 0)));
+    const tilted = mul(q, fromRotationVector(vec(0.32, 0, 0)));
+    const rotation = this.camera.rotationQuaternion!;
+    rotation.set(tilted.x, tilted.y, tilted.z, tilted.w);
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    const covered = width > DOCK_NARROW ? Math.min(820, width * 0.62) / width : 0;
+    const halfHeight = Math.tan(NORMAL_FOV / 2);
+    // Far enough back for the ship to fit in what the station's screen leaves free, middle to middle.
+    const distance = Math.max(34, 15 / (halfHeight * (width / height) * (1 - covered)));
+    const aside = -covered * halfHeight * (width / height) * distance;
+    new Vector3(aside, 0, -distance).rotateByQuaternionToRef(rotation, this.camera.position);
   }
 
   /** `offset` is relative to the ship. */

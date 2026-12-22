@@ -1,4 +1,4 @@
-import { length, vec } from './math';
+import { length, lookRotation, sub, vec } from './math';
 import { sendHome } from './raiders';
 import type { World, WorldEvent } from './world';
 
@@ -37,6 +37,10 @@ export const dock = (world: World, events: WorldEvent[]): void => {
   events.push({ type: 'docked', place: haven! });
 };
 
+/** Lets the ship go, pointing away from the station. */
 export const undock = (world: World): void => {
+  const { ship, docked } = world;
+  if (!docked) return;
+  ship.orientation = ship.previousOrientation = lookRotation(sub(ship.position, docked.position));
   world.docked = null;
 };
