@@ -185,6 +185,8 @@ const systemSchema = z.strictObject({
   sky: z.strictObject({ colour, seed }),
   spawn: z.strictObject({ position, facing: common.id }),
   star,
+  /** Storms from the star knock out shields in the open: `minutes` between them, roughly, and `seconds` they last. */
+  storms: z.strictObject({ minutes: z.number().min(3).max(60), seconds: z.number().min(15).max(120) }).optional(),
   planets: z.array(planet).max(16),
   stations: z.array(station).max(16),
   fields: z.array(field).max(8),

@@ -17,7 +17,7 @@ export class Marker {
   private readonly text = document.createTextNode('');
   private readonly bars = [document.createElement('b'), document.createElement('b')] as const;
 
-  constructor(parent: HTMLElement, private readonly look: 'nav' | 'scanned' | 'hostile' | 'crate' | 'mine' | 'locked') {
+  constructor(parent: HTMLElement, private readonly look: 'nav' | 'scanned' | 'hostile' | 'crate' | 'mine' | 'locked' | 'shelter') {
     this.root.className = `marker ${look}`;
     this.label.append(this.text);
     if (look === 'locked') {
@@ -38,7 +38,7 @@ export class Marker {
   }
 
   show(at: ScreenPoint, text: string, health?: { shield: number; hull: number }): void {
-    const arrow = this.look === 'nav' || this.look === 'locked';
+    const arrow = this.look === 'nav' || this.look === 'locked' || this.look === 'shelter';
     this.root.hidden = !at.visible && !arrow;
     if (this.root.hidden) return;
     this.text.data = text;
@@ -51,11 +51,11 @@ export class Marker {
       place(this.root, at.x, at.y);
       return;
     }
-    // Park the arrow on a circle, pointing the way to turn. The two kinds use different circles.
+    // Park the arrow on a circle, pointing the way to turn. Each kind uses a circle of its own.
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
     const angle = Math.atan2(at.y - cy, at.x - cx);
-    const reach = this.look === 'locked' ? 0.5 : 0.72;
+    const reach = this.look === 'locked' ? 0.5 : this.look === 'shelter' ? 0.6 : 0.72;
     const radius = Math.max(60, Math.min(cx - 100, cy * reach));
     this.root.style.setProperty('--turn', `${angle + Math.PI / 2}rad`);
     place(this.root, cx + Math.cos(angle) * radius, Math.min(cy + Math.sin(angle) * radius, window.innerHeight - INSTRUMENTS));

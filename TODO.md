@@ -2,12 +2,6 @@
 
 Every idea for Uniting Space, so none get lost. Finished things move to the bottom.
 
-## Next: things to find in space
-
-The order is not settled.
-
-- [ ] Solar storms that knock out shields unless you shelter behind a planet
-
 ## Showpieces
 
 - [ ] Massive space stations
@@ -65,3 +59,4 @@ The order is not settled.
 - [x] Black holes that bend your path, and the light around them
 - [x] Giant derelict ships to fly inside and loot
 - [x] Ancient gates that need a key from another system, and a third system behind the first of them
+- [x] Solar storms that knock out shields unless you shelter behind something big

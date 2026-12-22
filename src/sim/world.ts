@@ -14,6 +14,7 @@ import { type Ring, createRings, stepRings } from './rings';
 import { COMET_GRAVITY, type Comet, type Ride, createComets, stepComets, updateRide } from './comets';
 import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './derelicts';
 import { isSealed, stepGates, stonework } from './gates';
+import { type Storm, createStorm, stepStorm } from './storms';
 import { stepHeat } from './heat';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
@@ -97,6 +98,7 @@ export type WorldEvent =
   | { type: 'comet'; place: Place; inside: boolean }
   | { type: 'hole'; place: Place; inside: boolean }
   | { type: 'swallowed'; place: Place }
+  | { type: 'storm'; phase: Storm['phase'] }
   | { type: 'gate'; place: Place; phase: 'sealed' | 'opening' | 'open' }
   /** `log` is what the ship's log says, at the moment it is found. */
   | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
@@ -177,6 +179,7 @@ export interface World {
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
   ride: Ride | null;
+  storm: Storm | null;
   /** The black hole pulling at the player. */
   fall: Fall | null;
   /** Seconds the player has been thrusting away from their course. */
@@ -237,6 +240,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.derelicts.map((d) => ({ ...place('derelict', d, DERELICT_REACH, 1200, 5000), hull: DERELICT, orientation: lying(d) })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
+  const random = createRng(def.sky.seed);
   const comets = createComets(def, places);
   const derelicts = createDerelicts(def, places);
   for (const p of places) {
@@ -264,7 +268,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     docked: null,
     time: 0,
     leftAt: null,
-    random: createRng(def.sky.seed),
+    random,
     scanCooldown: 0,
     defences: { shield: stats.shield, hull: stats.hull, sinceHit: 0 },
     arms: createArms(stats),
@@ -283,6 +287,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     rings: createRings(def, places),
     comets,
     ride: null,
+    storm: createStorm({ def, random }),
     fall: null,
     evadingFor: 0,
     swing: null,
@@ -384,6 +389,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepMines(world, dt, events);
   stepHeat(world, dt, events);
   stepHoles(world, dt, events);
+  stepStorm(world, dt, events);
   updateLock(world, controls.nextLock);
   if (controls.nextLock) beginSwing(world);
   return events;

@@ -14,6 +14,7 @@
     "radius": 12000,
     "colour": "#ffd9a0"
   },
+  "storms": { "minutes": 9, "seconds": 40 },
   "planets": [
     {
       "id": "haven",

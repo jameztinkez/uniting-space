@@ -7,7 +7,8 @@ import { BOUNTY } from '../sim/market';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
 import { credits } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
-import { length, normalize, scale, sub } from '../sim/math';
+import { distance, length, normalize, scale, sub } from '../sim/math';
+import { gale, nearestShelter } from '../sim/storms';
 import { isSealed } from '../sim/gates';
 import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
@@ -87,6 +88,8 @@ export class Hud {
   private readonly settings = el('settings');
   private readonly hurt = el('hurt');
   private readonly heat = el('heat');
+  private readonly gale = el('gale');
+  private readonly shelter = new Marker(el('markers'), 'shelter');
 
   private world!: World;
   private holdShown = '';
@@ -219,6 +222,13 @@ export class Hud {
       case 'salvaged':
         if (event.contents.kind === 'key') return this.toast(event.contents.name, event.contents.description);
         return this.toast('', `${describeSalvage(event.contents)} aboard.`);
+      case 'storm': {
+        if (event.phase === 'calm') return this.toast('', 'The storm has passed. Shields will recover.');
+        if (event.phase === 'blowing') return this.toast('', this.world.storm!.sheltered ? 'The storm is here. You are out of its way.' : 'The storm is here, and your shield will not hold in it.');
+        const near = nearestShelter(this.world);
+        const where = near && this.world.places.find((p) => p.id === near.id);
+        return this.toast('Solar storm coming', `It strips shields in the open. Dock, or get something big between you and the star${where ? `: ${labelOf(where).replace(/^(Unch|Unkn)/, (m) => `an ${m.toLowerCase()}`)} is nearest` : ''}.`);
+      }
       case 'gate':
         if (event.phase === 'sealed') return this.toast('Sealed', event.place.seal?.hint ?? 'It needs a key, and you do not have it.');
         return this.toast(event.phase === 'open' ? `${event.place.name} is open` : '', event.phase === 'open' ? 'Fly in whenever you are ready.' : 'The stones know what you are carrying.');
@@ -313,6 +323,7 @@ export class Hud {
     this.updateContacts(frame);
     this.updatePlaces(frame, toScreen);
     this.updateHostiles(frame, toScreen);
+    this.updateWeather(frame, toScreen);
     this.updateLoose(frame, toScreen);
   }
 
@@ -360,6 +371,22 @@ export class Hud {
       item.append(...line.split('\t').map((text) => Object.assign(document.createElement('span'), { textContent: text })));
       return item;
     }));
+  }
+
+  /** Counts down to a storm and through it, and points at the nearest place to hide. */
+  private updateWeather(frame: Frame, toScreen: ToScreen): void {
+    const { storm, relaunchIn } = this.world;
+    const line = el('weather');
+    line.hidden = !storm || storm.phase === 'calm';
+    this.gale.style.opacity = String(gale(this.world) * (storm?.sheltered ? 0.15 : 0.8));
+    if (!storm || storm.phase === 'calm') return this.shelter.hide();
+    const { sheltered } = storm;
+    line.textContent = `${storm.phase === 'coming' ? 'Solar storm in' : 'Solar storm,'} ${formatCountdown(storm.left)}${storm.phase === 'coming' ? '' : ' left'}: ${sheltered ? 'sheltered' : 'in the open'}`;
+    line.classList.toggle('exposed', !sheltered);
+    const shelter = sheltered || relaunchIn > 0 ? null : nearestShelter(this.world);
+    const at = shelter && toScreen(frame.offsetTo(shelter.point));
+    if (!at) return this.shelter.hide();
+    this.shelter.show(at, `Shelter ${formatDistance(distance(shelter!.point, this.world.ship.position))}`);
   }
 
   /** The one thing the pilot could do right here, if there is one. */

@@ -1,4 +1,4 @@
-import { type Armed, carryGuns, createGuns, fireAtPlayer, mendGuns } from './guns';
+import { type Armed, createGuns, fireAtPlayer, mendGuns } from './guns';
 import { fromHull, roomOf } from './hulls';
 import { type Quat, type Vec3, fromRotationVector, mul, vec } from './math';
 import type { Crate, Salvage } from './salvage';
@@ -76,7 +76,6 @@ export const disturb = (world: World, crate: Crate, events: WorldEvent[]): void 
 export const stepDerelicts = (world: World, dt: number, events: WorldEvent[]): void => {
   for (const derelict of world.derelicts) {
     const { place } = derelict;
-    carryGuns(derelict);
     const inside = world.relaunchIn <= 0 && roomOf(place, world.ship.position) >= 0;
     if (inside && !derelict.inside) events.push({ type: 'derelict', place, phase: 'entered', log: null });
     // Passing through a doorway is not leaving.
