@@ -11,7 +11,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, add, clamp, length, lookRotation, rotate, scale, slerp, sub, vec } from '../sim/math';
-import { EMP_RANGE } from '../sim/gear';
+import { EMP_RANGE, raisedShield } from '../sim/gear';
 import { coastDown } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
@@ -234,8 +234,9 @@ export class CombatView {
   }
 
   private drawGear(world: World, seconds: number): void {
-    const { phase, left } = world.gear.timers.aegis;
-    this.aegis.isVisible = phase === 'active' && world.relaunchIn <= 0 && !world.docked;
+    const up = raisedShield(world);
+    const left = up ? world.gear.timers[up].left : 0;
+    this.aegis.isVisible = up !== null && world.relaunchIn <= 0 && !world.docked;
     this.aegis.scaling.setAll(13 + 0.25 * Math.sin(this.time * 3));
     // Flickers in its last seconds, as a warning.
     this.aegis.visibility = left < 6 && Math.sin(this.time * 16) < 0 ? 0.15 : 0.7;

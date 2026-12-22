@@ -27,7 +27,7 @@ Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/sh
 
 ## Ship parts, equipment and prices
 
-`src/sim/parts.ts` lists every ship part and piece of equipment, with its price, its power and what it changes. Parts change the numbers in `STARTER_SHIP`; the engine sets how much power there is for the rest. `src/render/ship-model.ts` gives each part its shape. Timings for the cloak, EMP, battleship shield and slingshot are in `GEAR_TIMES` in `src/sim/gear.ts`. Prices are worked out in `src/sim/market.ts`.
+`src/sim/parts.ts` lists every ship part and piece of equipment, with its price, its power and what it changes. Parts change the numbers in `STARTER_SHIP`; the engine sets how much power there is for the rest. `src/render/ship-model.ts` gives each part its shape. Timings for the cloak, EMP, battleship shields and slingshot are in `GEAR_TIMES` in `src/sim/gear.ts`. Prices are worked out in `src/sim/market.ts`.
 
 Salvage is in `src/sim/salvage.ts` and mines in `src/sim/mines.ts`.
 

@@ -107,14 +107,52 @@ describe('equipment', () => {
     expect(step(world, { useGear: 'emp' })).toContainEqual({ type: 'gear-refused', id: 'emp', reason: 'recharging' });
   });
 
-  it('battleship shield stops all weapon damage for a minute', () => {
-    const { world } = fitted(['aegis']);
-    step(world, { useGear: 'aegis' });
+  it.each(['aegis', 'aegisOnce'] as const)('%s stops all weapon damage for a minute', (id) => {
+    const { world } = fitted([id]);
+    step(world, { useGear: id });
     damagePlayer(world, 10_000, []);
     expect(world.defences).toMatchObject({ hull: world.stats.hull, shield: world.stats.shield });
-    run(world, GEAR_TIMES.aegis.active + 0.5);
+    run(world, GEAR_TIMES[id].active + 0.5);
     damagePlayer(world, 20, []);
     expect(world.defences.shield).toBeLessThan(world.stats.shield);
+  });
+
+  it.each(['aegis', 'aegisOnce'] as const)('%s lets nothing out either, until the pilot lowers it', (id) => {
+    const { world, raider } = fitted([id, 'turret', 'emp'], 500);
+    world.arms.mines = 1;
+    step(world, { useGear: 'turret' });
+    step(world, { useGear: id });
+    const all = { fireLaser: true, fireTorpedo: true, dropMine: true };
+    const events = run(world, 3, all);
+    const ours = (list: WorldEvent[]) => list.filter((e) => (e.type === 'shot' || e.type === 'mine-dropped') && e.from === 'player');
+    expect(ours(events)).toEqual([]);
+    expect(events).toContainEqual({ type: 'weapons-locked', by: 'shield' });
+    expect(step(world, { useGear: 'emp' })).toContainEqual({ type: 'gear-refused', id: 'emp', reason: 'shield' });
+    expect(raider.stunnedFor).toBeLessThanOrEqual(0);
+    step(world, { useGear: id });
+    expect(ours(run(world, 1, all)).length).toBeGreaterThan(2);
+    damagePlayer(world, 20, []);
+    expect(world.defences.shield).toBeLessThan(world.stats.shield);
+  });
+
+  it('the one-shot shield is gone once used, even if lowered early', () => {
+    const { world } = fitted(['aegisOnce']);
+    world.pilot.gear = ['aegisOnce'];
+    step(world, { useGear: 'aegisOnce' });
+    expect(world.pilot.gear).toEqual([]);
+    step(world, { useGear: 'aegisOnce' });
+    expect(step(world, { useGear: 'aegisOnce' })).toContainEqual({ type: 'gear-refused', id: 'aegisOnce', reason: 'missing' });
+  });
+
+  it('the battleship shield needs five minutes before it can be raised again', () => {
+    const { world } = fitted(['aegis']);
+    step(world, { useGear: 'aegis' });
+    step(world, { useGear: 'aegis' });
+    run(world, 298);
+    expect(step(world, { useGear: 'aegis' })).toContainEqual({ type: 'gear-refused', id: 'aegis', reason: 'recharging' });
+    run(world, 3);
+    step(world, { useGear: 'aegis' });
+    expect(world.gear.timers.aegis.phase).toBe('active');
   });
 
   it('slingshot throws you clear', () => {

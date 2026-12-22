@@ -1,4 +1,5 @@
 import { damagePlayer, damageRaider, strikes } from './combat';
+import { weaponsBlocked } from './gear';
 import { type Vec3, add, angleBetween, distance, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
 import { drift } from './salvage';
@@ -48,7 +49,8 @@ export const stepMineRack = (world: World, controls: Controls, dt: number, event
   const { arms, ship } = world;
   arms.mineCooldown = Math.max(0, arms.mineCooldown - dt);
   if (!controls.dropMine || arms.mineCooldown > 0) return;
-  if (ship.drive === 'warp') events.push({ type: 'weapons-locked' });
+  const blocked = weaponsBlocked(world);
+  if (blocked) events.push({ type: 'weapons-locked', by: blocked });
   else if (arms.mines <= 0) events.push({ type: 'no-mines' });
   else {
     arms.mines -= 1;
