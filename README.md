@@ -47,6 +47,8 @@ A system can list `spheres`: Dyson spheres, hollow shells that ships fly into th
 
 A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly into a hangar and through a gantry, and `turned` points the way in. The shapes are plain boxes and balls in `src/sim/hulls.ts`, used both to draw them and to bump into them.
 
-`freighters` are raider cargo ships that sail round a `route`. Destroy all six turrets and the ship stops and opens its doors; fly in from behind to take the `cargo`. They are tuned in `GUN` in `src/sim/freighters.ts`.
+`freighters` are raider cargo ships that sail round a `route`. Destroy all six turrets and the ship stops and opens its doors; fly in from behind to take the `cargo`. Their guns are tuned in `GUN` in `src/sim/guns.ts`.
+
+`rings` are robots shaped like a ring that ships can fly through, even in warp. A `friendly` one shoots whoever attacks you, a `hostile` one shoots you, and `towards` is the way through. See `src/sim/rings.ts`; the guns they share with cargo ships are in `src/sim/guns.ts`.
 
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

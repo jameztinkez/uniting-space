@@ -1,6 +1,6 @@
 import type { Frame } from '../render/frame';
 import { type Target, leadPoint, targets } from '../sim/combat';
-import { GUN, GUN_BOUNTY } from '../sim/freighters';
+import { GUN, GUN_BOUNTY } from '../sim/guns';
 import { canDock } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { BOUNTY } from '../sim/market';
@@ -32,6 +32,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   cloud: 'Uncharted cloud',
   sphere: 'Unknown megastructure',
   freighter: 'Unknown ship',
+  ring: 'Unknown machine',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Target['kind'], number> = { raider: 8000, gun: 2500 };
@@ -202,8 +203,14 @@ export class Hud {
       case 'raider-destroyed':
         return this.toast('', `${event.raider.name} destroyed. Bounty: ${credits(BOUNTY)}.`);
       case 'gun-destroyed':
-        if (event.left > 0) this.toast('', `Turret destroyed, ${event.left} left. Bounty: ${credits(GUN_BOUNTY)}.`);
+        if (event.left > 0) this.toast('', `${event.gun.part === 'eye' ? 'Eye' : 'Turret'} destroyed, ${event.left} left. Bounty: ${credits(GUN_BOUNTY)}.`);
         return;
+      case 'ring': {
+        const { name } = event.place;
+        if (event.phase === 'defending') return this.toast('', `${name} is shooting at whoever is after you.`);
+        if (event.phase === 'dark') return this.toast(`${name} has gone dark`, 'Its eyes are all gone. It will need time to grow more.');
+        return this.toast(name, 'It is firing at you. Shoot out its six eyes, or dive through the middle where it cannot see.');
+      }
       case 'freighter': {
         const { name } = event.place;
         if (event.phase === 'firing') return this.toast(name, 'Its turrets are firing. Destroy them all to stop the ship.');
@@ -267,7 +274,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {

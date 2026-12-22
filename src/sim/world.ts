@@ -8,9 +8,11 @@ import { fly, updateAutopilot } from './autopilot';
 import { dock } from './docking';
 import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
-import { type Freighter, type Gun, createFreighters, stepFreighters } from './freighters';
+import { type Freighter, createFreighters, stepFreighters } from './freighters';
+import type { Gun } from './guns';
+import { type Ring, createRings, stepRings } from './rings';
 import { stepHeat } from './heat';
-import { FREIGHTER_REACH, type Hull, STATION_HULLS, STATION_REACH } from './hulls';
+import { FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
@@ -22,10 +24,10 @@ import { createRng } from './rng';
 import { stepScanner } from './scanner';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
-import { collide, softenApproach } from './solids';
+import { collide, softenApproach, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -81,7 +83,7 @@ export type WorldEvent =
   | { type: 'wormhole'; place: Place }
   | { type: 'cloud'; place: Place; inside: boolean }
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
-  | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
+  | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider' | 'ring'; position: Vec3 }
   | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost'; place: Place }
   | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'sphere'; place: Place; inside: boolean }
@@ -106,6 +108,7 @@ export type WorldEvent =
   | { type: 'raider-destroyed'; raider: Raider }
   | { type: 'gun-destroyed'; gun: Gun; left: number }
   | { type: 'freighter'; place: Place; phase: 'firing' | 'disabled' | 'open' }
+  | { type: 'ring'; place: Place; phase: 'firing' | 'dark' | 'defending' }
   | { type: 'player-destroyed' }
   | { type: 'relaunched' };
 
@@ -154,6 +157,7 @@ export interface World {
   lock: Target | null;
   raiders: Raider[];
   freighters: Freighter[];
+  rings: Ring[];
   /** Seconds the player has been thrusting away from their course. */
   evadingFor: number;
   bolts: Bolt[];
@@ -195,6 +199,10 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
     ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
+    // Rings hold no gravity, so ships can pass through them in warp.
+    ...def.rings.map((r) => ({
+      ...place('ring', r, RING_REACH, 0, 4000), gravityRadius: 0, hull: RING_HULL, orientation: lookRotation(vec(...r.towards)),
+    })),
     // Its mass holds the warp drive down well outside the reach of its guns.
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
@@ -237,6 +245,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     lock: null,
     raiders: createRaiders(def),
     freighters: createFreighters(def, places),
+    rings: createRings(def, places),
     evadingFor: 0,
     bolts: [],
     torpedoes: [],
@@ -324,6 +333,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
     stepPlayer(world, controls, dt, events);
   }
   stepFreighters(world, dt, events);
+  stepRings(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
@@ -366,6 +376,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
   if (ship.drive !== 'warp') softenApproach(world, ship);
+  softenRings(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepTurret(world, dt, events);

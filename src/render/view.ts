@@ -35,6 +35,7 @@ import { FreighterModel } from './freighter';
 import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
+import { RingModel } from './ring';
 import { buildSphere } from './sphere';
 import { buildStationOf } from './station';
 import { Surface } from './surface';
@@ -83,7 +84,8 @@ export class View {
   private readonly dockLight: HemisphericLight;
   private readonly dust: Dust;
   private readonly combat: CombatView;
-  private readonly freighters: FreighterModel[];
+  /** Cargo ships and robot rings. */
+  private readonly machines: (FreighterModel | RingModel)[];
   private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
@@ -144,8 +146,11 @@ export class View {
       }
       if (place.kind === 'wormhole') this.buildWormhole(place);
     }
-    this.freighters = world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise));
-    for (const { surfaces } of this.freighters) this.surfaces.push(...surfaces);
+    this.machines = [
+      ...world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise)),
+      ...world.rings.map((r) => new RingModel(this.scene, r, this.noise)),
+    ];
+    for (const { surfaces } of this.machines) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -226,7 +231,7 @@ export class View {
 
     this.dust.update(sub(position, this.lastPosition), ship.velocity);
     this.lastPosition = position;
-    for (const freighter of this.freighters) freighter.draw(frame, this.time);
+    for (const machine of this.machines) machine.draw(frame, this.time);
     this.combat.draw(frame, seconds);
     this.scene.render();
   }

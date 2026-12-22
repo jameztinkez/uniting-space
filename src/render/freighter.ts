@@ -4,14 +4,14 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Freighter } from '../sim/freighters';
-import { DOOR_TRAVEL, FREIGHTER_BODY, FREIGHTER_DOOR, unturn } from '../sim/hulls';
-import { clamp, lookRotation, mul, slerp } from '../sim/math';
+import { DOOR_TRAVEL, FREIGHTER_BODY, FREIGHTER_DOOR } from '../sim/hulls';
+import { clamp, slerp } from '../sim/math';
 import type { Frame } from './frame';
+import { GunModels } from './guns';
 import { glow, paint } from './models';
 import { buildHull } from './station';
 import { Surface } from './surface';
@@ -24,16 +24,16 @@ export class FreighterModel {
   readonly surfaces: Surface[];
   private readonly root: TransformNode;
   private readonly doors: { mesh: Mesh; side: 1 | -1 }[];
-  private readonly guns: TransformNode[];
+  private readonly guns: GunModels;
   private readonly plumes: Mesh[];
 
   constructor(scene: Scene, private readonly freighter: Freighter, noise: BaseTexture) {
     const name = freighter.place.id;
     this.root = new TransformNode(name, scene);
     this.root.rotationQuaternion = Quaternion.Identity();
-    const attach = (mesh: Mesh, material: StandardMaterial, parent = this.root): Mesh => {
+    const attach = (mesh: Mesh, material: StandardMaterial): Mesh => {
       mesh.material = material;
-      mesh.parent = parent;
+      mesh.parent = this.root;
       return mesh;
     };
 
@@ -79,29 +79,11 @@ export class FreighterModel {
 
     const metal = paint(scene, `${name}-gun`, '#4a4644', 0.35);
     metal.emissiveColor = metal.diffuseColor.scale(0.2);
-    this.guns = freighter.guns.map(({ id, mount, up }) => {
-      const base = CreateCylinder(`${name}-gun-base`, { diameter: 20, height: 5, tessellation: 16 }, scene);
-      base.position.set(mount.x, mount.y + up * 2, mount.z);
-      attach(base, metal);
-      const head = new TransformNode(id, scene);
-      head.parent = this.root;
-      head.position.set(mount.x, mount.y + up * 9, mount.z);
-      head.rotationQuaternion = Quaternion.Identity();
-      attach(CreateSphere(`${name}-gun-head`, { diameter: 14, segments: 12 }, scene), metal, head);
-      for (const x of [-3, 3]) {
-        const barrel = CreateBox(`${name}-barrel`, { width: 1.8, height: 1.8, depth: 18 }, scene);
-        barrel.position.set(x, 0, 11);
-        attach(barrel, metal, head);
-      }
-      const eye = CreateBox(`${name}-gun-eye`, { width: 3, height: 2, depth: 2 }, scene);
-      eye.position.set(0, 4, 6);
-      attach(eye, red, head);
-      return head;
-    });
+    this.guns = new GunModels(scene, this.root, freighter, metal, red);
   }
 
   draw(frame: Frame, time: number): void {
-    const { place, previousPosition, previousOrientation, openFor, speed, guns } = this.freighter;
+    const { place, previousPosition, previousOrientation, openFor, speed } = this.freighter;
     const at = frame.offsetOf({ position: place.position, previousPosition });
     this.root.position.set(at.x, at.y, at.z);
     const q = slerp(previousOrientation, place.orientation, frame.blend);
@@ -112,11 +94,6 @@ export class FreighterModel {
       plume.setEnabled(speed > 1);
       plume.scaling.set(1, 1, speed * (2.4 + 0.2 * Math.sin(time * 37 + i)));
     });
-    this.guns.forEach((head, i) => {
-      const gun = guns[i]!;
-      head.setEnabled(gun.alive);
-      const turn = mul(unturn(place.orientation), lookRotation(gun.aim));
-      head.rotationQuaternion!.set(turn.x, turn.y, turn.z, turn.w);
-    });
+    this.guns.draw();
   }
 }

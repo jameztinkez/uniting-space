@@ -1,6 +1,7 @@
 import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
-import { fromHull } from './hulls';
+import { GUN } from './guns';
+import { fromHull, toHull } from './hulls';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
 
@@ -19,6 +20,8 @@ const CHARGE_ANGLE = 1.2;
 /** Leave warp rather than swing round further than this. */
 const WARP_ANGLE = 0.6;
 const STOPPED = 15;
+/** Where to leave warp when heading for a ring. */
+const RING_BRAKING = 2500;
 
 interface Obstacle {
   centre: Vec3;
@@ -44,6 +47,13 @@ const stopDistance = (p: Place): number => {
 const waypoint = (place: Place, position: Vec3): Place => ({
   ...place, kind: 'sphere', position, radius: 0, heatRadius: 0, gravityRadius: 2500, cloud: null, shell: null, hull: null, enclosure: null,
 });
+
+/** In line with the hole of a ring, on the near side, and out of reach if it is hostile. */
+const inFront = (world: World, ring: Place): Vec3 => {
+  const hostile = world.rings.some((r) => r.place === ring && !r.friendly);
+  const side = toHull(ring, world.ship.position).z < 0 ? -1 : 1;
+  return fromHull(ring, vec(0, 0, side * (ring.radius + (hostile ? GUN.range + 500 : 900))));
+};
 
 /** Turns the autopilot on, off or towards somewhere new, as the pilot asks. */
 export const updateAutopilot = (world: World, controls: Controls, events: WorldEvent[]): void => {
@@ -75,6 +85,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     : isHollow(destination) ? waypoint(destination, isInside(destination, ship.position) ? ship.position : nearestDoorstep(destination, ship.position))
     // Stop in front of the way in, not behind it.
     : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
+    : destination.kind === 'ring' ? waypoint(destination, inFront(world, destination))
     : destination;
   const controls: Controls = {
     ...pilot, yaw: 0, pitch: 0, roll: 0, strafeX: 0, strafeY: 0, throttleChange: 0,
@@ -117,7 +128,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   if (ship.drive === 'warp') {
     // Warp turns so wide that a place too far to one side could be circled for ever.
     const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
-    controls.toggleWarp = angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    // A ring has no gravity to end the warp.
+    controls.toggleWarp = (destination.kind === 'ring' && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
     return steer(world, controls, course, 5);
   }
 

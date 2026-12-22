@@ -12,7 +12,7 @@ export const load = (def: SystemDef = systems[0]!): World => {
   const world = createWorld({ ...def, fields: def.fields.filter((f) => f.kind !== 'debris') }, S);
   world.raiders = [];
   // Nobody to shoot at the ship, but the cargo ships still sail about in its way.
-  for (const { guns } of world.freighters) for (const gun of guns) gun.alive = false;
+  for (const { guns } of [...world.freighters, ...world.rings]) for (const gun of guns) gun.alive = false;
   for (const p of world.places) p.detected = true;
   return world;
 };
@@ -63,7 +63,7 @@ export const checkRoutes = (def: SystemDef, part: number): void => {
       world.ship.orientation = lookRotation(sub(world.ship.position, target.position));
       travel(world, to);
       if (target.kind !== 'freighter') expect(length(world.ship.velocity)).toBeLessThan(20);
-      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.gravityRadius - target.radius);
+      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.gravityRadius - target.radius);
     }
   });
 };

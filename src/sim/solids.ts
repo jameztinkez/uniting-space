@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
-import { type Solid, isInHull, overlap } from './hulls';
+import { RING, type Solid, isInHull, overlap, toHull } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
 
@@ -49,7 +49,7 @@ export const collide = (world: World, mover: Mover): boolean => {
  */
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
-    if (isOpen(p) || p.kind === 'field') continue;
+    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring') continue;
     if (isHollow(p)) {
       softenShell(p, mover, world.stats.thrusterSpeed);
       continue;
@@ -61,6 +61,29 @@ export const softenApproach = (world: World, mover: Mover): void => {
     const gap = Math.max(0, range - p.radius - HULL_CLEARANCE);
     const limit = world.stats.thrusterSpeed + gap * CLOSING_RATE;
     if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
+  }
+};
+
+/** Brakes a ship about to hit the metal of a ring. Through the middle or past the outside, it keeps all its speed, even in warp. */
+export const softenRings = (world: World, mover: Mover): void => {
+  for (const p of world.places) {
+    if (p.kind !== 'ring') continue;
+    const speed = length(mover.velocity);
+    const freely = world.stats.thrusterSpeed;
+    if (speed <= freely || distance(p.position, mover.position) > speed / CLOSING_RATE + p.radius) continue;
+    const from = toHull(p, mover.position);
+    const way = scale(sub(toHull(p, add(mover.position, mover.velocity)), from), 1 / speed);
+    // How far to the plane of the ring, and how wide of the middle that is. Edge on, the rim is simply in the way.
+    const flat = Math.abs(way.z) < 0.1;
+    const ahead = flat ? -dot(from, way) : -from.z / way.z;
+    if (ahead <= 0) continue;
+    const landing = add(from, scale(way, ahead));
+    const wide = Math.hypot(landing.x, landing.y);
+    const thick = RING.tube + HULL_CLEARANCE;
+    if (flat ? wide > RING.radius + thick || Math.abs(landing.z) > thick : Math.abs(wide - RING.radius) > thick) continue;
+    const gap = Math.max(0, ahead - (flat ? RING.radius : 0) - thick);
+    const limit = freely + gap * CLOSING_RATE;
+    if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
   }
 };
 

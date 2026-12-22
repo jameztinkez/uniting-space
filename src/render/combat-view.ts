@@ -77,6 +77,7 @@ export class CombatView {
   private readonly raiders = new Map<string, ShipModel>();
   private readonly playerBolts: Copies;
   private readonly raiderBolts: Copies;
+  private readonly ringBolts: Copies;
   private readonly torpedoes: Copies;
   private readonly flashes: Flash[] = [];
   private readonly flashMaterials: Record<FlashColour, StandardMaterial>;
@@ -103,6 +104,7 @@ export class CombatView {
     }
     this.playerBolts = streaks(scene, 'bolt-player', '#7fd4ff', new Vector3(0.45, 0.45, 20), MAX_BOLTS);
     this.raiderBolts = streaks(scene, 'bolt-raider', '#ff5540', new Vector3(0.45, 0.45, 15), MAX_BOLTS);
+    this.ringBolts = streaks(scene, 'bolt-ring', '#6dffb8', new Vector3(0.8, 0.8, 30), MAX_BOLTS);
     this.torpedoes = streaks(scene, 'torpedo', '#ffe2b0', new Vector3(1.1, 1.1, 7), MAX_TORPEDOES);
 
     const spot = softSpot(scene);
@@ -213,6 +215,7 @@ export class CombatView {
     });
     this.playerBolts.draw(world.bolts.filter((b) => b.from === 'player').map(streak));
     this.raiderBolts.draw(world.bolts.filter((b) => b.from === 'raider').map(streak));
+    this.ringBolts.draw(world.bolts.filter((b) => b.from === 'ring').map(streak));
     this.torpedoes.draw(world.torpedoes.map(streak));
     const tumbling = (thing: World['crates'][number] | World['mines'][number], i: number) => ({
       offset: frame.offsetOf(thing),

@@ -166,6 +166,24 @@
       "cargo": ["relics", "crystals", "alloys", "medicine"]
     }
   ],
+  "rings": [
+    {
+      "id": "keepers-ring",
+      "name": "Keeper's Ring",
+      "description": "The lamp keepers built it to argue with the Toll Keepers.",
+      "position": [-26000, 6500, 44000],
+      "mood": "friendly",
+      "towards": [1, -0.4, -0.4]
+    },
+    {
+      "id": "the-tin-crown",
+      "name": "The Tin Crown",
+      "description": "It thinks it owns this stretch of nothing, and it will not be told.",
+      "position": [60000, 3000, -20000],
+      "mood": "hostile",
+      "towards": [0.2, -0.1, -1]
+    }
+  ],
   "raiders": [
     { "id": "toll-keepers", "name": "Toll Keeper", "position": [-18600, 3000, 40600], "count": 2 },
     { "id": "scree-jackals", "name": "Scree Jackal", "position": [21100, 4300, 66700], "count": 2 },

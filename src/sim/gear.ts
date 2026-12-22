@@ -1,4 +1,4 @@
-import { type Target, leadPoint, targets } from './combat';
+import { type Target, isAttacking, leadPoint, targets } from './combat';
 import { type Vec3, add, distance, normalize, rotate, scale, sub, vec } from './math';
 import { type GearId, SINGLE_USE } from './parts';
 import { type Controls, forwardOf } from './ship';
@@ -151,10 +151,9 @@ export const stepTurret = (world: World, dt: number, events: WorldEvent[]): void
   if (!gear.turretOn || !world.pilot.loadout.gear.includes('turret')) return;
   if (gear.turretCooldown > 0 || weaponsBlocked(world) || isCloaked(world) || isCloaking(world)) return;
   const range = (t: Target): number => distance(t.position, ship.position);
-  const hostile = (t: Target): boolean => (t.kind === 'raider' ? t.mode === 'attack' : world.freighters.some((f) => f.firing && f.guns.includes(t)));
   const target = lock && range(lock) < TURRET.range
     ? lock
-    : targets(world).filter((t) => t.alive && hostile(t) && range(t) < TURRET.range).sort((a, b) => range(a) - range(b))[0];
+    : targets(world).filter((t) => t.alive && isAttacking(world, t) && range(t) < TURRET.range).sort((a, b) => range(a) - range(b))[0];
   if (!target) return;
   gear.turretCooldown = stats.laser.interval * TURRET.slower;
 

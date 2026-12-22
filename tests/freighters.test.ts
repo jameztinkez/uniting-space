@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadSystems } from '../src/data/systems';
 import { damageTarget } from '../src/sim/combat';
-import { GUN_BOUNTY, stepFreighters } from '../src/sim/freighters';
+import { stepFreighters } from '../src/sim/freighters';
+import { GUN_BOUNTY } from '../src/sim/guns';
 import { fromHull, isInHold, isInHull } from '../src/sim/hulls';
 import { add, distance, length, lookRotation, rotate, scale, sub, vec } from '../src/sim/math';
 import { type Controls, NO_CONTROLS, STARTER_SHIP as S } from '../src/sim/ship';
