@@ -1,5 +1,5 @@
 import { isAttacking, leadPoint, targets } from './combat';
-import { type Armed, canSee, carryGuns, createGuns, fireAtPlayer, mendGuns, wasLeftAlone } from './guns';
+import { type Armed, canSee, createGuns, fireAtPlayer, mendGuns, wasLeftAlone } from './guns';
 import { RING } from './hulls';
 import { type Vec3, add, distance, length, normalize, scale, sub, vec } from './math';
 import type { SystemDef } from './system';
@@ -51,7 +51,6 @@ export const mendAfterAbsence = (world: World, seconds: number): void => {
 
 export const stepRings = (world: World, dt: number, events: WorldEvent[]): void => {
   for (const ring of world.rings) {
-    carryGuns(ring);
     if (ring.friendly) {
       guard(world, ring, dt, events);
       continue;
@@ -69,7 +68,7 @@ const guard = (world: World, ring: Ring, dt: number, events: WorldEvent[]): void
   const { place, guns } = ring;
   const range = (at: Vec3): number => distance(at, place.position);
   const target = targets(world)
-    .filter((t) => t.alive && isAttacking(world, t) && range(t.position) < GUARD.range)
+    .filter((t) => t.alive && range(t.position) < GUARD.range && isAttacking(world, t))
     .sort((a, b) => range(a.position) - range(b.position))[0];
   if (!target) return;
   if (ring.quietFor > CALM_AFTER) events.push({ type: 'ring', place, phase: 'defending' });

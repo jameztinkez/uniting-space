@@ -19,7 +19,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec, rotate } from '../sim/math';
+import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec, rotate, normalize } from '../sim/math';
 import { GEAR_TIMES, isCloaking } from '../sim/gear';
 import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
@@ -38,6 +38,7 @@ import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
 import { DerelictModel } from './derelict';
 import { GateModel } from './gate';
+import { gale } from '../sim/storms';
 import { HoleModel } from './hole';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
@@ -51,6 +52,9 @@ const CAMERA_LAG = 0.16;
 /** Below this width the station's screen covers the view. This and its size match the stylesheet. */
 const DOCK_NARROW = 1000;
 /** How fast ice blows down the tail of a comet, past a ship riding along. */
+/** How fast a solar storm seems to blow past. */
+const GALE_SPEED = 2600;
+const SUNLIGHT = 1.25;
 const FLECK_SPEED = 260;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
@@ -96,6 +100,7 @@ export class View {
   private readonly holes: HoleModel[];
   private readonly gates: GateModel[];
   /** Bits of ice streaming past in the tail of a comet. */
+  private readonly embers: Dust;
   private readonly flecks: Dust;
   private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
@@ -134,7 +139,7 @@ export class View {
     const { star } = world.def;
     this.sun = new PointLight('sun', Vector3.Zero(), this.scene);
     this.sun.diffuse = Color3.Lerp(Color3.FromHexString(star.colour), Color3.White(), 0.6);
-    this.sun.intensity = 1.25;
+    this.sun.intensity = SUNLIGHT;
     const ambient = new HemisphericLight('ambient', Vector3.Up(), this.scene);
     ambient.diffuse = new Color3(0.09, 0.1, 0.15);
     ambient.groundColor = new Color3(0.05, 0.05, 0.09);
@@ -176,6 +181,7 @@ export class View {
     this.dockLight.setEnabled(false);
     this.dust = new Dust(this.scene);
     this.flecks = new Dust(this.scene, 'flecks', [0.75, 0.95, 1]);
+    this.embers = new Dust(this.scene, 'embers', [1, 0.72, 0.34]);
     this.combat = new CombatView(this.scene, world);
     this.clouds = new Clouds(this.scene, world, this.noise, this.calm);
     this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
@@ -261,6 +267,10 @@ export class View {
     // Near a black hole everything streams inwards, even past a ship holding still.
     const inflow = world.fall?.velocity ?? vec();
     this.dust.update(sub(moved, scale(inflow, seconds)), sub(ship.velocity, inflow));
+    const blowing = gale(world) * (world.storm?.sheltered ? 0.12 : 1);
+    const outward = scale(normalize(sub(position, this.anchors[0]!.position)), GALE_SPEED);
+    this.embers.update(sub(moved, scale(outward, seconds)), sub(ship.velocity, outward), blowing);
+    this.sun.intensity = SUNLIGHT * (1 + gale(world) * (0.35 + (this.calm ? 0 : 0.12 * Math.sin(this.time * 9) * Math.sin(this.time * 5.3))));
     const { ride } = world;
     const stream = ride ? add(ride.velocity, scale(ride.comet.tail, FLECK_SPEED)) : vec();
     this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);

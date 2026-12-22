@@ -21,6 +21,8 @@ export interface LoopLevels {
   gas: number;
   /** The groan of a black hole pulling at the ship. */
   pull: number;
+  /** Hiss and crackle on every surface of the ship. */
+  storm: number;
 }
 
 const SETTLE = 0.09;
@@ -39,6 +41,7 @@ export class Loops {
   private readonly heat;
   private readonly gas;
   private readonly pull;
+  private readonly storm;
 
   constructor(private readonly kit: Kit) {
     const hum = this.filter('lowpass', 200, 1.4);
@@ -128,11 +131,22 @@ export class Loops {
     this.oscillator('sine', 46.5, groan);
     this.noise(groan);
     this.pull = { level: this.fader(groan), tone: groan };
+    const hiss = this.filter('highpass', 2600, 0.4);
+    this.noise(hiss);
+    const gust = kit.ctx.createOscillator();
+    const surge = kit.ctx.createGain();
+    gust.frequency.value = 0.31;
+    surge.gain.value = 1100;
+    gust.connect(surge).connect(hiss.frequency);
+    gust.start();
+    const rumble = this.filter('lowpass', 210, 0.9);
+    this.noise(rumble);
+    this.storm = { hiss: this.fader(hiss), roar: this.fader(rumble) };
     this.gas = { gale: this.fader(gale), chime: this.fader(chime) };
   }
 
   set(levels: LoopLevels): void {
-    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam, heat, gas, pull } = levels;
+    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam, heat, gas, pull, storm } = levels;
     this.glide(this.engine.hum.gain, engine > 0 ? 0.014 + engine * 0.024 : 0);
     this.glide(this.engine.breath.gain, engine * 0.034);
     this.glide(this.engine.low.frequency, 42 + engine * 26);
@@ -154,6 +168,8 @@ export class Loops {
     this.glide(this.heat.blaze.gain, heat * 0.22);
     this.glide(this.heat.tone.frequency, 260 + heat * 700);
     this.glide(this.pull.level.gain, pull * 0.2);
+    this.glide(this.storm.hiss.gain, storm * 0.018);
+    this.glide(this.storm.roar.gain, storm * 0.22);
     this.glide(this.pull.tone.frequency, 90 + pull * 260);
     this.glide(this.gas.gale.gain, gas * 0.045);
     this.glide(this.gas.chime.gain, gas * 0.005);

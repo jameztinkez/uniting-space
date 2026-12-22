@@ -112,9 +112,15 @@ export const stepSalvage = (world: World, controls: Controls | null, dt: number,
   }
 
   for (const crate of world.crates) {
+    const pulled = tractor.active && crate === tractor.target;
+    // Cargo lying in a hold stays where it is.
+    if (crate.stowedIn && !pulled && crate.velocity.x === 0 && crate.velocity.y === 0 && crate.velocity.z === 0) {
+      crate.previousPosition = crate.position;
+      continue;
+    }
     crate.previousPosition = crate.position;
     crate.life -= dt;
-    crate.velocity = tractor.active && crate === tractor.target
+    crate.velocity = pulled
       ? add(ship.velocity, scale(normalize(sub(ship.position, crate.position)), PULL_SPEED))
       : drift(world, crate.velocity, dt);
     crate.position = add(crate.position, scale(crate.velocity, dt));
