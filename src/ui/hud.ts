@@ -12,7 +12,7 @@ import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
 import { RAIDER } from '../sim/raiders';
-import { type Crate, type Salvage, TRACTOR_RANGE } from '../sim/salvage';
+import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/salvage';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import type { Input } from './input';
@@ -36,6 +36,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   ring: 'Unknown machine',
   comet: 'Uncharted comet',
   hole: 'Unknown darkness',
+  derelict: 'Unknown wreck',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Target['kind'], number> = { raider: 8000, gun: 2500 };
@@ -46,6 +47,7 @@ const GRAVITY_WARNING = 2.5;
 export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : UNCHARTED[p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
+  if (s.kind === 'credits') return credits(s.count);
   if (s.kind === 'goods') return `${s.count} ${GOODS[s.good].name.toLowerCase()}`;
   const one = s.kind === 'mines' ? 'mine' : 'torpedo';
   return `${s.count} ${s.count === 1 ? one : s.kind}`;
@@ -191,6 +193,14 @@ export class Hud {
           : `Clear of ${labelOf(event.place)}.`);
       case 'swallowed':
         return this.toast(event.place.name, 'Nothing comes back from there. Your ship is gone.');
+      case 'derelict':
+        switch (event.phase) {
+          case 'entered': return this.toast('', `Inside ${event.place.name}. Hold N to take what you find.`);
+          case 'awake': return this.toast('Something has woken up', 'Its old guns do not like thieves. Shoot them, or get out.');
+          case 'quiet': return this.toast('', `The guns of ${event.place.name} are silent.`);
+          case 'log': return this.toast("The captain's log", event.log!);
+        }
+        return;
       case 'cloud':
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
@@ -305,7 +315,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -493,7 +503,7 @@ export class Hud {
       if (!marker) this.looseMarkers.set(thing, (marker = new Marker(el('markers'), isCrate ? 'crate' : 'mine')));
       const offset = frame.offsetOf(thing);
       const at = toScreen(offset);
-      if (length(offset) > (isCrate ? TRACTOR_RANGE * 2 : 1200) || !at.visible) marker.hide();
+      if (length(offset) > (isCrate ? TRACTOR_RANGE * 2 : 1200) || !at.visible || (isCrate && isOutOfReach(thing, this.world.ship.position))) marker.hide();
       else marker.show(at, isCrate ? describeSalvage(thing.contents) : 'Mine');
     }
   }

@@ -26,10 +26,10 @@ const PLANET_COLOURS: Record<PlanetDef['kind'], string> = {
 };
 const KINDS: Record<Place['kind'], string> = {
   star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
-  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole',
+  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'wormhole', 'hole', 'comet', 'ring', 'cloud', 'field', 'freighter'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
 const UNCHARTED = '#7d8194';
 const LETTER = 7.4;
 const LINE = 17;
@@ -371,6 +371,8 @@ export class MapScreen {
           s('circle', { cx: x, cy: y, r, fill: '#000', stroke: colour, 'stroke-width': 2.5 }),
           s('ellipse', { cx: x, cy: y, rx: r + 7, ry: 3, fill: 'none', stroke: colour, 'stroke-width': 1.5, transform: `rotate(-20 ${x} ${y})` })] };
       }
+      case 'derelict':
+        return { clear: 10, nodes: [s('path', { d: 'M-10-3-1-4 1 0-1 4-10 3ZM4-3 10 0 5 4 4 1Z', class: known ? 'derelict' : 'derelict unknown', transform: `translate(${x} ${y})` })] };
       case 'freighter': {
         const turn = (Math.atan2(p.velocity.x, p.velocity.z) * 180) / Math.PI;
         return { clear: 9, nodes: [s('path', { d: 'M0-8 5-2V7H-5V-2Z', class: known ? 'freighter' : 'freighter unknown', transform: `translate(${x} ${y}) rotate(${turn})` })] };

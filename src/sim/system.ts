@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
-import { FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
+import { DERELICT_REACH, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -155,6 +155,20 @@ const hole = z.strictObject({
   tilt: z.tuple([z.number(), z.number(), z.number()]).refine((v) => v.some((n) => n !== 0), 'must point somewhere').default([0.35, 1, 0.1]),
 });
 
+/** A giant wreck to fly inside. Its old guns wake when somebody touches the cargo, which is there to be taken once. */
+const derelict = z.strictObject({
+  ...common,
+  /** Degrees it is turned around, clockwise from above. At 0 its open end points along +Z. */
+  turned: z.number().min(-180).max(180).default(0),
+  /** Degrees it leans to one side. */
+  leaning: z.number().min(-25).max(25).default(10),
+  /** What it was carrying, most first. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
+  /** What is left in the captain's safe, and the last thing written in the log beside it. */
+  credits: z.int().min(0).max(5000).default(1500),
+  log: z.string().min(1).max(240),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -175,6 +189,7 @@ const systemSchema = z.strictObject({
   spheres: z.array(sphere).max(2).default([]),
   comets: z.array(comet).max(3).default([]),
   holes: z.array(hole).max(2).default([]),
+  derelicts: z.array(derelict).max(3).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -182,6 +197,7 @@ export type PlanetDef = z.infer<typeof planet>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;
+export type DerelictDef = z.infer<typeof derelict>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
@@ -239,6 +255,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.stations.map((s) => ({ ...s, radius: STATION_REACH[s.design] })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
     ...def.rings.map((r) => ({ ...r, radius: RING_REACH })),
+    ...def.derelicts.map((d) => ({ ...d, radius: DERELICT_REACH })),
     // Everything keeps right out of the pull.
     ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];

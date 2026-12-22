@@ -16,6 +16,7 @@ const run = (world: World, seconds: number, controls: Partial<Controls> = {}): W
 /** Empty space with one raider parked `z` metres ahead (or behind, if negative), facing the same way as the player. */
 const withRaider = (z: number): { world: World; raider: Raider } => {
   const world = createWorld(loadSystems()[0]!, S);
+  world.crates = [];
   world.raiders = world.raiders.slice(0, 1);
   world.ship.position = vec(0, 40_000, 0);
   world.ship.orientation = { x: 0, y: 0, z: 0, w: 1 };

@@ -1,14 +1,16 @@
 import { type GoodId, adjustHold, holdSpace } from './goods';
 import { type Vec3, add, distance, length, normalize, scale, sub, vec } from './math';
+import { disturb } from './derelicts';
 import type { Raider } from './raiders';
 import { type Controls, coastDown } from './ship';
-import { isInHold } from './hulls';
+import { roomOf } from './hulls';
 import type { Place, World, WorldEvent } from './world';
 
 export type Salvage =
   | { kind: 'goods'; good: GoodId; count: number }
   | { kind: 'torpedoes'; count: number }
-  | { kind: 'mines'; count: number };
+  | { kind: 'mines'; count: number }
+  | { kind: 'credits'; count: number };
 
 /** Something a destroyed ship left behind, drifting until it is pulled in. */
 export interface Crate {
@@ -17,8 +19,10 @@ export interface Crate {
   velocity: Vec3;
   contents: Salvage;
   life: number;
-  /** The cargo ship it is still aboard. The beam cannot reach in there from outside. */
+  /** The ship it is still aboard. The beam cannot reach in there from outside. */
   stowedIn: Place | null;
+  /** Set for things that can only ever be taken once. */
+  once?: string;
 }
 
 export interface Tractor {
@@ -74,12 +78,20 @@ export const drift = (world: World, velocity: Vec3, dt: number): Vec3 => {
   return scale(velocity, Math.exp(-dt / SETTLE_TIME));
 };
 
+/** Cargo still aboard a ship can only be seen, and pulled in, from the same room. */
+export const isOutOfReach = ({ stowedIn, position }: Crate, from: Vec3): boolean => {
+  if (!stowedIn) return false;
+  const room = roomOf(stowedIn, from);
+  return room < 0 || room !== roomOf(stowedIn, position);
+};
+
 const fits = (world: World, contents: Salvage): boolean => {
   const { hold, stats, arms } = world;
   switch (contents.kind) {
     case 'goods': return holdSpace(hold, stats) >= 1;
     case 'torpedoes': return arms.torpedoes < stats.torpedo.capacity;
     case 'mines': return arms.mines < stats.mineCapacity;
+    case 'credits': return true;
   }
 };
 
@@ -88,7 +100,7 @@ export const stepSalvage = (world: World, controls: Controls | null, dt: number,
   const { tractor, ship } = world;
   const range = (c: Crate): number => distance(c.position, ship.position);
   const near = controls && ship.drive !== 'warp'
-    ? world.crates.filter((c) => range(c) < TRACTOR_RANGE && (!c.stowedIn || isInHold(c.stowedIn, ship.position))).sort((a, b) => range(a) - range(b))
+    ? world.crates.filter((c) => range(c) < TRACTOR_RANGE && !isOutOfReach(c, ship.position)).sort((a, b) => range(a) - range(b))
     : [];
   tractor.target = near.find((c) => fits(world, c.contents)) ?? null;
   tractor.active = tractor.target !== null && controls!.useBeam;
@@ -114,13 +126,17 @@ export const stepSalvage = (world: World, controls: Controls | null, dt: number,
 /** Takes aboard as much of a crate as there is room for, leaving the rest in it. */
 const take = (world: World, crate: Crate, events: WorldEvent[]): void => {
   const { contents } = crate;
-  const { hold, stats, arms } = world;
+  const { hold, stats, arms, pilot } = world;
   const room = contents.kind === 'goods'
     ? holdSpace(hold, stats)
+    : contents.kind === 'credits' ? Infinity
     : contents.kind === 'torpedoes' ? stats.torpedo.capacity - arms.torpedoes : stats.mineCapacity - arms.mines;
   const count = Math.min(contents.count, room);
   if (contents.kind === 'goods') adjustHold(hold, contents.good, count);
+  else if (contents.kind === 'credits') pilot.credits += count;
   else arms[contents.kind] += count;
   contents.count -= count;
+  if (crate.once && contents.count === 0) pilot.taken.push(crate.once);
+  disturb(world, crate, events);
   events.push({ type: 'salvaged', contents: { ...contents, count } });
 };

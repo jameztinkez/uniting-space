@@ -217,5 +217,18 @@
       "colour": "#ffab5e",
       "tilt": [0.35, 1, -0.2]
     }
+  ],
+  "derelicts": [
+    {
+      "id": "the-tender-argument",
+      "name": "The Tender Argument",
+      "description": "Two captains, one ship, and a disagreement about which way was home.",
+      "position": [36000, 16000, -74000],
+      "turned": -110,
+      "leaning": -14,
+      "cargo": ["machinery", "medicine", "relics"],
+      "credits": 2200,
+      "log": "We have agreed to share the ship. She will take the bow. I will take the stern. The engineer says this is not how it works."
+    }
   ]
 }

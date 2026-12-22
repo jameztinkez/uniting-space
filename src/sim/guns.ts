@@ -1,6 +1,6 @@
 import { type Defences, leadPoint } from './combat';
 import { isCloaked } from './gear';
-import { fromHull } from './hulls';
+import { fromHull, inSight } from './hulls';
 import { type Vec3, add, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import type { Place, World, WorldEvent } from './world';
 
@@ -112,6 +112,7 @@ export const fireAtPlayer = (world: World, armed: Armed, dt: number, events: Wor
     const aim = leadPoint(sub(ship.position, gun.position), sub(ship.velocity, gun.velocity), GUN.laserSpeed);
     const way = normalize(aim);
     if (length(aim) > GUN.range || !canSee(armed, gun, way)) continue;
+    if (armed.place.hull && !inSight({ ...armed.place, hull: armed.place.hull }, gun.position, ship.position)) continue;
     gun.aim = way;
     // The same rule as for everyone: no weapons during warp.
     if (gun.cooldown > 0 || ship.drive === 'warp') continue;
@@ -144,12 +145,14 @@ export const destroyGun = (world: World, gun: Gun, events: WorldEvent[]): void =
   events.push({ type: 'explosion', position: gun.position, velocity: gun.velocity, size: 40 });
   const owns = (armed: Armed): boolean => armed.guns.includes(gun);
   const freighter = world.freighters.find(owns);
-  const owner = freighter ?? world.rings.find(owns);
+  const derelict = world.derelicts.find(owns);
+  const owner = freighter ?? derelict ?? world.rings.find(owns);
   if (!owner) return;
   const left = owner.guns.filter((g) => g.alive).length;
   events.push({ type: 'gun-destroyed', gun, left });
   if (left > 0) return;
   owner.firing = false;
   if (freighter) freighter.state = 'stopping';
+  if (derelict) return void events.push({ type: 'derelict', place: owner.place, phase: 'quiet', log: null });
   events.push(freighter ? { type: 'freighter', place: owner.place, phase: 'disabled' } : { type: 'ring', place: owner.place, phase: 'dark' });
 };

@@ -15,12 +15,13 @@ export type Target = Raider | Gun;
 
 export const targets = (world: World): Target[] => [
   ...world.raiders, ...world.freighters.flatMap((f) => f.guns), ...world.rings.flatMap((r) => (r.friendly ? [] : r.guns)),
+  ...world.derelicts.flatMap((d) => (d.awake ? d.guns : [])),
 ];
 
 /** True if it is after the player right now. */
 export const isAttacking = (world: World, target: Target): boolean => target.kind === 'raider'
   ? target.mode === 'attack'
-  : [...world.freighters, ...world.rings].some((armed) => armed.firing && armed.guns.includes(target));
+  : [...world.freighters, ...world.rings, ...world.derelicts].some((armed) => armed.firing && armed.guns.includes(target));
 
 /** Shield soaks up damage first; hull damage lasts until a station repairs it. */
 export interface Defences {

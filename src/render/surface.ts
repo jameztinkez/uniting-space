@@ -2,6 +2,8 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
+import type { Block } from '../sim/hulls';
+import { type Vec3, add, vec } from '../sim/math';
 import type { Door } from '../sim/shell';
 
 const VARYING = `
@@ -111,7 +113,7 @@ const DIFFUSE = `
   baseColor.rgb *= shade;
 }
 #endif
-#ifdef SURFACE_PANEL
+#if defined(SURFACE_PANEL) || defined(SURFACE_WRECK)
 {
   float foot = length(fwidth(vLocal));
   vec2 q = flat_(vLocal);
@@ -121,6 +123,12 @@ const DIFFUSE = `
   shade *= 1.0 - 0.35 * seams(q, 11.0, 0.14, foot);
   shade *= 0.75 + 0.5 * grain(vLocal / 37.0);
   baseColor.rgb *= shade;
+#ifdef SURFACE_WRECK
+  // Rust in patches, and scorched here and there.
+  float worn = grain(vLocal / 71.0) * 0.6 + grain(TURN * vLocal / 19.0) * 0.4;
+  baseColor.rgb *= mix(vec3(1.0), vec3(0.92, 0.46, 0.26), smoothstep(0.48, 0.68, worn));
+  baseColor.rgb *= 1.0 - 0.75 * smoothstep(0.6, 0.72, grain(vLocal / 130.0 + 11.0));
+#endif
 }
 #endif`;
 
@@ -207,7 +215,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;
@@ -220,12 +228,41 @@ const cutOut = (doors: Door[]): string => doors.map(({ axis, radius }) => `
   if (along > 0.0 && length(vLocal - axis * along) < ${radius.toFixed(1)}) discard;
 }`).join('');
 
+/** Dark rooms, lit by what still glows in them and by the lamp on the ship. Everything is as the hull sees it. */
+export interface Gloom {
+  rooms: Block[];
+  lights: { at: Vec3; colour: Vec3; reach: number; flicker: number }[];
+}
+
+const glsl = (v: Vec3): string => `vec3(${[v.x, v.y, v.z].map((n) => n.toFixed(4)).join(', ')})`;
+
+const darken = ({ rooms, lights }: Gloom): string => `
+if (${rooms.map(({ at, half }) => `all(lessThan(abs(vLocal - ${glsl(at)}), ${glsl(add(half, vec(1.5, 1.5, 1.5)))}))`).join(' || ')}) {
+  vec3 lit = vec3(0.016, 0.018, 0.024);
+  vec3 ray = vPositionW - lampAt;
+  float range = length(ray);
+  ray /= range;
+  float beam = smoothstep(0.78, 0.98, dot(ray, lampWay));
+  lit += vec3(1.0, 0.94, 0.82) * clamp(dot(normalW, -ray), 0.0, 1.0) * (beam * 1.25 / (1.0 + range * range / 60000.0) + 0.16 / (1.0 + range * range / 5000.0));
+  vec3 face = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
+  ${lights.map(({ at, colour, reach, flicker }, i) => `{
+    vec3 to = ${glsl(at)} - vLocal;
+    float away = length(to);
+    float alive = 1.0 - ${flicker.toFixed(3)} * step(0.62, grain(vec3(surfaceTime * 5.0, ${i}.5, 3.0)));
+    lit += ${glsl(colour)} * alive * abs(dot(face, to / away)) / (1.0 + away * away / ${(reach * reach).toFixed(1)});
+  }`).join('\n  ')}
+  color.rgb = baseColor.rgb * vDiffuseColor.rgb * lit;
+}`;
+
 /** Adds close-up detail to the material of something enormous. */
 export class Surface extends MaterialPluginBase {
   time = 0;
+  /** Where the ship's lamp shines from, and which way. */
+  readonly lamp = { at: vec(), way: vec(0, 0, 1) };
 
   constructor(
     material: StandardMaterial, private readonly kind: SurfaceKind, private readonly noise: BaseTexture, private readonly doors: Door[] = [],
+    private readonly gloom: Gloom | null = null,
   ) {
     super(material, 'Surface', 200, { ...Object.fromEntries(KINDS.map((k) => [flagOf(k), false])), SURFACE_DOORS: '0' });
     this._enable(true);
@@ -239,7 +276,7 @@ export class Surface extends MaterialPluginBase {
     for (const kind of KINDS) defines[flagOf(kind)] = this.kind === kind;
     // The doors are written into the shader, so shells with different ones must not share it.
     let sum = 0;
-    for (const c of cutOut(this.doors)) sum = (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0;
+    for (const c of cutOut(this.doors) + (this.gloom ? darken(this.gloom) : '')) sum = (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0;
     defines['SURFACE_DOORS'] = String(sum % 1e6);
   }
 
@@ -252,11 +289,17 @@ export class Surface extends MaterialPluginBase {
   }
 
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    return { ubo: [{ name: 'surfaceTime', size: 1, type: 'float' }], fragment: 'uniform float surfaceTime;' };
+    return {
+      ubo: [{ name: 'surfaceTime', size: 1, type: 'float' }, { name: 'lampAt', size: 3, type: 'vec3' }, { name: 'lampWay', size: 3, type: 'vec3' }],
+      fragment: 'uniform float surfaceTime;\nuniform vec3 lampAt;\nuniform vec3 lampWay;',
+    };
   }
 
   override bindForSubMesh(uniforms: UniformBuffer): void {
     uniforms.updateFloat('surfaceTime', this.time);
+    const { at, way } = this.lamp;
+    uniforms.updateFloat3('lampAt', at.x, at.y, at.z);
+    uniforms.updateFloat3('lampWay', way.x, way.y, way.z);
     uniforms.setTexture('grainMap', this.noise);
   }
 
@@ -268,7 +311,7 @@ export class Surface extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: TOOLS,
       // The base class asks for this once before the doors are set, to learn which places are written to.
       CUSTOM_FRAGMENT_MAIN_BEGIN: cutOut(this.doors ?? []),
-      CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DIFFUSE, CUSTOM_FRAGMENT_BEFORE_FOG: GLOW,
+      CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DIFFUSE, CUSTOM_FRAGMENT_BEFORE_FOG: GLOW + (this.gloom ? darken(this.gloom) : ''),
     };
   }
 }

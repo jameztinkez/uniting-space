@@ -19,7 +19,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec } from '../sim/math';
+import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec, rotate } from '../sim/math';
 import { GEAR_TIMES, isCloaking } from '../sim/gear';
 import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
@@ -36,6 +36,7 @@ import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
+import { DerelictModel } from './derelict';
 import { HoleModel } from './hole';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
@@ -89,7 +90,7 @@ export class View {
   private readonly dust: Dust;
   private readonly combat: CombatView;
   /** Cargo ships and robot rings. */
-  private readonly machines: (FreighterModel | RingModel)[];
+  private readonly machines: (FreighterModel | RingModel | DerelictModel)[];
   private readonly comets: CometModel[];
   private readonly holes: HoleModel[];
   /** Bits of ice streaming past in the tail of a comet. */
@@ -158,6 +159,7 @@ export class View {
     this.machines = [
       ...world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise)),
       ...world.rings.map((r) => new RingModel(this.scene, r, this.noise)),
+      ...world.derelicts.map((d) => new DerelictModel(this.scene, d, this.noise)),
     ];
     for (const { surfaces } of this.machines) this.surfaces.push(...surfaces);
     this.comets = world.comets.map((c) => new CometModel(this.scene, c, this.noise, this.calm));
@@ -236,7 +238,11 @@ export class View {
       material.setVector3('centre', c);
       material.setVector3('sunDirection', daylight.subtract(c).normalize());
     }
-    for (const surface of this.surfaces) surface.time = this.time;
+    const lampWay = rotate(orientation, vec(0, 0, 1));
+    for (const surface of this.surfaces) {
+      surface.time = this.time;
+      surface.lamp.way = lampWay;
+    }
     this.clouds.update(relative, this.camera.position, position, this.time);
     for (const { material, place } of this.wormholes) {
       material.setFloat('time', this.time);

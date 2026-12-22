@@ -124,6 +124,8 @@ export class Sound {
         return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
       case 'freighter':
         return this.play(event.phase === 'firing' ? 'hostile' : event.phase === 'open' ? 'discovery' : 'collected');
+      case 'derelict':
+        return this.play(event.phase === 'awake' ? 'hostile' : event.phase === 'entered' ? 'debris' : 'discovery');
       case 'comet':
       case 'hole':
         return event.inside ? this.play('hostile') : this.play('collected');
