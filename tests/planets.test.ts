@@ -9,6 +9,7 @@ import { SystemFileError, parseSystem } from '../src/sim/system';
 import { type Universe, ascend, createUniverse, descend, surfaceBelow, systemNow } from '../src/sim/travel';
 import { type World, type WorldEvent, createWorld, stepWorld } from '../src/sim/world';
 import { STARTER_SHIP as S } from '../src/sim/ship';
+import { PLOT, type Prop, brush } from '../src/sim/scenery';
 
 const SYSTEMS = loadSystems();
 const HOME = SYSTEMS[0]!;
@@ -80,6 +81,91 @@ describe('going down to a planet', () => {
     expect(altitude(world.ground!, world.ship.position)).toBeGreaterThan(1000);
     expect(world.pilot).toBe(universe.worlds.get(HOME.id)!.pilot);
     expect(systemNow(universe)).toBe(HOME);
+  });
+});
+
+describe('trees and rocks', () => {
+  const plots = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+  const standing = (ground: ReturnType<typeof createGround>): Prop[] => plots.flatMap((x) => plots.flatMap((z) => ground.scenery(x, z)));
+  const lands = LANDS.map((l) => ({ ...l, ground: createGround(surfaceOf(l.system, l.planet).ground!) }));
+
+  it.each(lands)('stand on $name, out of the sea, and the same every time', ({ ground }) => {
+    const props = standing(ground);
+    expect(props.length).toBeGreaterThan(50);
+    for (const p of props) expect(p.foot.y).toBeCloseTo(ground.height(p.foot.x, p.foot.z) - 3, 6);
+    expect(Math.min(...props.map((p) => p.foot.y))).toBeGreaterThan(0);
+    expect(Math.max(...props.map((p) => p.tall))).toBeLessThan(125);
+    expect(createGround(ground.def).scenery(1, 2)).toEqual(ground.scenery(1, 2));
+  });
+
+  it.each(lands)('leave room for whatever was built on $name', ({ ground }) => {
+    for (const pad of ground.def.pads) {
+      const [px, pz] = [Math.floor(pad.x / PLOT), Math.floor(pad.z / PLOT)];
+      const near = [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => ground.scenery(px + i, pz + j)));
+      for (const p of near) expect(Math.hypot(p.foot.x - pad.x, p.foot.z - pad.z)).toBeGreaterThan(pad.radius);
+    }
+  });
+
+  /** The biggest thing on the first planet that has some of the kind, and a ship flying level at the middle of it. */
+  const meet = (tree: boolean) => {
+    const { ground } = lands.find((l) => standing(l.ground).some((p) => p.tree === tree))!;
+    const prop = standing(ground).filter((p) => p.tree === tree).sort((a, b) => b.tall - a.tall)[0]!;
+    const height = Math.min(prop.tall * 0.4, 30);
+    const mover = { position: add(prop.foot, vec(-prop.wide - 60, height, 0)), velocity: vec(340, 0, 0) };
+    return { ground, prop, mover };
+  };
+  const fly = (ground: ReturnType<typeof createGround>, mover: { position: Vec3; velocity: Vec3 }): number => {
+    let worst = 0;
+    for (let i = 0; i < 40; i++) {
+      mover.position = add(mover.position, scale(mover.velocity, 1 / 60));
+      worst = Math.max(worst, brush(ground, mover));
+    }
+    return worst;
+  };
+
+  it('throw a ship aside: a tree lets it over, a rock takes most of its speed', () => {
+    const [tree, rock] = [meet(true), meet(false)];
+    expect(fly(tree.ground, tree.mover)).toBeGreaterThan(50);
+    expect(tree.mover.velocity.y).toBeGreaterThan(20);
+    expect(length(tree.mover.velocity)).toBeGreaterThan(200);
+    expect(fly(rock.ground, rock.mover)).toBeGreaterThan(200);
+    expect(length(rock.mover.velocity)).toBeLessThan(220);
+  });
+
+  it('never let a ship through the middle, from any side or height', () => {
+    const { ground, prop } = meet(false);
+    for (let turn = 0; turn < 12; turn++) {
+      const way = vec(Math.cos(turn * 0.52), 0, Math.sin(turn * 0.52));
+      for (const up of [0.1, 0.4, 0.7]) {
+        const mover = { position: add(add(prop.foot, scale(way, -120)), vec(0, prop.tall * up, 0)), velocity: scale(way, 700) };
+        for (let i = 0; i < 40; i++) {
+          mover.position = add(mover.position, scale(mover.velocity, 1 / 60));
+          brush(ground, mover);
+          const at = Math.max(0, (mover.position.y - prop.foot.y) / prop.tall);
+          const range = Math.hypot(mover.position.x - prop.foot.x - prop.lean * at, mover.position.z - prop.foot.z - prop.lean * 0.4 * at);
+          if (at < 1) expect(range).toBeGreaterThan(prop.wide * (1 + (prop.top - 1) * at) * 0.6);
+        }
+      }
+    }
+  });
+
+  it('take no notice of ships well above them', () => {
+    const { ground, prop } = meet(false);
+    const mover = { position: add(prop.foot, vec(0, prop.tall + 20, 0)), velocity: vec(340, 0, 0) };
+    expect(brush(ground, mover)).toBe(0);
+    expect(mover.velocity).toEqual(vec(340, 0, 0));
+  });
+
+  it.each([[true, 'crashed'], [false, null]])('with the engine cut: %s', (cut, outcome) => {
+    const { world } = overHaven();
+    const prop = standing(world.ground!).sort((a, b) => b.tall - a.tall)[0]!;
+    world.ship.position = add(prop.foot, vec(-prop.wide - 70, 22, 0));
+    world.ship.velocity = vec(340, 0, 0);
+    point(world, vec(1, 0, 0));
+    if (cut) step(world, { toggleEngineCut: true });
+    const seen = types(run(world, 0.6));
+    if (outcome) expect(seen).toContain(outcome);
+    else expect(seen).not.toContain('player-destroyed');
   });
 });
 

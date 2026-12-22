@@ -2,6 +2,7 @@ import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } fro
 import { SHIP_ROOM, type Solid, blockAhead, boreAhead, isInHull, overlap, toHull } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import { skim } from './ground';
+import { brush } from './scenery';
 import type { Place, World } from './world';
 
 const HULL_CLEARANCE = 30;
@@ -23,7 +24,11 @@ interface Mover {
 
 /** Keeps a ship out of everything solid, bouncing it off. Returns true if it hit something. */
 export const collide = (world: World, mover: Mover): boolean => {
-  let hit = world.ground !== null && skim(world.ground, mover) > 0;
+  let hit = false;
+  if (world.ground) {
+    hit = brush(world.ground, mover) > 0;
+    hit = skim(world.ground, mover) > 0 || hit;
+  }
   for (const p of world.places) {
     // The stone round a gate is solid, though the wormhole in it is not.
     if (isOpen(p) && !p.hull) continue;

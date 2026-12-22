@@ -33,6 +33,7 @@ import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
 import { AIR_SPEED, CEILING, GRAVITY, type Ground, HARD_LANDING, createGround, skim } from './ground';
+import { brush } from './scenery';
 import { canLand } from './surface';
 import type { Beast } from './beasts';
 import { type Bird, NEST_HULL, NEST_REACH, createBirds, hoard, stepBirds } from './birds';
@@ -550,10 +551,10 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
 /** The same ship, held back by air. */
 const inAir = (stats: ShipStats): ShipStats => ({ ...stats, maxSpeed: stats.maxSpeed * AIR_SPEED, thrusterSpeed: stats.thrusterSpeed * AIR_SPEED });
 
-/** Under power a ship skims over the land. Falling on to it is another matter. Up high enough, or at warp, is the way out. */
+/** Under power a ship skims over the land and slides off rocks. Falling on to them is another matter. Up high enough, or at warp, is the way out. */
 const meetGround = (world: World, ground: Ground, events: WorldEvent[]): void => {
   const { ship } = world;
-  const impact = skim(ground, ship);
+  const impact = Math.max(brush(ground, ship), skim(ground, ship));
   if ((ship.engineCut || isCloaking(world)) && impact > HARD_LANDING) {
     events.push({ type: 'crashed' });
     destroyPlayer(world, events);
