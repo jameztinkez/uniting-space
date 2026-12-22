@@ -68,6 +68,7 @@
       "name": "Lantern Station",
       "description": "Its keepers light the lamp for every ship that comes through the door, expected or not.",
       "position": [-88300, 4600, 22900],
+      "design": "gantry",
       "sells": ["machinery", "crystals"],
       "wants": ["medicine", "electronics", "scrap"]
     },
@@ -76,6 +77,7 @@
       "name": "Dun Skimworks",
       "description": "Two hundred people, one gas giant, and a very long waiting list for leave.",
       "position": [-57400, -2200, 25500],
+      "design": "refinery",
       "sells": ["hydrogen", "helium"],
       "wants": ["food", "medicine", "machinery"]
     },
@@ -84,6 +86,7 @@
       "name": "Saltmere Anchorage",
       "description": "Traders wait here for buyers. The buyers wait on the beach.",
       "position": [50600, -1400, 27300],
+      "design": "hangar",
       "sells": ["water", "food", "silicates"],
       "wants": ["electronics", "alloys", "relics", "crystals"]
     }

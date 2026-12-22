@@ -64,6 +64,16 @@
   ],
   "stations": [
     {
+      "id": "haven-freight",
+      "name": "Haven Freight",
+      "description": "A cargo hold with a town bolted to the roof. Fly straight in.",
+      "position": [41600, -1500, 9800],
+      "design": "hangar",
+      "turned": 334,
+      "sells": ["machinery", "food"],
+      "wants": ["iron", "silicates", "scrap"]
+    },
+    {
       "id": "concord-station",
       "name": "Concord Station",
       "description": "The meeting place for every crew in First Light.",
@@ -76,6 +86,7 @@
       "name": "Tarn Refinery",
       "description": "Turns Goliath's clouds into fuel, day and night.",
       "position": [-78300, 7300, -44700],
+      "design": "refinery",
       "sells": ["hydrogen", "helium", "alloys"],
       "wants": ["food", "machinery", "water"]
     },
@@ -84,6 +95,7 @@
       "name": "Hollow Harbour",
       "description": "The only port in the system with a roof. They dig relics out of the walls and never ask whose.",
       "position": [22000, 3500, 100500],
+      "design": "hangar",
       "sells": ["relics", "crystals"],
       "wants": ["food", "medicine", "electronics"]
     }

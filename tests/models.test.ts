@@ -1,8 +1,10 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { expect, it } from 'vitest';
-import { buildCrate, buildMine, buildRaider, buildRock, buildStation, buildWreckage, raiderPaint } from '../src/render/models';
+import { buildCrate, buildMine, buildRaider, buildRock, buildWreckage, raiderPaint } from '../src/render/models';
 import { buildShip } from '../src/render/ship-model';
+import { buildStationOf } from '../src/render/station';
+import { STATION_DESIGNS } from '../src/sim/hulls';
 import { buildSphere } from '../src/render/sphere';
 import { noiseTexture } from '../src/render/textures';
 import { loadSystems } from '../src/data/systems';
@@ -15,7 +17,7 @@ it('builds every model', () => {
   const scene = new Scene(new NullEngine());
   buildShip(scene);
   buildRaider(scene, 'raider', raiderPaint(scene));
-  buildStation(scene, 'station');
+  for (const design of STATION_DESIGNS) buildStationOf(scene, design, design, noiseTexture(scene));
   const sphere = createWorld(loadSystems()[0]!, STARTER_SHIP).places.find(isHollow)!;
   buildSphere(scene, sphere, '#888888', '#ffaa66', noiseTexture(scene));
   buildRock(scene, 1);

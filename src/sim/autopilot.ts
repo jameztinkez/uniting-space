@@ -1,5 +1,6 @@
 import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
+import { fromHull } from './hulls';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
 
@@ -41,7 +42,7 @@ const stopDistance = (p: Place): number => {
 
 /** A point in space to steer for, dressed as a place. */
 const waypoint = (place: Place, position: Vec3): Place => ({
-  ...place, kind: 'sphere', position, radius: 0, heatRadius: 0, gravityRadius: 2500, cloud: null, shell: null, enclosure: null,
+  ...place, kind: 'sphere', position, radius: 0, heatRadius: 0, gravityRadius: 2500, cloud: null, shell: null, hull: null, enclosure: null,
 });
 
 /** Turns the autopilot on, off or towards somewhere new, as the pilot asks. */
@@ -72,6 +73,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   // Spheres are reached at a door. Inside one already is close enough.
   const place = passage ? waypoint(destination, passage.aim)
     : isHollow(destination) ? waypoint(destination, isInside(destination, ship.position) ? ship.position : nearestDoorstep(destination, ship.position))
+    // Stop in front of the way in, not behind it.
+    : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
     : destination;
   const controls: Controls = {
     ...pilot, yaw: 0, pitch: 0, roll: 0, strafeX: 0, strafeY: 0, throttleChange: 0,

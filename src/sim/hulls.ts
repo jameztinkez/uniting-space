@@ -1,0 +1,123 @@
+import { type Quat, type Vec3, add, clamp, distance, length, rotate, scale, sub, vec } from './math';
+
+/** A box, lined up with the hull it belongs to. */
+export interface Block {
+  at: Vec3;
+  /** Half its width, height and length. */
+  half: Vec3;
+}
+
+/** Something built of boxes and balls, which ships can fly around and between. */
+export interface Hull {
+  blocks: Block[];
+  balls: { at: Vec3; radius: number }[];
+  /** Where ships fly in, looking outwards along +Z. Null if there is no way in. */
+  berth: Vec3 | null;
+}
+
+/** Room a ship needs on every side. Much closer than to a planet, so it can fly indoors. */
+export const SHIP_ROOM = 12;
+
+const box = (x: number, y: number, z: number, w: number, h: number, l: number): Block => ({
+  at: vec(x, y, z), half: vec(w / 2, h / 2, l / 2),
+});
+
+/** A hold with its front open, big enough to fly into. */
+const hangar: Hull = {
+  blocks: [
+    box(0, -85, 0, 316, 16, 440), box(0, 85, 0, 316, 16, 440), box(-150, 0, 0, 16, 160, 440), box(150, 0, 0, 16, 160, 440),
+    box(0, 0, -222, 316, 186, 16),
+    box(-166, 0, 240, 10, 150, 50), box(166, 0, 240, 10, 150, 50),
+    box(70, 122, -110, 80, 60, 130), box(70, 164, -130, 36, 26, 50), box(-80, 106, 80, 60, 28, 60),
+    box(-100, -58, -180, 70, 38, 50), box(-104, -24, -184, 50, 30, 40), box(96, -58, -176, 84, 38, 56),
+  ],
+  balls: [],
+  berth: vec(0, -8, -40),
+};
+
+/** Two rows of arches with a lane down the middle, open at both ends. */
+const gantry: Hull = {
+  blocks: [
+    ...[-250, -150, -50, 50, 150, 250].flatMap((z) => [
+      box(0, 98, z, 216, 18, 22), box(0, -98, z, 216, 18, 22), box(-98, 0, z, 18, 196, 22), box(98, 0, z, 18, 196, 22),
+    ]),
+    ...[-98, 98].flatMap((x) => [-98, 98].map((y) => box(x, y, 0, 14, 14, 520))),
+    box(0, 136, -20, 70, 58, 220), box(0, 182, 40, 26, 34, 40),
+    box(-126, 0, -100, 40, 70, 80), box(126, 20, 100, 40, 90, 80), box(-126, -20, 100, 40, 50, 70),
+  ],
+  balls: [],
+  berth: vec(0, 0, 0),
+};
+
+/** Tanks around a tower. Nothing to fly into, but room to fly between. */
+const refinery: Hull = {
+  blocks: [
+    box(0, 0, 0, 44, 300, 44), box(0, 46, 0, 190, 10, 190), box(0, 112, 0, 90, 26, 90), box(0, -130, 0, 80, 40, 80),
+    box(0, -30, 84, 12, 12, 90), box(0, -30, -84, 12, 12, 90), box(84, -30, 0, 90, 12, 12), box(-84, -30, 0, 90, 12, 12),
+  ],
+  balls: [
+    { at: vec(0, -30, 130), radius: 46 }, { at: vec(0, -30, -130), radius: 46 },
+    { at: vec(130, -30, 0), radius: 46 }, { at: vec(-130, -30, 0), radius: 46 },
+  ],
+  berth: null,
+};
+
+export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
+export type StationDesign = (typeof STATION_DESIGNS)[number];
+
+/** The wheel spins, so ships are simply kept away from it. */
+export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery };
+/** How far each station reaches from its middle. */
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200 };
+
+/** Something with a hull, somewhere in space. */
+export interface Solid {
+  position: Vec3;
+  orientation: Quat;
+  hull: Hull;
+}
+
+const unturn = ({ x, y, z, w }: Quat): Quat => ({ x: -x, y: -y, z: -z, w });
+
+/** A point in space as the hull sees it. */
+export const toHull = ({ position, orientation }: Omit<Solid, 'hull'>, point: Vec3): Vec3 =>
+  rotate(unturn(orientation), sub(point, position));
+export const fromHull = ({ position, orientation }: Omit<Solid, 'hull'>, point: Vec3): Vec3 =>
+  add(position, rotate(orientation, point));
+
+/**
+ * Where a ball of this size overlaps the hull, how to get it out: which way, and how far.
+ * Null if it is clear.
+ */
+export const overlap = (solid: Solid, point: Vec3, room = SHIP_ROOM): { normal: Vec3; depth: number } | null => {
+  const p = toHull(solid, point);
+  let deepest: { normal: Vec3; depth: number } | null = null;
+  const consider = (normal: Vec3, depth: number): void => {
+    if (depth > (deepest?.depth ?? 0)) deepest = { normal, depth };
+  };
+  for (const { at, half } of solid.hull.blocks) {
+    const o = sub(p, at);
+    const nearest = vec(clamp(o.x, -half.x, half.x), clamp(o.y, -half.y, half.y), clamp(o.z, -half.z, half.z));
+    const away = sub(o, nearest);
+    const gap = length(away);
+    if (gap >= room) continue;
+    if (gap > 0) {
+      consider(scale(away, 1 / gap), room - gap);
+      continue;
+    }
+    // Its middle is inside the box: leave by the nearest side.
+    const [dx, dy, dz] = [half.x - Math.abs(o.x), half.y - Math.abs(o.y), half.z - Math.abs(o.z)];
+    const least = Math.min(dx, dy, dz);
+    const normal = least === dx ? vec(Math.sign(o.x) || 1, 0, 0) : least === dy ? vec(0, Math.sign(o.y) || 1, 0) : vec(0, 0, Math.sign(o.z) || 1);
+    consider(normal, least + room);
+  }
+  for (const { at, radius } of solid.hull.balls) {
+    const gap = distance(p, at);
+    if (gap < radius + room) consider(gap > 0 ? scale(sub(p, at), 1 / gap) : vec(0, 1, 0), radius + room - gap);
+  }
+  // TypeScript does not see that `consider` sets this.
+  const found = deepest as { normal: Vec3; depth: number } | null;
+  return found && { normal: rotate(solid.orientation, found.normal), depth: found.depth };
+};
+
+export const isInHull = (solid: Solid, point: Vec3): boolean => overlap(solid, point, 0.01) !== null;

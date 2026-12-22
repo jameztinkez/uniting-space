@@ -1,4 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub } from './math';
+import { type Solid, isInHull, overlap } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
 
@@ -24,6 +25,10 @@ export const collide = (world: World, mover: Mover): boolean => {
     if (isOpen(p)) continue;
     if (isHollow(p)) {
       hit = bounceOffShell(p, mover) || hit;
+      continue;
+    }
+    if (p.hull) {
+      if (distance(p.position, mover.position) < p.radius + HULL_CLEARANCE) hit = bounceOffHull({ ...p, hull: p.hull }, mover) || hit;
       continue;
     }
     if (p.kind !== 'field') {
@@ -75,6 +80,18 @@ const rebound = (mover: Mover, normal: Vec3): boolean => {
   return true;
 };
 
+/** In a corner a ship touches two walls, so it takes more than one push to get clear. */
+export const bounceOffHull = (solid: Solid, mover: Mover): boolean => {
+  let hit = false;
+  for (let i = 0; i < 3; i++) {
+    const touch = overlap(solid, mover.position);
+    if (!touch) break;
+    mover.position = add(mover.position, scale(touch.normal, touch.depth + 0.01));
+    hit = rebound(mover, touch.normal) || hit;
+  }
+  return hit;
+};
+
 const bounceOffShell = (p: HollowPlace, mover: Mover): boolean => {
   const offset = sub(mover.position, p.position);
   const range = length(offset);
@@ -119,6 +136,10 @@ export const insideSolid = (world: World, point: Vec3): boolean => {
     const range = distance(p.position, point);
     if (isHollow(p)) {
       if (range > p.shell.inner && range < p.radius && !doorAt(p.shell, sub(point, p.position))) return true;
+      continue;
+    }
+    if (p.hull) {
+      if (range < p.radius && isInHull({ ...p, hull: p.hull }, point)) return true;
       continue;
     }
     if (p.kind !== 'field') {
