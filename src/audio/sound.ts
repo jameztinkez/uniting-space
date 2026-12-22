@@ -74,6 +74,11 @@ export class Sound {
     if (stage === 'enter') this.loops?.set(SILENT);
   }
 
+  /** Plays a sound for something that happened on a screen rather than in flight. */
+  cue(name: EffectName): void {
+    this.play(name);
+  }
+
   update(world: World): void {
     if (!this.kit || !this.loops) return;
     this.loops.set(loopLevels(world));
@@ -111,6 +116,16 @@ export class Sound {
         return this.play('refused');
       case 'debris':
         return event.inside ? this.play('debris') : undefined;
+      case 'docked':
+        this.loops?.set(SILENT);
+        return this.play('docked');
+      case 'dock-refused':
+      case 'gear-refused':
+        return this.play('refused');
+      case 'turret':
+        return this.play(event.on ? 'autopilotOn' : 'autopilotOff');
+      case 'gear':
+        return this.gear(event);
       case 'salvaged':
         return this.play('salvaged');
       case 'no-mines':
@@ -131,6 +146,13 @@ export class Sound {
         if (name) this.play(name);
       }
     }
+  }
+
+  private gear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
+    if (phase === 'ready') return this.play('gearReady');
+    if (id === 'cloak') return this.play(phase === 'engaging' ? 'cloakOn' : phase === 'cooling' ? 'cloakOff' : 'autopilotOn');
+    if (id === 'aegis') return this.play(phase === 'active' ? 'aegisOn' : 'shieldDown');
+    this.play(id === 'emp' ? 'emp' : 'slingshot');
   }
 
   private play(name: EffectName, delay = 0, out?: AudioNode): void {

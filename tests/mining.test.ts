@@ -95,7 +95,7 @@ describe('mining', () => {
   });
 
   it('keeps cargo through a wormhole and loses it with the ship', () => {
-    const universe = createUniverse(systems, 'first-light', S);
+    const universe = createUniverse(systems, 'first-light');
     universe.current.hold = { iron: 7 };
     const door = placeOf(universe.current, 'quiet-door');
     const world = jump(universe, exitOf(universe, door)!);

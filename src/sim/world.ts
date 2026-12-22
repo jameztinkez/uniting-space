@@ -5,8 +5,13 @@ import {
   type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
 import { fly, updateAutopilot } from './autopilot';
+import { dock } from './docking';
+import { type Gear, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
+import type { Glut } from './market';
+import type { GearId } from './parts';
+import { type Pilot, createPilot } from './pilot';
 import { type Mine, stepMineRack, stepMines } from './mines';
 import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } from './salvage';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
@@ -66,6 +71,11 @@ export type WorldEvent =
   | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
+  | { type: 'docked'; place: Place }
+  | { type: 'dock-refused'; reason: 'speed' | 'range' }
+  | { type: 'gear'; id: GearId; phase: 'ready' | 'engaging' | 'active' | 'cooling' }
+  | { type: 'gear-refused'; id: GearId; reason: 'missing' | 'recharging' | 'warp' | 'debris' }
+  | { type: 'turret'; on: boolean }
   | { type: 'salvaged'; contents: Salvage }
   | { type: 'mine-dropped'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'no-mines' }
@@ -98,6 +108,8 @@ export interface World {
   autopilot: Place | null;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
   haven: Place | null;
+  /** The station the ship is docked at. Nothing moves meanwhile. */
+  docked: Place | null;
   /** Seconds the player has spent in this system. */
   time: number;
   /** Time played, across all systems, when the player last left this one. */
@@ -106,6 +118,10 @@ export interface World {
   scanCooldown: number;
   defences: Defences;
   arms: Arms;
+  /** The player's money, parts and equipment. Shared by every system. */
+  pilot: Pilot;
+  gear: Gear;
+  glut: Glut;
   hold: Hold;
   mining: Mining;
   tractor: Tractor;
@@ -129,7 +145,7 @@ export const ROCK_VARIANTS = 4;
 /** How close you must come to stumble on something hidden in a plasma cloud. */
 const SIGHT_IN_CLOUD = 1000;
 
-export const createWorld = (def: SystemDef, stats: ShipStats): World => {
+export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot()): World => {
   const places: Place[] = [
     place('star', def.star, def.star.radius, 5000, 12_000),
     ...def.planets.map((p) => place('planet', p, p.radius, 1500 + p.radius * 0.45, 6000)),
@@ -159,12 +175,16 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     debris: null,
     autopilot: null,
     haven: null,
+    docked: null,
     time: 0,
     leftAt: null,
     random: createRng(def.sky.seed),
     scanCooldown: 0,
     defences: { shield: stats.shield, hull: stats.hull, sinceHit: 0 },
     arms: createArms(stats),
+    pilot,
+    gear: createGear(),
+    glut: new Map(),
     hold: {},
     mining: createMining(),
     tractor: createTractor(),
@@ -238,6 +258,7 @@ export const gravityAhead = (world: World, seconds: number): Place | null => {
 
 export const stepWorld = (world: World, controls: Controls, dt: number): WorldEvent[] => {
   const events: WorldEvent[] = [];
+  if (world.docked) return events;
   world.time += dt;
   if (world.relaunchIn > 0) {
     world.relaunchIn -= dt;
@@ -274,19 +295,21 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   }
 
   updateAutopilot(world, pilot, events);
-  const controls = world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot;
-  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris !== null)) {
+  const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot, dt, events);
+  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris ? 'debris' : isCloaking(world) ? 'adrift' : null)) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
   if (ship.drive !== 'warp') softenApproach(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
+  stepTurret(world, dt, events);
   stepMineRack(world, controls, dt, events);
   stepSalvage(world, controls, dt, events);
   stepMining(world, controls, dt, events);
   stepScanner(world, controls.scan, dt, events);
   rechargeShield(world.defences, world.stats, dt);
   if (world.haven) service(world, dt);
+  if (controls.dock) dock(world, events);
 
   for (const p of world.places) {
     if (!p.charted && distance(p.position, ship.position) < p.chartRadius) {
@@ -325,6 +348,7 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
   world.defences = { shield: world.stats.shield, hull: world.stats.hull, sinceHit: 0 };
   world.arms = createArms(world.stats);
   world.hold = {};
+  world.gear = createGear();
   world.lock = null;
   world.bolts = [];
   world.torpedoes = [];

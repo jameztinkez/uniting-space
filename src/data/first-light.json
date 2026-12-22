@@ -67,13 +67,17 @@
       "id": "concord-station",
       "name": "Concord Station",
       "description": "The meeting place for every crew in First Light.",
-      "position": [21800, 900, 10400]
+      "position": [21800, 900, 10400],
+      "sells": ["food", "medicine", "electronics"],
+      "wants": ["iron", "titanium", "helium"]
     },
     {
       "id": "tarn-refinery",
       "name": "Tarn Refinery",
       "description": "Turns Goliath's clouds into fuel, day and night.",
-      "position": [-42000, 3800, -24000]
+      "position": [-42000, 3800, -24000],
+      "sells": ["hydrogen", "helium", "alloys"],
+      "wants": ["food", "machinery", "water"]
     }
   ],
   "fields": [

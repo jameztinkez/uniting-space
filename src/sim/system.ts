@@ -35,7 +35,13 @@ const planet = z.strictObject({
   rings: z.boolean().default(false),
 });
 
-const station = z.strictObject({ ...common });
+const station = z.strictObject({
+  ...common,
+  /** Goods on sale here, at a low price. */
+  sells: z.array(z.enum(GOOD_IDS)).max(8).optional(),
+  /** Goods it pays extra for. */
+  wants: z.array(z.enum(GOOD_IDS)).max(8).optional(),
+});
 
 const field = z.strictObject({
   ...common,
@@ -147,6 +153,10 @@ const findLayoutProblems = (def: SystemDef): string[] => {
   ];
   const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders];
 
+  for (const s of def.stations) {
+    const both = s.sells?.find((good) => s.wants?.includes(good));
+    if (both) problems.push(`${s.id}: cannot both sell and want ${both}`);
+  }
   const seen = new Set<string>();
   for (const { id } of all) {
     if (seen.has(id)) problems.push(`${id}: this id is used more than once`);

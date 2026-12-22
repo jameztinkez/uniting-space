@@ -7,6 +7,9 @@ export const place = (element: HTMLElement, x: number, y: number, extra = ''): v
   element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) ${extra}`;
 };
 
+/** Pixels at the bottom of the screen kept clear for the instruments and equipment. */
+const INSTRUMENTS = 250;
+
 /** A label pinned to something in space. When that thing is out of view it can become an arrow pointing to it. */
 export class Marker {
   private readonly root = document.createElement('div');
@@ -55,6 +58,6 @@ export class Marker {
     const reach = this.look === 'locked' ? 0.5 : 0.72;
     const radius = Math.max(60, Math.min(cx - 100, cy * reach));
     this.root.style.setProperty('--turn', `${angle + Math.PI / 2}rad`);
-    place(this.root, cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+    place(this.root, cx + Math.cos(angle) * radius, Math.min(cy + Math.sin(angle) * radius, window.innerHeight - INSTRUMENTS));
   }
 }

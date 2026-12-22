@@ -14,7 +14,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Scene } from '@babylonjs/core/scene';
 import { createNoise, layered } from './noise';
 
-type Point = [number, number, number];
+export type Point = [number, number, number];
 
 export const paint = (scene: Scene, name: string, hex: string, shine = 0.15): StandardMaterial => {
   const material = new StandardMaterial(name, scene);
@@ -60,7 +60,7 @@ const solid = (scene: Scene, name: string, points: Point[], faces: number[][]): 
 };
 
 /** Hexagonal hull through a series of cross-sections, given as [z, half width, half height, y]. */
-const hull = (scene: Scene, name: string, sections: [number, number, number, number][]): Mesh => {
+export const hull = (scene: Scene, name: string, sections: [number, number, number, number][]): Mesh => {
   const pieces: Mesh[] = [];
   const outline = ([z, w, h, y]: [number, number, number, number]): Point[] => [
     [w, y, z], [w * 0.55, y + h, z], [-w * 0.55, y + h, z], [-w, y, z], [-w * 0.6, y - h, z], [w * 0.6, y - h, z],
@@ -77,7 +77,7 @@ const hull = (scene: Scene, name: string, sections: [number, number, number, num
 };
 
 /** Six-sided block from two four-point ends. */
-const block = (scene: Scene, name: string, near: Point[], far: Point[]): Mesh =>
+export const block = (scene: Scene, name: string, near: Point[], far: Point[]): Mesh =>
   solid(scene, name, [...near, ...far], [
     [0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7],
   ]);
@@ -89,68 +89,6 @@ export interface ShipModel {
   /** 0 is idle, 1 is full throttle; the thruster and warp go beyond 1. */
   setThrust(level: number, flicker: number): void;
 }
-
-export const buildShip = (scene: Scene): ShipModel => {
-  const root = new TransformNode('ship', scene);
-  const bone = paint(scene, 'ship-bone', '#b9b3a6', 0.08);
-  const amber = paint(scene, 'ship-amber', '#d9812e', 0.3);
-  const steel = paint(scene, 'ship-steel', '#4a4d55', 0.4);
-  const glass = paint(scene, 'ship-glass', '#10202c', 0.9);
-  const flame = glow(scene, 'ship-flame', '#ffa658');
-  flame.alphaMode = Constants.ALPHA_ADD;
-  flame.alpha = 0.55;
-  for (const m of [bone, amber, steel, flame]) m.backFaceCulling = false;
-
-  const attach = (mesh: Mesh, material: StandardMaterial): Mesh => {
-    mesh.material = material;
-    mesh.parent = root;
-    return mesh;
-  };
-
-  attach(hull(scene, 'body', [
-    [10, 0.25, 0.15, -0.35], [6.5, 1.0, 0.55, -0.2], [2, 1.75, 1.0, 0], [-4, 1.9, 1.15, 0], [-7, 1.2, 0.8, 0.05],
-  ]), bone);
-  attach(hull(scene, 'spine', [[1.4, 0.35, 0.25, 1.0], [-1.5, 0.6, 0.45, 1.2], [-6.6, 0.4, 0.3, 0.9]]), amber);
-  const canopy = attach(CreateSphere('canopy', { segments: 12, diameter: 1 }, scene), glass);
-  canopy.scaling.set(1.5, 1.25, 4.2);
-  canopy.position.set(0, 0.72, 3.1);
-
-  const flames: Mesh[] = [];
-  for (const side of [1, -1]) {
-    const flip = (p: Point[]): Point[] => (side === 1 ? p : mirrored(p));
-    const wing = (x: number, front: number, back: number, y: number, thick: number): Point[] =>
-      flip([[x, y + thick, front], [x, y + thick, back], [x, y - thick, back], [x, y - thick, front]]);
-    attach(block(scene, 'wing', wing(1.4, 2.2, -5, -0.1, 0.28), wing(6.6, -2.8, -6, -0.75, 0.1)), bone);
-    attach(block(scene, 'wing-tip', wing(6.6, -2.8, -6, -0.75, 0.13), wing(8.2, -4.4, -6.8, -0.95, 0.06)), amber);
-    attach(block(
-      scene, 'fin',
-      flip([[1.5, 0.6, -3.4], [1.8, 0.6, -3.4], [1.8, 0.6, -6.8], [1.5, 0.6, -6.8]]),
-      flip([[2.6, 2.9, -6.0], [2.7, 2.9, -6.0], [2.7, 2.9, -7.8], [2.6, 2.9, -7.8]]),
-    ), bone);
-
-    const pod = attach(CreateCylinder('engine', { height: 5.4, diameterTop: 1.3, diameterBottom: 1.75, tessellation: 12 }, scene), steel);
-    pod.rotation.x = Math.PI / 2;
-    pod.position.set(side * 2.5, -0.15, -5);
-    const throat = attach(CreateCylinder('throat', { height: 0.1, diameter: 1.35, tessellation: 16 }, scene), glow(scene, 'throat-glow', '#ffd9a8'));
-    throat.rotation.x = Math.PI / 2;
-    throat.position.set(side * 2.5, -0.15, -7.72);
-    // The base sits on the origin so scaling lengthens the flame backwards only.
-    const plume = CreateCylinder('plume', { height: 1, diameterTop: 0, diameterBottom: 1.2, tessellation: 12 }, scene);
-    plume.rotation.x = -Math.PI / 2;
-    plume.position.z = -0.5;
-    plume.bakeCurrentTransformIntoVertices();
-    attach(plume, flame).position.set(side * 2.5, -0.15, -7.7);
-    flames.push(plume);
-  }
-
-  return {
-    root,
-    setThrust(level, flicker) {
-      const length = 0.6 + level * 5.5 * (1 + flicker * 0.12);
-      for (const f of flames) f.scaling.set(1 + level * 0.12, 1 + level * 0.12, length);
-    },
-  };
-};
 
 export interface RaiderPaint {
   hull: StandardMaterial;

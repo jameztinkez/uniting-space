@@ -8,14 +8,15 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
-import { type ShipModel, buildShip } from './models';
+import type { Loadout } from '../sim/parts';
+import { type PlayerShip, buildShip } from './ship-model';
 import { tunnelMaterial } from './shaders';
 
 /** What the pilot sees between two solar systems. */
 export class Tunnel {
   private readonly scene: Scene;
   private readonly material: ShaderMaterial;
-  private readonly ship: ShipModel;
+  private ship: PlayerShip | null = null;
   private readonly glow: PointLight;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private time = 0;
@@ -45,13 +46,15 @@ export class Tunnel {
     screen.material = this.material;
     screen.alwaysSelectAsActiveMesh = true;
 
-    this.ship = buildShip(this.scene);
-    this.ship.root.rotationQuaternion = Quaternion.Identity();
-    for (const mesh of this.scene.meshes) mesh.renderingGroupId = mesh === screen ? 0 : 1;
   }
 
   /** Starts a journey between stars of these colours. */
-  begin(from: string, to: string): void {
+  begin(from: string, to: string, loadout: Loadout): void {
+    this.ship?.dispose();
+    this.ship = buildShip(this.scene, loadout);
+    this.ship.root.rotationQuaternion = Quaternion.Identity();
+    // The tunnel itself is group 0, so it stays behind.
+    for (const mesh of this.ship.root.getChildMeshes()) mesh.renderingGroupId = 1;
     this.time = this.travel = 0;
     const [near, far] = [Color3.FromHexString(from), Color3.FromHexString(to)];
     this.material.setColor3('from', near);
@@ -71,6 +74,7 @@ export class Tunnel {
     this.glow.intensity = 0.7 + progress;
 
     const sway = this.calm ? 0 : 1;
+    if (!this.ship) return;
     const { root } = this.ship;
     root.position.set(Math.sin(this.time * 1.1) * 2.2 * sway, Math.sin(this.time * 1.7) * 1.2 * sway, 0);
     Quaternion.FromEulerAnglesToRef(

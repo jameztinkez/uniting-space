@@ -1,0 +1,99 @@
+import { z } from 'zod';
+import { GOOD_IDS, type Hold } from './goods';
+import {
+  GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
+} from './parts';
+import type { World } from './world';
+
+/** What belongs to the player rather than to a place, so it comes along everywhere. */
+export interface Pilot {
+  credits: number;
+  parts: PartId[];
+  gear: GearId[];
+  loadout: Loadout;
+}
+
+export const createPilot = (): Pilot => {
+  const loadout = starterLoadout();
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout };
+};
+
+const count = z.number().int().min(0).max(1e9);
+const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
+const progressFile = z.object({
+  version: z.literal(1),
+  system: z.string(),
+  pilot: z.object({
+    credits: count,
+    parts: z.array(z.enum(PART_IDS)),
+    gear: z.array(z.enum(GEAR_IDS)),
+    loadout: z.object({
+      parts: z.record(z.enum(SLOTS), z.enum(PART_IDS)),
+      gear: z.array(z.enum(GEAR_IDS)),
+      colours: z.partialRecord(z.enum(PAINTED), colour),
+    }),
+  }),
+  hold: z.partialRecord(z.enum(GOOD_IDS), count),
+  torpedoes: count,
+  mines: count,
+  /** Ids of places found, by system. */
+  found: z.record(z.string(), z.object({ charted: z.array(z.string()), detected: z.array(z.string()) })),
+});
+
+/** Everything kept between visits. */
+export interface Progress {
+  version: 1;
+  system: string;
+  pilot: Pilot;
+  hold: Hold;
+  torpedoes: number;
+  mines: number;
+  found: Record<string, { charted: string[]; detected: string[] }>;
+}
+
+/** `before` supplies the charts of systems not visited since. */
+export const progressOf = (worlds: Iterable<World>, current: World, before: Progress | null): Progress => ({
+  version: 1,
+  system: current.def.id,
+  pilot: current.pilot,
+  hold: current.hold,
+  torpedoes: current.arms.torpedoes,
+  mines: current.arms.mines,
+  found: { ...before?.found, ...Object.fromEntries([...worlds].map(({ def, places }) => [def.id, {
+    charted: places.filter((p) => p.charted).map((p) => p.id),
+    detected: places.filter((p) => p.detected).map((p) => p.id),
+  }])) },
+});
+
+/**
+ * Reads saved progress, or returns null if it is missing or damaged. If the rules have changed since
+ * and the ship could no longer fly, everything owned is kept and only what does not fit is taken off.
+ */
+export const parseProgress = (saved: unknown): Progress | null => {
+  const read = progressFile.safeParse(saved);
+  if (!read.success) return null;
+  const { pilot } = read.data;
+  const starter = starterLoadout();
+  const owned = [...new Set([...SLOTS.map((slot) => starter.parts[slot]), ...pilot.parts])];
+  const loadout: Loadout = {
+    parts: { ...pilot.loadout.parts },
+    gear: [...new Set(pilot.loadout.gear)].filter((id) => pilot.gear.includes(id)),
+    colours: { ...starter.colours, ...pilot.loadout.colours },
+  };
+  for (const slot of SLOTS) {
+    if (PARTS[loadout.parts[slot]].slot !== slot || !owned.includes(loadout.parts[slot])) loadout.parts[slot] = starter.parts[slot];
+  }
+  while (powerUse(loadout) > powerSupply(loadout) && loadout.gear.length > 0) loadout.gear.pop();
+  if (powerUse(loadout) > powerSupply(loadout)) loadout.parts = { ...starter.parts, engine: loadout.parts.engine };
+  return { ...read.data, pilot: { ...pilot, parts: owned, loadout } };
+};
+
+/** Puts what was found before back on the charts. */
+export const restoreFound = (world: World, progress: Progress): void => {
+  const found = progress.found[world.def.id];
+  if (!found) return;
+  for (const p of world.places) {
+    p.charted = found.charted.includes(p.id);
+    p.detected = found.detected.includes(p.id);
+  }
+};

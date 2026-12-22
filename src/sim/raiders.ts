@@ -1,8 +1,10 @@
 import { type Defences, leadPoint, rechargeShield } from './combat';
 import {
-  type Quat, type Vec3, add, angleBetween, approachVec, clamp, cross, distance, identity, length, lookRotation, normalize,
-  rotate, scale, slerp, sub, vec,
+  type Quat, type Vec3, add, angleBetween, approachVec, clamp, cross, distance, fromRotationVector, identity, length, lookRotation, mul,
+  normalize, normalizeQuat, rotate, scale, slerp, sub, vec,
 } from './math';
+import { isCloaked } from './gear';
+import { drift as coast } from './salvage';
 import { forwardOf } from './ship';
 import { collide } from './solids';
 import { RAIDER_SIGHT, type SystemDef, toVec } from './system';
@@ -34,7 +36,9 @@ export interface Raider {
   cooldown: number;
   /** Seconds left before it finds the player again. While above zero it chases `lastSeen` and holds fire. */
   lostFor: number;
-  /** Seconds spent looking for a player hidden in plasma. */
+  /** Seconds left with its systems knocked out. */
+  stunnedFor: number;
+  /** Seconds spent looking for a player who is hidden. */
   searchingFor: number;
   /** Mines it still carries, dropped on anyone who gets behind it. */
   mines: number;
@@ -77,7 +81,7 @@ const EVADE_TIME = 0.35;
 const EVADE_SPEED = 40;
 const LOST_FOR = 2.5;
 const WARY_FOR = 3;
-/** How long raiders look for someone hidden in plasma before going home. */
+/** How long raiders look for someone hidden before going home. */
 const SEARCH_FOR = 12;
 const RETURN_AFTER = 120;
 const RETURN_RANGE = 15_000;
@@ -107,6 +111,7 @@ export const createRaiders = (def: SystemDef): Raider[] =>
         shotsLeft: RAIDER.burst,
         cooldown: 1,
         lostFor: 0,
+        stunnedFor: 0,
         searchingFor: 0,
         mines: 0,
         mineCooldown: 0,
@@ -130,7 +135,7 @@ export const sendHome = (raider: Raider): void => {
   // About half of them carry mines.
   raider.mines = raider.phase % 4 > 2 ? 3 : 0;
   raider.mineCooldown = 3;
-  raider.lostFor = raider.waryFor = raider.searchingFor = 0;
+  raider.lostFor = raider.waryFor = raider.searchingFor = raider.stunnedFor = 0;
 };
 
 /** Settles the raiders after the player has been in another system for `seconds`. */
@@ -151,7 +156,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
   // Stations are safe ground: raiders will not follow you there.
   const untouchable = world.haven !== null || world.relaunchIn > 0;
   const evading = trackEvasion(world, dt);
-  const concealed = world.cloud !== null;
+  const concealed = world.cloud !== null || isCloaked(world);
   let shaken = false;
   for (const raider of world.raiders) {
     const range = distance(raider.position, ship.position);
@@ -171,7 +176,11 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     }
     raider.searchingFor = concealed && raider.mode === 'attack' ? raider.searchingFor + dt : 0;
     if (raider.searchingFor > SEARCH_FOR) raider.mode = 'patrol';
-    shaken = updateTracking(world, raider, evading, dt) || shaken;
+    shaken = updateTracking(world, raider, evading, concealed, dt) || shaken;
+    if (raider.stunnedFor > 0) {
+      tumble(world, raider, dt);
+      continue;
+    }
     fly(world, raider, dt);
     if (raider.mode === 'attack') shoot(world, raider, dt, events);
     rechargeShield(raider.defences, RAIDER, dt);
@@ -192,9 +201,9 @@ const trackEvasion = (world: World, dt: number): boolean => {
 };
 
 /** Loses and regains the raider's lock on the player. Returns true at the moment it is lost. */
-const updateTracking = (world: World, raider: Raider, evading: boolean, dt: number): boolean => {
-  if (world.cloud) {
-    // Nothing can hold a lock on a ship in plasma, so it searches where the player was last seen.
+const updateTracking = (world: World, raider: Raider, evading: boolean, concealed: boolean, dt: number): boolean => {
+  if (concealed) {
+    // Nothing can hold a lock on a ship in plasma or under a cloak, so it searches where the player was last seen.
     const lost = raider.lostFor <= 0 && raider.mode === 'attack';
     if (lost) raider.lastSeen = { position: world.ship.position, velocity: world.ship.velocity };
     raider.lostFor = LOST_FOR;
@@ -213,6 +222,18 @@ const updateTracking = (world: World, raider: Raider, evading: boolean, dt: numb
   raider.lostFor = LOST_FOR;
   raider.lastSeen = { position: world.ship.position, velocity: world.ship.velocity };
   return true;
+};
+
+/** Drifts without power, still moving as it was. */
+const tumble = (world: World, raider: Raider, dt: number): void => {
+  raider.stunnedFor -= dt;
+  raider.previousPosition = raider.position;
+  raider.previousOrientation = raider.orientation;
+  raider.orientation = normalizeQuat(mul(raider.orientation, fromRotationVector(vec(0.5 * dt, 0.2 * dt, 1.1 * dt))));
+  raider.matched = coast(world, raider.matched, dt);
+  raider.velocity = add(raider.matched, raider.drift);
+  raider.position = add(raider.position, scale(raider.velocity, dt));
+  if (collide(world, raider)) raider.drift = sub(raider.velocity, raider.matched);
 };
 
 /** What the raider is chasing: the player, or a guess at where they went. */

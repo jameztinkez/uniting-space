@@ -1,13 +1,17 @@
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, add, clamp, length, lookRotation, rotate, scale, slerp, sub, vec } from '../sim/math';
+import { EMP_RANGE } from '../sim/gear';
 import { coastDown } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
@@ -82,7 +86,11 @@ export class CombatView {
   private readonly beam: Mesh;
   private readonly beamMaterials: Record<'mining' | 'tractor', StandardMaterial>;
   private sparkIn = 0;
+  private crackleIn = 0;
   private pulseAge = Infinity;
+  private readonly aegis: Mesh;
+  private readonly emp: Mesh;
+  private empAge = Infinity;
   private time = 0;
 
   constructor(scene: Scene, world: World) {
@@ -131,11 +139,40 @@ export class CombatView {
     pulseMaterial.alpha = 0.99;
     this.pulse.material = pulseMaterial;
     this.pulse.isVisible = false;
+
+    this.aegis = CreateSphere('aegis', { diameter: 2, segments: 24 }, scene);
+    const aegisMaterial = glow(scene, 'aegis', '#8fd0ff');
+    // Bright at the rim and clear in the middle, so it never hides what is behind it.
+    aegisMaterial.emissiveFresnelParameters = new FresnelParameters({
+      bias: 0.02, power: 3.4, leftColor: Color3.White(), rightColor: Color3.Black(),
+    });
+    aegisMaterial.alphaMode = Constants.ALPHA_ADD;
+    aegisMaterial.alpha = 0.99;
+    this.aegis.material = aegisMaterial;
+    this.aegis.isVisible = false;
+
+    this.emp = CreateTorus('emp-pulse', { diameter: 2, thickness: 0.07, tessellation: 72 }, scene);
+    const empMaterial = glow(scene, 'emp-pulse', '#b9a4ff');
+    empMaterial.alphaMode = Constants.ALPHA_ADD;
+    empMaterial.alpha = 0.99;
+    this.emp.material = empMaterial;
+    this.emp.alwaysSelectAsActiveMesh = true;
+    this.emp.isVisible = false;
   }
 
   react(event: WorldEvent, world: World): void {
     const relative = (p: Vec3): Vec3 => sub(p, world.ship.position);
     if (event.type === 'scan') this.pulseAge = 0;
+    if (event.type === 'gear' && event.id === 'emp' && event.phase === 'cooling') {
+      this.empAge = 0;
+      this.flash(vec(), world.ship.velocity, 'shield', 110, 0.45);
+    }
+    if (event.type === 'gear' && event.id === 'slingshot' && event.phase === 'cooling') {
+      for (let i = 0; i < 10; i++) {
+        const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+        this.flash(scale(way, 20), add(world.ship.velocity, scale(way, 260)), 'shield', 30 + Math.random() * 30, 0.5);
+      }
+    }
     if (event.type === 'hit') {
       const shield = event.layer === 'shield';
       // Smaller on the player's own ship, which sits right in front of the camera.
@@ -183,6 +220,7 @@ export class CombatView {
     this.crates.draw(world.crates.map(tumbling));
     for (const from of ['player', 'raider'] as const) this.mines[from].draw(world.mines.filter((m) => m.from === from).map(tumbling));
 
+    this.drawGear(world, seconds);
     this.drawBeam(frame, seconds);
     this.drawFlashes(world, seconds);
     this.pulseAge += seconds;
@@ -192,6 +230,28 @@ export class CombatView {
       const radius = 20 + 2600 * spread ** 1.6;
       this.pulse.scaling.set(radius, radius, radius);
       this.pulse.visibility = (1 - spread) * 0.8;
+    }
+  }
+
+  private drawGear(world: World, seconds: number): void {
+    const { phase, left } = world.gear.timers.aegis;
+    this.aegis.isVisible = phase === 'active' && world.relaunchIn <= 0 && !world.docked;
+    this.aegis.scaling.setAll(13 + 0.25 * Math.sin(this.time * 3));
+    // Flickers in its last seconds, as a warning.
+    this.aegis.visibility = left < 6 && Math.sin(this.time * 16) < 0 ? 0.15 : 0.7;
+
+    this.empAge += seconds;
+    const spread = this.empAge / 0.7;
+    this.emp.isVisible = spread < 1;
+    this.emp.scaling.setAll(20 + EMP_RANGE * spread ** 1.4);
+    this.emp.visibility = Math.max(0, 1 - spread) ** 0.7;
+    this.crackleIn -= seconds;
+    if (this.crackleIn > 0) return;
+    this.crackleIn = 0.12;
+    for (const raider of world.raiders) {
+      if (!raider.alive || raider.stunnedFor <= 0) continue;
+      const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+      this.flash(add(sub(raider.position, world.ship.position), scale(way, 14)), raider.velocity, 'shield', 7 + Math.random() * 8, 0.16);
     }
   }
 

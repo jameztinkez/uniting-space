@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: one ship, two solar systems joined by a wormhole, thrusters, inertia, warp, a scanner, lasers, torpedoes, raiders to fight and sound.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: two solar systems joined by wormholes, thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -19,10 +19,17 @@ Then open http://localhost:5173. Press `H` in the game to show or hide the contr
 - `src/audio` makes every sound in code, so there are no audio files. `effects.ts` has one-off sounds, `loops.ts` the engine, warp and wormhole, and `mix.ts` decides how loud things are.
 - `src/ui` handles the instruments, keyboard and mouse.
 - `src/data` holds solar systems.
+- `src/progress.ts` saves the player's credits, ship, cargo and charts in the browser every few seconds. `src/sim/pilot.ts` checks a save when it is read, and takes off anything the ship can no longer power.
 
 ## Tuning the ship
 
 Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/ship.ts`. `driftResponse` sets how far it slides in turns, and `coastDrag` sets how quickly it slows after you cut the engine at warp speed. Gravity stops the warp drive but not coasting; `CLOSING_RATE` in `src/sim/solids.ts` sets how late the ship brakes when it heads straight at a planet or station. Raiders are tuned in `RAIDER` in `src/sim/raiders.ts`, and the `EVADE_` numbers there set how hard you must thrust off course to break their lock.
+
+## Ship parts, equipment and prices
+
+`src/sim/parts.ts` lists every ship part and piece of equipment, with its price, its power and what it changes. Parts change the numbers in `STARTER_SHIP`; the engine sets how much power there is for the rest. `src/render/ship-model.ts` gives each part its shape. Timings for the cloak, EMP, battleship shield and slingshot are in `GEAR_TIMES` in `src/sim/gear.ts`. Prices are worked out in `src/sim/market.ts`.
+
+Salvage is in `src/sim/salvage.ts` and mines in `src/sim/mines.ts`.
 
 ## Solar system files
 
@@ -31,6 +38,8 @@ A system is one JSON file. `src/sim/system.ts` defines the format and rejects ba
 To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed.
 
 A field with `"kind": "debris"` is wreckage: it knocks ships out of warp, chokes their engines and is invisible to the autopilot.
+
+Stations can list the goods they `sells` cheaply and the goods they `wants` and pay extra for.
 
 Fields can say what they are made of with `yields`, most common first. The goods are listed in `src/sim/goods.ts`.
 

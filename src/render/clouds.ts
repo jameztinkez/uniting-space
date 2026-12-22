@@ -33,7 +33,7 @@ interface DrawnCloud {
 /** Plasma clouds: glowing from outside, and thick haze from within. */
 export class Clouds {
   private readonly clouds: DrawnCloud[];
-  private readonly within: Mesh[] = [];
+  private within: Mesh[] = [];
   private readonly outside: Mesh[] = [];
   private density = 0;
 
@@ -67,9 +67,15 @@ export class Clouds {
       const glows = mesh.material?.alphaMode === Constants.ALPHA_ADD;
       const roams = raiders.has(place) || mesh.name.startsWith('bolt') || /^(torpedo|crate|mine-)/.test(mesh.name);
       mesh.applyFog = !glows && (roams || placesInClouds.has(place));
-      const near = place === 'ship' || mesh.name.startsWith('flash') || mesh.name === 'dust' || mesh.name === 'scan-pulse' || mesh.name === 'mining-beam';
+      const near = place === 'ship' || mesh.name.startsWith('flash') || /^(dust|scan-pulse|mining-beam|emp-pulse|aegis)$/.test(mesh.name);
       (near || roams || placesInClouds.has(place) ? this.within : this.outside).push(mesh);
     }
+  }
+
+  /** Lets go of meshes that are about to be removed. */
+  forget(meshes: Mesh[]): void {
+    const gone = new Set(meshes);
+    this.within = this.within.filter((m) => !gone.has(m));
   }
 
   update(relative: (p: Vec3) => Vector3, eye: Vector3, ship: Vec3, time: number): void {

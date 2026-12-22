@@ -1,7 +1,9 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { expect, it } from 'vitest';
-import { buildCrate, buildMine, buildRaider, buildRock, buildShip, buildStation, buildWreckage, raiderPaint } from '../src/render/models';
+import { buildCrate, buildMine, buildRaider, buildRock, buildStation, buildWreckage, raiderPaint } from '../src/render/models';
+import { buildShip } from '../src/render/ship-model';
+import { GEAR_IDS, PARTS, PART_IDS, starterLoadout } from '../src/sim/parts';
 import { ROCK_VARIANTS } from '../src/sim/world';
 
 it('builds every model', () => {
@@ -19,4 +21,26 @@ it('builds every model', () => {
     expect(boundingSphere.radius).toBeGreaterThan(0.7);
     expect(boundingSphere.radius).toBeLessThan(1.6);
   }
+});
+
+it('gives the ship a different look for every part', () => {
+  const scene = new Scene(new NullEngine());
+  const shape = (change: (loadout: ReturnType<typeof starterLoadout>) => void): string => {
+    const loadout = starterLoadout();
+    change(loadout);
+    const ship = buildShip(scene, loadout);
+    const points = ship.root.getChildMeshes().map((m) => {
+      m.computeWorldMatrix(true);
+      return m.getBoundingInfo().boundingBox.centerWorld.asArray().map((n) => n.toFixed(2)).join();
+    });
+    ship.dispose();
+    return points.join(' ') + points.length;
+  };
+  const looks = PART_IDS.filter((id) => PARTS[id].price > 0).map((id) => shape((l) => { l.parts[PARTS[id].slot] = id; }));
+  looks.push(shape(() => {}), shape((l) => { l.gear = ['turret']; }), shape((l) => { l.gear = ['cloak']; }));
+  expect(new Set(looks).size).toBe(looks.length);
+  buildShip(scene, { ...starterLoadout(), gear: [...GEAR_IDS] }).dispose();
+  // Nothing may be left behind, since the ship is rebuilt on every change.
+  expect(scene.meshes).toHaveLength(0);
+  expect(scene.materials).toHaveLength(0);
 });
