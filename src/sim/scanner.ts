@@ -13,7 +13,9 @@ export const stepScanner = (world: World, wanted: boolean, dt: number, events: W
   world.scanCooldown = SCAN_COOLDOWN;
 
   const range = (p: Place): number => distance(p.position, world.ship.position) - p.radius;
-  const nearby = world.places.filter((p) => range(p) < SCAN_RANGE).sort((a, b) => range(a) - range(b));
+  // Nothing gets through the wall of a sphere, either way, except the sphere's own outline.
+  const walled = (p: Place): boolean => !p.shell && p.enclosure !== (world.sphere?.id ?? null);
+  const nearby = world.places.filter((p) => range(p) < SCAN_RANGE && !walled(p)).sort((a, b) => range(a) - range(b));
   // Plasma smothers the scanner, so what a cloud hides only shows from inside it.
   const revealed = nearby.filter((p) => p.hidden && !p.detected && !p.charted && (!p.cloud || p.cloud === world.cloud?.id));
   for (const p of revealed) p.detected = true;
@@ -22,9 +24,9 @@ export const stepScanner = (world: World, wanted: boolean, dt: number, events: W
   const faint = world.places
     .filter((p) => p.hidden && !p.detected && !p.charted && range(p) < FAINT_RANGE)
     .sort((a, b) => range(a) - range(b))[0];
-  const landmarks = world.places.filter((p) => !p.hidden);
+  const landmarks = world.places.filter((p) => !p.hidden && !p.enclosure);
   const landmark = faint
-    ? landmarks.find((p) => p.id === faint.cloud) ?? landmarks.reduce((best, p) =>
+    ? landmarks.find((p) => p.id === (faint.enclosure ?? faint.cloud)) ?? landmarks.reduce((best, p) =>
         distance(p.position, faint.position) < distance(best.position, faint.position) ? p : best)
     : null;
   events.push({ type: 'scan', nearby, revealed, faintNear: landmark });

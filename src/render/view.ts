@@ -23,7 +23,8 @@ import { type Quat, type Vec3, approach, clamp, fromRotationVector, length, mul,
 import { GEAR_TIMES, isCloaking } from '../sim/gear';
 import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
-import type { PlanetDef } from '../sim/system';
+import { type HollowPlace, isHollow } from '../sim/shell';
+import type { PlanetDef, SphereDef, SystemDef } from '../sim/system';
 import { type Place, ROCK_VARIANTS, type World, type WorldEvent } from '../sim/world';
 import { Dust, buildSky } from './backdrop';
 import { Clouds } from './clouds';
@@ -33,6 +34,7 @@ import { type PlayerShip, buildShip } from './ship-model';
 import { buildRock, buildStation, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
+import { buildSphere } from './sphere';
 import { Surface } from './surface';
 import { noiseTexture, ringTexture, sphereTexture } from './textures';
 
@@ -124,8 +126,9 @@ export class View {
 
     this.noise = noiseTexture(this.scene);
     const sky = buildSky(this.scene, world.def.sky, painting.nebula, 1 / engine.getHardwareScalingLevel());
-    this.buildStar(world);
+    this.buildStar(world.def.star, 11);
     for (const planet of world.def.planets) this.buildPlanet(planet);
+    for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const place of world.places) {
       if (place.kind === 'station') {
         const station = buildStation(this.scene, place.id);
@@ -180,7 +183,9 @@ export class View {
     const relative = (p: Vec3): Vector3 => new Vector3(p.x - position.x, p.y - position.y, p.z - position.z);
     for (const a of this.anchors) a.node.position.copyFrom(relative(a.position));
     for (const s of this.spinners) s.node.rotation.y += s.rate * seconds;
-    this.sun.position.copyFrom(this.anchors[0]!.node.position);
+    // The shell of a sphere keeps the system's star out, and its own star lights everything inside.
+    const daylight = this.anchors[0]!.node.position;
+    this.sun.position.copyFrom(world.sphere ? relative(world.sphere.position) : daylight);
 
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
@@ -197,7 +202,7 @@ export class View {
       material.cullBackFaces = !inside;
       material.setVector3('eye', this.camera.position);
       material.setVector3('centre', c);
-      material.setVector3('sunDirection', this.sun.position.subtract(c).normalize());
+      material.setVector3('sunDirection', daylight.subtract(c).normalize());
     }
     for (const surface of this.surfaces) surface.time = this.time;
     this.clouds.update(relative, this.camera.position, position, this.time);
@@ -313,12 +318,21 @@ export class View {
     return node;
   }
 
-  private buildStar(world: World): void {
-    const { star } = world.def;
-    // First anchor: the light follows it.
+  /** A hollow world, with its own star if it has one. */
+  private buildSphere(sphere: SphereDef, world: World): void {
+    const place = world.places.find((p): p is HollowPlace => p.id === sphere.id && isHollow(p))!;
+    const { root, surfaces } = buildSphere(this.scene, place, sphere.colour, sphere.core?.colour ?? '#c8d0e0', this.noise);
+    this.anchors.push({ node: root, position: place.position });
+    this.surfaces.push(...surfaces);
+    if (!sphere.core) return;
+    this.buildStar({ ...sphere.core, position: sphere.position }, 8);
+  }
+
+  /** `glare` is how many times wider than the star its light spills. The system's own star must be the first thing built: the light follows it. */
+  private buildStar(star: SystemDef['star'], glare: number): void {
     const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
     const surface = new StandardMaterial('star', this.scene);
-    surface.emissiveTexture = sphereTexture(this.scene, this.painting.star);
+    surface.emissiveTexture = sphereTexture(this.scene, this.painting.stars.get(star.id)!);
     surface.disableLighting = true;
     surface.useLogarithmicDepth = true;
     this.surfaces.push(new Surface(surface, 'star', this.noise));
@@ -341,16 +355,16 @@ export class View {
     context.fillStyle = gradient;
     context.fillRect(0, 0, size, size);
     halo.update();
-    const glare = new StandardMaterial('glare', this.scene);
-    glare.emissiveTexture = halo;
-    glare.disableLighting = true;
-    glare.alpha = 0.999;
-    glare.alphaMode = Constants.ALPHA_ADD;
-    glare.disableDepthWrite = true;
-    glare.useLogarithmicDepth = true;
-    const plane = CreatePlane('glare', { size: star.radius * 11 }, this.scene);
+    const spill = new StandardMaterial('glare', this.scene);
+    spill.emissiveTexture = halo;
+    spill.disableLighting = true;
+    spill.alpha = 0.999;
+    spill.alphaMode = Constants.ALPHA_ADD;
+    spill.disableDepthWrite = true;
+    spill.useLogarithmicDepth = true;
+    const plane = CreatePlane('glare', { size: star.radius * glare }, this.scene);
     plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    plane.material = glare;
+    plane.material = spill;
     plane.parent = root;
   }
 

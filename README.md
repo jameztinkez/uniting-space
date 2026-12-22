@@ -23,7 +23,7 @@ Then open http://localhost:5173. Press `H` in the game to show or hide the contr
 
 ## Tuning the ship
 
-Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/ship.ts`. `driftResponse` sets how far it slides in turns, and `coastDrag` sets how quickly it slows after you cut the engine at warp speed. Gravity stops the warp drive but not coasting; `CLOSING_RATE` in `src/sim/solids.ts` sets how late the ship brakes when it heads straight at a planet or station. Raiders are tuned in `RAIDER` in `src/sim/raiders.ts`, and the `EVADE_` numbers there set how hard you must thrust off course to break their lock.
+Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/ship.ts`. `driftResponse` sets how far it slides in turns, and `coastDrag` sets how quickly it slows after you cut the engine at warp speed. Gravity stops the warp drive but not coasting; `CLOSING_RATE` in `src/sim/solids.ts` sets how late the ship brakes when it heads straight at a planet or station. Suns burn ships that come close: `heatReach` in `src/sim/system.ts` sets how far out, and `src/sim/heat.ts` how badly. Raiders are tuned in `RAIDER` in `src/sim/raiders.ts`, and the `EVADE_` numbers there set how hard you must thrust off course to break their lock.
 
 ## Ship parts, equipment and prices
 
@@ -42,5 +42,7 @@ A field with `"kind": "debris"` is wreckage: it knocks ships out of warp, chokes
 Stations can list the goods they `sells` cheaply and the goods they `wants` and pay extra for.
 
 Fields can say what they are made of with `yields`, most common first. The goods are listed in `src/sim/goods.ts`.
+
+A system can list `spheres`: Dyson spheres, hollow shells that ships fly into through round `doors`, with a small star at the `core`. Stations and raiders can sit inside, where nobody sees them until they go in. `src/sim/shell.ts` has the walls and doors.
 
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

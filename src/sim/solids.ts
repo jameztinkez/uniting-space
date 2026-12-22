@@ -1,4 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub } from './math';
+import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
 
 const HULL_CLEARANCE = 30;
@@ -21,6 +22,10 @@ export const collide = (world: World, mover: Mover): boolean => {
   let hit = false;
   for (const p of world.places) {
     if (isOpen(p)) continue;
+    if (isHollow(p)) {
+      hit = bounceOffShell(p, mover) || hit;
+      continue;
+    }
     if (p.kind !== 'field') {
       hit = bounce(mover, p.position, p.radius + HULL_CLEARANCE) || hit;
       continue;
@@ -40,6 +45,10 @@ export const collide = (world: World, mover: Mover): boolean => {
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
     if (isOpen(p) || p.kind === 'field') continue;
+    if (isHollow(p)) {
+      softenShell(p, mover, world.stats.thrusterSpeed);
+      continue;
+    }
     const offset = sub(p.position, mover.position);
     const range = length(offset);
     const towards = scale(offset, 1 / range);
@@ -55,10 +64,52 @@ const bounce = (mover: Mover, centre: Vec3, radius: number): boolean => {
   if (length(offset) >= radius) return false;
   const normal = normalize(offset);
   mover.position = add(centre, scale(normal, radius));
+  return rebound(mover, normal);
+};
+
+/** Turns back any speed into the surface. Returns true if there was some. */
+const rebound = (mover: Mover, normal: Vec3): boolean => {
   const inward = dot(mover.velocity, normal);
   if (inward >= 0) return false;
   mover.velocity = sub(mover.velocity, scale(normal, inward * (1 + BOUNCE)));
   return true;
+};
+
+const bounceOffShell = (p: HollowPlace, mover: Mover): boolean => {
+  const offset = sub(mover.position, p.position);
+  const range = length(offset);
+  const [inner, outer] = [p.shell.inner - HULL_CLEARANCE, p.radius + HULL_CLEARANCE];
+  if (range <= inner || range >= outer) return false;
+  const door = doorAt(p.shell, offset);
+  if (door) {
+    // In the doorway only its round wall is in the way.
+    const { along, aside, off } = alongDoor(offset, door);
+    const free = door.radius - HULL_CLEARANCE;
+    if (off <= free) return false;
+    mover.position = add(p.position, add(scale(door.axis, along), scale(aside, free / off)));
+    return rebound(mover, scale(aside, -1 / off));
+  }
+  const outside = range > (inner + outer) / 2;
+  const outward = scale(offset, 1 / range);
+  mover.position = add(p.position, scale(outward, outside ? outer : inner));
+  return rebound(mover, outside ? outward : scale(outward, -1));
+};
+
+/** As for solid things, unless the ship is on course for a door. */
+const softenShell = (p: HollowPlace, mover: Mover, freely: number): void => {
+  const speed = length(mover.velocity);
+  if (speed <= freely) return;
+  const offset = sub(mover.position, p.position);
+  const range = length(offset);
+  const outside = range > p.radius;
+  if (!outside && range > p.shell.inner) return;
+  const face = outside ? p.radius : p.shell.inner;
+  const landing = meetsBall(offset, scale(mover.velocity, 1 / speed), face);
+  if (!landing || doorAt(p.shell, landing)) return;
+  const towards = scale(offset, (outside ? -1 : 1) / range);
+  const closing = dot(mover.velocity, towards);
+  const limit = freely + Math.max(0, Math.abs(range - face) - HULL_CLEARANCE) * CLOSING_RATE;
+  if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
 };
 
 /** True if a point is inside a star, planet, station or rock, so shots stop there. */
@@ -66,6 +117,10 @@ export const insideSolid = (world: World, point: Vec3): boolean => {
   for (const p of world.places) {
     if (isOpen(p)) continue;
     const range = distance(p.position, point);
+    if (isHollow(p)) {
+      if (range > p.shell.inner && range < p.radius && !doorAt(p.shell, sub(point, p.position))) return true;
+      continue;
+    }
     if (p.kind !== 'field') {
       if (range < p.radius) return true;
       continue;

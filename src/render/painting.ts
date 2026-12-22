@@ -171,7 +171,8 @@ const paintNebula = (colour: string, seed: number): Pixels => {
 
 /** All the large pictures one solar system needs. */
 export interface SystemPainting {
-  star: Pixels;
+  /** By star id. The heart of a sphere is a star too. */
+  stars: Map<string, Pixels>;
   nebula: Pixels;
   /** By planet id. */
   planets: Map<string, Pixels>;
@@ -179,7 +180,7 @@ export interface SystemPainting {
 
 /** Takes most of a second, so the game runs it on a background thread. See `painter.ts`. */
 export const paintSystem = (def: SystemDef): SystemPainting => ({
-  star: paintStar(def.star.colour),
+  stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s.colour)])),
   nebula: paintNebula(def.sky.colour, def.sky.seed),
   planets: new Map(def.planets.map((p) => [p.id, paintPlanet(p)])),
 });

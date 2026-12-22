@@ -43,6 +43,24 @@ const station = z.strictObject({
   wants: z.array(z.enum(GOOD_IDS)).max(8).optional(),
 });
 
+/**
+ * A Dyson sphere: a hollow shell that ships fly into through its doors. Stations, raiders and more can sit inside,
+ * where nobody sees them until they go in.
+ */
+const sphere = z.strictObject({
+  ...common,
+  radius: z.number().min(8000).max(30_000),
+  colour,
+  /** Round holes in the shell. `towards` points at each from the centre; only its direction matters. */
+  doors: z.array(z.strictObject({
+    towards: z.tuple([z.number(), z.number(), z.number()]), radius: z.number().min(800).max(4000),
+  })).min(1).max(6),
+  /** The small star at its heart, which lights the inside and burns like any other. */
+  core: z.strictObject({
+    id: common.id, name: common.name, description: common.description, radius: z.number().min(1000).max(8000), colour,
+  }).optional(),
+});
+
 const field = z.strictObject({
   ...common,
   /**
@@ -96,10 +114,12 @@ const systemSchema = z.strictObject({
   wormholes: z.array(wormhole).max(8),
   raiders: z.array(raiders).max(6).default([]),
   clouds: z.array(cloud).max(6).default([]),
+  spheres: z.array(sphere).max(2).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
 export type PlanetDef = z.infer<typeof planet>;
+export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;
 export type WormholeDef = z.infer<typeof wormhole>;
@@ -107,6 +127,8 @@ export type WormholeDef = z.infer<typeof wormhole>;
 /** Raiders attack anyone this close to them. */
 export const RAIDER_SIGHT = 4500;
 export const STATION_RADIUS = 150;
+/** How thick the wall of a Dyson sphere is. */
+export const SHELL_THICKNESS = 500;
 export const WORMHOLE_RADIUS = 220;
 
 /** How far above a star's surface its heat starts to hurt ships. */
@@ -154,7 +176,9 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.stations.map((s) => ({ ...s, radius: STATION_RADIUS })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
   ];
-  const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders];
+  const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));
+  const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders, ...def.spheres, ...cores];
+  problems.push(...def.spheres.flatMap((s) => sphereProblems(def, s, solids)));
 
   for (const s of def.stations) {
     const both = s.sells?.find((good) => s.wants?.includes(good));
@@ -186,14 +210,16 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       problems.push(`${r.id}: raiders are too close to where players start`);
     }
   }
-  const scorched = toVec(def.star.position);
-  const heat = def.star.radius + heatReach(def.star.radius);
   const cool = [
     ...def.stations, ...def.raiders, { id: 'spawn', position: def.spawn.position },
     ...def.wormholes.map((w) => ({ id: w.id, position: w.position })),
   ];
   for (const { id, position } of cool) {
-    if (distance(scorched, toVec(position)) < heat + 1500) problems.push(`${id}: too close to the heat of ${def.star.id}`);
+    for (const sun of [def.star, ...cores]) {
+      if (distance(toVec(sun.position), toVec(position)) < sun.radius + heatReach(sun.radius) + 1500) {
+        problems.push(`${id}: too close to the heat of ${sun.id}`);
+      }
+    }
   }
   for (const w of def.wormholes) {
     const { point } = arrivalPoint(def, w);
@@ -207,7 +233,44 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       }
     }
   }
-  if (![...solids, ...def.fields, ...def.clouds].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  if (![...solids, ...def.fields, ...def.clouds, ...def.spheres].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  return problems;
+};
+
+/** Everything must be clear of the shell, inside or out, and leave its doors open. */
+const sphereProblems = (def: SystemDef, sphere: SphereDef, solids: { id: string; position: [number, number, number]; radius: number }[]): string[] => {
+  const problems: string[] = [];
+  const centre = toVec(sphere.position);
+  const inner = sphere.radius - SHELL_THICKNESS;
+  const others = [
+    ...solids, ...def.fields, ...def.clouds,
+    ...def.raiders.map((r) => ({ ...r, radius: 1000 })),
+    { id: 'spawn', position: def.spawn.position, radius: 100 },
+    ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number], radius: ARRIVAL_CLEARANCE })),
+    ...def.spheres.filter((s) => s !== sphere),
+  ];
+  const doors = sphere.doors.map((d) => ({ axis: normalize(vec(...d.towards)), radius: d.radius }));
+  for (const other of others) {
+    const offset = sub(toVec(other.position), centre);
+    const range = distance(offset, vec());
+    if (range + other.radius > inner && range - other.radius < sphere.radius) problems.push(`${other.id}: touches the shell of ${sphere.id}`);
+    else if (other.id !== 'spawn' && !def.raiders.some((r) => r.id === other.id)) {
+      const blocking = doors.some(({ axis, radius }) => {
+        const along = offset.x * axis.x + offset.y * axis.y + offset.z * axis.z;
+        const off = distance(offset, scale(axis, along));
+        return off < radius + other.radius && along > inner - 3000 - other.radius && along < sphere.radius + 3000 + other.radius;
+      });
+      if (blocking) problems.push(`${other.id}: blocks a door of ${sphere.id}`);
+    }
+  }
+  if (sphere.doors.some((d) => d.towards.every((n) => n === 0))) problems.push(`${sphere.id}: a door needs a direction`);
+  if (sphere.doors.some((d) => d.radius > sphere.radius * 0.35)) problems.push(`${sphere.id}: a door is too big for the shell`);
+  doors.forEach((a, i) => {
+    for (const b of doors.slice(i + 1)) {
+      if (distance(scale(a.axis, inner), scale(b.axis, inner)) < (a.radius + b.radius) * 1.3) problems.push(`${sphere.id}: two doors are too close together`);
+    }
+  });
+  if (sphere.core && sphere.core.radius + heatReach(sphere.core.radius) + 3500 > inner) problems.push(`${sphere.core.id}: too big for ${sphere.id}`);
   return problems;
 };
 
