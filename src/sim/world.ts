@@ -22,6 +22,7 @@ import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } fr
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
+import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
 import { collide, softenApproach, softenRings } from './solids';
@@ -160,6 +161,8 @@ export interface World {
   rings: Ring[];
   /** Seconds the player has been thrusting away from their course. */
   evadingFor: number;
+  /** Set while the ship turns itself to face an enemy. */
+  swing: Swing | null;
   /** Which way they have been going lately. */
   course: Vec3;
   bolts: Bolt[];
@@ -249,6 +252,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     freighters: createFreighters(def, places),
     rings: createRings(def, places),
     evadingFor: 0,
+    swing: null,
     course: vec(),
     bolts: [],
     torpedoes: [],
@@ -342,6 +346,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepMines(world, dt, events);
   stepHeat(world, dt, events);
   updateLock(world, controls.nextLock);
+  if (controls.nextLock) beginSwing(world);
   return events;
 };
 
@@ -374,10 +379,11 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   }
 
   updateAutopilot(world, pilot, events);
-  const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot, dt, events);
+  const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : steeringDuring(world, pilot), dt, events);
   for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris ? 'debris' : isCloaking(world) ? 'adrift' : null)) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
+  stepSwing(world, dt);
   if (ship.drive !== 'warp') softenApproach(world, ship);
   softenRings(world, ship);
   collide(world, ship);

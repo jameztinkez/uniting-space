@@ -202,7 +202,10 @@ const trackEvasion = (world: World, dt: number): boolean => {
   const speed = length(ship.velocity);
   const forward = forwardOf(ship);
   // Under power the ship turns on the spot, so what counts is how far it has swung from where it was going a moment ago.
-  world.course = speed > EVADE_SPEED ? approachVec(world.course, scale(ship.velocity, 1 / speed), COURSE_MEMORY, dt) : forward;
+  if (speed <= EVADE_SPEED) world.course = forward;
+  // Swinging round to face an enemy is no way to shake one off.
+  else if (world.swing) world.course = scale(ship.velocity, 1 / speed);
+  else world.course = approachVec(world.course, scale(ship.velocity, 1 / speed), COURSE_MEMORY, dt);
   const offCourse = ship.thrusterActive && speed > EVADE_SPEED && angleBetween(forward, normalize(world.course)) > EVADE_ANGLE;
   world.evadingFor = offCourse ? world.evadingFor + dt : 0;
   return world.evadingFor >= EVADE_TIME;
