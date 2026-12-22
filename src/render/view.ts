@@ -39,6 +39,7 @@ import { CometModel } from './comet';
 import { DerelictModel } from './derelict';
 import { FortressModel } from './fortress';
 import { RuinModel } from './ruin';
+import { BirdModel } from './bird';
 import { GateModel } from './gate';
 import { gale } from '../sim/storms';
 import { HoleModel } from './hole';
@@ -103,6 +104,7 @@ export class View {
   private readonly gates: GateModel[];
   private readonly fortresses: FortressModel[];
   private readonly ruins: RuinModel[];
+  private readonly birds: BirdModel[];
   /** Bits of ice streaming past in the tail of a comet. */
   private readonly embers: Dust;
   private readonly flecks: Dust;
@@ -185,6 +187,8 @@ export class View {
     for (const { surfaces } of this.fortresses) this.surfaces.push(...surfaces);
     this.ruins = world.ruins.map((r) => new RuinModel(this.scene, r, this.noise));
     for (const { surfaces } of this.ruins) this.surfaces.push(...surfaces);
+    this.birds = world.birds.map((b) => new BirdModel(this.scene, b, this.noise));
+    for (const { surfaces } of this.birds) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -290,6 +294,7 @@ export class View {
     for (const gate of this.gates) gate.draw(frame, this.time);
     for (const fortress of this.fortresses) fortress.draw(frame, this.time, seconds);
     for (const ruin of this.ruins) ruin.draw(frame, this.time, seconds);
+    for (const bird of this.birds) bird.draw(frame, this.time, seconds);
     for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);

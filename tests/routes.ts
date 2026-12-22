@@ -15,6 +15,7 @@ export const load = (def: SystemDef = systems[0]!): World => {
   for (const { guns } of [...world.freighters, ...world.rings, ...world.derelicts, ...world.fortresses]) for (const gun of guns) gun.alive = false;
   // Nor does the great gun fire.
   for (const { great } of world.fortresses) great.left = Infinity;
+  for (const bird of world.birds) Object.assign(bird, { mode: 'leaving', alive: false, awayFor: Infinity });
   for (const p of world.places) p.detected = true;
   return world;
 };
@@ -65,7 +66,7 @@ export const checkRoutes = (def: SystemDef, part: number): void => {
       world.ship.orientation = lookRotation(sub(world.ship.position, target.position));
       travel(world, to);
       if (target.kind !== 'freighter' && target.kind !== 'comet') expect(length(world.ship.velocity)).toBeLessThan(20);
-      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.kind === 'hole' ? target.gravityRadius : target.kind === 'fortress' ? 10_000 : target.gravityRadius - target.radius);
+      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.kind === 'hole' ? target.gravityRadius : target.kind === 'fortress' || target.kind === 'nest' ? 10_000 : target.gravityRadius - target.radius);
     }
   });
 };

@@ -2,6 +2,7 @@ import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, norm
 import { type Controls, forwardOf } from './ship';
 import { carriedBy, tailSpot } from './comets';
 import { FORTRESS_REACH } from './fortress';
+import { watchingPoint } from './birds';
 import { GUN } from './guns';
 import { fromHull, toHull } from './hulls';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
@@ -111,6 +112,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Stop in front of the way in, not behind it.
     : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
     : destination.kind === 'comet' ? waypoint(destination, ahead(world, destination))
+    : destination.kind === 'nest' ? waypoint(destination, watchingPoint(world, destination))
     : destination.kind === 'hole' ? waypoint(destination, offshore(world, destination))
     : destination.kind === 'fortress' ? waypoint(destination, outOfRange(world, destination))
     : destination.kind === 'ring' ? waypoint(destination, inFront(world, destination))
@@ -167,7 +169,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Warp turns so wide that a place too far to one side could be circled for ever.
     const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
     // Nothing else ends the warp in front of a ring, or outside the pull of a black hole.
-    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress' || destination.hull?.vast) && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress' || destination.kind === 'nest' || destination.hull?.vast) && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
     return steer(world, controls, course, 5);
   }
 

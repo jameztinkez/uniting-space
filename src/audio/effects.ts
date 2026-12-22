@@ -167,6 +167,14 @@ export const EFFECTS = {
     [330, 247, 330, 247].forEach((note, i) =>
       tone(kit, at, 'sawtooth', note, note, { after: i * 0.16, attack: 0.01, hold: 0.06, decay: 0.12, peak: 0.48 }, 2000));
   },
+  /** Something enormous, screaming. */
+  screech: (kit, at) => {
+    const raw = driven(kit, 3, 0.55);
+    tone(raw, at, 'sawtooth', 640, 1750, { attack: 0.05, hold: 0.25, decay: 0.75, peak: 0.5 }, 3800);
+    tone(raw, at, 'square', 655, 1690, { after: 0.02, attack: 0.05, hold: 0.22, decay: 0.7, peak: 0.28 }, 3000);
+    tone(kit, at, 'sine', 90, 52, { attack: 0.04, hold: 0.3, decay: 0.8, peak: 0.5 });
+    rush(kit, at, 'bandpass', 1500, 3600, { attack: 0.06, hold: 0.2, decay: 0.8, peak: 0.7 }, 2);
+  },
   refused: (kit, at) => {
     for (const after of [0, 0.1]) tone(kit, at, 'square', 150, 115, { after, decay: 0.08, peak: 0.24 }, 900);
   },
