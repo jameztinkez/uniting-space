@@ -8,6 +8,7 @@ import { CometModel } from '../src/render/comet';
 import { DerelictModel } from '../src/render/derelict';
 import { FortressModel } from '../src/render/fortress';
 import { BirdModel } from '../src/render/bird';
+import { WormModel } from '../src/render/worm';
 import { RuinModel } from '../src/render/ruin';
 import { GateModel } from '../src/render/gate';
 import { HoleModel } from '../src/render/hole';
@@ -40,6 +41,7 @@ it('builds every model', () => {
   new FortressModel(scene, dark.fortresses[0]!, noiseTexture(scene));
   for (const ruin of createWorld(loadSystems()[2]!, STARTER_SHIP).ruins) new RuinModel(scene, ruin, noiseTexture(scene));
   for (const bird of dark.birds) new BirdModel(scene, bird, noiseTexture(scene));
+  for (const worm of createWorld(loadSystems()[2]!, STARTER_SHIP).worms) new WormModel(scene, worm, noiseTexture(scene));
   buildRock(scene, 1);
   buildCrate(scene);
   buildMine(scene, 'mine', '#ff0000');

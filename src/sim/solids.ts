@@ -121,7 +121,7 @@ export const softenCities = (world: World, mover: Mover): void => {
   }
 };
 
-const bounce = (mover: Mover, centre: Vec3, radius: number, moving = vec()): boolean => {
+export const bounce = (mover: Mover, centre: Vec3, radius: number, moving = vec()): boolean => {
   const offset = sub(mover.position, centre);
   if (length(offset) >= radius) return false;
   const normal = normalize(offset);

@@ -5,6 +5,7 @@ import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
 import type { Beast } from './beasts';
 import { type Bird, driveOffBird } from './birds';
+import { WORM, type Worm, driveOffWorm } from './worms';
 import { exposed } from './fortress';
 import { type Gun, destroyGun } from './guns';
 import { CORE_CAGE, MAST } from './hulls';
@@ -20,7 +21,7 @@ export type Target = Raider | Gun | Beast;
 export const targets = (world: World): Target[] => [
   ...world.raiders, ...world.freighters.flatMap((f) => f.guns), ...world.rings.flatMap((r) => (r.friendly ? [] : r.guns)),
   ...world.derelicts.flatMap((d) => (d.awake ? d.guns : [])), ...world.fortresses.flatMap((f) => exposed(world, f)),
-  ...world.birds,
+  ...world.birds, ...world.worms,
 ];
 
 /** True if it is after the player right now. */
@@ -192,14 +193,14 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     moveShot(world, bolt, dt);
     // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
-    const target = bolt.from !== 'raider' ? hostile.find((t) => t.alive && strikes(bolt, t, hitRadius(t))) : undefined;
+    const target = bolt.from !== 'raider' ? hostile.find((t) => t.alive && lands(bolt, t, hitRadius(t))) : undefined;
     if (target) {
       damageTarget(world, target, bolt.damage, events);
       return false;
     }
     if (bolt.life <= 0 || insideSolid(world, bolt.position)) return false;
     if (bolt.from === 'raider') {
-      if (world.relaunchIn > 0 || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
+      if (world.relaunchIn > 0 || world.swallowedBy || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
       damagePlayer(world, bolt.damage, events);
       return false;
     }
@@ -216,7 +217,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     torpedo.own = scale(heading, approach(length(torpedo.own), stats.speed, 0.7, dt));
     moveShot(world, torpedo, dt);
-    const target = hostile.find((t) => t.alive && strikes(torpedo, t, Math.max(TORPEDO_HIT_RADIUS, hitRadius(t))));
+    const target = hostile.find((t) => t.alive && lands(torpedo, t, Math.max(TORPEDO_HIT_RADIUS, hitRadius(t))));
     if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
     events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
     if (target) damageTarget(world, target, torpedo.damage, events);
@@ -241,6 +242,11 @@ export const strikes = (shot: Pick<Shot, 'position' | 'previousPosition'>, targe
     sub(shot.position, target.position),
   ) < radius;
 
+/** A worm can be hit anywhere along its length. */
+const lands = (shot: Shot, target: Target, radius: number): boolean => strikes(shot, target, radius)
+  || (target.kind === 'beast' && target.species === 'worm' && distance(shot.position, target.position) < WORM.links * WORM.spacing + 200
+    && (target as Worm).spine.some((link, i) => strikes(shot, { position: link, previousPosition: (target as Worm).previousSpine[i]! }, WORM.thick)));
+
 /** Takes the damage off the shield, then the hull. Returns what the hit landed on. */
 export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' => {
   const layer = defences.shield > 0 ? 'shield' : 'hull';
@@ -255,11 +261,11 @@ export const damageTarget = (world: World, target: Target, damage: number, event
   const layer = absorb(target.defences, damage);
   if (target.kind === 'raider') target.mode = 'attack';
   // A beast is so large that the spark has to be on the near side of it.
-  const near = target.kind === 'beast' ? scale(normalize(sub(world.ship.position, target.position)), target.radius) : vec();
+  const near = target.kind === 'beast' && !world.swallowedBy ? scale(normalize(sub(world.ship.position, target.position)), target.radius) : vec();
   events.push({ type: 'hit', layer, onPlayer: false, position: add(target.position, near), velocity: target.velocity });
   if (target.defences.hull > 0) return;
   if (target.kind === 'raider') destroyRaider(world, target, events);
-  else if (target.kind === 'beast') driveOffBird(target as Bird, events);
+  else if (target.kind === 'beast') target.species === 'bird' ? driveOffBird(target as Bird, events) : driveOffWorm(world, target as Worm, events);
   else destroyGun(world, target, events);
 };
 

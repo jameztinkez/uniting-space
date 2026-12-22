@@ -134,7 +134,7 @@ export class Sound {
       case 'derelict':
         return this.play(event.phase === 'awake' ? 'hostile' : event.phase === 'entered' ? 'debris' : 'discovery');
       case 'beast':
-        return this.play(event.phase === 'caught' ? 'hullHit' : event.phase === 'lost' ? 'collected' : event.phase === 'driven-off' ? 'discovery' : 'screech');
+        return this.play(event.phase === 'swallowed' || event.phase === 'spat-out' ? 'gulp' : event.beast.species === 'worm' && (event.phase === 'seen' || event.phase === 'strike') ? 'roar' : event.phase === 'caught' ? 'hullHit' : event.phase === 'lost' ? 'collected' : event.phase === 'driven-off' ? 'discovery' : 'screech');
       case 'ruin':
         return this.play(event.phase === 'quiet' ? 'refused' : event.phase === 'opening' ? 'wormholeEnter' : event.phase === 'stone' ? 'collected' : 'discovery');
       case 'comet':

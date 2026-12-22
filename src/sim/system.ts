@@ -210,6 +210,15 @@ const bird = z.strictObject({
   credits: z.int().min(0).max(10_000).default(3000),
 });
 
+/** A giant worm that lives in a field of rocks. `cargo` and `credits` are what it brings up when it is driven off. */
+const worm = z.strictObject({
+  id: common.id,
+  name: common.name,
+  field: common.id,
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
+  credits: z.int().min(0).max(10_000).default(3000),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -236,6 +245,7 @@ const systemSchema = z.strictObject({
   fortresses: z.array(fortress).max(1).default([]),
   ruins: z.array(ruin).max(3).default([]),
   birds: z.array(bird).max(2).default([]),
+  worms: z.array(worm).max(2).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -247,6 +257,7 @@ export type DerelictDef = z.infer<typeof derelict>;
 export type FortressDef = z.infer<typeof fortress>;
 export type RuinDef = z.infer<typeof ruin>;
 export type BirdDef = z.infer<typeof bird>;
+export type WormDef = z.infer<typeof worm>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
@@ -349,6 +360,9 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     if (distance(toVec(f.position), toVec(def.spawn.position)) < f.radius) {
       problems.push(`spawn: players would start inside ${f.id}`);
     }
+  }
+  for (const w of def.worms) {
+    if (!def.fields.some((f) => f.id === w.field && f.kind === 'rock' && f.radius >= 3000)) problems.push(`${w.id}: ${w.field} has to be a field of rocks at least 3000 across the middle`);
   }
   for (const r of def.raiders) {
     if (distance(toVec(r.position), toVec(def.spawn.position)) < RAIDER_SIGHT * 1.5) {

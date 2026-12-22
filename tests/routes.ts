@@ -16,6 +16,7 @@ export const load = (def: SystemDef = systems[0]!): World => {
   // Nor does the great gun fire.
   for (const { great } of world.fortresses) great.left = Infinity;
   for (const bird of world.birds) Object.assign(bird, { mode: 'leaving', alive: false, awayFor: Infinity });
+  for (const worm of world.worms) Object.assign(worm, { mode: 'leaving', alive: false, awayFor: Infinity });
   for (const p of world.places) p.detected = true;
   return world;
 };

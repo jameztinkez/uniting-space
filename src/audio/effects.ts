@@ -175,6 +175,18 @@ export const EFFECTS = {
     tone(kit, at, 'sine', 90, 52, { attack: 0.04, hold: 0.3, decay: 0.8, peak: 0.5 });
     rush(kit, at, 'bandpass', 1500, 3600, { attack: 0.06, hold: 0.2, decay: 0.8, peak: 0.7 }, 2);
   },
+  /** The same, from something with a much larger throat. */
+  roar: (kit, at) => {
+    const raw = driven(kit, 4, 0.7);
+    tone(raw, at, 'sawtooth', 48, 92, { attack: 0.2, hold: 0.5, decay: 1.1, peak: 0.7 }, 700);
+    tone(raw, at, 'sawtooth', 61, 41, { attack: 0.1, hold: 0.7, decay: 1, peak: 0.5 }, 500);
+    rush(kit, at, 'lowpass', 300, 900, { attack: 0.25, hold: 0.4, decay: 1.1, peak: 1 }, 1.4);
+  },
+  gulp: (kit, at) => {
+    tone(kit, at, 'sine', 210, 38, { attack: 0.02, hold: 0.1, decay: 0.7, peak: 0.9 });
+    rush(kit, at, 'lowpass', 1400, 120, { attack: 0.02, hold: 0.1, decay: 0.8, peak: 1 });
+    tone(kit, at, 'sine', 95, 34, { after: 0.55, attack: 0.03, decay: 0.8, peak: 0.8 });
+  },
   refused: (kit, at) => {
     for (const after of [0, 0.1]) tone(kit, at, 'square', 150, 115, { after, decay: 0.08, peak: 0.24 }, 900);
   },
