@@ -295,7 +295,7 @@ export class Hud {
         return;
       }
       case 'crashed':
-        return this.toast('You hit the ground', 'With the engine cut there is nothing to hold you up. Restart it before you get this low.');
+        return this.toast('You crashed', 'With the engine cut there is nothing to hold you up or turn you aside. Restart it before you get this low.');
       case 'beast': {
         const { name } = event.beast;
         if (event.beast.species === 'worm') {

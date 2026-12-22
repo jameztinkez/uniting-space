@@ -1,6 +1,7 @@
 import type { Vec3 } from './math';
 import { add, clamp, dot, normalize, scale, sub, vec } from './math';
 import { createRng } from './rng';
+import { type Scenery, createScenery } from './scenery';
 
 export const GROUND_KINDS = ['terran', 'desert', 'ice', 'lava'] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
@@ -32,6 +33,8 @@ export interface Ground {
   surface(x: number, z: number): number;
   /** Which way is straight out of the surface. */
   slope(x: number, z: number): Vec3;
+  /** The trees and rocks on one plot of it. */
+  scenery: Scenery;
 }
 
 /** Ships under power ride this far off the ground, however hard they are flown at it. */
@@ -129,7 +132,7 @@ export const createGround = (def: GroundDef): Ground => {
   };
   const surface = (x: number, z: number): number => Math.max(0, height(x, z));
   return {
-    def, height, surface,
+    def, height, surface, scenery: createScenery(def, height),
     slope: (x, z) => normalize(vec(surface(x - 12, z) - surface(x + 12, z), 24, surface(x, z - 12) - surface(x, z + 12))),
   };
 };

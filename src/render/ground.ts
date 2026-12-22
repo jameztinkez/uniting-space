@@ -8,7 +8,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
 import type { Ground, GroundDef, GroundKind } from '../sim/ground';
 import type { Vec3 } from '../sim/math';
-import { createRng } from '../sim/rng';
+import { PLOT, damp } from '../sim/scenery';
 import { domeMaterial, landMaterial } from './land-shaders';
 
 interface Look {
@@ -42,7 +42,7 @@ const LOOKS: Record<GroundKind, Look> = {
 export const airOf = (ground: GroundDef): string => LOOKS[ground.kind].horizon;
 
 /** The smallest tiles are this wide, and each step up doubles it. */
-const TILE = 800;
+const TILE = PLOT;
 const CELLS = 32;
 const LEVELS = 6;
 /** A tile is split in four once it is closer than this many times its own width. */
@@ -51,8 +51,7 @@ const SPLIT = 1.15;
 const KEPT = 300;
 /** Milliseconds a frame may spend on making tiles while flying, and while nobody is watching. */
 const [BUDGET, RUSH] = [3.5, 14];
-/** Trees or rocks tried for in each of the smallest tiles. Tiles up to this level have them. */
-const PROPS = 150;
+/** Tiles up to this level have trees and rocks. */
 const PROP_LEVEL = 1;
 
 interface Tile {
@@ -231,41 +230,26 @@ export class GroundView {
 
   /** Trees, spires and boulders, in the same places however far away they are seen from. */
   private plant(level: number, ix: number, iz: number, into: Shapes): void {
-    const { ground } = this;
-    const { kind, rows, seed, pads } = ground.def;
+    const { kind, rows } = this.ground.def;
     const many = 2 ** level;
     const [left, near] = [ix * TILE * many, iz * TILE * many];
     for (let part = 0; part < many * many; part++) {
-      const [px, pz] = [ix * many + (part % many), iz * many + Math.floor(part / many)];
-      const roll = createRng(seed ^ Math.imul(px, 73_856_093) ^ Math.imul(pz, 19_349_663));
-      for (let n = 0; n < PROPS; n++) {
-        const [a, b, c, d] = [roll(), roll(), roll(), roll()];
-        // An orchard is planted in lines. Everything else grows where it likes.
-        const x = (px + (rows ? (Math.floor(n / 25) + 0.5) / 6 : a)) * TILE;
-        const z = (pz + (rows ? ((n % 25) + 0.5) / 25 : b)) * TILE;
-        const wood = damp(x, z);
-        if (kind === 'terran' ? !rows && wood < 0.35 + c * 0.4 : c > (kind === 'ice' ? 0.22 : 0.28)) continue;
-        if (pads.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius * 1.15)) continue;
-        const h = ground.height(x, z);
-        if (h < 9 || (kind === 'terran' && h > 760)) continue;
-        const steep = Math.hypot(ground.height(x + 10, z) - h, ground.height(x, z + 10) - h) / 10;
-        if (steep > (kind === 'terran' ? 0.5 : 0.9)) continue;
-        const foot: Point = [x - left, h - 3, z - near];
-        if (kind === 'terran') {
-          const tall = rows ? 24 : 15 + d * 17;
-          const shade = 0.75 + a * 0.45;
+      for (const p of this.ground.scenery(ix * many + (part % many), iz * many + Math.floor(part / many))) {
+        const foot: Point = [p.foot.x - left, p.foot.y, p.foot.z - near];
+        if (p.tree) {
+          const shade = 0.75 + p.shade * 0.45;
           const leaf: Point = rows ? [0.3 * shade, 0.42 * shade, 0.16 * shade] : [0.13 * shade, 0.27 * shade, 0.13 * shade];
-          cone(into, foot, tall * 0.3, tall * 0.72, leaf);
-          cone(into, [foot[0], foot[1] + tall * 0.38, foot[2]], tall * 0.21, tall * 0.62, leaf);
-        } else if (kind === 'desert') cone(into, foot, 8 + d * 16, 18 + d * d * 95, [0.6, 0.34, 0.2], 0.45, (a - 0.5) * 12);
-        else if (kind === 'ice') cone(into, foot, 5 + d * 9, 22 + d * d * 80, [0.62, 0.83, 0.93], 0, (a - 0.5) * 36);
-        else cone(into, foot, 9 + d * 12, 14 + d * 60, [0.17, 0.14, 0.14], 0.8, 0);
+          cone(into, foot, p.wide, p.tall * 0.72, leaf);
+          cone(into, [foot[0], foot[1] + p.tall * 0.38, foot[2]], p.tall * 0.21, p.tall * 0.62, leaf);
+        } else cone(into, foot, p.wide, p.tall, ROCK[kind], p.top, p.lean);
       }
     }
   }
 }
 
 type Point = [number, number, number];
+
+const ROCK: Record<GroundDef['kind'], Point> = { terran: [0.5, 0.5, 0.5], desert: [0.6, 0.34, 0.2], ice: [0.62, 0.83, 0.93], lava: [0.17, 0.14, 0.14] };
 
 interface Shapes {
   positions: number[];
@@ -274,10 +258,6 @@ interface Shapes {
   lies: number[];
   indices: number[];
 }
-
-/** Slow changes over the land: how wet it is, from 0 to 1. */
-const damp = (x: number, z: number): number =>
-  0.5 + 0.25 * Math.sin(x / 1130 + 1.7 * Math.sin(z / 1710)) + 0.25 * Math.sin(z / 890 + 1.3 * Math.sin(x / 2030 + 2));
 
 const SIDES = 5;
 

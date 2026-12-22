@@ -104,7 +104,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 Prize parts and decorations are in `src/sim/parts.ts`, next to the parts on sale.
 
-A planet with `land` can be flown down to. `wet` and `rugged`, from 0 to 1, decide how much of it is sea and how high its hills are, and `rows` plants its trees in lines. It can list `stations`, `raiders`, `derelicts` and `ruins` as a system does, with positions in metres from the middle of the map and heights above the ground. Stations there use the `port` design. On the surface engines are slower, a ship under power skims over whatever it meets, and one with its engine cut falls and can crash. Warping, or climbing past 9000 metres, leads back to space. Gas planets have no ground. See `src/sim/ground.ts` and `src/sim/surface.ts`.
+A planet with `land` can be flown down to. `wet` and `rugged`, from 0 to 1, decide how much of it is sea and how high its hills are, and `rows` plants its trees in lines. It can list `stations`, `raiders`, `derelicts` and `ruins` as a system does, with positions in metres from the middle of the map and heights above the ground. Stations there use the `port` design. On the surface engines are slower, a ship under power skims over the land, bounces over trees and is thrown aside by rocks, and one with its engine cut falls and can crash. Warping, or climbing past 9000 metres, leads back to space. Gas planets have no ground. See `src/sim/ground.ts`, `src/sim/scenery.ts` and `src/sim/surface.ts`.
 
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.
 

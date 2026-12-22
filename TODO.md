@@ -7,11 +7,10 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions) once `main` is ready. The workflow is waiting
 - [ ] Choose a licence for the code, and for what players send in
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
-- [ ] Check that nobody else has the name Uniting Space as a trademark
+- [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
 ## Later
 
-- [ ] Make trees and rock pillars on planets solid (you fly through them for now)
 - [ ] Fly together in real time
 - [ ] Chat, perhaps through Discord or IRC
 - [ ] Link solar systems through friends
@@ -57,3 +56,4 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] Sending in systems and planets from the designer, approval that locks them, and taking them down again
 - [x] A community folder for pull requests, checked by GitHub, and systems loaded from other people's repositories
 - [x] Everything GitHub Pages needs to host the game for free
+- [x] Solid trees and rock pillars on planets
