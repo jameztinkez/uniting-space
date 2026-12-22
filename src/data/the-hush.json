@@ -114,6 +114,15 @@
     { "id": "grave-robbers", "name": "Grave Robber", "position": [-15500, 3500, -52500], "count": 3 },
     { "id": "the-uninvited", "name": "Uninvited Guest", "position": [-49000, 1000, 55500], "count": 2 }
   ],
+  "worms": [
+    {
+      "id": "the-long-hunger",
+      "name": "The Long Hunger",
+      "field": "the-pavement",
+      "cargo": ["crystals", "titanium", "relics", "electronics"],
+      "credits": 4500
+    }
+  ],
   "ruins": [
     {
       "id": "the-long-answer",

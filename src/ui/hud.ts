@@ -128,7 +128,7 @@ export class Hud {
     for (const p of world.places) this.scanMarkers.set(p, new Marker(markers, 'scanned'));
     // Everything that could ever be a target, including guns still asleep.
     const armed = [...world.freighters, ...world.rings.filter((r) => !r.friendly), ...world.derelicts, ...world.fortresses];
-    for (const t of [...world.raiders, ...world.birds, ...armed.flatMap((a) => a.guns)]) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
+    for (const t of [...world.raiders, ...world.birds, ...world.worms, ...armed.flatMap((a) => a.guns)]) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
     el('torpedoes').replaceChildren(
       ...Array.from({ length: world.stats.torpedo.capacity }, () => document.createElement('i')),
     );
@@ -246,6 +246,17 @@ export class Hud {
       }
       case 'beast': {
         const { name } = event.beast;
+        if (event.beast.species === 'worm') {
+          switch (event.phase) {
+            case 'seen': return this.toast(name, 'It is blind, but it can hear your engine. Cut the engine and drift.');
+            case 'strike': return this.toast('It is about to lunge', 'Go quiet, or get out of its way.');
+            case 'swallowed': return this.toast('Swallowed', 'Shoot. Anything you fire in here hurts it, and the way out is ahead.');
+            case 'spat-out': return this.toast('', `${name} did not like the taste.`);
+            case 'lost': return this.toast('', `${name} cannot hear you any more.`);
+            case 'driven-off': return this.toast(`${name} has had enough`, 'It brought up everything it ever swallowed.');
+          }
+          return;
+        }
         switch (event.phase) {
           case 'seen': return this.toast(name, 'It has seen you, and it does not want you near its nest. Warp, hide, or drive it off.');
           case 'strike': return this.toast('It is diving', 'Turn hard, out of its path.');
@@ -474,6 +485,9 @@ export class Hud {
     const { ship, stats, relaunchIn, gravitySource, autopilot, cloud, debris } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
     if (this.world.heat > 0) return 'Burning: turn away';
+    if (this.world.swallowedBy) return 'Swallowed: start shooting';
+    const hunter = this.world.worms.find((w) => w.hunting);
+    if (hunter) return hunter.quietFor > 0.3 ? 'Silent: it is listening' : 'It can hear your engine';
     const breaking = this.world.fortresses.find((f) => f.stage === 'breaking');
     if (breaking) return `Get clear: ${formatCountdown(breaking.left)}`;
     const waking = this.world.ruins.find((r) => r.open === 0 && awakeIn(r) > 0);

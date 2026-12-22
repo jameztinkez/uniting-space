@@ -25,7 +25,7 @@ import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
 import { type HollowPlace, isHollow } from '../sim/shell';
 import type { PlanetDef, SphereDef, SystemDef } from '../sim/system';
-import { type Place, ROCK_VARIANTS, type World, type WorldEvent } from '../sim/world';
+import { type Place, ROCK_VARIANTS, type Rock, type World, type WorldEvent } from '../sim/world';
 import { Dust, buildSky } from './backdrop';
 import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
@@ -40,6 +40,7 @@ import { DerelictModel } from './derelict';
 import { FortressModel } from './fortress';
 import { RuinModel } from './ruin';
 import { BirdModel } from './bird';
+import { WormModel } from './worm';
 import { GateModel } from './gate';
 import { gale } from '../sim/storms';
 import { HoleModel } from './hole';
@@ -105,6 +106,9 @@ export class View {
   private readonly fortresses: FortressModel[];
   private readonly ruins: RuinModel[];
   private readonly birds: BirdModel[];
+  private readonly worms: WormModel[];
+  /** Which copy of which shape each rock is drawn as. */
+  private readonly rocks = new Map<Rock, { mesh: Mesh; index: number }>();
   /** Bits of ice streaming past in the tail of a comet. */
   private readonly embers: Dust;
   private readonly flecks: Dust;
@@ -189,6 +193,8 @@ export class View {
     for (const { surfaces } of this.ruins) this.surfaces.push(...surfaces);
     this.birds = world.birds.map((b) => new BirdModel(this.scene, b, this.noise));
     for (const { surfaces } of this.birds) this.surfaces.push(...surfaces);
+    this.worms = world.worms.map((w) => new WormModel(this.scene, w, this.noise));
+    for (const { surfaces } of this.worms) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -233,6 +239,10 @@ export class View {
 
   react(event: WorldEvent, world: World): void {
     this.combat.react(event, world);
+    if (event.type === 'rock-eaten') {
+      const drawn = this.rocks.get(event.rock);
+      drawn?.mesh.thinInstanceSetMatrixAt(drawn.index, Matrix.Scaling(0, 0, 0));
+    }
   }
 
   render(frame: Frame, seconds: number): void {
@@ -295,6 +305,7 @@ export class View {
     for (const fortress of this.fortresses) fortress.draw(frame, this.time, seconds);
     for (const ruin of this.ruins) ruin.draw(frame, this.time, seconds);
     for (const bird of this.birds) bird.draw(frame, this.time, seconds);
+    for (const worm of this.worms) worm.draw(frame, this.time, seconds);
     for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);
@@ -535,9 +546,8 @@ export class View {
       material.backFaceCulling = false;
       const rocks = world.rocks.get(field.id)!;
       for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
-        const matrices = rocks
-          .filter((r) => r.variant === variant)
-          .map((r) => Matrix.Compose(
+        const alike = rocks.filter((r) => r.variant === variant);
+        const matrices = alike.map((r) => Matrix.Compose(
             new Vector3(r.radius, r.radius, r.radius),
             new Quaternion(r.orientation.x, r.orientation.y, r.orientation.z, r.orientation.w),
             new Vector3(r.position.x, r.position.y, r.position.z),
@@ -550,6 +560,7 @@ export class View {
         rock.parent = root;
         rock.alwaysSelectAsActiveMesh = true;
         rock.thinInstanceAdd(matrices);
+        alike.forEach((r, index) => this.rocks.set(r, { mesh: rock, index }));
         const tints = matrices.flatMap((_, i) => {
           const shade = 0.75 + ((i * 37) % 50) / 100;
           return [shade, shade, shade, 1];

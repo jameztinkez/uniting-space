@@ -32,6 +32,7 @@ import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Str
 import { type Shell, doorOf, shellAround } from './shell';
 import type { Beast } from './beasts';
 import { type Bird, NEST_HULL, NEST_REACH, createBirds, hoard, stepBirds } from './birds';
+import { type Worm, createWorms, stepWorms } from './worms';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
@@ -109,7 +110,8 @@ export type WorldEvent =
   | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
   /** `awake` of its `total` stones are awake. `words` are what the wall says, once they have been found. */
   | { type: 'ruin'; place: Place; phase: 'near' | 'stone' | 'quiet' | 'opening' | 'open' | 'entered' | 'words'; awake: number; total: number; words: string | null }
-  | { type: 'beast'; beast: Beast; phase: 'seen' | 'strike' | 'caught' | 'lost' | 'driven-off' }
+  | { type: 'beast'; beast: Beast; phase: 'seen' | 'strike' | 'caught' | 'swallowed' | 'spat-out' | 'lost' | 'driven-off' }
+  | { type: 'rock-eaten'; field: Place; rock: Rock }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
@@ -186,6 +188,9 @@ export interface World {
   fortresses: Fortress[];
   ruins: Ruin[];
   birds: Bird[];
+  worms: Worm[];
+  /** The worm the player is inside. */
+  swallowedBy: Worm | null;
   rings: Ring[];
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
@@ -306,6 +311,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     derelicts,
     ruins,
     birds: createBirds(def, places),
+    worms: createWorms(def, places),
+    swallowedBy: null,
     fortresses: createFortresses(def, places, pilot.taken),
     rings: createRings(def, places),
     comets,
@@ -409,6 +416,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepFortresses(world, dt, events);
   stepRuins(world, dt, events);
   stepBirds(world, dt, events);
+  stepWorms(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
@@ -456,7 +464,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   updateFall(world, events);
   updateAutopilot(world, pilot, events);
   const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : steeringDuring(world, pilot), dt, events);
-  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
+  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
   stepSwing(world, dt);
@@ -464,7 +472,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   softenRings(world, ship);
   softenBores(world, ship);
   softenCities(world, ship);
-  collide(world, ship);
+  if (!world.swallowedBy) collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepTurret(world, dt, events);
   stepMineRack(world, controls, dt, events);
