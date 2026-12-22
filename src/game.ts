@@ -10,9 +10,10 @@ import { distance } from './sim/math';
 import { undock } from './sim/docking';
 import { progressOf } from './sim/pilot';
 import type { Controls } from './sim/ship';
-import { type Exit, type Universe, exitOf, jump, neighbours } from './sim/travel';
+import { type Exit, type Universe, exitOf, jump, neighbours, setCourse } from './sim/travel';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
+import { MapScreen, type MapTab } from './ui/map';
 import { Input } from './ui/input';
 import { Station } from './ui/station';
 import { bindFullScreen } from './ui/full-screen';
@@ -42,6 +43,7 @@ export class Game {
   private readonly tunnel: Tunnel;
   private readonly hud: Hud;
   private readonly station: Station;
+  private readonly map: MapScreen;
   private saveIn = SAVE_EVERY;
   private journey: Journey | null = null;
   private pending = 0;
@@ -71,6 +73,7 @@ export class Game {
       else if (command === 'mute') toggleMute();
       else if (command === 'autopilot') this.toggleAutopilot();
       else if (command === 'full-screen') toggleFullScreen();
+      else if (command === 'map' || command === 'galaxy') this.openMap(command === 'map' ? 'system' : 'galaxy');
       else {
         if (command === 'settings') this.hud.toggleSettings();
         else this.hud.toggleHelp();
@@ -91,6 +94,23 @@ export class Game {
       },
       onLeave: () => this.leaveStation(),
     });
+    this.map = new MapScreen({
+      onChoose: (place) => this.hud.choose(place),
+      onFly: (place) => {
+        this.hud.choose(place);
+        this.closeMap();
+        // The same request again would switch the autopilot off.
+        if (this.world.autopilot !== place) this.course = place.id;
+      },
+      onCourse: (id) => {
+        setCourse(this.universe, id);
+        this.showCourse();
+        this.prepareNeighbours();
+        this.save();
+      },
+      onClose: () => this.closeMap(),
+    });
+    this.showCourse();
     window.addEventListener('pagehide', () => {
       if (this.started) this.save();
     });
@@ -111,6 +131,8 @@ export class Game {
   }
 
   private frame(seconds: number): void {
+    // Everything waits while the pilot reads the map.
+    if (this.map.isOpen) return;
     if (this.journey) this.travel(this.journey, seconds);
     else this.fly(seconds);
   }
@@ -142,10 +164,29 @@ export class Game {
     if (event.type === 'docked') this.enterStation(event.place);
   }
 
+  private openMap(tab: MapTab): void {
+    if (this.journey) return;
+    this.input.pause();
+    this.hud.setAside(true);
+    this.sound.hush();
+    this.map.open(this.universe, this.hud.target, tab);
+  }
+
+  private closeMap(): void {
+    this.map.close();
+    this.hud.setAside(false);
+    this.resume();
+  }
+
+  private showCourse(): void {
+    const { bound, systems } = this.universe;
+    this.hud.showCourse((bound && systems.get(bound)?.name) || null);
+  }
+
   private enterStation(place: Place): void {
     this.input.pause();
     this.course = null;
-    this.hud.setDocked(true);
+    this.hud.setAside(true);
     this.station.open(this.world, place);
     this.save();
   }
@@ -153,18 +194,22 @@ export class Game {
   private leaveStation(): void {
     undock(this.world);
     this.station.close();
-    this.hud.setDocked(false);
+    this.hud.setAside(false);
     this.sound.cue('undocked');
+    this.resume();
+    this.save();
+  }
+
+  /** Hands the controls back after another screen. Anything pressed there should not take effect now. */
+  private resume(): void {
     this.input.enabled = true;
-    // Anything pressed at the station should not take effect now.
     this.input.forget();
     this.input.hold();
-    this.save();
   }
 
   private save(): void {
     this.saveIn = SAVE_EVERY;
-    this.universe.progress = progressOf(this.universe.worlds.values(), this.world, this.universe.progress);
+    this.universe.progress = progressOf(this.universe.worlds.values(), this.world, this.universe.progress, this.universe.bound);
     saveProgress(this.universe.progress);
   }
 
@@ -213,6 +258,7 @@ export class Game {
     this.view.dispose();
     this.view = new View(this.engine, this.canvas, world, painting);
     this.hud.enter(world);
+    this.showCourse();
     this.hud.setTravelling(false);
     this.sound.travel('exit');
     flash(1100);

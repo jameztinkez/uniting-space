@@ -75,6 +75,11 @@ export class Sound {
     if (stage === 'enter') this.loops?.set(SILENT);
   }
 
+  /** Quiets the ship while the game is held on another screen. The next update brings it back. */
+  hush(): void {
+    this.loops?.set(SILENT);
+  }
+
   /** Plays a sound for something that happened on a screen rather than in flight. */
   cue(name: EffectName): void {
     this.play(name);

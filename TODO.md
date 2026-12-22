@@ -2,11 +2,6 @@
 
 Every idea for Uniting Space, so none get lost. Finished things move to the bottom.
 
-## Being built
-
-- [ ] Solar system map: pick a place and send the autopilot there
-- [ ] Galaxy map: pick a system you have discovered, and any wormhole takes you to it. With nothing picked, each wormhole leads where it normally does, so there is still plenty to find
-
 ## Next: things to find in space
 
 The order is not settled.
@@ -68,3 +63,5 @@ The order is not settled.
 - [x] Robot rings, friendly and hostile
 - [x] Full screen, and the mouse kept inside the game
 - [x] Comets to ride and mine
+- [x] Solar system map, with autopilot to any place on it
+- [x] Galaxy map: choose a discovered system and any wormhole leads to it

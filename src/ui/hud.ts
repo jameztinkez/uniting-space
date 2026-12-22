@@ -41,7 +41,7 @@ const STRENGTH: Record<Target['kind'], { shield: number; hull: number }> = { rai
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
-const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : UNCHARTED[p.kind]);
+export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : UNCHARTED[p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
   if (s.kind === 'goods') return `${s.count} ${GOODS[s.good].name.toLowerCase()}`;
@@ -54,11 +54,12 @@ const formatCountdown = (seconds: number): string => {
   return whole < 60 ? `${whole} s` : `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
-const formatDistance = (metres: number): string =>
+export const formatDistance = (metres: number): string =>
   metres < 1000 ? `${Math.max(0, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
 
 export class Hud {
   target: Place | null = null;
+  private course: string | null = null;
   /** Called when the pilot picks a target, but not when a scan does. */
   onChoose: (place: Place) => void = () => {};
   private highlighted: Place[] = [];
@@ -129,10 +130,18 @@ export class Hud {
     if (!travelling) this.toast(this.world.def.name, this.world.def.description);
   }
 
-  /** Steps aside while the station's own screen is up. */
-  setDocked(docked: boolean): void {
-    this.root.hidden = docked;
-    if (docked) document.body.classList.remove('steering');
+  /** Shows where wormholes will lead, if the pilot chose a system on the galaxy map. */
+  showCourse(system: string | null): void {
+    this.course = system;
+    const line = el('course');
+    line.hidden = system === null;
+    line.textContent = `Course: ${system}`;
+  }
+
+  /** Steps aside while a station or a map fills the screen. */
+  setAside(aside: boolean): void {
+    this.root.hidden = aside;
+    if (aside) document.body.classList.remove('steering');
   }
 
   /** True while a panel is open that the pilot may want to click on. */
@@ -157,7 +166,7 @@ export class Hud {
     if (next) this.choose(next);
   }
 
-  private choose(place: Place): void {
+  choose(place: Place): void {
     this.target = place;
     this.onChoose(place);
   }
@@ -288,7 +297,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {

@@ -36,6 +36,8 @@ const progressFile = z.object({
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,
   mines: count,
+  /** The system chosen on the galaxy map. */
+  bound: z.string().nullable().default(null),
   /** Ids of places found, by system. */
   found: z.record(z.string(), z.object({ charted: z.array(z.string()), detected: z.array(z.string()) })),
 });
@@ -48,17 +50,19 @@ export interface Progress {
   hold: Hold;
   torpedoes: number;
   mines: number;
+  bound: string | null;
   found: Record<string, { charted: string[]; detected: string[] }>;
 }
 
 /** `before` supplies the charts of systems not visited since. */
-export const progressOf = (worlds: Iterable<World>, current: World, before: Progress | null): Progress => ({
+export const progressOf = (worlds: Iterable<World>, current: World, before: Progress | null, bound: string | null = null): Progress => ({
   version: 1,
   system: current.def.id,
   pilot: current.pilot,
   hold: current.hold,
   torpedoes: current.arms.torpedoes,
   mines: current.arms.mines,
+  bound,
   found: { ...before?.found, ...Object.fromEntries([...worlds].map(({ def, places }) => [def.id, {
     charted: places.filter((p) => p.charted).map((p) => p.id),
     detected: places.filter((p) => p.detected).map((p) => p.id),

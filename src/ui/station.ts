@@ -8,20 +8,12 @@ import {
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
 import type { Place, World } from '../sim/world';
+import { h } from './dom';
 
 type Tab = 'trade' | 'ship' | 'equipment';
 const TABS: Record<Tab, string> = { trade: 'Trade', ship: 'Ship', equipment: 'Equipment' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
-
-type Child = Node | string | null;
-const h = <K extends keyof HTMLElementTagNameMap>(
-  tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Child[]
-): HTMLElementTagNameMap[K] => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children.filter((c) => c !== null));
-  return node;
-};
 
 export interface StationEvents {
   /** Something was bought, sold, fitted or painted. */
