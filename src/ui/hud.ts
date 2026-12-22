@@ -1,9 +1,9 @@
 import type { Frame } from '../render/frame';
 import { leadPoint } from '../sim/combat';
 import { canDock } from '../sim/docking';
-import { GEAR_TIMES } from '../sim/gear';
+import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { BOUNTY } from '../sim/market';
-import { GEAR, type GearId, gearKey } from '../sim/parts';
+import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
 import { credits } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
@@ -178,7 +178,9 @@ export class Hud {
       case 'mined-out':
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
-        return this.toast('', 'Weapons are offline during warp. Cut the engine with Z to coast and fire.');
+        return this.toast('', event.by === 'warp'
+          ? 'Weapons are offline during warp. Cut the engine with Z to coast and fire.'
+          : `You cannot fire through the shield. Press ${gearKey(raisedShield(this.world) ?? 'aegis')} to lower it.`);
       case 'no-torpedoes':
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
@@ -248,11 +250,13 @@ export class Hud {
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
-    if (phase === 'ready') this.toast('', `${GEAR[id].name} ready.`);
+    if (phase === 'ready' && !SINGLE_USE.includes(id)) this.toast('', `${GEAR[id].name} ready.`);
     if (id === 'cloak' && phase === 'active') this.toast('Cloaked', 'Nobody can see you. Firing or being hit ends it.');
     if (id === 'cloak' && phase === 'cooling') this.toast('', `Cloak down. It needs ${GEAR_TIMES.cloak.cooling} seconds.`);
-    if (id === 'aegis' && phase === 'active') this.toast('', 'Battleship shield up. Weapons cannot hurt you for a minute.');
-    if (id === 'aegis' && phase === 'cooling') this.toast('', 'Battleship shield down.');
+    if (id === 'aegis' || id === 'aegisOnce') {
+      if (phase === 'active') this.toast(`${GEAR[id].name} up`, 'Weapons cannot hurt you for a minute, and you cannot fire.');
+      if (phase === 'cooling') this.toast('', id === 'aegis' ? 'Battleship shield down.' : 'One-shot shield burnt out. Stations sell more.');
+    }
     if (id === 'emp' && phase === 'cooling') this.toast('', 'Raiders in range are knocked out.');
     if (id === 'slingshot' && phase === 'cooling') this.toast('', 'Engine cut to keep your speed. Z starts it again.');
   }
@@ -260,6 +264,7 @@ export class Hud {
   private refusal({ id, reason }: Extract<WorldEvent, { type: 'gear-refused' }>): string {
     const { name } = GEAR[id];
     if (reason === 'missing') return `No ${id === 'emp' ? 'EMP' : name.toLowerCase()} fitted. Stations sell them.`;
+    if (reason === 'shield') return id === 'emp' ? 'The EMP cannot reach through your shield.' : 'You already have a shield up.';
     if (reason === 'warp') return `${name} will not work during warp.`;
     if (reason === 'debris') return `${name} will not work among debris.`;
     return `${name} is still recharging.`;
@@ -311,6 +316,7 @@ export class Hud {
     }
     if (debris) return ship.thrusterLockout ? 'Thrusters recharging' : 'Debris: thrusters only';
     const { phase } = this.world.gear.timers.cloak;
+    if (raisedShield(this.world) && ship.drive === 'normal') return 'Shield up, weapons blocked';
     if (phase === 'engaging') return 'Cloaking: no thrust or weapons';
     if (cloud) return 'Hidden in plasma, no warp';
     if (phase === 'active' && ship.drive === 'normal') return 'Cloaked';
@@ -427,12 +433,14 @@ export class Hud {
   /** Shows what each piece of equipment is doing, with a bar that fills or drains. */
   private updateGadgets(): void {
     const { arms, gear, pilot } = this.world;
-    const { gear: fitted } = pilot.loadout;
+    // A one-shot shield has left the loadout by the time it is up, but the pilot still needs its timer.
+    const up = raisedShield(this.world);
+    const fitted = GEAR_IDS.filter((id) => pilot.loadout.gear.includes(id) || id === up);
     if (this.gadgetsShown !== fitted.join()) {
       this.gadgetsShown = fitted.join();
       this.gadgets.clear();
       this.addGadget('mines', '1', 'Mines');
-      for (const id of [...fitted].sort((x, y) => Number(gearKey(x)) - Number(gearKey(y)))) this.addGadget(id, gearKey(id), GEAR[id].name);
+      for (const id of fitted) this.addGadget(id, gearKey(id), GEAR[id].name);
       el('gadgets').replaceChildren(...[...this.gadgets.values()].map((g) => g.item));
     }
     const show = (id: GearId | 'mines', state: string, look: string, amount = 0): void => {
@@ -444,7 +452,7 @@ export class Hud {
     };
     show('mines', String(arms.mines), arms.mines === 0 ? 'spent' : '');
     show('turret', gear.turretOn ? 'On' : 'Off', gear.turretOn ? 'active' : '');
-    for (const id of ['emp', 'aegis', 'slingshot', 'cloak'] as const) {
+    for (const id of Object.keys(gear.timers) as TimedGear[]) {
       const { phase, left } = gear.timers[id];
       if (phase === 'ready') show(id, 'Ready', '');
       else {

@@ -195,7 +195,7 @@ export class Station {
     });
     return [
       h('ul', { className: 'options wide' }, mines, ...items),
-      h('p', { className: 'note', textContent: 'Everything you own is kept, so you can swap it at any station for nothing. A bigger engine powers more at once.' }),
+      h('p', { className: 'note', textContent: 'Swapping what you own is free at any station. A bigger engine powers more at once.' }),
     ];
   }
 

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../sim/math';
+import { SINGLE_USE } from '../sim/parts';
 import type { ShipEvent } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
@@ -149,9 +150,9 @@ export class Sound {
   }
 
   private gear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
-    if (phase === 'ready') return this.play('gearReady');
+    if (phase === 'ready') return SINGLE_USE.includes(id) ? undefined : this.play('gearReady');
     if (id === 'cloak') return this.play(phase === 'engaging' ? 'cloakOn' : phase === 'cooling' ? 'cloakOff' : 'autopilotOn');
-    if (id === 'aegis') return this.play(phase === 'active' ? 'aegisOn' : 'shieldDown');
+    if (id === 'aegis' || id === 'aegisOnce') return this.play(phase === 'active' ? 'aegisOn' : 'shieldDown');
     this.play(id === 'emp' ? 'emp' : 'slingshot');
   }
 

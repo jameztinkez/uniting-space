@@ -6,7 +6,7 @@ import {
 } from './combat';
 import { fly, updateAutopilot } from './autopilot';
 import { dock } from './docking';
-import { type Gear, createGear, isCloaking, stepGear, stepTurret } from './gear';
+import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
@@ -74,13 +74,13 @@ export type WorldEvent =
   | { type: 'docked'; place: Place }
   | { type: 'dock-refused'; reason: 'speed' | 'range' }
   | { type: 'gear'; id: GearId; phase: 'ready' | 'engaging' | 'active' | 'cooling' }
-  | { type: 'gear-refused'; id: GearId; reason: 'missing' | 'recharging' | 'warp' | 'debris' }
+  | { type: 'gear-refused'; id: GearId; reason: GearRefusal }
   | { type: 'turret'; on: boolean }
   | { type: 'salvaged'; contents: Salvage }
   | { type: 'mine-dropped'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'no-mines' }
   | { type: 'hold-full' }
-  | { type: 'weapons-locked' }
+  | { type: 'weapons-locked'; by: 'warp' | 'shield' }
   | { type: 'no-torpedoes' }
   | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }
   | { type: 'explosion'; position: Vec3; velocity: Vec3; size: number }

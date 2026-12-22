@@ -1,6 +1,6 @@
 import { leadPoint } from './combat';
 import { type Vec3, add, distance, normalize, rotate, scale, sub, vec } from './math';
-import type { GearId } from './parts';
+import { type GearId, SINGLE_USE } from './parts';
 import type { Raider } from './raiders';
 import { type Controls, forwardOf } from './ship';
 import type { World, WorldEvent } from './world';
@@ -21,7 +21,8 @@ export interface Gear {
 /** Seconds spent in each phase. */
 export const GEAR_TIMES: Record<TimedGear, { engaging: number; active: number; cooling: number }> = {
   emp: { engaging: 0, active: 0, cooling: 45 },
-  aegis: { engaging: 0, active: 60, cooling: 120 },
+  aegis: { engaging: 0, active: 60, cooling: 300 },
+  aegisOnce: { engaging: 0, active: 60, cooling: 0 },
   slingshot: { engaging: 0, active: 0, cooling: 60 },
   cloak: { engaging: 5, active: 180, cooling: 30 },
 };
@@ -45,7 +46,12 @@ export const createGear = (): Gear => ({
 
 export const isCloaked = (world: World): boolean => world.gear.timers.cloak.phase === 'active';
 export const isCloaking = (world: World): boolean => world.gear.timers.cloak.phase === 'engaging';
-export const isInvincible = (world: World): boolean => world.gear.timers.aegis.phase === 'active';
+const SHIELDS = ['aegis', 'aegisOnce'] as const;
+/** The battleship shield that is up, if any. Weapons do not pass through it, either way. */
+export const raisedShield = ({ gear }: World): (typeof SHIELDS)[number] | null => SHIELDS.find((id) => gear.timers[id].phase === 'active') ?? null;
+/** Why nothing aboard can fire. */
+export const weaponsBlocked = (world: World): 'warp' | 'shield' | null =>
+  world.ship.drive === 'warp' ? 'warp' : raisedShield(world) ? 'shield' : null;
 
 const enter = (world: World, id: TimedGear, phase: Timer['phase'], events: WorldEvent[]): void => {
   world.gear.timers[id] = { phase, left: phase === 'ready' ? 0 : GEAR_TIMES[id][phase] };
@@ -80,15 +86,24 @@ export const stepGear = (world: World, controls: Controls, dt: number, events: W
       fireLaser: false, fireTorpedo: false, dropMine: false,
     };
   }
-  if ((controls.fireLaser || controls.fireTorpedo || controls.dropMine) && world.ship.drive !== 'warp') breakCloak(world, events);
+  if ((controls.fireLaser || controls.fireTorpedo || controls.dropMine) && !weaponsBlocked(world)) breakCloak(world, events);
   return controls;
+};
+
+export type GearRefusal = 'missing' | 'recharging' | 'warp' | 'debris' | 'shield';
+
+const consume = ({ pilot }: World, id: GearId): void => {
+  pilot.gear = pilot.gear.filter((g) => g !== id);
+  pilot.loadout = { ...pilot.loadout, gear: pilot.loadout.gear.filter((g) => g !== id) };
 };
 
 const use = (world: World, id: GearId, events: WorldEvent[]): void => {
   const { ship, gear } = world;
-  const refuse = (reason: 'missing' | 'recharging' | 'warp' | 'debris'): void => {
+  const refuse = (reason: GearRefusal): void => {
     events.push({ type: 'gear-refused', id, reason });
   };
+  // The pilot can lower a shield early, to fire again.
+  if (id === raisedShield(world)) return enter(world, id, 'cooling', events);
   if (!world.pilot.loadout.gear.includes(id)) return refuse('missing');
   if (id === 'turret') {
     gear.turretOn = !gear.turretOn;
@@ -98,11 +113,14 @@ const use = (world: World, id: GearId, events: WorldEvent[]): void => {
   const { phase } = gear.timers[id];
   if (id === 'cloak' && (phase === 'active' || phase === 'engaging')) return breakCloak(world, events);
   if (phase !== 'ready') return refuse('recharging');
-  if (id !== 'aegis' && ship.drive === 'warp') return refuse('warp');
+  if (id === 'aegis' || id === 'aegisOnce') {
+    if (raisedShield(world)) return refuse('shield');
+    if (SINGLE_USE.includes(id)) consume(world, id);
+    return enter(world, id, 'active', events);
+  }
+  if (ship.drive === 'warp') return refuse('warp');
 
   switch (id) {
-    case 'aegis':
-      return enter(world, id, 'active', events);
     case 'cloak':
       // Coasting through the change keeps whatever speed the ship has.
       ship.drive = 'normal';
@@ -117,6 +135,7 @@ const use = (world: World, id: GearId, events: WorldEvent[]): void => {
       world.autopilot = null;
       return enter(world, id, 'cooling', events);
     case 'emp':
+      if (raisedShield(world)) return refuse('shield');
       breakCloak(world, events);
       for (const raider of world.raiders) {
         if (raider.alive && distance(raider.position, ship.position) < EMP_RANGE) raider.stunnedFor = EMP_STUN;
@@ -131,7 +150,7 @@ export const stepTurret = (world: World, dt: number, events: WorldEvent[]): void
   const { gear, ship, stats, lock } = world;
   gear.turretCooldown = Math.max(0, gear.turretCooldown - dt);
   if (!gear.turretOn || !world.pilot.loadout.gear.includes('turret')) return;
-  if (gear.turretCooldown > 0 || ship.drive === 'warp' || isCloaked(world) || isCloaking(world)) return;
+  if (gear.turretCooldown > 0 || weaponsBlocked(world) || isCloaked(world) || isCloaking(world)) return;
   const range = (r: Raider): number => distance(r.position, ship.position);
   const target = lock && range(lock) < TURRET.range
     ? lock

@@ -145,7 +145,7 @@ describe('mines', () => {
     expect(step(world, { dropMine: true })).toContainEqual({ type: 'no-mines' });
     world.arms.mines = 1;
     world.ship.drive = 'warp';
-    expect(step(world, { dropMine: true })).toContainEqual({ type: 'weapons-locked' });
+    expect(step(world, { dropMine: true })).toContainEqual({ type: 'weapons-locked', by: 'warp' });
     expect(world.arms.mines).toBe(1);
   });
 });

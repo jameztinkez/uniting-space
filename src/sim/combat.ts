@@ -1,7 +1,7 @@
 import {
   type Vec3, add, angleBetween, approach, closestToOrigin, distance, length, normalize, rotate, scale, sub, turnTowards, vec,
 } from './math';
-import { breakCloak, isInvincible } from './gear';
+import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
 import type { Raider } from './raiders';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
@@ -81,15 +81,16 @@ export const leadPoint = (offset: Vec3, drift: Vec3, shotSpeed: number): Vec3 =>
 };
 
 export const stepPlayerWeapons = (world: World, controls: Controls, dt: number, events: WorldEvent[]): void => {
-  const { ship, stats, arms } = world;
+  const { stats, arms } = world;
   arms.power = Math.min(stats.weaponPower, arms.power + stats.weaponRecharge * dt);
   arms.laserCooldown = Math.max(0, arms.laserCooldown - dt);
   arms.torpedoCooldown = Math.max(0, arms.torpedoCooldown - dt);
 
   const pulling = controls.fireLaser || controls.fireTorpedo;
   if (!pulling) arms.warned = false;
-  if (pulling && ship.drive === 'warp') {
-    if (!arms.warned) events.push({ type: 'weapons-locked' });
+  const blocked = weaponsBlocked(world);
+  if (pulling && blocked) {
+    if (!arms.warned) events.push({ type: 'weapons-locked', by: blocked });
     arms.warned = true;
     return;
   }
@@ -240,7 +241,7 @@ export const damageRaider = (world: World, raider: Raider, damage: number, event
 export const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
   const { ship } = world;
   breakCloak(world, events);
-  if (isInvincible(world)) {
+  if (raisedShield(world)) {
     events.push({ type: 'hit', layer: 'shield', onPlayer: true, position: ship.position, velocity: ship.velocity });
     return;
   }

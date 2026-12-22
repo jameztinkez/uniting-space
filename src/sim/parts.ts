@@ -97,12 +97,15 @@ export const partsFor = (slot: Slot): PartId[] => PART_IDS.filter((id) => PARTS[
 /** Equipment bolted on besides the parts. Its key is its place in this list, plus one: mines come first. */
 export const GEAR = {
   emp: { name: 'EMP', price: 2800, power: 2, note: 'Shuts down every raider within 1.6 km for 6 seconds.' },
-  aegis: { name: 'Battleship shield', price: 8500, power: 4, note: 'Weapons cannot hurt you for one minute.' },
+  aegis: { name: 'Battleship shield', price: 18000, power: 4, note: 'Weapons cannot hurt you for a minute, but you cannot fire either. Takes five minutes to recharge.' },
   slingshot: { name: 'Slingshot', price: 3200, power: 1, note: 'Hurls you forward at 3,500 m/s, out of danger.' },
   turret: { name: 'Turret', price: 4600, power: 3, note: 'Aims and fires by itself when switched on. Its drag slows you down.' },
   cloak: { name: 'Cloak', price: 12000, power: 5, note: 'Hides you for up to 3 minutes. Firing or being hit ends it.' },
+  aegisOnce: { name: 'One-shot shield', price: 1500, power: 2, note: 'A battleship shield that burns out after one use. You cannot fire through it.' },
 } as const;
 export type GearId = keyof typeof GEAR;
+/** Gone once used. The pilot buys another. */
+export const SINGLE_USE: readonly GearId[] = ['aegisOnce'];
 export const GEAR_IDS = Object.keys(GEAR) as [GearId, ...GearId[]];
 /** Mines take key 1. */
 export const gearKey = (id: GearId): string => String(GEAR_IDS.indexOf(id) + 2);
