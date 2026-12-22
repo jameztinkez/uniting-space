@@ -27,10 +27,10 @@ const PLANET_COLOURS: Record<PlanetDef['kind'], string> = {
 };
 const KINDS: Record<Place['kind'], string> = {
   star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
-  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress',
+  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress', ruin: 'Ancient ruin',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'fortress', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'fortress', 'ruin', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
 const UNCHARTED = '#7d8194';
 const LETTER = 7.4;
 const LINE = 17;
@@ -388,6 +388,8 @@ export class MapScreen {
           s('line', { x1: x - r, y1: y, x2: x + r, y2: y, class: known ? 'fortress' : 'fortress unknown' }),
         ] };
       }
+      case 'ruin':
+        return { clear: 11, nodes: [s('path', { d: 'M-9 1h18l-9-9ZM-9 3h18l-9 9Z', class: known ? 'ruin' : 'ruin unknown', transform: `translate(${x} ${y - 2})` })] };
       case 'derelict':
         return { clear: 10, nodes: [s('path', { d: 'M-10-3-1-4 1 0-1 4-10 3ZM4-3 10 0 5 4 4 1Z', class: known ? 'derelict' : 'derelict unknown', transform: `translate(${x} ${y})` })] };
       case 'freighter': {

@@ -114,6 +114,30 @@
     { "id": "grave-robbers", "name": "Grave Robber", "position": [-15500, 3500, -52500], "count": 3 },
     { "id": "the-uninvited", "name": "Uninvited Guest", "position": [-49000, 1000, 55500], "count": 2 }
   ],
+  "ruins": [
+    {
+      "id": "the-long-answer",
+      "name": "The Long Answer",
+      "description": "Two pyramids, base to base, and nothing holding them up. The scholars agree it is an answer. They are still working on the question.",
+      "position": [90000, 3000, -20000],
+      "design": "temple",
+      "turned": -135,
+      "cargo": ["silicates", "crystals", "relics"],
+      "credits": 2500,
+      "words": "WE COUNTED THE STARS AND FOUND ONE TOO MANY. WE HAVE GONE TO ASK IT WHY."
+    },
+    {
+      "id": "the-patient-one",
+      "name": "The Patient One",
+      "description": "It has sat here with its hands open for sixty thousand years. Nobody knows what it is waiting to be given.",
+      "position": [-70000, -9000, 60000],
+      "design": "colossus",
+      "turned": 130,
+      "cargo": ["crystals", "relics", "relics"],
+      "credits": 4000,
+      "words": "SIT WITH ME. THE OTHERS WERE IN A HURRY AND YOU SEE HOW QUIET IT IS."
+    }
+  ],
   "rings": [
     {
       "id": "the-verger",

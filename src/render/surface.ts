@@ -151,7 +151,7 @@ const DIFFUSE = `
   vec2 q = flat_(vLocal);
   float course = floor(q.y / 26.0);
   float joint = seams(vec2(q.x + course * 23.0, q.y) - 13.0, 26.0, 0.35, foot);
-  baseColor.rgb *= clamp(1.0 + shade, 0.4, 1.6) * (1.0 - 0.55 * joint) * (0.86 + 0.28 * hash(vec2(floor((q.x + course * 23.0) / 26.0), course)));
+  baseColor.rgb *= clamp(1.0 + shade, 0.4, 1.6) * (1.0 - mix(0.2, 0.55, visible(4.0, foot)) * joint) * (0.86 + 0.28 * hash(vec2(floor((q.x + course * 23.0) / 26.0), course)));
   normalW = tilt(normalW, vPositionW, height);
 }
 #endif`;
@@ -370,7 +370,9 @@ export class Surface extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: TOOLS,
       // The base class asks for this once before the doors are set, to learn which places are written to.
       CUSTOM_FRAGMENT_MAIN_BEGIN: cutOut(this.doors ?? []),
-      CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DIFFUSE, CUSTOM_FRAGMENT_BEFORE_FOG: GLOW + (this.gloom ? darken(this.gloom) : ''),
+      CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DIFFUSE, 
+      // The dark hides lit windows, but writing in stone shines in it.
+      CUSTOM_FRAGMENT_BEFORE_FOG: this.gloom ? (this.kind === 'stone' ? darken(this.gloom) + GLOW : GLOW + darken(this.gloom)) : GLOW,
     };
   }
 }

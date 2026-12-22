@@ -1,6 +1,7 @@
 import type { Frame } from '../render/frame';
 import { type Target, leadPoint, targets } from '../sim/combat';
 import { FUSE, shaftMouth } from '../sim/fortress';
+import { AWAKE_FOR, awakeIn, nextStone } from '../sim/ruins';
 import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
@@ -41,6 +42,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   hole: 'Unknown darkness',
   derelict: 'Unknown wreck',
   fortress: 'Unknown moon',
+  ruin: 'Unknown stonework',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -93,6 +95,7 @@ export class Hud {
   private readonly heat = el('heat');
   private readonly gale = el('gale');
   private readonly shelter = new Marker(el('markers'), 'shelter');
+  private readonly stone = new Marker(el('markers'), 'stone');
 
   private world!: World;
   private holdShown = '';
@@ -226,6 +229,19 @@ export class Hud {
           case 'log': return this.toast("The captain's log", event.log!);
         }
         return;
+      case 'ruin': {
+        const { phase, awake, total } = event;
+        switch (phase) {
+          case 'near': return this.toast('Standing stones', `Fly close to all ${total}. Each stays awake for ${AWAKE_FOR} seconds.`);
+          case 'stone': return this.toast('', `${awake} of ${total} stones awake.`);
+          case 'quiet': return this.toast('', awake > 0 ? `One has fallen quiet. ${awake} of ${total} still awake.` : 'The stones are quiet again.');
+          case 'opening': return this.toast('Every stone is awake', 'Something very old is moving.');
+          case 'open': return this.toast(`${event.place.name} is open`, 'The way in is lit.');
+          case 'entered': return this.toast('', `Inside ${event.place.name}. Hold N to take what you find.`);
+          case 'words': return this.toast('Cut into the wall', event.words!);
+        }
+        return;
+      }
       case 'cloud':
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
@@ -344,6 +360,7 @@ export class Hud {
     this.updatePlaces(frame, toScreen);
     this.updateHostiles(frame, toScreen);
     this.updateWeather(frame, toScreen);
+    this.updateStones(frame, toScreen);
     this.updateLoose(frame, toScreen);
   }
 
@@ -352,7 +369,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -409,6 +426,14 @@ export class Hud {
     this.shelter.show(at, `Shelter ${formatDistance(distance(shelter!.point, this.world.ship.position))}`);
   }
 
+  /** Points at the nearest stone still asleep, close to a ruin that is still shut. */
+  private updateStones(frame: Frame, toScreen: ToScreen): void {
+    const ruin = this.world.ruins.find((r) => r.open === 0 && r.told);
+    const next = ruin && nextStone(this.world, ruin);
+    if (!next) return this.stone.hide();
+    this.stone.show(toScreen(frame.offsetTo(next)), `Stone  ${formatDistance(distance(next, this.world.ship.position))}`);
+  }
+
   /** The one thing the pilot could do right here, if there is one. */
   private updatePrompt(): void {
     const { mining, tractor, hold, stats, relaunchIn } = this.world;
@@ -438,6 +463,8 @@ export class Hud {
     if (this.world.heat > 0) return 'Burning: turn away';
     const breaking = this.world.fortresses.find((f) => f.stage === 'breaking');
     if (breaking) return `Get clear: ${formatCountdown(breaking.left)}`;
+    const waking = this.world.ruins.find((r) => r.open === 0 && awakeIn(r) > 0);
+    if (waking) return `Stones ${awakeIn(waking)} of ${waking.stones.length}: ${Math.ceil(Math.min(...waking.stones.filter((s) => s > 0)))} s`;
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';

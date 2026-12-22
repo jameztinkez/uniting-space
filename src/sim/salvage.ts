@@ -1,6 +1,7 @@
 import { type GoodId, adjustHold, holdSpace } from './goods';
 import { type Vec3, add, distance, length, normalize, scale, sub, vec } from './math';
 import { disturb } from './derelicts';
+import { readWords } from './ruins';
 import type { Raider } from './raiders';
 import { type Controls, coastDown } from './ship';
 import { roomOf } from './hulls';
@@ -146,5 +147,6 @@ const take = (world: World, crate: Crate, events: WorldEvent[]): void => {
   contents.count -= count;
   if (crate.once && contents.count === 0) pilot.taken.push(crate.once);
   disturb(world, crate, events);
+  readWords(world, crate, events);
   events.push({ type: 'salvaged', contents: { ...contents, count } });
 };
