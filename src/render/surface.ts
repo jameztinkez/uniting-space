@@ -31,6 +31,11 @@ vec2 plates(vec3 p) {
   vec2 q = a.x == m ? p.zy : a.y == m ? p.xz : p.xy;
   return q * length(p) / m + (a.x == m ? 0.0 : a.y == m ? 88400.0 : 176800.0);
 }
+// The same for boxes: straight onto whichever way each side faces.
+vec2 flat_(vec3 p) {
+  vec3 n = abs(cross(dFdx(p), dFdy(p)));
+  return n.x > n.y && n.x > n.z ? p.zy : n.y > n.z ? p.xz : p.xy;
+}
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -105,6 +110,18 @@ const DIFFUSE = `
   shade *= 0.7 + 0.6 * grain(vLocal / 3100.0);
   baseColor.rgb *= shade;
 }
+#endif
+#ifdef SURFACE_PANEL
+{
+  float foot = length(fwidth(vLocal));
+  vec2 q = flat_(vLocal);
+  float shade = 0.8 + 0.3 * hash(floor(q / 44.0 + 0.5));
+  shade *= mix(1.0, 0.8 + 0.4 * hash(floor(q / 11.0 + 0.5)), visible(11.0, foot) * 0.6);
+  shade *= 1.0 - 0.6 * seams(q, 44.0, 0.45, foot);
+  shade *= 1.0 - 0.35 * seams(q, 11.0, 0.14, foot);
+  shade *= 0.75 + 0.5 * grain(vLocal / 37.0);
+  baseColor.rgb *= shade;
+}
 #endif`;
 
 const GLOW = `
@@ -145,6 +162,19 @@ const GLOW = `
   color.rgb += vec3(1.0, 0.72, 0.4) * district * mix(0.05, lit, near);
 }
 #endif
+#ifdef SURFACE_PANEL
+{
+  float foot = length(fwidth(vLocal));
+  vec2 q = flat_(vLocal) / vec2(4.0, 5.5);
+  vec2 inset = abs(fract(q) - 0.5);
+  // Windows belong in walls, not floors and ceilings.
+  vec3 facing = abs(cross(dFdx(vLocal), dFdy(vLocal)));
+  float wall = step(facing.y, max(facing.x, facing.z));
+  float block = wall * step(0.8, hash(floor(flat_(vLocal) / vec2(28.0, 22.0)) + 3.0));
+  float lit = block * step(0.45, hash(floor(q))) * step(inset.x, 0.28) * step(inset.y, 0.2);
+  color.rgb += vec3(1.0, 0.8, 0.52) * lit * visible(4.0, foot) * 0.8;
+}
+#endif
 #ifdef SURFACE_LAND
 {
   // The inside of the shell: countryside under a sun that never sets.
@@ -177,7 +207,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;

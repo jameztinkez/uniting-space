@@ -89,7 +89,7 @@ describe('heat near a star', () => {
 
   it('is kept away from stations and starting points by the system file checks', () => {
     const file = structuredClone(loadSystems()[0]) as any;
-    file.stations[0].position = [14_000, 0, 0];
+    file.stations.find((s: any) => s.id === 'concord-station').position = [14_000, 0, 0];
     let problems: string[] = [];
     try {
       parseSystem(file);

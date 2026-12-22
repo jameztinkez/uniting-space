@@ -1,4 +1,5 @@
-import { length, lookRotation, sub, vec } from './math';
+import { fromHull } from './hulls';
+import { length, lookRotation, rotate, sub, vec } from './math';
 import { sendHome } from './raiders';
 import type { World, WorldEvent } from './world';
 
@@ -18,6 +19,8 @@ export const dock = (world: World, events: WorldEvent[]): void => {
   world.docked = haven!;
   world.autopilot = null;
   ship.velocity = ship.angularVelocity = vec();
+  // Where there is a bay, the ship is brought into it and leaves from there.
+  if (haven!.hull?.berth) ship.position = fromHull(haven!, haven!.hull.berth);
   ship.previousPosition = ship.position;
   ship.previousOrientation = ship.orientation;
   ship.throttle = 0;
@@ -41,6 +44,7 @@ export const dock = (world: World, events: WorldEvent[]): void => {
 export const undock = (world: World): void => {
   const { ship, docked } = world;
   if (!docked) return;
-  ship.orientation = ship.previousOrientation = lookRotation(sub(ship.position, docked.position));
+  const out = docked.hull?.berth ? rotate(docked.orientation, vec(0, 0, 1)) : sub(ship.position, docked.position);
+  ship.orientation = ship.previousOrientation = lookRotation(out);
   world.docked = null;
 };

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GOOD_IDS } from './goods';
+import { STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -37,6 +38,10 @@ const planet = z.strictObject({
 
 const station = z.strictObject({
   ...common,
+  /** Ships can fly into a hangar and through a gantry. */
+  design: z.enum(STATION_DESIGNS).default('wheel'),
+  /** Degrees it is turned from facing +Z, for the way in. */
+  turned: z.number().min(0).max(360).default(0),
   /** Goods on sale here, at a low price. */
   sells: z.array(z.enum(GOOD_IDS)).max(8).optional(),
   /** Goods it pays extra for. */
@@ -126,7 +131,6 @@ export type WormholeDef = z.infer<typeof wormhole>;
 
 /** Raiders attack anyone this close to them. */
 export const RAIDER_SIGHT = 4500;
-export const STATION_RADIUS = 150;
 /** How thick the wall of a Dyson sphere is. */
 export const SHELL_THICKNESS = 500;
 export const WORMHOLE_RADIUS = 220;
@@ -173,7 +177,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
   const solids = [
     def.star,
     ...def.planets,
-    ...def.stations.map((s) => ({ ...s, radius: STATION_RADIUS })),
+    ...def.stations.map((s) => ({ ...s, radius: STATION_REACH[s.design] })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
   ];
   const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));

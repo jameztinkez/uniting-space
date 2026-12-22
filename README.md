@@ -45,4 +45,6 @@ Fields can say what they are made of with `yields`, most common first. The goods
 
 A system can list `spheres`: Dyson spheres, hollow shells that ships fly into through round `doors`, with a small star at the `core`. Stations and raiders can sit inside, where nobody sees them until they go in. `src/sim/shell.ts` has the walls and doors.
 
+A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly into a hangar and through a gantry, and `turned` points the way in. The shapes are plain boxes and balls in `src/sim/hulls.ts`, used both to draw them and to bump into them.
+
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

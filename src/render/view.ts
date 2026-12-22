@@ -31,10 +31,11 @@ import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type PlayerShip, buildShip } from './ship-model';
-import { buildRock, buildStation, buildWreckage, paint } from './models';
+import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { buildSphere } from './sphere';
+import { buildStationOf } from './station';
 import { Surface } from './surface';
 import { noiseTexture, ringTexture, sphereTexture } from './textures';
 
@@ -131,9 +132,13 @@ export class View {
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const place of world.places) {
       if (place.kind === 'station') {
-        const station = buildStation(this.scene, place.id);
-        this.anchors.push({ node: station, position: place.position });
-        this.spinners.push({ node: station, rate: 0.05 });
+        const { design } = world.def.stations.find((s) => s.id === place.id)!;
+        const { root, surfaces, spins } = buildStationOf(this.scene, place.id, design, this.noise);
+        this.anchors.push({ node: root, position: place.position });
+        this.surfaces.push(...surfaces);
+        const { x, y, z, w } = place.orientation;
+        if (spins) this.spinners.push({ node: root, rate: 0.05 });
+        else root.rotationQuaternion = new Quaternion(x, y, z, w);
       }
       if (place.kind === 'wormhole') this.buildWormhole(place);
     }

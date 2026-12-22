@@ -1,5 +1,5 @@
 import {
-  type Quat, type Vec3, distance, dot, fromRotationVector, length, lookRotation, normalize, scale, sub, vec,
+  type Quat, type Vec3, distance, dot, fromRotationVector, identity, length, lookRotation, normalize, scale, sub, vec,
 } from './math';
 import {
   type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
@@ -9,6 +9,7 @@ import { dock } from './docking';
 import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
 import { stepHeat } from './heat';
+import { type Hull, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
@@ -21,7 +22,7 @@ import { stepScanner } from './scanner';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
 import { collide, softenApproach } from './solids';
-import { type FieldDef, SHELL_THICKNESS, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
+import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere';
 
@@ -49,6 +50,9 @@ export interface Place {
   heatRadius: number;
   /** Id of the plasma cloud around it, if any. */
   cloud: string | null;
+  /** Its exact shape, for places a ship can fly around closely or into. */
+  hull: Hull | null;
+  orientation: Quat;
   /** The wall and doors of a hollow place. */
   shell: Shell | null;
   /** Id of the hollow place around it, if any. Nothing in there shows from outside. */
@@ -174,7 +178,11 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       },
       ...(s.core ? [sun({ ...s.core, position: s.position }, heatReach(s.core.radius) + 1500)] : []),
     ]),
-    ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
+    ...def.stations.map((s) => ({
+      ...place('station', s, STATION_REACH[s.design], 1000, 2500),
+      hull: STATION_HULLS[s.design],
+      orientation: fromRotationVector(vec(0, (s.turned * Math.PI) / 180, 0)),
+    })),
     ...def.fields.map((f) => (f.kind === 'debris'
       ? { ...place('field', f, f.radius, 0, 1000), debris: true }
       : place('field', f, f.radius, 1200, 2000))),
@@ -253,6 +261,8 @@ const place = (
   charted: false,
   detected: false,
   cloud: null,
+  hull: null,
+  orientation: identity(),
   shell: null,
   enclosure: null,
   heatRadius: 0,
