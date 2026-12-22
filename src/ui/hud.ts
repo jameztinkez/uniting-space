@@ -33,6 +33,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   sphere: 'Unknown megastructure',
   freighter: 'Unknown ship',
   ring: 'Unknown machine',
+  comet: 'Uncharted comet',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Target['kind'], number> = { raider: 8000, gun: 2500 };
@@ -169,6 +170,10 @@ export class Hud {
         return this.toast(event.place.name, 'The way through is closed.');
       case 'scan':
         return this.showScan(event);
+      case 'comet':
+        return this.toast('', event.inside
+          ? `Caught in the tail of ${labelOf(event.place)}. It carries you along, and N gathers its gas.`
+          : `Clear of the comet. You are on your own speed again.`);
       case 'cloud':
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
@@ -283,7 +288,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -340,6 +345,7 @@ export class Hud {
     }
     const what = describeYields(mining.target.yields);
     if (holdSpace(hold, stats) < 1) prompt.textContent = 'Your hold is full';
+    else if (mining.target.gas) prompt.textContent = mining.active ? `Gathering ${what}` : `Hold N to gather ${what}`;
     else prompt.textContent = mining.active ? `Mining ${what}` : `Hold N to mine ${what}`;
   }
 
@@ -365,6 +371,7 @@ export class Hud {
       if (ahead.debris) return 'Debris ahead';
       return ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
     }
+    if (this.world.ride) return 'Riding the comet';
     if (ship.engineCut) return speed > stats.thrusterSpeed * 1.2 ? 'Coasting, weapons live' : 'Engine cut, drifting';
     return gravitySource ? 'Warp unavailable: gravity' : 'Warp ready';
   }

@@ -1,6 +1,7 @@
 import { type GoodId, GOODS, adjustHold, holdSpace, pickYield } from './goods';
 import { type Vec3, add, distance, dot, normalize, scale, sub, turnTowards } from './math';
 import { type Controls, forwardOf } from './ship';
+import { type Ride, TAIL_YIELDS, tailRichness } from './comets';
 import type { PlanetDef } from './system';
 import type { Rock, World, WorldEvent } from './world';
 
@@ -9,6 +10,10 @@ export const ROCK_RANGE = 600;
 export const PLANET_RANGE = 900;
 const ROCK_TIME = 0.8;
 const PLANET_TIME = 1.5;
+/** Quicker than a planet, since getting near a comet is half the work. */
+const ICE_TIME = 0.7;
+const GAS_TIME = { thick: 0.5, thin: 2 };
+const GAS_REACH = 160;
 /** The beam swivels as far as the guns do. */
 const BEAM_CONE = 0.5;
 /** Metres by which the beam may miss a rock and still catch it. */
@@ -29,6 +34,10 @@ export interface MiningTarget {
   point: Vec3;
   yields: readonly GoodId[];
   rock: Rock | null;
+  /** Seconds it takes to get one unit. */
+  seconds: number;
+  /** Gas rather than anything solid. */
+  gas: boolean;
 }
 
 export interface Mining {
@@ -64,7 +73,7 @@ export const stepMining = (world: World, controls: Controls, dt: number, events:
   }
   mining.active = true;
   mining.progress += dt;
-  if (mining.progress < (target.rock ? ROCK_TIME : PLANET_TIME)) return;
+  if (mining.progress < target.seconds) return;
   mining.progress = 0;
   const good = pickYield(target.yields, world.random());
   adjustHold(hold, good, 1);
@@ -99,7 +108,11 @@ const findTarget = (world: World, aim: Vec3 | null): MiningTarget | null => {
     const range = distance(p.position, ship.position) - p.radius;
     if (p.kind === 'planet' && range < PLANET_RANGE) {
       const kind = world.def.planets.find((d) => d.id === p.id)!.kind;
-      consider(p.position, p.radius, 0, PLANET_RANGE, (point) => ({ point, yields: PLANET_YIELDS[kind], rock: null }));
+      consider(p.position, p.radius, 0, PLANET_RANGE, (point) => ({ point, yields: PLANET_YIELDS[kind], rock: null, seconds: PLANET_TIME, gas: false }));
+    }
+    if (p.kind === 'comet' && range < PLANET_RANGE) {
+      const { yields } = world.def.comets.find((c) => c.id === p.id)!;
+      consider(p.position, p.radius, SLACK, PLANET_RANGE, (point) => ({ point, yields, rock: null, seconds: ICE_TIME, gas: false }));
     }
     if (p.kind !== 'field' || range > ROCK_RANGE) continue;
     for (const rock of world.rocks.get(p.id) ?? []) {
@@ -108,11 +121,19 @@ const findTarget = (world: World, aim: Vec3 | null): MiningTarget | null => {
         rock.ore = oreIn(rock.radius);
       }
       const centre = add(p.position, rock.position);
-      consider(centre, rock.radius, SLACK, ROCK_RANGE, (point) => ({ point, yields: [rock.good], rock }));
+      consider(centre, rock.radius, SLACK, ROCK_RANGE, (point) => ({ point, yields: [rock.good], rock, seconds: ROCK_TIME, gas: false }));
     }
   }
-  return best;
+  return best ?? (world.ride ? gasTarget(world, world.ride, ray) : null);
+};
+
+/** In the tail of a comet the beam gathers gas wherever it points, and more of it close to the ice. */
+const gasTarget = (world: World, { comet }: Ride, ray: Vec3): MiningTarget | null => {
+  const point = add(world.ship.position, scale(ray, GAS_REACH));
+  const richness = tailRichness(comet, world.ship.position);
+  if (richness < 0.05) return null;
+  return { point, yields: TAIL_YIELDS, rock: null, seconds: GAS_TIME.thin + (GAS_TIME.thick - GAS_TIME.thin) * richness, gas: true };
 };
 
 export const describeYields = (yields: readonly GoodId[]): string =>
-  yields.map((id) => GOODS[id].name.toLowerCase()).join(' and ');
+  yields.map((id) => GOODS[id].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');

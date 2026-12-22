@@ -51,4 +51,6 @@ A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly
 
 `rings` are robots shaped like a ring that ships can fly through, even in warp. A `friendly` one shoots whoever attacks you, a `hostile` one shoots you, and `towards` is the way through. See `src/sim/rings.ts`; the guns they share with cargo ships are in `src/sim/guns.ts`.
 
+`comets` go round the star for ever. `position` is the closest they come to it, `towards` the way they are going there, `furthest` the far end of the orbit and `minutes` the time it takes. Ships in the `tail` are carried along and can gather its gas; the ice itself holds what `yields` lists. See `src/sim/comets.ts`.
+
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

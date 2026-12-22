@@ -19,7 +19,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, approach, clamp, fromRotationVector, length, mul, slerp, sub, vec } from '../sim/math';
+import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec } from '../sim/math';
 import { GEAR_TIMES, isCloaking } from '../sim/gear';
 import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
@@ -35,6 +35,7 @@ import { FreighterModel } from './freighter';
 import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
+import { CometModel } from './comet';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
 import { buildStationOf } from './station';
@@ -46,6 +47,8 @@ const WARP_FOV = 1.4;
 const CAMERA_LAG = 0.16;
 /** Below this width the station's screen covers the view. This and its size match the stylesheet. */
 const DOCK_NARROW = 1000;
+/** How fast ice blows down the tail of a comet, past a ship riding along. */
+const FLECK_SPEED = 260;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
 const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
@@ -86,6 +89,9 @@ export class View {
   private readonly combat: CombatView;
   /** Cargo ships and robot rings. */
   private readonly machines: (FreighterModel | RingModel)[];
+  private readonly comets: CometModel[];
+  /** Bits of ice streaming past in the tail of a comet. */
+  private readonly flecks: Dust;
   private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
@@ -151,12 +157,15 @@ export class View {
       ...world.rings.map((r) => new RingModel(this.scene, r, this.noise)),
     ];
     for (const { surfaces } of this.machines) this.surfaces.push(...surfaces);
+    this.comets = world.comets.map((c) => new CometModel(this.scene, c, this.noise, this.calm));
+    for (const { surfaces } of this.comets) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
     this.dockLight.groundColor = new Color3(0.35, 0.35, 0.42);
     this.dockLight.setEnabled(false);
     this.dust = new Dust(this.scene);
+    this.flecks = new Dust(this.scene, 'flecks', [0.75, 0.95, 1]);
     this.combat = new CombatView(this.scene, world);
     this.clouds = new Clouds(this.scene, world, this.noise, this.calm);
     this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
@@ -229,7 +238,12 @@ export class View {
       material.setFloat('presence', presence * (place.cloud ? this.clouds.clarity(distance) : 1));
     }
 
-    this.dust.update(sub(position, this.lastPosition), ship.velocity);
+    const moved = sub(position, this.lastPosition);
+    this.dust.update(moved, ship.velocity);
+    const { ride } = world;
+    const stream = ride ? add(ride.velocity, scale(ride.comet.tail, FLECK_SPEED)) : vec();
+    this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);
+    for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);
     this.combat.draw(frame, seconds);

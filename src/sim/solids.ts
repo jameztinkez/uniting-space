@@ -34,7 +34,7 @@ export const collide = (world: World, mover: Mover): boolean => {
       continue;
     }
     if (p.kind !== 'field') {
-      hit = bounce(mover, p.position, p.radius + HULL_CLEARANCE) || hit;
+      hit = bounce(mover, p.position, p.radius + HULL_CLEARANCE, p.velocity) || hit;
       continue;
     }
     if (distance(p.position, mover.position) > p.radius * 1.2) continue;
@@ -59,7 +59,7 @@ export const softenApproach = (world: World, mover: Mover): void => {
     const offset = sub(p.position, mover.position);
     const range = length(offset);
     const towards = scale(offset, 1 / range);
-    const closing = dot(mover.velocity, towards);
+    const closing = dot(sub(mover.velocity, p.velocity), towards);
     const gap = Math.max(0, range - p.radius - HULL_CLEARANCE);
     const limit = TOUCH_SPEED + gap * CLOSING_RATE;
     if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
@@ -88,12 +88,15 @@ export const softenRings = (world: World, mover: Mover): void => {
   }
 };
 
-const bounce = (mover: Mover, centre: Vec3, radius: number): boolean => {
+const bounce = (mover: Mover, centre: Vec3, radius: number, moving = vec()): boolean => {
   const offset = sub(mover.position, centre);
   if (length(offset) >= radius) return false;
   const normal = normalize(offset);
   mover.position = add(centre, scale(normal, radius));
-  return rebound(mover, normal);
+  mover.velocity = sub(mover.velocity, moving);
+  const hit = rebound(mover, normal);
+  mover.velocity = add(mover.velocity, moving);
+  return hit;
 };
 
 /** Turns back any speed into the surface. Returns true if there was some. */

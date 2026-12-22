@@ -189,5 +189,22 @@
     { "id": "scree-jackals", "name": "Scree Jackal", "position": [21100, 4300, 66700], "count": 2 },
     { "id": "moonbreakers", "name": "Moonbreaker", "position": [-33500, -10900, -57300], "count": 3 },
     { "id": "brine-ghost", "name": "Brine Ghost", "position": [17100, 10500, -107200], "count": 1 }
+  ],
+  "comets": [
+    {
+      "id": "the-late-guest",
+      "name": "The Late Guest",
+      "description": "It passes the lamp every quarter of an hour, slows down as if to stop, and thinks better of it.",
+      "position": [40000, 3300, 400],
+      "towards": [-0.01, 0.34, 1],
+      "furthest": 104000,
+      "minutes": 13,
+      "startsAt": 0.3,
+      "radius": 360,
+      "tail": 12000,
+      "colour": "#9dffd2",
+      "yields": ["water", "titanium", "crystals"],
+      "seed": 508
+    }
   ]
 }

@@ -209,5 +209,22 @@
     { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },
     { "id": "shoal-runners", "name": "Shoal Runners", "position": [78100, -1200, -30200], "count": 2 },
     { "id": "ring-wolves", "name": "Ring Wolves", "position": [-76000, 16600, -64900], "count": 3 }
+  ],
+  "comets": [
+    {
+      "id": "old-faithless",
+      "name": "Old Faithless",
+      "description": "Leaves every few minutes swearing never to return. It has been back forty thousand times.",
+      "position": [-9300, 4900, -34200],
+      "towards": [0.97, 0.26, -0.26],
+      "furthest": 103000,
+      "minutes": 13,
+      "startsAt": 0.08,
+      "radius": 420,
+      "tail": 14000,
+      "colour": "#7fd0ff",
+      "yields": ["water", "crystals", "helium"],
+      "seed": 77
+    }
   ]
 }

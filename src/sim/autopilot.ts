@@ -1,5 +1,6 @@
 import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
+import { carriedBy, tailSpot } from './comets';
 import { GUN } from './guns';
 import { fromHull, toHull } from './hulls';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
@@ -22,6 +23,8 @@ const WARP_ANGLE = 0.6;
 const STOPPED = 15;
 /** Where to leave warp when heading for a ring. */
 const RING_BRAKING = 2500;
+/** Comets further away than this are worth warping to. */
+const WARP_FROM = 6000;
 
 interface Obstacle {
   centre: Vec3;
@@ -55,6 +58,17 @@ const inFront = (world: World, ring: Place): Vec3 => {
   return fromHull(ring, vec(0, 0, side * (ring.radius + (hostile ? GUN.range + 500 : 900))));
 };
 
+/** Where a comet will be by the time the ship gets there. Once in its gas, the ship keeps pace by itself. */
+const ahead = (world: World, place: Place): Vec3 => {
+  const { ship, ride } = world;
+  const comet = world.comets.find((c) => c.place === place)!;
+  const range = distance(tailSpot(world, comet, 0), ship.position);
+  const warping = ship.drive !== 'normal' || range > WARP_FROM;
+  const wait = warping && ship.drive !== 'warp' ? 1 + (1 - ship.warpCharge) * world.stats.warpChargeTime : 0;
+  const away = range / (warping ? WARP_ESTIMATE : world.stats.thrusterSpeed) + wait;
+  return tailSpot(world, comet, away * (1 - (ride?.comet === comet ? ride.strength : 0)));
+};
+
 /** Turns the autopilot on, off or towards somewhere new, as the pilot asks. */
 export const updateAutopilot = (world: World, controls: Controls, events: WorldEvent[]): void => {
   const { autopilot } = world;
@@ -85,6 +99,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     : isHollow(destination) ? waypoint(destination, isInside(destination, ship.position) ? ship.position : nearestDoorstep(destination, ship.position))
     // Stop in front of the way in, not behind it.
     : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
+    : destination.kind === 'comet' ? waypoint(destination, ahead(world, destination))
     : destination.kind === 'ring' ? waypoint(destination, inFront(world, destination))
     : destination;
   const controls: Controls = {
@@ -95,9 +110,17 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const range = length(offset);
   // Never slow down for a point on the way.
   const remaining = passage ? range + 3000 : range - stopDistance(place);
-  const speed = length(ship.velocity);
+  // In the gas of a comet, only what the ship does on top of being carried counts.
+  const velocity = sub(ship.velocity, carriedBy(world));
+  const speed = length(velocity);
 
   if (remaining <= 0 && ship.drive === 'normal') {
+    // Finish facing the ice, or there is nothing to see but gas.
+    const ice = normalize(sub(destination.position, ship.position));
+    if (destination.kind === 'comet' && speed < STOPPED && !ship.engineCut && angleBetween(forwardOf(ship), ice) > 0.15) {
+      ship.throttle = 0;
+      return steer(world, controls, ice, 2);
+    }
     // A cargo ship sails on, so there is no standing still beside it.
     if (speed < STOPPED || destination.kind === 'freighter') {
       world.autopilot = null;
@@ -113,12 +136,14 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const wayOut = Math.max(0, ...zones.map((p) => p.gravityRadius - distance(p.position, ship.position)));
   // Leaving a cloud to warp makes no sense when the plasma around the target would end the warp again.
   const sharedCloud = zones.some((p) => p.kind === 'cloud' && p.id === place.cloud);
+  // Chasing something that is running away takes longer.
+  const cruise = Math.max(CRUISE_ESTIMATE / 4, CRUISE_ESTIMATE - dot(sub(destination.velocity, carriedBy(world)), direct));
   const worthWarping =
     range > place.gravityRadius &&
     !sharedCloud &&
     // The gravity of a sphere fills its inside.
     !world.sphere && !passage?.inDoorway &&
-    remaining / CRUISE_ESTIMATE > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
+    remaining / cruise > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
 
   const course = worthWarping && zones.length === 0
     ? around(ship.position, direct, range, warpObstacles(world, place))
@@ -140,7 +165,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
 
   // Leftover warp speed in the right direction is faster than the engine, so ride it while it lasts.
   const coasting =
-    speed > stats.thrusterSpeed && remaining > speed * 0.6 && dot(ship.velocity, course) > speed * 0.95;
+    speed > stats.thrusterSpeed && remaining > speed * 0.6 && dot(velocity, course) > speed * 0.95;
   controls.toggleEngineCut = ship.engineCut && !coasting;
   ship.throttle = angle > 1 ? 0.25 : clamp(remaining / stats.maxSpeed, 0.15, 1);
   return controls;

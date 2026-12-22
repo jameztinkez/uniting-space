@@ -11,6 +11,7 @@ import {
   normalizeQuat,
   rotate,
   scale,
+  sub,
   vec,
 } from './math';
 import type { GearId } from './parts';
@@ -213,6 +214,16 @@ const LEVEL_RATE = 0.9;
 const DEBRIS_STOP_TIME = 0.35;
 const DEBRIS_DRAG_TIME = 3;
 const DEBRIS_SPEED = 260;
+/** Time constant for a drifting ship to settle into the gas around it. Ships much faster than the gas punch through. */
+const STREAM_TIME = 0.9;
+const STREAM_SPEED = 1000;
+
+/** Moving gas that carries a ship along: everything the ship does is then relative to it. */
+export interface Stream {
+  velocity: Vec3;
+  /** 0 to 1. How firmly it holds a ship that is only drifting. */
+  grip: number;
+}
 
 export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats): ShipState => ({
   position,
@@ -244,14 +255,23 @@ export const stepShip = (
   gravityLocked: boolean,
   dt: number,
   hindrance: 'debris' | 'adrift' | null = null,
+  stream?: Stream,
 ): ShipEvent[] => {
   const events: ShipEvent[] = [];
   ship.previousPosition = ship.position;
   ship.previousOrientation = ship.orientation;
+  if (stream) ship.velocity = sub(ship.velocity, stream.velocity);
   updateDrive(ship, controls, stats, gravityLocked, dt, events);
   updateThruster(ship, controls, stats, dt);
   updateRotation(ship, controls, stats, dt);
   updateVelocity(ship, controls, stats, dt, hindrance);
+  if (stream) {
+    if (ship.engineCut || hindrance) {
+      const time = STREAM_TIME * Math.max(1, (length(ship.velocity) / STREAM_SPEED) ** 2);
+      ship.velocity = scale(ship.velocity, Math.exp((-dt / time) * stream.grip));
+    }
+    ship.velocity = add(ship.velocity, stream.velocity);
+  }
   ship.position = add(ship.position, scale(ship.velocity, dt));
   return events;
 };
