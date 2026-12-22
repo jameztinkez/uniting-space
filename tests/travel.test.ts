@@ -24,6 +24,7 @@ describe('the network', () => {
 
   it('explains broken links', () => {
     const [a, b] = loadSystems().map((s) => structuredClone(s)) as [any, any];
+    a.wormholes = a.wormholes.filter((w: any) => !w.gate);
     b.wormholes[0].leadsTo = undefined;
     expect(networkProblems([a, b])).toEqual(['first-light, quiet-door: lantern-door in lantern-reach does not lead back here']);
     a.wormholes[0].leadsTo.wormhole = 'nope';

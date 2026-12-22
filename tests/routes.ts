@@ -45,7 +45,7 @@ export const travel = (world: World, id: string): number => {
 };
 
 /** How many files the routes are split between, so they run at the same time. */
-export const parts = 4;
+export const parts = 12;
 
 /** Flies between every pair of places, taking every `parts`th place to start from. */
 export const checkRoutes = (def: SystemDef, part: number): void => {

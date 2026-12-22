@@ -6,7 +6,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 The order is not settled.
 
-- [ ] Ancient gates that need a key from another system
 - [ ] Solar storms that knock out shields unless you shelter behind a planet
 
 ## Showpieces
@@ -30,7 +29,7 @@ The order is not settled.
 - [ ] Stories that players design
 - [ ] AI-written dialogue and story themes for each system: multiple choice, saved, and refreshed now and then
 - [ ] Story rewards: ship parts that improve your ship, and cosmetics
-- [ ] Ten ready-made solar systems (two so far)
+- [ ] Ten ready-made solar systems (three so far)
 - [ ] A way for players to design their own systems
 - [ ] Players submit systems for approval. An approved system is locked; its owner can take it down and submit it again
 - [ ] Free hosting on GitHub Pages
@@ -65,3 +64,4 @@ The order is not settled.
 - [x] Galaxy map: choose a discovered system and any wormhole leads to it
 - [x] Black holes that bend your path, and the light around them
 - [x] Giant derelict ships to fly inside and loot
+- [x] Ancient gates that need a key from another system, and a third system behind the first of them

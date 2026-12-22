@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: two solar systems joined by wormholes, thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: three solar systems joined by wormholes, thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -35,7 +35,7 @@ Salvage is in `src/sim/salvage.ts` and mines in `src/sim/mines.ts`.
 
 A system is one JSON file. `src/sim/system.ts` defines the format and rejects bad files with a list of what to fix. `src/data/first-light.json` is a working example.
 
-To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed.
+To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed. One with a `gate` stands in an ancient ring of stone; if that has a `key`, it stays shut until a pilot brings the key, which has to be aboard a derelict in some system. See `src/sim/gates.ts`.
 
 A field with `"kind": "debris"` is wreckage: it knocks ships out of warp, chokes their engines and is invisible to the autopilot.
 

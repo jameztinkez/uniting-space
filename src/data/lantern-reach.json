@@ -228,7 +228,12 @@
       "leaning": -14,
       "cargo": ["machinery", "medicine", "relics"],
       "credits": 2200,
-      "log": "We have agreed to share the ship. She will take the bow. I will take the stern. The engineer says this is not how it works."
+      "log": "We have agreed to share the ship. She will take the bow. I will take the stern. The engineer says this is not how it works.",
+      "key": {
+        "id": "masons-key",
+        "name": "The Mason's Key",
+        "description": "Cut stone, and warm. It pulls, very gently, towards First Light."
+      }
     }
   ]
 }

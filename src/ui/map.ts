@@ -1,3 +1,4 @@
+import { isSealed } from '../sim/gates';
 import { orbitSamples } from '../sim/comets';
 import { type MappedSystem, chartedIn, galaxyChart, galaxyLayout, knownDoors } from '../sim/galaxy';
 import { GOODS, type GoodId } from '../sim/goods';
@@ -279,11 +280,13 @@ export class MapScreen {
       const holds = def.fields.find((x) => x.id === p.id && !p.debris)?.yields ?? def.comets.find((x) => x.id === p.id)?.yields;
       if (holds) facts.push(`Holds ${listGoods(holds)}.`);
       if (p.debris) facts.push('The autopilot cannot find a way through debris.');
+      const { seal } = p;
+      if (seal?.hint && isSealed(p)) facts.push(seal.hint);
       if (p.kind === 'wormhole') facts.push(this.whereTo(p));
     }
     return h('div', { className: 'details' },
       h('h3', { textContent: labelOf(p) }),
-      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : KINDS[p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
+      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),
       h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'P')));
@@ -297,6 +300,10 @@ export class MapScreen {
 
   private whereTo(p: Place): string {
     const { bound, systems } = this.universe;
+    if (p.seal && isSealed(p)) {
+      const key = this.world.pilot.keys.find((k) => k.id === p.seal!.key);
+      return key ? `${key.name} fits it. Fly up to it to open it.` : 'Sealed. It needs a key.';
+    }
     if (bound) return `Will take you to ${systems.get(bound)!.name}, the course you set.`;
     const exit = exitOf(this.universe, p);
     if (!exit) return 'Leads nowhere, unless you set a course on the galaxy map.';
@@ -331,8 +338,9 @@ export class MapScreen {
       case 'station':
         return { clear: 9, nodes: [s('path', { d: `M${x} ${y - 7}l7 7-7 7-7-7Z`, class: known ? 'station' : 'station unknown' })] };
       case 'wormhole':
-        return { clear: 10, nodes: [
-          s('circle', { cx: x, cy: y, r: 8, class: 'wormhole' }), s('circle', { cx: x, cy: y, r: 3.5, class: 'wormhole inner' })] };
+        return { clear: p.hull ? 13 : 10, nodes: [
+          p.hull ? s('circle', { cx: x, cy: y, r: 11, class: 'gate' }) : null,
+          ...(isSealed(p) ? [] : [s('circle', { cx: x, cy: y, r: 8, class: 'wormhole' }), s('circle', { cx: x, cy: y, r: 3.5, class: 'wormhole inner' })])] };
       case 'field': {
         const r = Math.max(size, 9);
         // The same specks each time, spread evenly by the golden angle.

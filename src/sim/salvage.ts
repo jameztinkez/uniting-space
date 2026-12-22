@@ -10,7 +10,8 @@ export type Salvage =
   | { kind: 'goods'; good: GoodId; count: number }
   | { kind: 'torpedoes'; count: number }
   | { kind: 'mines'; count: number }
-  | { kind: 'credits'; count: number };
+  | { kind: 'credits'; count: number }
+  | { kind: 'key'; count: number; id: string; name: string; description: string };
 
 /** Something a destroyed ship left behind, drifting until it is pulled in. */
 export interface Crate {
@@ -91,7 +92,7 @@ const fits = (world: World, contents: Salvage): boolean => {
     case 'goods': return holdSpace(hold, stats) >= 1;
     case 'torpedoes': return arms.torpedoes < stats.torpedo.capacity;
     case 'mines': return arms.mines < stats.mineCapacity;
-    case 'credits': return true;
+    case 'credits': case 'key': return true;
   }
 };
 
@@ -129,11 +130,12 @@ const take = (world: World, crate: Crate, events: WorldEvent[]): void => {
   const { hold, stats, arms, pilot } = world;
   const room = contents.kind === 'goods'
     ? holdSpace(hold, stats)
-    : contents.kind === 'credits' ? Infinity
+    : contents.kind === 'credits' || contents.kind === 'key' ? Infinity
     : contents.kind === 'torpedoes' ? stats.torpedo.capacity - arms.torpedoes : stats.mineCapacity - arms.mines;
   const count = Math.min(contents.count, room);
   if (contents.kind === 'goods') adjustHold(hold, contents.good, count);
   else if (contents.kind === 'credits') pilot.credits += count;
+  else if (contents.kind === 'key') pilot.keys.push({ id: contents.id, name: contents.name });
   else arms[contents.kind] += count;
   contents.count -= count;
   if (crate.once && contents.count === 0) pilot.taken.push(crate.once);

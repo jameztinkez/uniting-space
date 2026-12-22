@@ -142,6 +142,14 @@
       "position": [-57000, 2800, 68400],
       "hidden": true,
       "leadsTo": { "system": "lantern-reach", "wormhole": "drowned-door" }
+    },
+    {
+      "id": "masons-gate",
+      "name": "The Mason's Gate",
+      "description": "It was here before the star was lit, or so the writing says. Nobody has asked who wrote it.",
+      "position": [78000, -16000, 84000],
+      "leadsTo": { "system": "the-hush", "wormhole": "hushed-gate" },
+      "gate": { "key": "masons-key", "hint": "Carved beside the seal: two figures back to back in one ship, and a key between them." }
     }
   ],
   "clouds": [
