@@ -128,7 +128,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #help dd { color: var(--dim); }
 
 #settings label { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; }
-#settings h3 + label { margin-top: 0; }
+#settings .full-screen { margin: 0; width: 100%; }
 #settings output { color: var(--amber); font-variant-numeric: tabular-nums; }
 #settings input { accent-color: var(--amber); cursor: pointer; }
 #settings input[type='range'] { display: block; width: 100%; margin-top: 6px; }
@@ -190,6 +190,9 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #title h1 { font-size: clamp(3.4rem, 9vw, 7.5rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.01em; }
 #title p { margin: 14px 0 34px; font-size: 1.3rem; color: var(--dim); max-width: 32ch; }
 #start { align-self: flex-start; padding: 12px 40px; border: 0; border-radius: 3px; background: var(--amber); color: #14100a; font: inherit; font-size: 1.4rem; font-weight: 600; cursor: pointer; }
+#title .full-screen { align-self: flex-start; margin-top: 14px; padding: 7px 18px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+#title .full-screen:hover { background: rgb(236 231 220 / 0.1); }
+#title .full-screen:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 #restart { align-self: flex-start; margin-top: 18px; padding: 4px 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; cursor: pointer; }
 #restart:hover { color: var(--ink); }
 #restart:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }

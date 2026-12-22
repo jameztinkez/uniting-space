@@ -15,6 +15,7 @@ import { type Place, type World, type WorldEvent, stepWorld } from './sim/world'
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { Station } from './ui/station';
+import { bindFullScreen } from './ui/full-screen';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
@@ -64,12 +65,19 @@ export class Game {
     this.tunnel = new Tunnel(this.engine);
     this.hud = new Hud(this.world);
     const toggleMute = bindSoundControls(this.sound);
+    const toggleFullScreen = bindFullScreen(() => this.hud.explainFullScreen());
     this.input = new Input(canvas, (command) => {
       if (command === 'next-target') this.hud.nextTarget();
       else if (command === 'mute') toggleMute();
       else if (command === 'autopilot') this.toggleAutopilot();
-      else if (command === 'settings') this.hud.toggleSettings();
-      else this.hud.toggleHelp();
+      else if (command === 'full-screen') toggleFullScreen();
+      else {
+        if (command === 'settings') this.hud.toggleSettings();
+        else this.hud.toggleHelp();
+        // Settings need the mouse. Everything else can be read while flying.
+        if (this.hud.panelOpen) this.input.release();
+        else this.input.hold();
+      }
     });
     bindMouseControls(this.input);
     // Choosing somewhere else with the autopilot on changes course.
@@ -97,6 +105,7 @@ export class Game {
   start(): void {
     this.started = true;
     this.input.enabled = true;
+    this.input.hold();
     this.sound.start();
     this.hud.show();
   }
@@ -148,6 +157,7 @@ export class Game {
     this.input.enabled = true;
     // Anything pressed at the station should not take effect now.
     this.input.forget();
+    this.input.hold();
     this.save();
   }
 

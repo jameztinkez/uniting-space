@@ -1,9 +1,9 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
-import { type MouseSettings, loadMouseSettings, steerFrom } from './steering';
+import { type MouseSettings, loadMouseSettings, nudge, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -18,6 +18,10 @@ const HELD = new Set([
   LASER_KEY, TORPEDO_KEY, BEAM_KEY, 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
 ]);
 
+/** Touch screens and some browsers have no mouse to hold. */
+const canHold = (): boolean => 'requestPointerLock' in HTMLElement.prototype && window.matchMedia('(any-pointer: fine)').matches;
+const middle = (): { x: number; y: number } => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+
 /** Turns keyboard and mouse into ship controls. */
 export class Input {
   /** Where the mouse is steering, -1 to 1 on each axis with y pointing up. */
@@ -28,6 +32,11 @@ export class Input {
   pointer: { x: number; y: number } | null = null;
   /** Ignores flight input until the player starts. */
   enabled = false;
+
+  /** True while the browser keeps the mouse inside the game. `pointer` is then where it would be. */
+  holding = false;
+  /** Whether this browser has ever agreed to it. */
+  private canHoldHere = false;
 
   private readonly held = new Set<string>();
   /** Keys pressed since the last read, so even the quickest tap counts once. */
@@ -47,7 +56,7 @@ export class Input {
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
   private manual = false;
 
-  constructor(surface: HTMLElement, onCommand: (command: Command) => void) {
+  constructor(private readonly surface: HTMLElement, onCommand: (command: Command) => void) {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
       const flying = HELD.has(e.code) && !HANDS_OFF.has(e.code);
@@ -56,7 +65,7 @@ export class Input {
         this.held.add(e.code);
         this.tapped.add(e.code);
       }
-      else if (e.code === 'Space') { if (!e.repeat) this.setMouseFlight(!this.mouseFlight); }
+      else if (e.code === 'Space') { if (!e.repeat) { this.setMouseFlight(!this.mouseFlight); if (this.mouseFlight) this.hold(); else this.release(); } }
       else if (e.code === 'KeyZ') { if (!e.repeat) this.cut = true; }
       else if (e.code === 'KeyC') { if (!e.repeat) this.warp = true; }
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
@@ -71,6 +80,7 @@ export class Input {
       }
       else if (e.code === 'KeyM') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
+      else if (e.code === 'KeyU') { if (!e.repeat) onCommand('full-screen'); }
       else if (e.code === 'KeyO') { if (!e.repeat) onCommand('settings'); }
       else return;
       e.preventDefault();
@@ -83,19 +93,33 @@ export class Input {
     });
     window.addEventListener('pointermove', (e) => {
       // Over a panel the mouse is pointing at something, not flying.
-      const overView = e.target === surface;
+      const overView = this.holding || e.target === surface;
       // Pressing or releasing a second button while one is held reports as a move.
       if (this.buttons !== 0) this.press(e.buttons);
-      this.pointer = overView ? { x: e.clientX, y: e.clientY } : null;
-      this.steer = this.mouseFlight && overView
-        ? steerFrom(e.clientX, e.clientY, window.innerWidth, window.innerHeight, this.mouse)
-        : { x: 0, y: 0 };
+      if (this.holding) this.pointer = nudge(this.pointer ?? middle(), e.movementX, e.movementY, window.innerWidth, window.innerHeight);
+      else this.pointer = overView ? { x: e.clientX, y: e.clientY } : null;
+      this.aimShip();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      this.holding = document.pointerLockElement === surface;
+      this.canHoldHere ||= this.holding;
+      // Escape or a menu let the mouse go. The ship should not keep turning meanwhile.
+      if (!this.holding) this.pointer = null;
+      else this.pointer ??= middle();
+      this.aimShip();
     });
     document.documentElement.addEventListener('pointerleave', () => {
+      if (this.holding) return;
       this.steer = { x: 0, y: 0 };
       this.pointer = null;
     });
-    surface.addEventListener('pointerdown', (e) => this.press(e.buttons));
+    surface.addEventListener('pointerdown', (e) => {
+      const loose = !this.holding;
+      this.hold();
+      // After Escape, the first click only takes hold of the mouse again. Where that never works, it fires.
+      if (loose && this.canHoldHere && this.enabled && this.mouseFlight) return;
+      this.press(e.buttons);
+    });
     window.addEventListener('pointerup', () => {
       this.buttons = 0;
     });
@@ -105,8 +129,28 @@ export class Input {
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Asks the browser to keep the mouse in the game. It only agrees right after a click or key press. */
+  hold(): void {
+    if (this.holding || !this.enabled || !this.mouseFlight || !canHold()) return;
+    // Refused for a second after Escape, for instance. Steering then works as it does without.
+    void Promise.resolve(this.surface.requestPointerLock()).catch(() => {});
+  }
+
+  /** Hands the mouse back, for menus and panels. */
+  release(): void {
+    if (this.holding) document.exitPointerLock();
+  }
+
+  private aimShip(): void {
+    const { pointer } = this;
+    this.steer = this.mouseFlight && pointer
+      ? steerFrom(pointer.x, pointer.y, window.innerWidth, window.innerHeight, this.mouse)
+      : { x: 0, y: 0 };
+  }
+
   /** Stops flying, for a screen that needs the mouse and keyboard. */
   pause(): void {
+    this.release();
     this.enabled = false;
     this.held.clear();
     this.tapped.clear();

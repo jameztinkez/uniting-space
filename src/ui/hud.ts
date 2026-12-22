@@ -118,6 +118,10 @@ export class Hud {
     this.help.hidden = false;
   }
 
+  explainFullScreen(): void {
+    this.toast('', 'This window does not allow full screen. Open the game in a normal browser tab.');
+  }
+
   /** Clears the view while the ship is between systems. */
   setTravelling(travelling: boolean): void {
     this.root.hidden = travelling;
@@ -128,6 +132,11 @@ export class Hud {
   setDocked(docked: boolean): void {
     this.root.hidden = docked;
     if (docked) document.body.classList.remove('steering');
+  }
+
+  /** True while a panel is open that the pilot may want to click on. */
+  get panelOpen(): boolean {
+    return !this.settings.hidden;
   }
 
   toggleHelp(): void {
