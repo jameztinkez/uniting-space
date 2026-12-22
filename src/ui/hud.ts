@@ -11,6 +11,7 @@ import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
 import { RAIDER, type Raider } from '../sim/raiders';
 import { type Crate, type Salvage, TRACTOR_RANGE } from '../sim/salvage';
+import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
@@ -28,6 +29,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   field: 'Uncharted field',
   wormhole: 'Unknown anomaly',
   cloud: 'Uncharted cloud',
+  sphere: 'Unknown megastructure',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE = 8000;
@@ -157,6 +159,9 @@ export class Hud {
       case 'cloud':
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
+      case 'sphere':
+        this.toast('', event.inside ? `Inside ${event.place.name}. Nobody outside can see you.` : `Clear of ${event.place.name}.`);
+        return;
       case 'debris':
         if (event.inside) this.toast('', 'Debris has choked your engine. Thrusters only until you are clear.');
         return;
@@ -250,7 +255,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -404,8 +409,10 @@ export class Hud {
   private updatePlaces(frame: Frame, toScreen: ToScreen): void {
     const highlighting = this.world.time < this.highlightUntil;
     const describe = (p: Place): [ReturnType<ToScreen>, string] => {
-      const offset = frame.offsetTo(p.position);
-      return [toScreen(offset), `${labelOf(p)}  ${formatDistance(length(offset) - p.radius)}`];
+      // From outside, a sphere is marked at its nearest door.
+      const door = isHollow(p) && p !== this.world.sphere;
+      const offset = frame.offsetTo(door ? nearestDoorstep(p, this.world.ship.position) : p.position);
+      return [toScreen(offset), `${labelOf(p)}${door ? ', way in' : ''}  ${formatDistance(length(offset) - (door ? 0 : p.radius))}`];
     };
     for (const [p, marker] of this.scanMarkers) {
       if (highlighting && p !== this.target && this.highlighted.includes(p)) marker.show(...describe(p));

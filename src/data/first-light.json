@@ -78,6 +78,14 @@
       "position": [-78300, 7300, -44700],
       "sells": ["hydrogen", "helium", "alloys"],
       "wants": ["food", "machinery", "water"]
+    },
+    {
+      "id": "hollow-harbour",
+      "name": "Hollow Harbour",
+      "description": "The only port in the system with a roof. They dig relics out of the walls and never ask whose.",
+      "position": [22000, 3500, 100500],
+      "sells": ["relics", "crystals"],
+      "wants": ["food", "medicine", "electronics"]
     }
   ],
   "fields": [
@@ -135,7 +143,30 @@
       "seed": 12
     }
   ],
+  "spheres": [
+    {
+      "id": "the-hollow",
+      "name": "The Hollow",
+      "description": "Somebody built a shell around a small star, left three doors in it, and went away. It is warm inside.",
+      "position": [16000, 9000, 104000],
+      "radius": 15000,
+      "colour": "#8d8a86",
+      "doors": [
+        { "towards": [0.25, 0.05, -1], "radius": 2200 },
+        { "towards": [-1, 0.2, 0.35], "radius": 1700 },
+        { "towards": [0.5, 0.75, 0.8], "radius": 1700 }
+      ],
+      "core": {
+        "id": "ember",
+        "name": "Ember",
+        "description": "Small, red and very old. The shell has kept its warmth in for longer than anyone can date.",
+        "radius": 2400,
+        "colour": "#ffb070"
+      }
+    }
+  ],
   "raiders": [
+    { "id": "doorkeepers", "name": "Doorkeeper", "position": [-2100, 15600, 110300], "count": 2 },
     { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },
     { "id": "shoal-runners", "name": "Shoal Runners", "position": [78100, -1200, -30200], "count": 2 },
     { "id": "ring-wolves", "name": "Ring Wolves", "position": [-76000, 16600, -64900], "count": 3 }

@@ -3,14 +3,21 @@ import { Scene } from '@babylonjs/core/scene';
 import { expect, it } from 'vitest';
 import { buildCrate, buildMine, buildRaider, buildRock, buildStation, buildWreckage, raiderPaint } from '../src/render/models';
 import { buildShip } from '../src/render/ship-model';
+import { buildSphere } from '../src/render/sphere';
+import { noiseTexture } from '../src/render/textures';
+import { loadSystems } from '../src/data/systems';
+import { isHollow } from '../src/sim/shell';
+import { STARTER_SHIP } from '../src/sim/ship';
 import { GEAR_IDS, PARTS, PART_IDS, starterLoadout } from '../src/sim/parts';
-import { ROCK_VARIANTS } from '../src/sim/world';
+import { ROCK_VARIANTS, createWorld } from '../src/sim/world';
 
 it('builds every model', () => {
   const scene = new Scene(new NullEngine());
   buildShip(scene);
   buildRaider(scene, 'raider', raiderPaint(scene));
   buildStation(scene, 'station');
+  const sphere = createWorld(loadSystems()[0]!, STARTER_SHIP).places.find(isHollow)!;
+  buildSphere(scene, sphere, '#888888', '#ffaa66', noiseTexture(scene));
   buildRock(scene, 1);
   buildCrate(scene);
   buildMine(scene, 'mine', '#ff0000');

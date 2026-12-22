@@ -1,5 +1,6 @@
 import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
+import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
 
 /** Room to leave when passing something: enough for its gravity to miss us in warp, or its surface otherwise. */
@@ -29,12 +30,19 @@ const stopDistance = (p: Place): number => {
     case 'station': return p.radius + 350;
     case 'wormhole': return p.radius + 400;
     case 'field': return p.radius + 700;
+    // A point outside a door, rather than the sphere itself.
+    case 'sphere': return p.radius + 250;
     // Well inside, where it hides you and a scan can search it.
     case 'cloud': return p.radius * 0.6;
     // Nothing to do at the surface, and warp is close at hand again from here.
     default: return p.gravityRadius - 300;
   }
 };
+
+/** A point in space to steer for, dressed as a place. */
+const waypoint = (place: Place, position: Vec3): Place => ({
+  ...place, kind: 'sphere', position, radius: 0, heatRadius: 0, gravityRadius: 2500, cloud: null, shell: null, enclosure: null,
+});
 
 /** Turns the autopilot on, off or towards somewhere new, as the pilot asks. */
 export const updateAutopilot = (world: World, controls: Controls, events: WorldEvent[]): void => {
@@ -58,28 +66,34 @@ export const updateAutopilot = (world: World, controls: Controls, events: WorldE
 };
 
 /** Flies towards the chosen place using the ship's own controls. The pilot keeps the weapons and scanner. */
-export const fly = (world: World, place: Place, pilot: Controls, events: WorldEvent[]): Controls => {
+export const fly = (world: World, destination: Place, pilot: Controls, events: WorldEvent[]): Controls => {
   const { ship, stats } = world;
+  const passage = wayThrough(world, destination);
+  // Spheres are reached at a door. Inside one already is close enough.
+  const place = passage ? waypoint(destination, passage.aim)
+    : isHollow(destination) ? waypoint(destination, isInside(destination, ship.position) ? ship.position : nearestDoorstep(destination, ship.position))
+    : destination;
   const controls: Controls = {
     ...pilot, yaw: 0, pitch: 0, roll: 0, strafeX: 0, strafeY: 0, throttleChange: 0,
     thruster: false, brake: false, toggleEngineCut: false, toggleWarp: false,
   };
   const offset = sub(place.position, ship.position);
   const range = length(offset);
-  const remaining = range - stopDistance(place);
+  // Never slow down for a point on the way.
+  const remaining = passage ? range + 3000 : range - stopDistance(place);
   const speed = length(ship.velocity);
 
   if (remaining <= 0 && ship.drive === 'normal') {
     if (speed < STOPPED) {
       world.autopilot = null;
       ship.throttle = 0;
-      events.push({ type: 'autopilot', status: 'arrived', place });
+      events.push({ type: 'autopilot', status: 'arrived', place: destination });
       return controls;
     }
     return { ...controls, toggleEngineCut: ship.engineCut, brake: !ship.engineCut };
   }
 
-  const direct = scale(offset, 1 / range);
+  const direct = range > 0 ? scale(offset, 1 / range) : forwardOf(ship);
   const zones = world.places.filter((p) => p !== place && distance(p.position, ship.position) < p.gravityRadius);
   const wayOut = Math.max(0, ...zones.map((p) => p.gravityRadius - distance(p.position, ship.position)));
   // Leaving a cloud to warp makes no sense when the plasma around the target would end the warp again.
@@ -87,11 +101,13 @@ export const fly = (world: World, place: Place, pilot: Controls, events: WorldEv
   const worthWarping =
     range > place.gravityRadius &&
     !sharedCloud &&
+    // The gravity of a sphere fills its inside.
+    !world.sphere && !passage?.inDoorway &&
     remaining / CRUISE_ESTIMATE > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
 
   const course = worthWarping && zones.length === 0
     ? around(ship.position, direct, range, warpObstacles(world, place))
-    : around(ship.position, worthWarping ? escape(ship.position, direct, zones) : direct, range, solidObstacles(world, place));
+    : around(ship.position, worthWarping ? escape(ship.position, direct, zones) : direct, range, passage?.inDoorway ? [] : solidObstacles(world, place));
   const angle = angleBetween(forwardOf(ship), course);
 
   if (ship.drive === 'warp') {
@@ -140,7 +156,8 @@ const solidObstacles = (world: World, target: Place): Obstacle[] => {
   const from = world.ship.position;
   const obstacles: Obstacle[] = [];
   for (const p of knownPlaces(world)) {
-    if (p.kind === 'cloud' || p.debris) continue;
+    // The sphere the ship is in surrounds it, and the way out is found elsewhere.
+    if (p.kind === 'cloud' || p.debris || p === world.sphere) continue;
     const inside = distance(p.position, from) < p.radius * 1.1;
     if (p.kind === 'field' && inside) {
       for (const rock of world.rocks.get(p.id) ?? []) {

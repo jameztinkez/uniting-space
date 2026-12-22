@@ -6,6 +6,7 @@ import {
 import { isCloaked } from './gear';
 import { drift as coast } from './salvage';
 import { forwardOf } from './ship';
+import { walledOff } from './shell';
 import { collide } from './solids';
 import { RAIDER_SIGHT, type SystemDef, toVec } from './system';
 import type { World, WorldEvent } from './world';
@@ -156,7 +157,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
   // Stations are safe ground: raiders will not follow you there.
   const untouchable = world.haven !== null || world.relaunchIn > 0;
   const evading = trackEvasion(world, dt);
-  const concealed = world.cloud !== null || isCloaked(world);
+  const hidden = world.cloud !== null || isCloaked(world);
   let shaken = false;
   for (const raider of world.raiders) {
     const range = distance(raider.position, ship.position);
@@ -165,6 +166,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
       if (raider.deadFor > RETURN_AFTER && distance(raider.home, ship.position) > RETURN_RANGE) sendHome(raider);
       continue;
     }
+    const concealed = hidden || walledOff(world, raider.position, ship.position);
     if (raider.mode === 'patrol' && !untouchable && !concealed && range < RAIDER_SIGHT) {
       const first = !world.raiders.some((r) => r.groupId === raider.groupId && r.alive && r.mode === 'attack');
       raider.mode = 'attack';

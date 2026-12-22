@@ -19,10 +19,11 @@ import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, createShip, stepShip } from './ship';
+import { type Shell, doorOf, shellAround } from './shell';
 import { collide, softenApproach } from './solids';
-import { type FieldDef, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
+import { type FieldDef, SHELL_THICKNESS, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -48,6 +49,10 @@ export interface Place {
   heatRadius: number;
   /** Id of the plasma cloud around it, if any. */
   cloud: string | null;
+  /** The wall and doors of a hollow place. */
+  shell: Shell | null;
+  /** Id of the hollow place around it, if any. Nothing in there shows from outside. */
+  enclosure: string | null;
 }
 
 export interface Rock {
@@ -72,6 +77,7 @@ export type WorldEvent =
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost'; place: Place }
   | { type: 'debris'; place: Place; inside: boolean }
+  | { type: 'sphere'; place: Place; inside: boolean }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
@@ -108,6 +114,8 @@ export interface World {
   cloud: Place | null;
   /** The debris field the player is stuck in. */
   debris: Place | null;
+  /** The hollow place the player is inside. */
+  sphere: Place | null;
   /** How hard a star is burning the player, 0 to 1. */
   heat: number;
   /** Where the autopilot is heading, while it is on. */
@@ -157,8 +165,15 @@ const SIGHT_IN_CLOUD = 1000;
 
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot()): World => {
   const places: Place[] = [
-    { ...place('star', def.star, def.star.radius, heatReach(def.star.radius) + STAR_MARGIN, 20_000), heatRadius: def.star.radius + heatReach(def.star.radius) },
+    sun(def.star, 20_000),
     ...def.planets.map((p) => place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000)),
+    ...def.spheres.flatMap((s) => [
+      {
+        ...place('sphere', s, s.radius, 3000, 12_000),
+        shell: { inner: s.radius - SHELL_THICKNESS, doors: s.doors.map((d) => doorOf(d.towards, d.radius)) },
+      },
+      ...(s.core ? [sun({ ...s.core, position: s.position }, heatReach(s.core.radius) + 1500)] : []),
+    ]),
     ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
     ...def.fields.map((f) => (f.kind === 'debris'
       ? { ...place('field', f, f.radius, 0, 1000), debris: true }
@@ -168,6 +183,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
   ];
   for (const p of places) {
+    if (!p.shell) p.enclosure = shellAround(places, p.position)?.id ?? null;
     const around = places.find((c) => c.kind === 'cloud' && c !== p && distance(c.position, p.position) < c.radius);
     if (!around) continue;
     p.cloud = around.id;
@@ -183,6 +199,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     insideWormhole: null,
     cloud: null,
     debris: null,
+    sphere: null,
     heat: 0,
     autopilot: null,
     haven: null,
@@ -236,14 +253,21 @@ const place = (
   charted: false,
   detected: false,
   cloud: null,
+  shell: null,
+  enclosure: null,
   heatRadius: 0,
   gravityRadius: radius + gravityMargin,
   chartRadius: radius + chartMargin,
 });
 
-/** Places the pilot knows about: everything except hidden places and debris not yet found. */
+const sun = (star: SystemDef['star'], chartMargin: number): Place => ({
+  ...place('star', star, star.radius, heatReach(star.radius) + STAR_MARGIN, chartMargin),
+  heatRadius: star.radius + heatReach(star.radius),
+});
+
+/** Places the pilot knows about: everything except hidden places, those inside a sphere, and debris, until found. */
 export const knownPlaces = (world: World): Place[] =>
-  world.places.filter((p) => p.charted || p.detected || !(p.hidden || p.debris));
+  world.places.filter((p) => p.charted || p.detected || !(p.hidden || p.debris || p.enclosure));
 
 /** The known place whose gravity will end the warp within this many seconds on the current course, if any. */
 export const gravityAhead = (world: World, seconds: number): Place | null => {
@@ -307,6 +331,14 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     events.push({ type: 'debris', place, inside: debris !== null });
   }
 
+  const sphere = shellAround(world.places, ship.position);
+  if (sphere !== world.sphere) {
+    const place = (sphere ?? world.sphere)!;
+    world.sphere = sphere;
+    if (sphere) for (const p of world.places) if (p.enclosure === sphere.id && !p.hidden) p.detected = true;
+    events.push({ type: 'sphere', place, inside: sphere !== null });
+  }
+
   updateAutopilot(world, pilot, events);
   const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot, dt, events);
   for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris ? 'debris' : isCloaking(world) ? 'adrift' : null)) {
@@ -325,7 +357,8 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   if (controls.dock) dock(world, events);
 
   for (const p of world.places) {
-    if (!p.charted && distance(p.position, ship.position) < p.chartRadius) {
+    const walled = p.enclosure !== null && p.enclosure !== world.sphere?.id;
+    if (!p.charted && !walled && distance(p.position, ship.position) < p.chartRadius) {
       p.charted = true;
       events.push({ type: 'charted', place: p });
     }

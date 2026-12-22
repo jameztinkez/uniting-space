@@ -2,6 +2,7 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
+import type { Door } from '../sim/shell';
 
 const VARYING = `
 varying vec3 vLocal;`;
@@ -22,6 +23,24 @@ float grain(vec3 p) {
 // Turning each layer hides the grid the noise is built on.
 const mat3 TURN = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
 float visible(float size, float foot) { return 1.0 - smoothstep(0.2, 0.6, foot / size); }
+// Lays flat squares over a ball: like the faces of a die, swollen to fit it. Each face starts a whole number
+// of squares along from the last, so grids meet at the edges.
+vec2 plates(vec3 p) {
+  vec3 a = abs(p);
+  float m = max(a.x, max(a.y, a.z));
+  vec2 q = a.x == m ? p.zy : a.y == m ? p.xz : p.xy;
+  return q * length(p) / m + (a.x == m ? 0.0 : a.y == m ? 88400.0 : 176800.0);
+}
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+// 1 along the edges of a grid, softened to the size of a pixel, and fading once too fine to see.
+float seams(vec2 q, float size, float width, float foot) {
+  vec2 d = abs(fract(q / size + 0.5) - 0.5) * size;
+  return (1.0 - smoothstep(width, width + foot * 1.5, min(d.x, d.y))) * mix(width * 4.0 / size, 1.0, visible(size, foot));
+}
 // Tilts the surface to match a height that varies across it.
 vec3 tilt(vec3 normal, vec3 at, float height) {
   vec3 dx = dFdx(at);
@@ -71,6 +90,21 @@ const DIFFUSE = `
   }
   baseColor.rgb *= clamp(1.0 + shade, 0.5, 1.5);
 }
+#endif
+#ifdef SURFACE_HULL
+{
+  float foot = length(fwidth(vLocal));
+  vec2 q = plates(vLocal);
+  float shade = 0.72 + 0.34 * hash(floor(q / 1700.0 + 0.5));
+  shade *= mix(1.0, 0.7 + 0.6 * hash(floor(q / 425.0 + 0.5)), 0.45);
+  shade *= mix(1.0, 0.75 + 0.5 * hash(floor(q / 85.0 + 0.5)), visible(85.0, foot) * 0.8);
+  shade *= 1.0 - 0.75 * seams(q, 1700.0, 26.0, foot);
+  shade *= 1.0 - 0.5 * seams(q, 425.0, 7.0, foot);
+  shade *= 1.0 - 0.35 * seams(q, 85.0, 1.6, foot);
+  // Long stains, from more years than anyone has counted.
+  shade *= 0.7 + 0.6 * grain(vLocal / 3100.0);
+  baseColor.rgb *= shade;
+}
 #endif`;
 
 const GLOW = `
@@ -99,16 +133,71 @@ const GLOW = `
   vec3 fire = mix(deep, color.rgb * vec3(0.98, 0.72, 0.46), bright * bright) * (0.55 + 0.45 * facing);
   color.rgb = mix(color.rgb * (0.75 + 0.35 * bright), fire, near);
 }
+#endif
+#ifdef SURFACE_HULL
+{
+  // Lit windows, gathered into districts.
+  float foot = length(fwidth(vLocal));
+  vec2 q = plates(vLocal);
+  float district = smoothstep(0.55, 0.8, grain(vLocal / 1900.0 + 40.0));
+  float lit = step(0.9, hash(floor(q / 28.0))) * step(max(abs(fract(q.x / 28.0) - 0.5), abs(fract(q.y / 28.0) - 0.5)), 0.22);
+  float near = visible(28.0, foot);
+  color.rgb += vec3(1.0, 0.72, 0.4) * district * mix(0.05, lit, near);
+}
+#endif
+#ifdef SURFACE_LAND
+{
+  // The inside of the shell: countryside under a sun that never sets.
+  float foot = length(fwidth(vLocal));
+  vec2 q = plates(vLocal);
+  float wide = grain(vLocal / 5200.0 + 9.0) * 0.62 + grain(vLocal / 1900.0 + 31.0) * 0.26;
+  wide += (grain(TURN * vLocal / 620.0) - 0.5) * 0.14 * visible(620.0, foot);
+  float fine = 0.0;
+  float size = 260.0;
+  vec3 p = vLocal;
+  for (int i = 0; i < 4; i++) {
+    p = TURN * p;
+    fine += (grain(p / size) - 0.5) * visible(size, foot);
+    size *= 0.42;
+  }
+  vec2 plot = floor(q / 340.0);
+  vec3 crop = mix(vec3(0.36, 0.42, 0.14), vec3(0.72, 0.58, 0.26), hash(plot));
+  crop = mix(crop, vec3(0.2, 0.36, 0.14), step(0.6, hash(plot + 7.0)));
+  crop *= 1.0 - 0.4 * seams(q + 170.0, 340.0, 9.0, foot);
+  vec3 land = mix(crop, vec3(0.1, 0.22, 0.09), smoothstep(0.5, 0.56, wide));
+  land = mix(land, vec3(0.5, 0.46, 0.42), smoothstep(0.62, 0.7, wide));
+  land = mix(vec3(0.04, 0.2, 0.27), land, smoothstep(0.36, 0.375, wide));
+  land = mix(land, vec3(0.78, 0.68, 0.46), smoothstep(0.02, 0.0, abs(wide - 0.378)) * 0.6);
+  land *= 1.0 + fine * mix(0.2, 0.7, smoothstep(0.36, 0.38, wide));
+  // Great ribs hold it all up.
+  float rib = seams(q, 5200.0, 95.0, foot);
+  land = mix(land, vec3(0.44, 0.42, 0.4) * (1.0 + fine * 0.3), rib);
+  float haze = 1.0 - exp(-length(vPositionW - vEyePosition.xyz) / 30000.0);
+  color.rgb = mix(land * color.rgb * 1.25, color.rgb * vec3(0.62, 0.52, 0.44), haze * 0.7);
+}
 #endif`;
 
-export type SurfaceKind = 'rock' | 'gas' | 'star';
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land'] as const;
+export type SurfaceKind = (typeof KINDS)[number];
+
+const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;
+
+/** Leaves round holes for these doors. */
+const cutOut = (doors: Door[]): string => doors.map(({ axis, radius }) => `
+{
+  vec3 axis = vec3(${[axis.x, axis.y, axis.z].map((n) => n.toFixed(6)).join(', ')});
+  float along = dot(vLocal, axis);
+  if (along > 0.0 && length(vLocal - axis * along) < ${radius.toFixed(1)}) discard;
+}`).join('');
 
 /** Adds close-up detail to the material of something enormous. */
 export class Surface extends MaterialPluginBase {
   time = 0;
 
-  constructor(material: StandardMaterial, private readonly kind: SurfaceKind, private readonly noise: BaseTexture) {
-    super(material, 'Surface', 200, { SURFACE_ROCK: false, SURFACE_GAS: false, SURFACE_STAR: false });
+  constructor(
+    material: StandardMaterial, private readonly kind: SurfaceKind, private readonly noise: BaseTexture, private readonly doors: Door[] = [],
+  ) {
+    super(material, 'Surface', 200, { ...Object.fromEntries(KINDS.map((k) => [flagOf(k), false])), SURFACE_DOORS: '0' });
     this._enable(true);
   }
 
@@ -117,9 +206,11 @@ export class Surface extends MaterialPluginBase {
   }
 
   override prepareDefines(defines: Record<string, unknown>): void {
-    defines['SURFACE_ROCK'] = this.kind === 'rock';
-    defines['SURFACE_GAS'] = this.kind === 'gas';
-    defines['SURFACE_STAR'] = this.kind === 'star';
+    for (const kind of KINDS) defines[flagOf(kind)] = this.kind === kind;
+    // The doors are written into the shader, so shells with different ones must not share it.
+    let sum = 0;
+    for (const c of cutOut(this.doors)) sum = (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0;
+    defines['SURFACE_DOORS'] = String(sum % 1e6);
   }
 
   override isReadyForSubMesh(): boolean {
@@ -143,6 +234,11 @@ export class Surface extends MaterialPluginBase {
     if (stage === 'vertex') {
       return { CUSTOM_VERTEX_DEFINITIONS: VARYING, CUSTOM_VERTEX_MAIN_END: 'vLocal = position;' };
     }
-    return { CUSTOM_FRAGMENT_DEFINITIONS: TOOLS, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DIFFUSE, CUSTOM_FRAGMENT_BEFORE_FOG: GLOW };
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: TOOLS,
+      // The base class asks for this once before the doors are set, to learn which places are written to.
+      CUSTOM_FRAGMENT_MAIN_BEGIN: cutOut(this.doors ?? []),
+      CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DIFFUSE, CUSTOM_FRAGMENT_BEFORE_FOG: GLOW,
+    };
   }
 }

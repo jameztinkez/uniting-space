@@ -115,6 +115,8 @@ export class Sound {
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');
+      case 'sphere':
+        return this.play(event.inside ? 'discovery' : 'collected');
       case 'debris':
         return event.inside ? this.play('debris') : undefined;
       case 'docked':
