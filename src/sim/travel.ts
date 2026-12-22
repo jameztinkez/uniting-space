@@ -1,4 +1,5 @@
 import { length, lookRotation, scale } from './math';
+import { isDiscovered, knownDoors } from './galaxy';
 import { refitAfterAbsence } from './freighters';
 import { mendAfterAbsence } from './rings';
 import { returnAfterAbsence } from './raiders';
@@ -15,6 +16,8 @@ export interface Universe {
   current: World;
   /** What an earlier visit left behind, if anything. */
   progress: Progress | null;
+  /** The system chosen on the galaxy map. Until the pilot gets there, every wormhole leads to it. */
+  bound: string | null;
 }
 
 export interface Exit {
@@ -38,19 +41,36 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
     current.arms.mines = Math.min(saved.mines, current.stats.mineCapacity);
     restoreFound(current, saved);
   }
-  return { systems, worlds: new Map([[def.id, current]]), current, progress: saved };
+  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null };
+  setCourse(universe, saved?.bound ?? null);
+  return universe;
 };
 
-/** Where a wormhole comes out, or null if it leads nowhere we know of. */
+/** Chooses the system that wormholes lead to, or none. Only a discovered one will do. */
+export const setCourse = (universe: Universe, id: string | null): void => {
+  universe.bound = id !== null && id !== universe.current.def.id && isDiscovered(universe, id) ? id : null;
+};
+
+/** Where a wormhole comes out: at the system the pilot chose, or else wherever it normally leads, if anywhere. */
 export const exitOf = (universe: Universe, place: Place): Exit | null => {
+  if (place.kind !== 'wormhole') return null;
+  const usual = usualExit(universe, place);
+  const system = universe.bound ? universe.systems.get(universe.bound) : undefined;
+  if (!system || usual?.system === system) return usual;
+  // Come out somewhere already on the charts, so that nothing hidden is given away.
+  const wormhole = knownDoors(universe, system)[0] ?? system.wormholes.find((w) => !w.hidden) ?? system.wormholes[0];
+  return wormhole ? { system, wormhole } : usual;
+};
+
+const usualExit = (universe: Universe, place: Place): Exit | null => {
   const system = place.leadsTo && universe.systems.get(place.leadsTo.system);
   const wormhole = system && system.wormholes.find((w) => w.id === place.leadsTo!.wormhole);
   return system && wormhole ? { system, wormhole } : null;
 };
 
-/** Systems one jump away from the current one. */
+/** Systems the pilot could jump to next. */
 export const neighbours = (universe: Universe): SystemDef[] => [
-  ...new Set(universe.current.places.flatMap((p) => exitOf(universe, p)?.system ?? [])),
+  ...new Set(universe.current.places.flatMap((p) => [exitOf(universe, p)?.system ?? [], usualExit(universe, p)?.system ?? []].flat())),
 ];
 
 /**
@@ -101,5 +121,6 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   refitAfterAbsence(to, away);
   mendAfterAbsence(to, away);
   universe.current = to;
+  if (universe.bound === system.id) universe.bound = null;
   return to;
 };

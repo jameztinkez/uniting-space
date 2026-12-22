@@ -3,7 +3,7 @@ import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { type MouseSettings, loadMouseSettings, nudge, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -82,7 +82,9 @@ export class Input {
         // A flight key pressed after this one still wins, even within the same frame.
         if (!e.repeat) { this.manual = false; onCommand('autopilot'); }
       }
-      else if (e.code === 'KeyM') { if (!e.repeat) onCommand('mute'); }
+      else if (e.code === 'KeyM') { if (!e.repeat) onCommand('map'); }
+      else if (e.code === 'KeyJ') { if (!e.repeat) onCommand('galaxy'); }
+      else if (e.code === 'KeyK') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
       else if (e.code === 'KeyU') { if (!e.repeat) onCommand('full-screen'); }
       else if (e.code === 'KeyO') { if (!e.repeat) onCommand('settings'); }
