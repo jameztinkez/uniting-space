@@ -100,13 +100,22 @@ body.steering #space { cursor: none; }
 
 .hint { position: absolute; bottom: 18px; left: 20px; padding: 8px 12px; background: var(--panel); border-radius: 4px; color: var(--dim); }
 kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font: inherit; text-align: center; color: var(--ink); }
-#help { max-height: calc(100vh - 190px); overflow: auto; pointer-events: auto; position: absolute; bottom: 72px; left: 20px; width: 330px; padding: 18px 20px; background: var(--panel); border-radius: 4px; }
-#help h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 10px; }
+.panel { max-height: calc(100vh - 190px); overflow: auto; pointer-events: auto; position: absolute; bottom: 72px; left: 20px; width: 330px; padding: 18px 20px; background: var(--panel); border-radius: 4px; }
+.panel h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 10px; }
 #help dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; }
 #help dd { color: var(--dim); }
 
-.volume { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
-.volume input { flex: 1; accent-color: var(--amber); }
+#settings label { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; }
+#settings h3 + label { margin-top: 0; }
+#settings output { color: var(--amber); font-variant-numeric: tabular-nums; }
+#settings input { accent-color: var(--amber); cursor: pointer; }
+#settings input[type='range'] { display: block; width: 100%; margin-top: 6px; }
+#settings p { margin-top: 2px; font-size: 0.9rem; color: var(--dim); }
+#settings .check { justify-content: flex-start; align-items: center; gap: 10px; cursor: pointer; }
+#settings .check input { width: 18px; height: 18px; }
+#settings button { margin-top: 14px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+#settings button:hover { background: rgb(236 231 220 / 0.1); }
+#settings :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .hint kbd + span, .hint kbd:not(:first-child) { margin-left: 4px; }
 
 #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 8vw;
@@ -117,7 +126,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #start:hover { background: #ffb869; }
 #start:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-@media (max-width: 1400px) { .hint { bottom: 134px; } #help { bottom: 188px; max-height: calc(100vh - 300px); } }
+@media (max-width: 1400px) { .hint { bottom: 134px; } .panel { bottom: 188px; max-height: calc(100vh - 300px); } }
 @media (max-width: 1040px) { .flight { gap: 12px; padding-inline: 14px; grid-template-columns: 1fr 130px 1fr; } #toasts { top: 372px; } }
 @media (max-height: 720px) { .contacts { font-size: 0.9rem; } .contacts button { padding-block: 2px; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation-timing-function: step-end; } }

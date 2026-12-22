@@ -1,6 +1,7 @@
 import type { Vec3 } from '../sim/math';
 import type { ShipEvent } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
+import { readSaved, save, savedNumber } from '../storage';
 import { EFFECTS, type EffectName, type Kit, createNoiseBuffer } from './effects';
 import { Loops } from './loops';
 import { loopLevels, placeSound } from './mix';
@@ -63,7 +64,7 @@ export class Sound {
 
   change(settings: Partial<SoundSettings>): void {
     this.settings = { ...this.settings, ...settings };
-    saveSettings(this.settings);
+    save(STORAGE_KEY, this.settings);
     this.applySettings();
   }
 
@@ -191,21 +192,6 @@ const createEcho = (ctx: BaseAudioContext): AudioBuffer => {
 const DEFAULTS: SoundSettings = { volume: 0.7, muted: false };
 
 const loadSettings = (): SoundSettings => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<SoundSettings>;
-    return {
-      volume: typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : DEFAULTS.volume,
-      muted: saved.muted === true,
-    };
-  } catch {
-    return DEFAULTS;
-  }
-};
-
-const saveSettings = (settings: SoundSettings): void => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing can refuse storage. The setting still applies until the page closes.
-  }
+  const saved = readSaved<SoundSettings>(STORAGE_KEY);
+  return { volume: savedNumber(saved.volume, 0, 1, DEFAULTS.volume), muted: saved.muted === true };
 };

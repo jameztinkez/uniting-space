@@ -44,6 +44,7 @@ export class Hud {
   private readonly mode = el('mode');
   private readonly speed = el('speed');
   private readonly help = el('help');
+  private readonly settings = el('settings');
   private readonly hurt = el('hurt');
 
   constructor(private readonly world: World) {
@@ -64,6 +65,12 @@ export class Hud {
 
   toggleHelp(): void {
     this.help.hidden = !this.help.hidden;
+    this.settings.hidden = true;
+  }
+
+  toggleSettings(): void {
+    this.settings.hidden = !this.settings.hidden;
+    this.help.hidden = true;
   }
 
   nextTarget(): void {

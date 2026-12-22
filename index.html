@@ -44,11 +44,10 @@
         </div>
       </section>
 
-      <p class="hint"><kbd>H</kbd> controls <kbd>M</kbd> <span id="sound-state">sound on</span></p>
+      <p class="hint"><kbd>H</kbd> controls <kbd>O</kbd> settings <kbd>M</kbd> <span id="sound-state">sound on</span></p>
 
-      <aside id="help" hidden>
+      <aside id="help" class="panel" hidden>
         <h3>Controls</h3>
-        <label class="volume">Volume <input id="volume" type="range" min="0" max="100" step="5" /></label>
         <dl>
           <dt>Mouse</dt><dd>Steer and aim</dd>
           <dt>Left button</dt><dd>Lasers (or hold <kbd>G</kbd>)</dd>
@@ -65,7 +64,22 @@
           <dt><kbd>T</kbd></dt><dd>Next place to fly to</dd>
           <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off</dd>
           <dt>Arrows</dt><dd>Steer without a mouse</dd>
+          <dt><kbd>O</kbd></dt><dd>Settings</dd>
         </dl>
+      </aside>
+
+      <aside id="settings" class="panel" hidden>
+        <h3>Settings</h3>
+        <label for="sensitivity">Mouse sensitivity <output id="sensitivity-value"></output></label>
+        <input id="sensitivity" type="range" step="0.1" aria-describedby="sensitivity-note" />
+        <p id="sensitivity-note">Higher turns the ship faster for less movement.</p>
+        <label for="dead-zone">Centre dead zone <output id="dead-zone-value"></output></label>
+        <input id="dead-zone" type="range" step="1" aria-describedby="dead-zone-note" />
+        <p id="dead-zone-note">The area in the middle where the ship holds still.</p>
+        <label class="check"><input id="invert" type="checkbox" /> Invert up and down</label>
+        <button id="reset-mouse">Reset mouse settings</button>
+        <label for="volume">Volume <output id="volume-value"></output></label>
+        <input id="volume" type="range" min="0" max="100" step="5" />
       </aside>
     </div>
 

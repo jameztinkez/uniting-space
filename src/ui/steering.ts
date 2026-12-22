@@ -1,0 +1,44 @@
+import { readSaved, save, savedNumber } from '../storage';
+
+export interface MouseSettings {
+  /** How strongly the ship turns for a given mouse movement. 1 is standard. */
+  sensitivity: number;
+  /** How far the mouse can stray from the centre before the ship turns, as a share of a full turn. */
+  deadZone: number;
+  /** Push the mouse forward to dive, like an aircraft stick. */
+  invertY: boolean;
+}
+
+export const MOUSE_DEFAULTS: MouseSettings = { sensitivity: 1, deadZone: 0.07, invertY: false };
+export const SENSITIVITY = { min: 0.3, max: 3 };
+export const DEAD_ZONE = { min: 0, max: 0.3 };
+
+const STORAGE_KEY = 'uniting-space-mouse';
+/** At standard sensitivity a full turn is this far from the centre, as a share of the shorter screen side. */
+const FULL_TURN_AT = 0.38;
+
+/** Turns a mouse position into steering from -1 to 1 on each axis, with y pointing up. */
+export const steerFrom = (
+  x: number, y: number, width: number, height: number, settings: MouseSettings,
+): { x: number; y: number } => {
+  const { sensitivity, deadZone, invertY } = settings;
+  const reach = Math.min(width, height) * FULL_TURN_AT;
+  const dx = (x - width / 2) / reach;
+  const dy = (height / 2 - y) / reach;
+  const pull = Math.hypot(dx, dy);
+  if (pull <= deadZone || pull === 0) return { x: 0, y: 0 };
+  // Gentle near the centre for aiming, full strength at the rim.
+  const strength = Math.min(1, ((pull - deadZone) / (1 - deadZone)) * sensitivity) ** 1.4;
+  return { x: (dx / pull) * strength, y: (dy / pull) * strength * (invertY ? -1 : 1) };
+};
+
+export const loadMouseSettings = (): MouseSettings => {
+  const saved = readSaved<MouseSettings>(STORAGE_KEY);
+  return {
+    sensitivity: savedNumber(saved.sensitivity, SENSITIVITY.min, SENSITIVITY.max, MOUSE_DEFAULTS.sensitivity),
+    deadZone: savedNumber(saved.deadZone, DEAD_ZONE.min, DEAD_ZONE.max, MOUSE_DEFAULTS.deadZone),
+    invertY: saved.invertY === true,
+  };
+};
+
+export const saveMouseSettings = (settings: MouseSettings): void => save(STORAGE_KEY, settings);

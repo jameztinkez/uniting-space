@@ -7,7 +7,7 @@ A space exploration game for the browser, inspired by Freelancer. This is an ear
     npm install
     npm run dev
 
-Then open http://localhost:5173. Press `H` in the game to show or hide the controls and the volume slider, and `M` to mute.
+Then open http://localhost:5173. Press `H` in the game to show or hide the controls, `O` for settings (mouse sensitivity, dead zone, inverted steering and volume), and `M` to mute.
 
 `npm test` checks the flight, warp and system file rules. `npm run build` makes the version you would publish.
 

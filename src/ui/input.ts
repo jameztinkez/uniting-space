@@ -1,7 +1,8 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
+import { type MouseSettings, loadMouseSettings, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'help' | 'mute';
+export type Command = 'next-target' | 'help' | 'settings' | 'mute';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -10,13 +11,13 @@ const HELD = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyX',
   LASER_KEY, TORPEDO_KEY, 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
 ]);
-const DEAD_ZONE = 0.07;
 
 /** Turns keyboard and mouse into ship controls. */
 export class Input {
   /** Where the mouse is steering, -1 to 1 on each axis with y pointing up. */
   steer = { x: 0, y: 0 };
   mouseFlight = true;
+  mouse: MouseSettings = loadMouseSettings();
   /** Mouse position in pixels, or null when it is not over the view. Weapons fire towards it. */
   pointer: { x: number; y: number } | null = null;
   /** Ignores flight input until the player starts. */
@@ -44,6 +45,7 @@ export class Input {
       else if (e.code === 'KeyT') onCommand('next-target');
       else if (e.code === 'KeyM') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
+      else if (e.code === 'KeyO') { if (!e.repeat) onCommand('settings'); }
       else return;
       e.preventDefault();
     });
@@ -59,7 +61,9 @@ export class Input {
       // Pressing or releasing a second button while one is held reports as a move.
       if (this.buttons !== 0) this.press(e.buttons);
       this.pointer = overView ? { x: e.clientX, y: e.clientY } : null;
-      this.steer = this.mouseFlight && overView ? steerFrom(e.clientX, e.clientY) : { x: 0, y: 0 };
+      this.steer = this.mouseFlight && overView
+        ? steerFrom(e.clientX, e.clientY, window.innerWidth, window.innerHeight, this.mouse)
+        : { x: 0, y: 0 };
     });
     document.documentElement.addEventListener('pointerleave', () => {
       this.steer = { x: 0, y: 0 };
@@ -113,14 +117,3 @@ export class Input {
     if (!on) this.steer = { x: 0, y: 0 };
   }
 }
-
-const steerFrom = (x: number, y: number): { x: number; y: number } => {
-  const reach = Math.min(window.innerWidth, window.innerHeight) * 0.38;
-  const dx = (x - window.innerWidth / 2) / reach;
-  const dy = (window.innerHeight / 2 - y) / reach;
-  const pull = Math.hypot(dx, dy);
-  if (pull < DEAD_ZONE) return { x: 0, y: 0 };
-  // Gentle near the centre for aiming, full strength at the rim.
-  const strength = Math.min(1, (pull - DEAD_ZONE) / (1 - DEAD_ZONE)) ** 1.4;
-  return { x: (dx / pull) * strength, y: (dy / pull) * strength };
-};

@@ -11,6 +11,7 @@ import { parseSystem } from './sim/system';
 import { createWorld, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
+import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
 /** The simulation always advances in equal steps, so it behaves the same on any screen. */
@@ -31,8 +32,10 @@ const launch = (): void => {
   const input = new Input(canvas, (command) => {
     if (command === 'next-target') hud.nextTarget();
     else if (command === 'mute') toggleMute();
+    else if (command === 'settings') hud.toggleSettings();
     else hud.toggleHelp();
   });
+  bindMouseControls(input);
 
   /** Hands the simulation the pilot's controls, aimed at whatever is under the mouse. */
   const readControls = () => {
