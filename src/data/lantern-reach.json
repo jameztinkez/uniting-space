@@ -231,6 +231,17 @@
       "cargo": ["relics", "electronics", "medicine", "alloys", "crystals"]
     }
   ],
+  "birds": [
+    {
+      "id": "the-high-nest",
+      "name": "The High Nest",
+      "description": "Woven out of ships. The eggs are warm, and somebody is always watching them.",
+      "position": [-60000, 12000, -30000],
+      "bird": "Old Umbra",
+      "cargo": ["relics", "alloys", "crystals", "electronics"],
+      "credits": 4000
+    }
+  ],
   "derelicts": [
     {
       "id": "the-tender-argument",

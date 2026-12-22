@@ -3,6 +3,7 @@ import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
+import { NEST_REACH, TERRITORY } from './birds';
 import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
@@ -201,6 +202,14 @@ const ruin = z.strictObject({
   key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
 });
 
+/** A giant nest, and the bird that made it. `name` and `description` are the nest's, `bird` is what its owner is called. */
+const bird = z.strictObject({
+  ...common,
+  bird: common.name,
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'crystals', 'relics']),
+  credits: z.int().min(0).max(10_000).default(3000),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -226,6 +235,7 @@ const systemSchema = z.strictObject({
   derelicts: z.array(derelict).max(3).default([]),
   fortresses: z.array(fortress).max(1).default([]),
   ruins: z.array(ruin).max(3).default([]),
+  birds: z.array(bird).max(2).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -236,6 +246,7 @@ export type CloudDef = z.infer<typeof cloud>;
 export type DerelictDef = z.infer<typeof derelict>;
 export type FortressDef = z.infer<typeof fortress>;
 export type RuinDef = z.infer<typeof ruin>;
+export type BirdDef = z.infer<typeof bird>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
@@ -298,6 +309,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.derelicts.map((d) => ({ ...d, radius: DERELICT_REACH })),
     ...def.fortresses.map((f) => ({ ...f, radius: FORTRESS.radius })),
     ...def.ruins.map((r) => ({ ...r, radius: RUIN_REACH })),
+    ...def.birds.map((b) => ({ ...b, radius: NEST_REACH })),
     // Everything keeps right out of the pull.
     ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
@@ -354,13 +366,14 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       }
     }
   }
-  for (const f of def.fortresses) {
+  for (const f of [...def.fortresses, ...def.birds]) {
+    const [safety, why] = 'bird' in f ? [TERRITORY + 1500, `too close to the nest of ${f.bird}`] : [FORTRESS_SAFETY, `within reach of the guns of ${f.id}`];
     const peaceful = [
       { id: 'spawn', position: def.spawn.position }, ...def.stations,
       ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number] })),
     ];
     for (const { id, position } of peaceful) {
-      if (distance(toVec(position), toVec(f.position)) < FORTRESS_SAFETY) problems.push(`${id}: within reach of the guns of ${f.id}`);
+      if (distance(toVec(position), toVec(f.position)) < safety) problems.push(`${id}: ${why}`);
     }
   }
   const hostile = def.rings.filter((r) => r.mood === 'hostile');

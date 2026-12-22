@@ -3,6 +3,8 @@ import {
 } from './math';
 import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
+import type { Beast } from './beasts';
+import { type Bird, driveOffBird } from './birds';
 import { exposed } from './fortress';
 import { type Gun, destroyGun } from './guns';
 import { CORE_CAGE, MAST } from './hulls';
@@ -13,16 +15,18 @@ import { insideSolid } from './solids';
 import type { World, WorldEvent } from './world';
 
 /** Anything hostile that can be locked on to and destroyed. */
-export type Target = Raider | Gun;
+export type Target = Raider | Gun | Beast;
 
 export const targets = (world: World): Target[] => [
   ...world.raiders, ...world.freighters.flatMap((f) => f.guns), ...world.rings.flatMap((r) => (r.friendly ? [] : r.guns)),
   ...world.derelicts.flatMap((d) => (d.awake ? d.guns : [])), ...world.fortresses.flatMap((f) => exposed(world, f)),
+  ...world.birds,
 ];
 
 /** True if it is after the player right now. */
 export const isAttacking = (world: World, target: Target): boolean => target.kind === 'raider'
   ? target.mode === 'attack'
+  : target.kind === 'beast' ? target.hunting
   : [...world.freighters, ...world.rings, ...world.derelicts, ...world.fortresses].some((armed) => armed.firing && armed.guns.includes(target));
 
 /** Shield soaks up damage first; hull damage lasts until a station repairs it. */
@@ -70,7 +74,7 @@ export interface Arms {
 
 const PLAYER_HIT_RADIUS = 9;
 const GUN_SIZE: Record<Gun['part'], number> = { turret: 14, eye: 14, mast: MAST.radius + 4, core: CORE_CAGE + 6 };
-const hitRadius = (t: Target): number => (t.kind === 'raider' ? 13 : GUN_SIZE[t.part]);
+const hitRadius = (t: Target): number => (t.kind === 'raider' ? 13 : t.kind === 'beast' ? t.radius : GUN_SIZE[t.part]);
 const TORPEDO_HIT_RADIUS = 24;
 /** Guns swivel this far from straight ahead. */
 const GUN_CONE = 0.5;
@@ -250,9 +254,12 @@ export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' =>
 export const damageTarget = (world: World, target: Target, damage: number, events: WorldEvent[]): void => {
   const layer = absorb(target.defences, damage);
   if (target.kind === 'raider') target.mode = 'attack';
-  events.push({ type: 'hit', layer, onPlayer: false, position: target.position, velocity: target.velocity });
+  // A beast is so large that the spark has to be on the near side of it.
+  const near = target.kind === 'beast' ? scale(normalize(sub(world.ship.position, target.position)), target.radius) : vec();
+  events.push({ type: 'hit', layer, onPlayer: false, position: add(target.position, near), velocity: target.velocity });
   if (target.defences.hull > 0) return;
   if (target.kind === 'raider') destroyRaider(world, target, events);
+  else if (target.kind === 'beast') driveOffBird(target as Bird, events);
   else destroyGun(world, target, events);
 };
 

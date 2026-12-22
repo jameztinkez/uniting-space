@@ -1,6 +1,7 @@
 import type { Frame } from '../render/frame';
 import { type Target, leadPoint, targets } from '../sim/combat';
 import { FUSE, shaftMouth } from '../sim/fortress';
+import { BEAST_HULL } from '../sim/beasts';
 import { AWAKE_FOR, awakeIn, nextStone } from '../sim/ruins';
 import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
@@ -43,11 +44,12 @@ const UNCHARTED: Record<Place['kind'], string> = {
   derelict: 'Unknown wreck',
   fortress: 'Unknown moon',
   ruin: 'Unknown stonework',
+  nest: 'Unknown tangle',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
-const hostileRange = (t: Target): number => (t.kind === 'raider' ? 8000 : HOSTILE_RANGE[t.part]);
-const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? RAIDER : STRENGTH[t.part]);
+const hostileRange = (t: Target): number => (t.kind === 'raider' ? 8000 : t.kind === 'beast' ? (t.hunting ? 12_000 : 6000) : HOSTILE_RANGE[t.part]);
+const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? RAIDER : t.kind === 'beast' ? { shield: 0, hull: BEAST_HULL[t.species] } : STRENGTH[t.part]);
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
@@ -126,7 +128,7 @@ export class Hud {
     for (const p of world.places) this.scanMarkers.set(p, new Marker(markers, 'scanned'));
     // Everything that could ever be a target, including guns still asleep.
     const armed = [...world.freighters, ...world.rings.filter((r) => !r.friendly), ...world.derelicts, ...world.fortresses];
-    for (const t of [...world.raiders, ...armed.flatMap((a) => a.guns)]) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
+    for (const t of [...world.raiders, ...world.birds, ...armed.flatMap((a) => a.guns)]) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
     el('torpedoes').replaceChildren(
       ...Array.from({ length: world.stats.torpedo.capacity }, () => document.createElement('i')),
     );
@@ -239,6 +241,17 @@ export class Hud {
           case 'open': return this.toast(`${event.place.name} is open`, 'The way in is lit.');
           case 'entered': return this.toast('', `Inside ${event.place.name}. Hold N to take what you find.`);
           case 'words': return this.toast('Cut into the wall', event.words!);
+        }
+        return;
+      }
+      case 'beast': {
+        const { name } = event.beast;
+        switch (event.phase) {
+          case 'seen': return this.toast(name, 'It has seen you, and it does not want you near its nest. Warp, hide, or drive it off.');
+          case 'strike': return this.toast('It is diving', 'Turn hard, out of its path.');
+          case 'caught': return this.toast('', `${name} has you in its claws.`);
+          case 'lost': return this.toast('', `${name} has given up, and gone home.`);
+          case 'driven-off': return this.toast(`${name} has had enough`, 'Its nest is unguarded for a while.');
         }
         return;
       }
@@ -369,7 +382,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -643,10 +656,11 @@ export class Hud {
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {
     const { lock, ship, stats } = this.world;
     const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
+    const label = (t: Target): string => (lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
     const awake = new Set(targets(this.world));
     for (const [target, marker] of this.hostileMarkers) {
       const offset = frame.offsetOf(target);
-      if (target.alive && awake.has(target) && target !== lock && length(offset) < hostileRange(target)) marker.show(toScreen(offset), lost(target) ? 'Lost you' : target.kind === 'gun' && target.part === 'mast' ? 'Mast' : target.kind === 'gun' && target.part === 'core' ? 'Core' : '');
+      if (target.alive && awake.has(target) && target !== lock && length(offset) < hostileRange(target)) marker.show(toScreen(offset), label(target));
       else marker.hide();
     }
     this.lead.hidden = true;

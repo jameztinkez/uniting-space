@@ -238,6 +238,10 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #map .station.unknown, #map .freighter.unknown, #map .derelict.unknown { fill: #7d8194; }
 #map .freighter { fill: var(--red); }
 #map .derelict { fill: #b7a893; }
+#map .nest { fill: none; stroke: #c9a46a; stroke-width: 2.4; stroke-linecap: round; }
+#map .egg { fill: #f3e7cf; }
+#map .nest.unknown { stroke: #7d8194; }
+#map .egg.unknown { fill: #7d8194; }
 #map .ruin { fill: #7fd8bd; }
 #map .ruin.unknown { fill: #7d8194; }
 #map .wormhole { fill: none; stroke: var(--blue); stroke-width: 2; }

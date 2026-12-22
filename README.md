@@ -59,6 +59,8 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 `ruins` are what an ancient people left: a `temple` or a `colossus`, with standing stones round it. Wake every stone by flying close, before the first falls quiet again, and the way in opens for good. `cargo` and `credits` lie inside, `words` are cut into the wall, and a ruin can hold the `key` to a gate. See `src/sim/ruins.ts`.
 
+`birds` are giant birds and the nests they guard. Come too close to the nest and the bird gives chase: it screams, dives, and can be dodged, hidden from, outrun at warp speed or driven off for a while, but never killed. `bird` is its name; `cargo` and `credits` lie among the eggs, once for each pilot. See `src/sim/birds.ts`.
+
 `fortresses` are enemy stations the size of a small moon, at most one to a system. Shoot down the four masts to drop the field, fly along the trench and down the shaft, and break the core; then get out before it goes up. It pays `bounty` once and stays destroyed. Everything peaceful must be 14 km away. See `src/sim/fortress.ts`.
 
 `derelicts` are giant wrecks to fly inside. `turned` points the open end, `leaning` tips them over, `cargo` is what lies in the holds, best last, and `log` is what the captain wrote, found beside the safe with `credits` in it. Their guns wake when somebody takes something, and what a pilot takes is gone for good. The rooms are in `src/sim/hulls.ts`, the rest in `src/sim/derelicts.ts`.

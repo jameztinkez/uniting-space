@@ -30,12 +30,14 @@ import { stepScanner } from './scanner';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
+import type { Beast } from './beasts';
+import { type Bird, NEST_HULL, NEST_REACH, createBirds, hoard, stepBirds } from './birds';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -107,6 +109,7 @@ export type WorldEvent =
   | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
   /** `awake` of its `total` stones are awake. `words` are what the wall says, once they have been found. */
   | { type: 'ruin'; place: Place; phase: 'near' | 'stone' | 'quiet' | 'opening' | 'open' | 'entered' | 'words'; awake: number; total: number; words: string | null }
+  | { type: 'beast'; beast: Beast; phase: 'seen' | 'strike' | 'caught' | 'lost' | 'driven-off' }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
@@ -182,6 +185,7 @@ export interface World {
   derelicts: Derelict[];
   fortresses: Fortress[];
   ruins: Ruin[];
+  birds: Bird[];
   rings: Ring[];
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
@@ -251,6 +255,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.ruins.map((r) => ({
       ...place('ruin', r, RUIN_REACH, 1200, 9000), hull: RUIN_HULLS[r.design].shut, orientation: fromRotationVector(vec(0, (r.turned * Math.PI) / 180, 0)),
     })),
+    // Its hull faces up.
+    ...def.birds.map((b) => ({ ...place('nest', b, NEST_REACH, 2000, 7000), hull: NEST_HULL, orientation: lookRotation(vec(0, 1, 0)) })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   const random = createRng(def.sky.seed);
@@ -292,13 +298,14 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     hold: {},
     mining: createMining(),
     tractor: createTractor(),
-    crates: [...derelicts.flatMap((d) => stow(d, pilot.taken)), ...ruins.flatMap((r) => treasure(r, pilot.taken))],
+    crates: [...derelicts.flatMap((d) => stow(d, pilot.taken)), ...ruins.flatMap((r) => treasure(r, pilot.taken)), ...def.birds.flatMap((b) => hoard(b, places.find((p) => p.id === b.id)!, pilot.taken))],
     mines: [],
     lock: null,
     raiders: createRaiders(def),
     freighters: createFreighters(def, places),
     derelicts,
     ruins,
+    birds: createBirds(def, places),
     fortresses: createFortresses(def, places, pilot.taken),
     rings: createRings(def, places),
     comets,
@@ -401,6 +408,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepDerelicts(world, dt, events);
   stepFortresses(world, dt, events);
   stepRuins(world, dt, events);
+  stepBirds(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
