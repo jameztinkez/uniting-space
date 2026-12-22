@@ -32,7 +32,7 @@ export const loopLevels = (world: World): LoopLevels => {
     WORMHOLE_EARSHOT,
   );
   return {
-    engine: ship.engineCut ? 0 : 0.12 + 0.88 * ship.throttle,
+    engine: ship.engineCut || world.debris ? 0 : 0.12 + 0.88 * ship.throttle,
     thruster: ship.thrusterActive ? 1 : 0,
     charge: ship.drive === 'charging' ? ship.warpCharge : 0,
     warp: inWarp ? 0.35 + 0.65 * fast : 0,

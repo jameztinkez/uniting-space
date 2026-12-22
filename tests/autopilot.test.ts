@@ -6,8 +6,9 @@ import type { SystemDef } from '../src/sim/system';
 import { type Place, type World, type WorldEvent, createWorld, stepWorld } from '../src/sim/world';
 
 const systems = loadSystems();
+/** Alone in a system without debris, which is there to stop the autopilot and has tests of its own. */
 const load = (def: SystemDef = systems[0]!): World => {
-  const world = createWorld(def, S);
+  const world = createWorld({ ...def, fields: def.fields.filter((f) => f.kind !== 'debris') }, S);
   world.raiders = [];
   for (const p of world.places) p.detected = true;
   return world;

@@ -232,6 +232,46 @@ export const buildStation = (scene: Scene, name: string): TransformNode => {
   return root;
 };
 
+/** A piece of broken ship or station of about radius 1. Each variant is a different kind of wreckage. */
+export const buildWreckage = (scene: Scene, name: string, variant: number): Mesh => {
+  const box = (width: number, height: number, depth: number, at: Point, turn = 0): Mesh => {
+    const mesh = CreateBox(name, { width, height, depth }, scene);
+    mesh.position.set(...at);
+    mesh.rotation.z = turn;
+    return mesh;
+  };
+  const pieces = [
+    // A torn hull plate with its ribs showing.
+    () => [
+      block(scene, name, [[-0.9, 0, -0.6], [0.75, 0.1, -0.8], [0.75, 0.18, -0.8], [-0.9, 0.08, -0.6]], [[-0.5, 0.05, 0.75], [0.35, 0.2, 0.5], [0.35, 0.28, 0.5], [-0.5, 0.13, 0.75]]),
+      box(1.3, 0.1, 0.07, [-0.05, -0.02, -0.3], 0.06), box(1.0, 0.1, 0.07, [-0.05, 0.02, 0.15], 0.06),
+    ],
+    // A length of girder.
+    () => [
+      ...[[-0.14, -0.14], [0.14, -0.14], [0.14, 0.14], [-0.14, 0.14]].map(([y, z]) => box(1.9, 0.05, 0.05, [0, y!, z!])),
+      ...[-0.8, -0.4, 0, 0.4, 0.8].map((x, i) => box(0.05, 0.42, 0.3, [x, 0, 0], i % 2 ? 0.7 : -0.7)),
+    ],
+    // A burst fuel tank.
+    () => {
+      const tank = CreateCylinder(name, { height: 1.2, diameterTop: 0.62, diameterBottom: 0.8, tessellation: 9, cap: Mesh.CAP_START }, scene);
+      const pipe = CreateCylinder(name, { height: 0.9, diameter: 0.09, tessellation: 6 }, scene);
+      pipe.position.set(0.42, 0.45, 0);
+      pipe.rotation.z = 0.5;
+      return [tank, pipe, box(0.9, 0.08, 0.95, [0, -0.35, 0])];
+    },
+    // The end of a wing.
+    () => [
+      block(scene, name, [[-0.8, -0.09, -0.5], [-0.8, 0.09, -0.5], [-0.8, 0.09, 0.55], [-0.8, -0.09, 0.55]], [[0.85, -0.03, -0.55], [0.85, 0.03, -0.55], [0.85, 0.03, -0.1], [0.85, -0.03, -0.1]]),
+      box(0.5, 0.26, 0.6, [-0.65, 0, 0.05]),
+    ],
+  ][variant]!();
+  // Only pieces that carry the same data can be merged, and the hull plates have no texture coordinates.
+  for (const piece of pieces) if (piece.isVerticesDataPresent(VertexBuffer.UVKind)) piece.removeVerticesData(VertexBuffer.UVKind);
+  const wreck = Mesh.MergeMeshes(pieces, true)!;
+  wreck.convertToFlatShadedMesh();
+  return wreck;
+};
+
 /** Lumpy rock of about radius 1, faceted so light catches its edges. */
 export const buildRock = (scene: Scene, seed: number): Mesh => {
   const rock = CreateIcoSphere(`rock-${seed}`, { radius: 1, subdivisions: 3, flat: true, updatable: true }, scene);

@@ -88,6 +88,18 @@
       "yields": ["iron", "silicates", "titanium"],
       "colour": "#8d7f72",
       "seed": 404
+    },
+    {
+      "id": "meridian-wreck",
+      "name": "Wreck of the Meridian",
+      "description": "Forty ships in one convoy. The autopilot still calls this open space.",
+      "kind": "debris",
+      "position": [-29500, 5200, -20300],
+      "radius": 2200,
+      "count": 260,
+      "rockSize": [8, 90],
+      "colour": "#8c929c",
+      "seed": 1911
     }
   ],
   "wormholes": [

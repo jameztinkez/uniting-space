@@ -106,6 +106,18 @@
       "yields": ["silicates", "titanium", "crystals"],
       "colour": "#80604e",
       "seed": 1999
+    },
+    {
+      "id": "unpaid-tolls",
+      "name": "The Unpaid Tolls",
+      "description": "What is left of the ships that would not stop for the Toll Keepers.",
+      "kind": "debris",
+      "position": [-4000, 600, 18500],
+      "radius": 2400,
+      "count": 280,
+      "rockSize": [8, 100],
+      "colour": "#8f8a84",
+      "seed": 404
     }
   ],
   "wormholes": [

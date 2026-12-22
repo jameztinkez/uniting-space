@@ -26,7 +26,7 @@ import { Dust, buildSky } from './backdrop';
 import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
-import { type ShipModel, buildRock, buildShip, buildStation, paint } from './models';
+import { type ShipModel, buildRock, buildShip, buildStation, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { ringTexture, sphereTexture } from './textures';
@@ -159,7 +159,7 @@ export class View {
     this.sun.position.copyFrom(this.anchors[0]!.node.position);
 
     this.ship.root.setEnabled(world.relaunchIn <= 0);
-    this.moveShip(ship, orientation, seconds);
+    this.moveShip(ship, orientation, seconds, world.debris !== null);
     this.moveCamera(ship, orientation, seconds);
 
     for (const { material, position: centre, airRadius } of this.atmospheres) {
@@ -214,12 +214,12 @@ export class View {
     return vec(position.x + ray.x * reach, position.y + ray.y * reach, position.z + ray.z * reach);
   }
 
-  private moveShip(ship: ShipState, orientation: Quat, seconds: number): void {
+  private moveShip(ship: ShipState, orientation: Quat, seconds: number, choked: boolean): void {
     // Lean into turns. This is only for show; the simulation does not know about it.
     this.bank = approach(this.bank, clamp(-ship.angularVelocity.y * 0.55, -0.7, 0.7), 0.18, seconds);
     const q = mul(orientation, fromRotationVector(vec(0, 0, this.bank)));
     this.ship.root.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
-    const target = ship.engineCut && !ship.thrusterActive
+    const target = (ship.engineCut || choked) && !ship.thrusterActive
       ? 0
       : ship.drive === 'warp' ? 2.6 : ship.thrusterActive ? 1.9 : ship.throttle;
     this.thrust = approach(this.thrust, target, 0.12, seconds);
@@ -377,7 +377,9 @@ export class View {
             new Vector3(r.position.x, r.position.y, r.position.z),
           ));
         if (matrices.length === 0) continue;
-        const rock = buildRock(this.scene, field.seed + variant);
+        const rock = field.kind === 'debris'
+          ? buildWreckage(this.scene, `wreckage-${field.id}-${variant}`, variant)
+          : buildRock(this.scene, field.seed + variant);
         rock.material = material;
         rock.parent = root;
         rock.alwaysSelectAsActiveMesh = true;

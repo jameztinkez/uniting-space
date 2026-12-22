@@ -176,6 +176,11 @@ export const EFFECTS = {
   },
   charted: (kit, at) => chime(kit, at, [659, 988, 1319], 0.11, 0.09),
   discovery: (kit, at) => chime(kit, at, [440, 554, 831, 1109, 1661], 0.13, 0.11),
+  debris: (kit, at) => {
+    EFFECTS.hullHit(kit, at);
+    EFFECTS.hullHit(kit, at + 0.13);
+    EFFECTS.engineCut(kit, at + 0.1);
+  },
   collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),
   autopilotOn: (kit, at) => chime(kit, at, [494, 740], 0.1, 0.09),
   autopilotOff: (kit, at) => chime(kit, at, [740, 494], 0.1, 0.09),
