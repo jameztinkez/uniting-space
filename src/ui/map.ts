@@ -5,7 +5,7 @@ import { GOODS, type GoodId } from '../sim/goods';
 import { type Vec3, clamp, distance, normalize } from '../sim/math';
 import { forwardOf } from '../sim/ship';
 import { type PlanetDef, toVec } from '../sim/system';
-import { type Universe, exitOf } from '../sim/travel';
+import { type Universe, exitOf, systemNow } from '../sim/travel';
 import { type Place, type World, knownPlaces } from '../sim/world';
 import { type Child, h, s } from './dom';
 import { formatDistance, labelOf } from './hud';
@@ -106,7 +106,7 @@ export class MapScreen {
     this.universe = universe;
     this.layout ??= galaxyLayout([...universe.systems.values()]);
     this.place = target;
-    this.system = universe.bound ?? universe.current.def.id;
+    this.system = universe.bound ?? systemNow(universe).id;
     this.root.hidden = false;
     this.show(tab);
   }
@@ -471,7 +471,7 @@ export class MapScreen {
       return s('line', { x1, y1, x2, y2, class: name });
     };
     const known = new Map(systems.map((x) => [x.def.id, x]));
-    const here = universe.current.def.id;
+    const here = systemNow(universe).id;
     this.chart.replaceChildren(
       ...links.map((l) => line(l.from, l.to, known.get(l.from)!.discovered && known.get(l.to)!.discovered ? 'link' : 'link unknown')),
       universe.bound ? line(here, universe.bound, 'course') : '',

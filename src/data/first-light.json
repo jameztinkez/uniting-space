@@ -23,7 +23,45 @@
       "position": [49400, 0, 26600],
       "kind": "terran",
       "radius": 9000,
-      "seed": 12
+      "seed": 12,
+      "land": {
+        "description": "Warm rain and long grass. The sea is never far away, and neither is somebody who knew your mother.",
+        "wet": 0.35,
+        "rugged": 0.55,
+        "stations": [
+          {
+            "id": "landfall",
+            "name": "Landfall",
+            "description": "Where the first ship came down. They built the town around it, then on top of it.",
+            "position": [0, 0, 0],
+            "design": "port",
+            "turned": 180,
+            "sells": ["food", "medicine"],
+            "wants": ["machinery", "crystals"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "cloud-rustlers",
+            "name": "Cloud Rustler",
+            "position": [8500, 650, 6500],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-early-arrival",
+            "name": "The Early Arrival",
+            "description": "It landed a week before the others, and somewhat faster.",
+            "position": [-7500, 190, 5200],
+            "turned": 35,
+            "leaning": 12,
+            "cargo": ["machinery", "alloys", "relics"],
+            "credits": 1600,
+            "log": "Descent going well. The captain has asked for the engine to be cut, to save fuel. I have asked the captain how."
+          }
+        ]
+      }
     },
     {
       "id": "cinder",
@@ -32,7 +70,33 @@
       "position": [-30400, -1500, 17100],
       "kind": "lava",
       "radius": 5500,
-      "seed": 5
+      "seed": 5,
+      "land": {
+        "description": "The ground is mostly on fire. Whoever landed twice did not write about it.",
+        "wet": 0.5,
+        "rugged": 0.7,
+        "raiders": [
+          {
+            "id": "ash-runners",
+            "name": "Ash Runner",
+            "position": [5000, 900, 7000],
+            "count": 4
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-second-landing",
+            "name": "The Second Landing",
+            "description": "So somebody did land twice, after all.",
+            "position": [0, 200, 2500],
+            "turned": 160,
+            "leaning": -9,
+            "cargo": ["titanium", "crystals", "electronics"],
+            "credits": 2600,
+            "log": "First landing, no trouble at all. I do not see what the fuss is about. Will do another tomorrow to be sure."
+          }
+        ]
+      }
     },
     {
       "id": "ochre",
@@ -41,7 +105,32 @@
       "position": [22800, 2800, -64600],
       "kind": "desert",
       "radius": 7500,
-      "seed": 33
+      "seed": 33,
+      "land": {
+        "description": "Red mesas, and the dust between them. The best copper this side of the jump network is still down here somewhere.",
+        "wet": 0,
+        "rugged": 0.6,
+        "stations": [
+          {
+            "id": "copperhead",
+            "name": "Copperhead",
+            "description": "A mining town. Every roof has been replaced twice, and every street once.",
+            "position": [1500, 0, 1000],
+            "design": "port",
+            "turned": 200,
+            "sells": ["iron", "titanium"],
+            "wants": ["food", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "dust-devils",
+            "name": "Dust Devil",
+            "position": [-9000, 700, 5000],
+            "count": 3
+          }
+        ]
+      }
     },
     {
       "id": "goliath",
@@ -60,7 +149,25 @@
       "position": [-115900, 8600, -26600],
       "kind": "ice",
       "radius": 5000,
-      "seed": 21
+      "seed": 21,
+      "land": {
+        "description": "Ice all the way down. The survey was right about that. It did not mention what is standing on it.",
+        "wet": 0.45,
+        "rugged": 0.65,
+        "ruins": [
+          {
+            "id": "the-cold-king",
+            "name": "The Cold King",
+            "description": "It sits looking at the place where the sun comes up, and has done since there was nobody to ask why.",
+            "design": "colossus",
+            "position": [0, 1330, 3500],
+            "turned": 180,
+            "cargo": ["relics", "crystals", "titanium"],
+            "credits": 3200,
+            "words": "We asked how long we should wait for you. It said it did not mind."
+          }
+        ]
+      }
     }
   ],
   "stations": [

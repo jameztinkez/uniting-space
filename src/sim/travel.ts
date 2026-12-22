@@ -1,14 +1,15 @@
-import { length, lookRotation, scale } from './math';
+import { type Vec3, add, cross, distance, length, lookRotation, normalize, scale, sub, vec } from './math';
+import { canLand, surfaceOf } from './surface';
 import { isDiscovered, knownDoors } from './galaxy';
 import { isSealed } from './gates';
 import { refitAfterAbsence } from './freighters';
 import { mendAfterAbsence } from './rings';
 import { returnAfterAbsence } from './raiders';
-import { createShip } from './ship';
+import { createShip, forwardOf } from './ship';
 import { statsFor } from './parts';
 import { type Progress, createPilot, restoreFound } from './pilot';
 import { type SystemDef, type WormholeDef, arrivalPoint } from './system';
-import { type Place, type World, createWorld } from './world';
+import { type Place, type World, createWorld, launchShip } from './world';
 
 /** Every known system, plus the state of the ones visited so far. */
 export interface Universe {
@@ -49,7 +50,7 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
 
 /** Chooses the system that wormholes lead to, or none. Only a discovered one will do. */
 export const setCourse = (universe: Universe, id: string | null): void => {
-  universe.bound = id !== null && id !== universe.current.def.id && isDiscovered(universe, id) ? id : null;
+  universe.bound = id !== null && id !== systemNow(universe).id && isDiscovered(universe, id) ? id : null;
 };
 
 /** Where a wormhole comes out: at the system the pilot chose, or else wherever it normally leads, if anywhere. */
@@ -70,29 +71,38 @@ const usualExit = (universe: Universe, place: Place): Exit | null => {
 };
 
 /** Systems the pilot could jump to next. */
-export const neighbours = (universe: Universe): SystemDef[] => [
+export const neighbours = (universe: Universe): SystemDef[] => universe.current.def.ground ? [systemNow(universe)] : [
   ...new Set(universe.current.places.flatMap((p) => [exitOf(universe, p)?.system ?? [], usualExit(universe, p)?.system ?? []].flat())),
 ];
 
-/**
- * Moves the player's ship through a wormhole. Its damage, ammunition, energy and speed come along;
- * anyone chasing it does not. Each system remembers what was charted there.
- */
-export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
+/** The system the pilot is in, or whose planet they are on. */
+export const systemNow = (universe: Universe): SystemDef => {
+  const { def } = universe.current;
+  return (def.ground && universe.systems.get(def.ground.system)) ?? def;
+};
+
+const visit = (universe: Universe, def: SystemDef): World => {
   const from = universe.current;
-  let to = universe.worlds.get(system.id);
+  let to = universe.worlds.get(def.id);
   if (!to) {
-    to = createWorld(system, from.stats, from.pilot);
+    to = createWorld(def, from.stats, from.pilot);
     if (universe.progress) restoreFound(to, universe.progress);
   }
-  to.stats = from.stats;
-  universe.worlds.set(system.id, to);
+  universe.worlds.set(def.id, to);
+  return to;
+};
 
-  const { point, heading } = arrivalPoint(system, wormhole);
+/**
+ * Moves the player's ship somewhere else. Its damage, ammunition and energy come along; anyone chasing it does not.
+ * Each place remembers what was charted there.
+ */
+const carry = (universe: Universe, to: World, point: Vec3, heading: Vec3, speed: number): World => {
+  const from = universe.current;
   const old = from.ship;
+  to.stats = from.stats;
   to.ship = {
     ...createShip(point, lookRotation(heading), from.stats),
-    velocity: scale(heading, Math.max(EXIT_SPEED, length(old.velocity))),
+    velocity: scale(heading, speed),
     throttle: old.throttle,
     engineCut: old.engineCut,
     thrusterEnergy: old.thrusterEnergy,
@@ -109,13 +119,14 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
     world.mines = [];
     world.lock = null;
     world.insideWormhole = null;
+    world.entering = null;
     world.autopilot = null;
     world.evadingFor = 0;
     world.swing = null;
     world.ride = null;
     world.fall = null;
   }
-  // Only one system runs at a time, so the clocks of all of them add up to the time played.
+  // Only one of them runs at a time, so the clocks of all of them add up to the time played.
   const played = [...universe.worlds.values()].reduce((sum, w) => sum + w.time, 0);
   from.leftAt = played;
   const away = to.leftAt === null ? 0 : played - to.leftAt;
@@ -123,6 +134,49 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   refitAfterAbsence(to, away);
   mendAfterAbsence(to, away);
   universe.current = to;
+  return to;
+};
+
+/** Moves the player's ship through a wormhole. It keeps its speed. */
+export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
+  const { point, heading } = arrivalPoint(system, wormhole);
+  const speed = Math.max(EXIT_SPEED, length(universe.current.ship.velocity));
+  const to = carry(universe, visit(universe, system), point, heading, speed);
   if (universe.bound === system.id) universe.bound = null;
+  return to;
+};
+
+/** The surface under a planet's clouds, or null if there is nowhere to land. */
+export const surfaceBelow = (universe: Universe, place: Place): SystemDef | null => {
+  const { def } = universe.current;
+  const planet = def.planets.find((p) => p.id === place.id);
+  return planet && canLand(planet) ? surfaceOf(def, planet) : null;
+};
+
+/** Comes out of the clouds with the engine running, whatever it was doing before. */
+export const descend = (universe: Universe, surface: SystemDef): World => {
+  const to = visit(universe, surface);
+  const start = launchShip(to.def, to.places, to.stats);
+  carry(universe, to, start.position, forwardOf(start), 300);
+  to.ship.engineCut = false;
+  to.ship.throttle = Math.max(0.6, to.ship.throttle);
+  return to;
+};
+
+/** Leaves a planet for the space above it, clear of its gravity and everything near it. */
+export const ascend = (universe: Universe): World => {
+  const system = systemNow(universe);
+  const to = visit(universe, system);
+  const planet = to.places.find((p) => p.id === universe.current.def.ground!.planet)!;
+  const way = sub(to.ship.position, planet.position);
+  const first = length(way) > 1 ? normalize(way) : vec(0, 0, 1);
+  const side = normalize(cross(first, Math.abs(first.y) < 0.9 ? vec(0, 1, 0) : vec(1, 0, 0)));
+  // Back out over the spot where the ship went in, or as near to that as there is room for.
+  const ways = [first, ...[0.6, -0.6, 1.3, -1.3, 2.2, -2.2, Math.PI].map((angle) => add(scale(first, Math.cos(angle)), scale(side, Math.sin(angle))))];
+  const pointOver = (out: Vec3): Vec3 => add(planet.position, scale(out, planet.gravityRadius + 300));
+  const clear = (out: Vec3): boolean => to.places.every((p) => p === planet || p.kind === 'sphere' || distance(p.position, pointOver(out)) > p.gravityRadius + 500);
+  const out = ways.find(clear) ?? first;
+  carry(universe, to, pointOver(out), out, 700);
+  to.ship.engineCut = false;
   return to;
 };

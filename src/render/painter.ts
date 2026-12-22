@@ -1,12 +1,16 @@
 import type { SystemDef } from '../sim/system';
 import { type SystemPainting, paintSystem } from './painting';
 
+const BLANK: SystemPainting = { stars: new Map(), nebula: { width: 2, height: 1, data: new Uint8Array(8) }, planets: new Map() };
+
 /** Paints solar systems on a background thread, so the game never stutters while one is prepared. */
 export class Painter {
   private readonly paintings = new Map<string, Promise<SystemPainting>>();
 
   /** Starts painting a system, or returns the work already under way. */
   prepare(def: SystemDef): Promise<SystemPainting> {
+    // The sky over a planet is drawn as you fly, so there is nothing to paint.
+    if (def.ground) return Promise.resolve(BLANK);
     let painting = this.paintings.get(def.id);
     if (!painting) {
       // Without a background thread the game still works, with a short pause.

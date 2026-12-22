@@ -2,7 +2,7 @@ import {
   type Quat, type Vec3, distance, dot, fromRotationVector, identity, length, lookRotation, normalize, scale, sub, vec,
 } from './math';
 import {
-  type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
+  type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, destroyPlayer, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
 import { fly, updateAutopilot } from './autopilot';
 import { dock } from './docking';
@@ -30,6 +30,8 @@ import { stepScanner } from './scanner';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
+import { AIR_SPEED, CEILING, GRAVITY, type Ground, HARD_LANDING, createGround, skim } from './ground';
+import { canLand } from './surface';
 import type { Beast } from './beasts';
 import { type Bird, NEST_HULL, NEST_REACH, createBirds, hoard, stepBirds } from './birds';
 import { type Worm, createWorms, stepWorms } from './worms';
@@ -53,6 +55,8 @@ export interface Place {
   leadsTo: { system: string; wormhole: string } | null;
   /** For ancient gates that need a key: how far open they are, from 0 to 1. Null for every other wormhole. */
   seal: { key: string; hint: string | null; open: number } | null;
+  /** A planet with a surface to fly over. */
+  hasLand: boolean;
   /** A field of wreckage rather than rock. */
   debris: boolean;
   charted: boolean;
@@ -111,6 +115,10 @@ export type WorldEvent =
   /** `awake` of its `total` stones are awake. `words` are what the wall says, once they have been found. */
   | { type: 'ruin'; place: Place; phase: 'near' | 'stone' | 'quiet' | 'opening' | 'open' | 'entered' | 'words'; awake: number; total: number; words: string | null }
   | { type: 'beast'; beast: Beast; phase: 'seen' | 'strike' | 'caught' | 'swallowed' | 'spat-out' | 'lost' | 'driven-off' }
+  /** The ship is flying into the air of a planet it can land on, or back out into space. */
+  | { type: 'atmosphere'; place: Place }
+  | { type: 'skyward' }
+  | { type: 'crashed' }
   | { type: 'rock-eaten'; field: Place; rock: Rock }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
@@ -189,6 +197,10 @@ export interface World {
   ruins: Ruin[];
   birds: Bird[];
   worms: Worm[];
+  /** The land below, on the surface of a planet. */
+  ground: Ground | null;
+  /** The planet whose air the ship is in. */
+  entering: Place | null;
   /** The worm the player is inside. */
   swallowedBy: Worm | null;
   rings: Ring[];
@@ -215,6 +227,8 @@ export interface World {
 const STAR_MARGIN = 3000;
 /** However big a planet is, its gravity reaches no further than this above the surface, so leaving never drags. */
 const MOST_GRAVITY = 3500;
+/** Ships flying this close to a planet with a surface are on their way down to it. */
+export const ENTRY_HEIGHT = 400;
 const REPAIR_RATE = 10;
 const RESTOCK_TIME = 1.5;
 export const ROCK_VARIANTS = 4;
@@ -223,8 +237,8 @@ const SIGHT_IN_CLOUD = 1000;
 
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot()): World => {
   const places: Place[] = [
-    sun(def.star, 20_000),
-    ...def.planets.map((p) => place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000)),
+    ...(def.ground ? [] : [sun(def.star, 20_000)]),
+    ...def.planets.map((p) => ({ ...place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000), hasLand: canLand(p) })),
     ...def.spheres.flatMap((s) => [
       {
         ...place('sphere', s, s.radius, 3000, 12_000),
@@ -312,6 +326,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ruins,
     birds: createBirds(def, places),
     worms: createWorms(def, places),
+    ground: def.ground ? createGround(def.ground) : null,
+    entering: null,
     swallowedBy: null,
     fortresses: createFortresses(def, places, pilot.taken),
     rings: createRings(def, places),
@@ -329,7 +345,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
   };
 };
 
-const launchShip = (def: SystemDef, places: Place[], stats: ShipStats): ShipState => {
+export const launchShip = (def: SystemDef, places: Place[], stats: ShipStats): ShipState => {
   const spawn = toVec(def.spawn.position);
   const facing = places.find((p) => p.id === def.spawn.facing)!;
   return createShip(spawn, lookRotation(sub(facing.position, spawn)), stats);
@@ -360,6 +376,7 @@ const place = (
   velocity: vec(),
   shell: null,
   enclosure: null,
+  hasLand: false,
   heatRadius: 0,
   gravityRadius: radius + gravityMargin,
   chartRadius: radius + chartMargin,
@@ -429,8 +446,8 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   return events;
 };
 
-const streamOf = ({ ride, fall }: World): Stream | undefined =>
-  ride ? { velocity: scale(ride.velocity, ride.strength), grip: ride.strength } : fall ? { velocity: fall.velocity, grip: 0, pull: fall.pull } : undefined;
+const streamOf = ({ ride, fall, ground }: World): Stream | undefined =>
+  ground ? { velocity: vec(), grip: 0, pull: vec(0, -GRAVITY, 0) } : ride ? { velocity: scale(ride.velocity, ride.strength), grip: ride.strength } : fall ? { velocity: fall.velocity, grip: 0, pull: fall.pull } : undefined;
 
 const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEvent[]): void => {
   const { ship } = world;
@@ -464,7 +481,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   updateFall(world, events);
   updateAutopilot(world, pilot, events);
   const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : steeringDuring(world, pilot), dt, events);
-  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
+  for (const event of stepShip(ship, controls, world.ground ? inAir(world.stats) : world.stats, world.gravitySource !== null && !world.ground, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
   stepSwing(world, dt);
@@ -472,6 +489,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   softenRings(world, ship);
   softenBores(world, ship);
   softenCities(world, ship);
+  if (world.ground) meetGround(world, world.ground, events);
   if (!world.swallowedBy) collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepTurret(world, dt, events);
@@ -497,6 +515,26 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     ) ?? null;
   if (wormhole && wormhole !== world.insideWormhole) events.push({ type: 'wormhole', place: wormhole });
   world.insideWormhole = wormhole;
+
+  const air = world.places.find((p) => {
+    const offset = sub(p.position, ship.position);
+    return p.hasLand && length(offset) < p.radius + ENTRY_HEIGHT && dot(offset, ship.velocity) > 0;
+  }) ?? null;
+  if (air && air !== world.entering && world.relaunchIn <= 0) events.push({ type: 'atmosphere', place: air });
+  world.entering = air;
+};
+
+/** The same ship, held back by air. */
+const inAir = (stats: ShipStats): ShipStats => ({ ...stats, maxSpeed: stats.maxSpeed * AIR_SPEED, thrusterSpeed: stats.thrusterSpeed * AIR_SPEED });
+
+/** Under power a ship skims over the land. Falling on to it is another matter. Up high enough, or at warp, is the way out. */
+const meetGround = (world: World, ground: Ground, events: WorldEvent[]): void => {
+  const { ship } = world;
+  const impact = skim(ground, ship);
+  if ((ship.engineCut || isCloaking(world)) && impact > HARD_LANDING) {
+    events.push({ type: 'crashed' });
+    destroyPlayer(world, events);
+  } else if (ship.drive === 'warp' || ship.position.y > CEILING) events.push({ type: 'skyward' });
 };
 
 /** Stations patch up and rearm any ship that stays close. */

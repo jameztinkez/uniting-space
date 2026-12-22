@@ -63,7 +63,8 @@ export interface Progress {
 /** `before` supplies the charts of systems not visited since. */
 export const progressOf = (worlds: Iterable<World>, current: World, before: Progress | null, bound: string | null = null): Progress => ({
   version: 1,
-  system: current.def.id,
+  // Nobody wakes up on a planet: the next visit starts in the space above it.
+  system: current.def.ground?.system ?? current.def.id,
   pilot: current.pilot,
   hold: current.hold,
   torpedoes: current.arms.torpedoes,

@@ -102,6 +102,20 @@ export const buildStationOf = (
     kit.box(orange, [-126, -20, 100], [41, 14, 71]);
     for (let z = -110; z <= 70; z += 30) for (const x of [-35.6, 35.6]) kit.box(amber, [x, 140, z], [1, 6, 14]);
     kit.box(red, [0, 202, 40], [3, 6, 3]);
+  } else if (design === 'port') {
+    // Lamps round the landing bay, and lit windows up the towers.
+    for (const x of [-92, 92]) for (let z = 85; z <= 260; z += 25) kit.box(z % 50 === 10 ? white : amber, [x, 33.5, z], [5, 3, 5]);
+    for (let z = 270; z <= 312; z += 14) for (const x of [-40, 40]) kit.box(amber, [x, 21, z], [22, 2, 5]);
+    kit.box(orange, [0, 32.6, 170], [84, 1.2, 84]);
+    kit.box(blue, [0, 33.4, 170], [60, 1.2, 60]);
+    for (const [x, z, w, l, from, to] of [[0, -190, 120, 110, 60, 390], [-170, -170, 96, 96, 50, 230], [165, -190, 130, 90, 50, 180], [-215, 130, 130, 300, 40, 96], [215, 130, 130, 300, 40, 96]] as const) {
+      for (let y = from; y < to; y += 16) {
+        kit.box(y % 48 === from % 48 ? amber : white, [x, y, z], [w * 0.72, 3, l + 1.2]);
+        kit.box(white, [x, y + 5, z], [w + 1.2, 3, l * 0.6]);
+      }
+    }
+    for (const [x, y, z] of [[0, 482, -190], [-170, 243, -170], [165, 193, -190], [262, 173, -70], [-265, 143, -90]] as const) kit.box(red, [x, y, z], [5, 6, 5]);
+    for (const [x, z] of [[-215, 0], [215, 0], [-215, 250], [215, 250]] as const) kit.box(orange, [x, 108, z], [70, 8, 40]);
   } else {
     for (const [x, z] of [[0, 130], [0, -130], [130, 0], [-130, 0]] as const) {
       const band = CreateCylinder('band', { diameter: 94, height: 7, tessellation: 32 }, scene);

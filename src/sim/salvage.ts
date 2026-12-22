@@ -1,3 +1,4 @@
+import { skim } from './ground';
 import { type GoodId, adjustHold, holdSpace } from './goods';
 import { type Vec3, add, distance, length, normalize, scale, sub, vec } from './math';
 import { disturb } from './derelicts';
@@ -125,6 +126,7 @@ export const stepSalvage = (world: World, controls: Controls | null, dt: number,
       ? add(ship.velocity, scale(normalize(sub(ship.position, crate.position)), PULL_SPEED))
       : drift(world, crate.velocity, dt);
     crate.position = add(crate.position, scale(crate.velocity, dt));
+    if (world.ground) skim(world.ground, crate, 6);
   }
   const caught = tractor.active && range(tractor.target!) < CATCH_RANGE ? tractor.target : null;
   if (caught) take(world, caught, events);

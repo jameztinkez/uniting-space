@@ -2,6 +2,7 @@ import type { Frame } from '../render/frame';
 import { type Target, leadPoint, targets } from '../sim/combat';
 import { FUSE, shaftMouth } from '../sim/fortress';
 import { BEAST_HULL } from '../sim/beasts';
+import { altitude } from '../sim/ground';
 import { AWAKE_FOR, awakeIn, nextStone } from '../sim/ruins';
 import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
@@ -146,7 +147,9 @@ export class Hud {
   /** Clears the view while the ship is between systems. */
   setTravelling(travelling: boolean): void {
     this.root.hidden = travelling;
+    this.root.classList.toggle('day', this.world.ground !== null);
     if (!travelling) this.toast(this.world.def.name, this.world.def.description);
+    if (!travelling && this.world.ground) this.toast('', 'Cut the engine here and you fall. Start the warp drive to go back up to space.');
   }
 
   /** Shows where wormholes will lead, if the pilot chose a system on the galaxy map. */
@@ -244,6 +247,8 @@ export class Hud {
         }
         return;
       }
+      case 'crashed':
+        return this.toast('You hit the ground', 'With the engine cut there is nothing to hold you up. Restart it before you get this low.');
       case 'beast': {
         const { name } = event.beast;
         if (event.beast.species === 'worm') {
@@ -393,7 +398,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : place.hasLand ? '; fly on down to enter its air' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -464,7 +469,8 @@ export class Hud {
     const prompt = el('prompt');
     const landing = canDock(this.world) ? this.world.haven : null;
     const inwards = mustFlyIn(this.world) ? this.world.haven : null;
-    prompt.hidden = !(mining.target || tractor.target || landing || inwards) || relaunchIn > 0;
+    const below = this.world.gravitySource?.hasLand ? this.world.gravitySource : null;
+    prompt.hidden = !(mining.target || tractor.target || landing || inwards || below) || relaunchIn > 0;
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
       prompt.textContent = tractor.active ? `Pulling in ${what}` : `Hold N to pull in ${what}`;
@@ -473,6 +479,7 @@ export class Hud {
     if (!mining.target) {
       if (landing) prompt.textContent = `Press L to dock at ${landing.name}`;
       else if (inwards) prompt.textContent = `Fly in to dock at ${inwards.name}`;
+      else if (below) prompt.textContent = `Fly down to enter the air of ${labelOf(below)}`;
       return;
     }
     const what = describeYields(mining.target.yields);
@@ -485,6 +492,12 @@ export class Hud {
     const { ship, stats, relaunchIn, gravitySource, autopilot, cloud, debris } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
     if (this.world.heat > 0) return 'Burning: turn away';
+    const { ground } = this.world;
+    if (ground && ship.drive === 'normal') {
+      const up = `${(Math.round(Math.max(0, altitude(ground, ship.position)) / 10) * 10).toLocaleString('en-GB')} m up`;
+      return ship.engineCut ? `Falling, ${up}` : up;
+    }
+    if (ground) return `Leaving for space ${Math.round(ship.warpCharge * 100)}%`;
     if (this.world.swallowedBy) return 'Swallowed: start shooting';
     const hunter = this.world.worms.find((w) => w.hunting);
     if (hunter) return hunter.quietFor > 0.3 ? 'Silent: it is listening' : 'It can hear your engine';

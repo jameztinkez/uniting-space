@@ -24,7 +24,7 @@ import { GEAR_TIMES, isCloaking } from '../sim/gear';
 import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
 import { type HollowPlace, isHollow } from '../sim/shell';
-import type { PlanetDef, SphereDef, SystemDef } from '../sim/system';
+import { type PlanetDef, type SphereDef, type SystemDef, toVec } from '../sim/system';
 import { type Place, ROCK_VARIANTS, type Rock, type World, type WorldEvent } from '../sim/world';
 import { Dust, buildSky } from './backdrop';
 import { Clouds } from './clouds';
@@ -40,6 +40,7 @@ import { DerelictModel } from './derelict';
 import { FortressModel } from './fortress';
 import { RuinModel } from './ruin';
 import { BirdModel } from './bird';
+import { GroundView } from './ground';
 import { WormModel } from './worm';
 import { GateModel } from './gate';
 import { gale } from '../sim/storms';
@@ -119,6 +120,9 @@ export class View {
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
   private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
+  /** The land and sky, on the surface of a planet. */
+  private readonly land: GroundView | null;
+  private readonly start: Vec3;
   private readonly surfaces: Surface[] = [];
   private readonly noise: BaseTexture;
   private readonly effects: DefaultRenderingPipeline;
@@ -159,8 +163,16 @@ export class View {
 
     this.noise = noiseTexture(this.scene);
     const nebula = sphereTexture(this.scene, painting.nebula);
-    const sky = buildSky(this.scene, world.def.sky, nebula, 1 / engine.getHardwareScalingLevel());
-    this.buildStar(world.def.star, 11);
+    this.land = world.ground && new GroundView(this.scene, world.ground, this.noise);
+    this.start = world.ship.position;
+    const sky = this.land ? [this.land.dome] : buildSky(this.scene, world.def.sky, nebula, 1 / engine.getHardwareScalingLevel());
+    if (this.land) {
+      // By day the light comes from everywhere, and the sun is a point in the sky too far away to reach.
+      this.anchor('sun', toVec(world.def.star.position));
+      this.sun.diffuse = Color3.FromHexString(this.land.look.sun);
+      ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.55);
+      ambient.groundColor = Color3.FromHexString(this.land.look.low).scale(0.4);
+    } else this.buildStar(world.def.star, 11);
     for (const planet of world.def.planets) this.buildPlanet(planet);
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const place of world.places) {
@@ -223,11 +235,19 @@ export class View {
     effects.imageProcessing.vignetteWeight = 1.6;
     effects.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
     effects.imageProcessing.contrast = 1.12;
+    if (!this.land) return;
+    // A bright sky would set everything glowing.
+    effects.bloomThreshold = 0.93;
+    effects.bloomWeight = 0.3;
+    effects.imageProcessing.vignetteEnabled = false;
+    // Light has no need of haze.
+    for (const mesh of this.scene.meshes) if (mesh.material?.alphaMode === Constants.ALPHA_ADD) mesh.applyFog = false;
   }
 
   /** Frees everything this system holds on the graphics card. */
   /** True once everything in sight can be drawn. The browser prepares shaders in the background, slowly the first time. */
   get ready(): boolean {
+    if (this.land && !this.land.prepare(this.start)) return false;
     return this.scene.meshes.every((m) => !m.isEnabled() || !m.material || m.isReady(true));
   }
 
@@ -279,6 +299,7 @@ export class View {
       surface.time = this.time;
       surface.lamp.way = lampWay;
     }
+    this.land?.draw(position, this.camera.position, this.time);
     this.clouds.update(relative, this.camera.position, position, this.time);
     for (const { material, place } of this.wormholes) {
       material.setFloat('time', this.time);

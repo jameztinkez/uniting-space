@@ -42,7 +42,8 @@ export const loopLevels = (world: World): LoopLevels => {
     heat: world.heat,
     pull: world.fall ? clamp(length(world.fall.velocity) / stats.thrusterSpeed, 0, 1) : 0,
     storm: gale(world) * (world.storm?.sheltered ? 0.25 : 1),
-    gas: world.ride?.strength ?? 0,
+    // Air rushing past sounds much like the gas of a comet.
+    gas: world.ground ? clamp(speed / stats.thrusterSpeed, 0, 1) * 0.6 : world.ride?.strength ?? 0,
     beam: world.mining.active || world.tractor.active ? 1 : 0,
     plasma: world.cloud ? clamp((1 - distance(world.cloud.position, ship.position) / world.cloud.radius) * 5, 0, 1) : 0,
   };

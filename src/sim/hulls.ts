@@ -205,13 +205,26 @@ export const boreAhead = (bore: Bore, from: Vec3, way: Vec3, reach: number, room
   return null;
 };
 
-export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city'] as const;
+/** A small harbour town that stands on the ground, with a landing bay between its halls. Height zero is ground level. */
+const port: Hull = {
+  blocks: [
+    box(0, -30, 0, 640, 100, 640), box(0, 26, 170, 190, 12, 190),
+    box(-215, 62, 130, 130, 84, 300), box(215, 62, 130, 130, 84, 300),
+    box(0, 210, -190, 120, 380, 110), box(-170, 130, -170, 96, 220, 96), box(165, 105, -190, 130, 170, 90),
+    box(-265, 80, -90, 60, 120, 60), box(262, 95, -70, 60, 150, 60), box(0, 60, -60, 260, 80, 70),
+    box(0, 440, -190, 16, 80, 16),
+  ],
+  balls: [{ at: vec(-90, 20, -260), radius: 62 }, { at: vec(262, 20, -250), radius: 50 }],
+  berth: vec(0, 56, 170),
+};
+
+export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city', 'port'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
 /** The wheel spins, so ships are simply kept away from it. */
-export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL };
+export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port };
 /** How far each station reaches from its middle. */
-export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH };
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 480 };
 
 /** Something with a hull, somewhere in space. */
 export interface Solid {

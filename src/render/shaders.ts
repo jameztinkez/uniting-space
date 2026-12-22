@@ -7,7 +7,7 @@ import '@babylonjs/core/Shaders/ShadersInclude/logDepthDeclaration';
 import '@babylonjs/core/Shaders/ShadersInclude/logDepthFragment';
 import '@babylonjs/core/Shaders/ShadersInclude/logDepthVertex';
 
-const NOISE = `// The two channels hold neighbouring layers, so one read gives smooth noise in three dimensions.
+export const NOISE = `// The two channels hold neighbouring layers, so one read gives smooth noise in three dimensions.
 float noise(vec3 p) {
   vec3 i = floor(p);
   vec3 f = fract(p);

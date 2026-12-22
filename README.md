@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: three solar systems joined by wormholes, thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: three solar systems joined by wormholes, thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -66,5 +66,7 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 `fortresses` are enemy stations the size of a small moon, at most one to a system. Shoot down the four masts to drop the field, fly along the trench and down the shaft, and break the core; then get out before it goes up. It pays `bounty` once and stays destroyed. Everything peaceful must be 14 km away. See `src/sim/fortress.ts`.
 
 `derelicts` are giant wrecks to fly inside. `turned` points the open end, `leaning` tips them over, `cargo` is what lies in the holds, best last, and `log` is what the captain wrote, found beside the safe with `credits` in it. Their guns wake when somebody takes something, and what a pilot takes is gone for good. The rooms are in `src/sim/hulls.ts`, the rest in `src/sim/derelicts.ts`.
+
+A planet with `land` can be flown down to. `wet` and `rugged`, from 0 to 1, decide how much of it is sea and how high its hills are, and `rows` plants its trees in lines. It can list `stations`, `raiders`, `derelicts` and `ruins` as a system does, with positions in metres from the middle of the map and heights above the ground. Stations there use the `port` design. On the surface engines are slower, a ship under power skims over whatever it meets, and one with its engine cut falls and can crash. Warping, or climbing past 9000 metres, leads back to space. Gas planets have no ground. See `src/sim/ground.ts` and `src/sim/surface.ts`.
 
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

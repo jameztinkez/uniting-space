@@ -1,6 +1,7 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
 import { SHIP_ROOM, type Solid, blockAhead, boreAhead, isInHull, overlap, toHull } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
+import { skim } from './ground';
 import type { Place, World } from './world';
 
 const HULL_CLEARANCE = 30;
@@ -22,7 +23,7 @@ interface Mover {
 
 /** Keeps a ship out of everything solid, bouncing it off. Returns true if it hit something. */
 export const collide = (world: World, mover: Mover): boolean => {
-  let hit = false;
+  let hit = world.ground !== null && skim(world.ground, mover) > 0;
   for (const p of world.places) {
     // The stone round a gate is solid, though the wormhole in it is not.
     if (isOpen(p) && !p.hull) continue;
@@ -194,6 +195,7 @@ const softenShell = (p: HollowPlace, mover: Mover): void => {
 
 /** True if a point is inside a star, planet, station or rock, so shots stop there. */
 export const insideSolid = (world: World, point: Vec3): boolean => {
+  if (world.ground && point.y < world.ground.surface(point.x, point.z)) return true;
   for (const p of world.places) {
     if (isOpen(p)) continue;
     const range = distance(p.position, point);
