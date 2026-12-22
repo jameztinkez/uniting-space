@@ -56,6 +56,7 @@ export interface ShipStats {
   weaponRecharge: number;
   laser: LaserStats;
   torpedo: TorpedoStats;
+  mineCapacity: number;
 }
 
 export interface LaserStats {
@@ -110,6 +111,7 @@ export const STARTER_SHIP: ShipStats = {
   weaponRecharge: 18,
   laser: { damage: 8, speed: 1400, range: 1500, interval: 0.13, power: 3.5 },
   torpedo: { damage: 150, speed: 480, turnRate: 1.9, life: 9, interval: 1.5, capacity: 6 },
+  mineCapacity: 6,
 };
 
 export type Drive = 'normal' | 'charging' | 'warp';
@@ -151,7 +153,8 @@ export interface Controls {
   nextLock: boolean;
   fireLaser: boolean;
   fireTorpedo: boolean;
-  /** Runs the mining beam. */
+  dropMine: boolean;
+  /** Runs the beam that mines, or pulls in wreckage if there is any. */
   useBeam: boolean;
   /** One-shot: the id of a place to fly to by autopilot. The same place again turns it off. */
   autopilot: string | null;
@@ -176,6 +179,7 @@ export const NO_CONTROLS: Readonly<Controls> = {
   nextLock: false,
   fireLaser: false,
   fireTorpedo: false,
+  dropMine: false,
   useBeam: false,
   autopilot: null,
   manual: false,

@@ -66,6 +66,7 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   for (const world of [from, to]) {
     world.bolts = [];
     world.torpedoes = [];
+    world.mines = [];
     world.lock = null;
     world.insideWormhole = null;
     world.autopilot = null;

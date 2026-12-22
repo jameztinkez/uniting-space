@@ -65,7 +65,7 @@ export class Clouds {
       const place = rootOf(mesh);
       // Fog would turn glows into solid squares, since they are added to what is behind them.
       const glows = mesh.material?.alphaMode === Constants.ALPHA_ADD;
-      const roams = raiders.has(place) || mesh.name.startsWith('bolt') || mesh.name === 'torpedo';
+      const roams = raiders.has(place) || mesh.name.startsWith('bolt') || /^(torpedo|crate|mine-)/.test(mesh.name);
       mesh.applyFog = !glows && (roams || placesInClouds.has(place));
       const near = place === 'ship' || mesh.name.startsWith('flash') || mesh.name === 'dust' || mesh.name === 'scan-pulse' || mesh.name === 'mining-beam';
       (near || roams || placesInClouds.has(place) ? this.within : this.outside).push(mesh);

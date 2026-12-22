@@ -111,6 +111,12 @@ export class Sound {
         return this.play('refused');
       case 'debris':
         return event.inside ? this.play('debris') : undefined;
+      case 'salvaged':
+        return this.play('salvaged');
+      case 'no-mines':
+        return this.play('refused');
+      case 'mine-dropped':
+        return event.from === 'player' ? this.play('mineDropped') : this.playAt('mineDropped', world, event.position, 700);
       case 'collected':
         return this.play('collected');
       case 'hold-full':

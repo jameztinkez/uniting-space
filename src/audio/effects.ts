@@ -181,6 +181,11 @@ export const EFFECTS = {
     EFFECTS.hullHit(kit, at + 0.13);
     EFFECTS.engineCut(kit, at + 0.1);
   },
+  salvaged: (kit, at) => chime(kit, at, [587, 740, 988], 0.07, 0.08),
+  mineDropped: (kit, at) => {
+    EFFECTS.engineCut(kit, at);
+    chime(kit, at + 0.12, [1480, 1480], 0.09, 0.05);
+  },
   collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),
   autopilotOn: (kit, at) => chime(kit, at, [494, 740], 0.1, 0.09),
   autopilotOff: (kit, at) => chime(kit, at, [740, 494], 0.1, 0.09),

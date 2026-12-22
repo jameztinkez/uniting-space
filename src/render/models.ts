@@ -232,6 +232,36 @@ export const buildStation = (scene: Scene, name: string): TransformNode => {
   return root;
 };
 
+/** A cargo canister, about 7 m long. */
+export const buildCrate = (scene: Scene): Mesh => {
+  const box = (width: number, height: number, depth: number, z = 0): Mesh => {
+    const mesh = CreateBox('crate', { width, height, depth }, scene);
+    mesh.position.z = z;
+    return mesh;
+  };
+  const crate = Mesh.MergeMeshes([box(4, 4, 6), box(4.7, 4.7, 0.7, -2.3), box(4.7, 4.7, 0.7, 0), box(4.7, 4.7, 0.7, 2.3)], true)!;
+  const material = paint(scene, 'crate', '#d9a45c', 0.2);
+  material.emissiveColor = Color3.FromHexString('#4a3014');
+  crate.material = material;
+  return crate;
+};
+
+/** A ball with prongs, about 7 m across. */
+export const buildMine = (scene: Scene, name: string, colour: string): Mesh => {
+  const prong = (x: number, z: number): Mesh => {
+    const mesh = CreateCylinder(name, { height: 7.4, diameter: 0.7, tessellation: 6 }, scene);
+    mesh.rotation.set(x, 0, z);
+    return mesh;
+  };
+  const mine = Mesh.MergeMeshes([
+    CreateSphere(name, { diameter: 4.4, segments: 6 }, scene), prong(0, 0), prong(Math.PI / 2, 0), prong(0, Math.PI / 2),
+  ], true)!;
+  const material = paint(scene, name, '#5b5f69', 0.3);
+  material.emissiveColor = Color3.FromHexString(colour);
+  mine.material = material;
+  return mine;
+};
+
 /** A piece of broken ship or station of about radius 1. Each variant is a different kind of wreckage. */
 export const buildWreckage = (scene: Scene, name: string, variant: number): Mesh => {
   const box = (width: number, height: number, depth: number, at: Point, turn = 0): Mesh => {

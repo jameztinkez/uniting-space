@@ -35,6 +35,7 @@ export class Input {
   private warp = false;
   private scan = false;
   private nextLock = false;
+  private mine = false;
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
   private manual = false;
 
@@ -48,6 +49,7 @@ export class Input {
       else if (e.code === 'KeyZ') { if (!e.repeat) this.cut = true; }
       else if (e.code === 'KeyC') { if (!e.repeat) this.warp = true; }
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
+      else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
       else if (e.code === 'KeyT') onCommand('next-target');
       else if (e.code === 'KeyP') {
@@ -112,12 +114,13 @@ export class Input {
       nextLock: this.nextLock,
       fireLaser: (buttons & 1) !== 0 || this.held.has(LASER_KEY),
       fireTorpedo: (buttons & 2) !== 0 || this.held.has(TORPEDO_KEY),
+      dropMine: this.mine,
       useBeam: this.held.has(BEAM_KEY),
       autopilot: null,
       manual: this.manual,
       aim: null,
     };
-    this.cut = this.warp = this.scan = this.nextLock = this.manual = false;
+    this.cut = this.warp = this.scan = this.nextLock = this.mine = this.manual = false;
     return controls;
   }
 
