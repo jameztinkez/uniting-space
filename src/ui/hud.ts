@@ -95,6 +95,8 @@ export class Hud {
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
         return this.toast(event.raider.name, 'Hostile, and closing on you.');
+      case 'lock-broken':
+        return this.toast('', 'You shook them off. They will need a moment to find you.');
       case 'raider-destroyed':
         return this.toast('', `${event.raider.name} destroyed.`);
       case 'player-destroyed':
@@ -232,7 +234,7 @@ export class Hud {
     const { lock, ship, stats } = this.world;
     for (const [raider, marker] of this.hostileMarkers) {
       const offset = frame.offsetOf(raider);
-      if (raider.alive && raider !== lock && length(offset) < HOSTILE_RANGE) marker.show(toScreen(offset), '');
+      if (raider.alive && raider !== lock && length(offset) < HOSTILE_RANGE) marker.show(toScreen(offset), raider.lostFor > 0 ? 'Lost you' : '');
       else marker.hide();
     }
     this.lead.hidden = true;
@@ -242,7 +244,7 @@ export class Hud {
     }
     const offset = frame.offsetOf(lock);
     const range = length(offset);
-    this.lockMarker.show(toScreen(offset), `${lock.name}  ${formatDistance(range)}`, {
+    this.lockMarker.show(toScreen(offset), `${lock.name}  ${formatDistance(range)}${lock.lostFor > 0 ? '  Lost you' : ''}`, {
       shield: lock.defences.shield / RAIDER.shield,
       hull: lock.defences.hull / RAIDER.hull,
     });

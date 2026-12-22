@@ -3,6 +3,7 @@ import {
   type Quat, type Vec3, add, angleBetween, approachVec, clamp, cross, distance, identity, length, lookRotation, normalize,
   rotate, scale, slerp, sub, vec,
 } from './math';
+import { forwardOf } from './ship';
 import { collide } from './solids';
 import { RAIDER_SIGHT, type SystemDef, toVec } from './system';
 import type { World, WorldEvent } from './world';
@@ -31,6 +32,17 @@ export interface Raider {
   breakHeading: Vec3;
   shotsLeft: number;
   cooldown: number;
+  /** Seconds left before it finds the player again. While above zero it chases `lastSeen` and holds fire. */
+  lostFor: number;
+  /** Seconds left in which it cannot be shaken off again. */
+  waryFor: number;
+  /** Where it thinks the player is: the course the player was on when it lost them. */
+  lastSeen: Quarry;
+}
+
+interface Quarry {
+  position: Vec3;
+  velocity: Vec3;
 }
 
 export const RAIDER = {
@@ -53,6 +65,13 @@ const GIVE_UP_RANGE = 12_000;
 /** Above this speed a dogfight makes no sense, so raiders sit on your tail instead. */
 const CHASE_SPEED = 300;
 const TRAIL_DISTANCE = 450;
+/** Thrusting this far off your course (radians) for this long (seconds) shakes off anyone tracking you. */
+const EVADE_ANGLE = 0.5;
+const EVADE_TIME = 0.35;
+/** Below this speed there is no course to break from. */
+const EVADE_SPEED = 40;
+const LOST_FOR = 2.5;
+const WARY_FOR = 3;
 const RETURN_AFTER = 120;
 const RETURN_RANGE = 15_000;
 
@@ -80,6 +99,9 @@ export const createRaiders = (def: SystemDef): Raider[] =>
         breakHeading: vec(0, 0, 1),
         shotsLeft: RAIDER.burst,
         cooldown: 1,
+        lostFor: 0,
+        waryFor: 0,
+        lastSeen: { position: vec(), velocity: vec() },
       };
       sendHome(raider);
       return raider;
@@ -95,6 +117,7 @@ export const sendHome = (raider: Raider): void => {
   raider.alive = true;
   raider.deadFor = 0;
   raider.breakFor = 0;
+  raider.lostFor = raider.waryFor = 0;
 };
 
 const patrolPoint = (raider: Raider, time: number): Vec3 => {
@@ -106,6 +129,8 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
   const { ship } = world;
   // Stations are safe ground: raiders will not follow you there.
   const untouchable = world.haven !== null || world.relaunchIn > 0;
+  const evading = trackEvasion(world, dt);
+  let shaken = false;
   for (const raider of world.raiders) {
     const range = distance(raider.position, ship.position);
     if (!raider.alive) {
@@ -122,25 +147,57 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     if (raider.mode === 'patrol' && range > GIVE_UP_RANGE && distance(raider.position, raider.home) > 3000) {
       sendHome(raider);
     }
+    shaken = updateTracking(world, raider, evading, dt) || shaken;
     fly(world, raider, dt);
     if (raider.mode === 'attack') shoot(world, raider, dt, events);
     rechargeShield(raider.defences, RAIDER, dt);
   }
+  if (shaken) events.push({ type: 'lock-broken' });
 };
 
-const fly = (world: World, raider: Raider, dt: number): void => {
+/** True once the player has thrust hard enough away from their course to throw off a pursuer. */
+const trackEvasion = (world: World, dt: number): boolean => {
   const { ship } = world;
+  const speed = length(ship.velocity);
+  const offCourse =
+    ship.thrusterActive &&
+    speed > EVADE_SPEED &&
+    angleBetween(forwardOf(ship), scale(ship.velocity, 1 / speed)) > EVADE_ANGLE;
+  world.evadingFor = offCourse ? world.evadingFor + dt : 0;
+  return world.evadingFor >= EVADE_TIME;
+};
+
+/** Loses and regains the raider's lock on the player. Returns true at the moment it is lost. */
+const updateTracking = (world: World, raider: Raider, evading: boolean, dt: number): boolean => {
+  if (raider.lostFor > 0) {
+    raider.lostFor -= dt;
+    raider.lastSeen.position = add(raider.lastSeen.position, scale(raider.lastSeen.velocity, dt));
+    if (raider.lostFor <= 0) raider.waryFor = WARY_FOR;
+    return false;
+  }
+  raider.waryFor = Math.max(0, raider.waryFor - dt);
+  if (!evading || raider.waryFor > 0 || raider.mode !== 'attack') return false;
+  raider.lostFor = LOST_FOR;
+  raider.lastSeen = { position: world.ship.position, velocity: world.ship.velocity };
+  return true;
+};
+
+/** What the raider is chasing: the player, or a guess at where they went. */
+const quarryOf = (world: World, raider: Raider): Quarry => (raider.lostFor > 0 ? raider.lastSeen : world.ship);
+
+const fly = (world: World, raider: Raider, dt: number): void => {
+  const quarry = quarryOf(world, raider);
   raider.previousPosition = raider.position;
   raider.previousOrientation = raider.orientation;
 
   const attacking = raider.mode === 'attack';
-  const chasing = attacking && length(ship.velocity) > CHASE_SPEED;
-  const offset = sub(ship.position, raider.position);
+  const chasing = attacking && length(quarry.velocity) > CHASE_SPEED;
+  const offset = sub(quarry.position, raider.position);
   const range = length(offset);
   const forward = rotate(raider.orientation, vec(0, 0, 1));
 
   // Slower to speed up than to slow down: warp gives you a head start, but not an escape.
-  const match = chasing ? ship.velocity : vec();
+  const match = chasing ? quarry.velocity : vec();
   raider.matched = approachVec(raider.matched, match, length(match) > length(raider.matched) ? 0.5 : 0.12, dt);
 
   let heading: Vec3;
@@ -179,13 +236,15 @@ const fly = (world: World, raider: Raider, dt: number): void => {
   if (collide(world, raider)) raider.drift = sub(raider.velocity, raider.matched);
 };
 
-const aimAtPlayer = (world: World, raider: Raider): Vec3 =>
-  leadPoint(sub(world.ship.position, raider.position), sub(world.ship.velocity, raider.velocity), RAIDER.laserSpeed);
+const aimAtPlayer = (world: World, raider: Raider): Vec3 => {
+  const { position, velocity } = quarryOf(world, raider);
+  return leadPoint(sub(position, raider.position), sub(velocity, raider.velocity), RAIDER.laserSpeed);
+};
 
 const shoot = (world: World, raider: Raider, dt: number, events: WorldEvent[]): void => {
   raider.cooldown -= dt;
   // The same rule as the player: no weapons during warp.
-  if (raider.cooldown > 0 || world.ship.drive === 'warp') return;
+  if (raider.cooldown > 0 || raider.lostFor > 0 || world.ship.drive === 'warp') return;
   const aim = aimAtPlayer(world, raider);
   const forward = rotate(raider.orientation, vec(0, 0, 1));
   if (length(aim) > RAIDER.laserRange || angleBetween(forward, normalize(aim)) > 0.09) return;

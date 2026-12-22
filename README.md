@@ -21,7 +21,7 @@ Then open http://localhost:5173. Press `H` in the game to show or hide the contr
 
 ## Tuning the ship
 
-Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/ship.ts`. `driftResponse` sets how far it slides in turns, and `coastDrag` sets how quickly it slows after you cut the engine at warp speed. Gravity stops the warp drive but not coasting; `CLOSING_RATE` in `src/sim/solids.ts` sets how late the ship brakes when it heads straight at a planet or station. Raiders are tuned in `RAIDER` in `src/sim/raiders.ts`.
+Every number that affects how the ship feels is in `STARTER_SHIP` in `src/sim/ship.ts`. `driftResponse` sets how far it slides in turns, and `coastDrag` sets how quickly it slows after you cut the engine at warp speed. Gravity stops the warp drive but not coasting; `CLOSING_RATE` in `src/sim/solids.ts` sets how late the ship brakes when it heads straight at a planet or station. Raiders are tuned in `RAIDER` in `src/sim/raiders.ts`, and the `EVADE_` numbers there set how hard you must thrust off course to break their lock.
 
 ## Solar system files
 

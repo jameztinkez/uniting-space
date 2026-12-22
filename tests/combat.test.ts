@@ -217,6 +217,50 @@ describe('raiders', () => {
     expect(world.raiders[0]!.mode).toBe('patrol');
   });
 
+  describe('lose their lock when you thrust in a new direction', () => {
+    /** A raider on the tail of a ship moving at `speed`. */
+    const tailed = (speed: number, engineCut: boolean): World => {
+      const world = duel(500);
+      const raider = world.raiders[0]!;
+      const { ship } = world;
+      // The raider starts behind, facing the ship, already attacking.
+      ship.position = add(raider.position, vec(0, 0, 500));
+      ship.velocity = vec(0, 0, speed);
+      ship.throttle = 1;
+      ship.engineCut = engineCut;
+      raider.orientation = lookRotation(vec(0, 0, 1));
+      raider.matched = engineCut ? ship.velocity : vec();
+      run(world, 1);
+      expect(raider.mode).toBe('attack');
+      return world;
+    };
+    const shots = (events: WorldEvent[]): number => events.filter((e) => e.type === 'shot' && e.from === 'raider').length;
+
+    it.each([['flying normally', 120, false], ['coasting fast', 2500, true]] as const)('%s', (_, speed, cut) => {
+      const world = tailed(speed, cut);
+      const raider = world.raiders[0]!;
+      const turn = run(world, 1.6, { yaw: 1, thruster: true });
+      expect(count(turn, 'lock-broken')).toBe(1);
+      expect(raider.lostFor).toBeGreaterThan(0);
+      expect(shots(run(world, raider.lostFor - 0.05, { thruster: true }))).toBe(0);
+    });
+
+    it('but not when you thrust straight ahead, or turn without thrusting', () => {
+      for (const controls of [{ thruster: true }, { yaw: 1 }]) {
+        expect(count(run(tailed(120, false), 4, controls), 'lock-broken')).toBe(0);
+      }
+    });
+
+    it('and then find you again, so it cannot be repeated without a pause', () => {
+      const world = tailed(120, false);
+      const dodge = { yaw: 1, thruster: true };
+      const events = run(world, 5.5, () => { world.ship.thrusterEnergy = 100; return dodge; });
+      expect(count(events, 'lock-broken')).toBe(1);
+      expect(world.raiders[0]!.lostFor).toBeLessThanOrEqual(0);
+      expect(shots(run(world, 15))).toBeGreaterThan(0);
+    });
+  });
+
   it('do not come near the start by themselves', () => {
     const world = load();
     expect(count(run(world, 60), 'under-attack')).toBe(0);

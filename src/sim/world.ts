@@ -50,6 +50,7 @@ export type WorldEvent =
   | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }
   | { type: 'explosion'; position: Vec3; velocity: Vec3; size: number }
   | { type: 'under-attack'; raider: Raider }
+  | { type: 'lock-broken' }
   | { type: 'raider-destroyed'; raider: Raider }
   | { type: 'player-destroyed' }
   | { type: 'relaunched' };
@@ -75,6 +76,8 @@ export interface World {
   /** The raider the player's weapons are tracking. */
   lock: Raider | null;
   raiders: Raider[];
+  /** Seconds the player has been thrusting away from their course. */
+  evadingFor: number;
   bolts: Bolt[];
   torpedoes: Torpedo[];
   /** Counts down to a fresh ship after the player is destroyed. Zero while flying. */
@@ -110,6 +113,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     arms: createArms(stats),
     lock: null,
     raiders: createRaiders(def),
+    evadingFor: 0,
     bolts: [],
     torpedoes: [],
     relaunchIn: 0,
