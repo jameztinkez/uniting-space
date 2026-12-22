@@ -1,6 +1,6 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildCrate, buildMine, buildRaider, buildRock, buildWreckage, raiderPaint } from '../src/render/models';
 import { buildShip } from '../src/render/ship-model';
 import { FreighterModel } from '../src/render/freighter';
@@ -23,38 +23,48 @@ import { surfaceOf } from '../src/sim/surface';
 import { isHollow } from '../src/sim/shell';
 import { STARTER_SHIP } from '../src/sim/ship';
 import { GEAR_IDS, PARTS, PART_IDS, starterLoadout } from '../src/sim/parts';
-import { ROCK_VARIANTS, createWorld } from '../src/sim/world';
+import { ROCK_VARIANTS, type World, createWorld } from '../src/sim/world';
 
-it('builds every model', () => {
+describe('models', () => {
   const scene = new Scene(new NullEngine());
   const noise = noiseTexture(scene);
-  buildShip(scene);
-  buildRaider(scene, 'raider', raiderPaint(scene));
-  for (const design of STATION_DESIGNS) buildStationOf(scene, design, design, noise);
-  const sphere = createWorld(loadSystems()[0]!, STARTER_SHIP).places.find(isHollow)!;
-  buildSphere(scene, sphere, '#888888', '#ffaa66', noise);
-  const { freighters, rings, comets } = createWorld(loadSystems()[0]!, STARTER_SHIP);
-  new FreighterModel(scene, freighters[0]!, noise);
-  for (const ring of rings) new RingModel(scene, ring, noise);
-  new CometModel(scene, comets[0]!, noise, false);
-  new DerelictModel(scene, createWorld(loadSystems()[0]!, STARTER_SHIP).derelicts[0]!, noise);
-  new GateModel(scene, createWorld(loadSystems()[0]!, STARTER_SHIP).places.find((p) => p.seal)!, noise);
-  const dark = createWorld(loadSystems()[1]!, STARTER_SHIP);
-  new HoleModel(scene, dark.places.find((p) => p.kind === 'hole')!, dark.def.holes[0]!, noise, noise, false);
-  new FortressModel(scene, dark.fortresses[0]!, noise);
-  for (const ruin of createWorld(loadSystems()[2]!, STARTER_SHIP).ruins) new RuinModel(scene, ruin, noise);
-  for (const bird of dark.birds) new BirdModel(scene, bird, noise);
-  for (const worm of createWorld(loadSystems()[2]!, STARTER_SHIP).worms) new WormModel(scene, worm, noise);
-  buildRock(scene, 1);
-  buildCrate(scene);
-  buildMine(scene, 'mine', '#ff0000');
-  for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
-    const wreck = buildWreckage(scene, `wreck-${variant}`, variant);
-    // Collisions treat every piece as a ball of radius 1.
-    const { boundingSphere } = wreck.getBoundingInfo();
-    expect(boundingSphere.radius).toBeGreaterThan(0.7);
-    expect(boundingSphere.radius).toBeLessThan(1.6);
-  }
+  const [light, dark, hush] = loadSystems().map((def) => createWorld(def, STARTER_SHIP)) as [World, World, World];
+
+  it('of the ships', () => {
+    buildShip(scene);
+    buildRaider(scene, 'raider', raiderPaint(scene));
+    buildRaider(scene, 'patrol', raiderPaint(scene, '#6fb4ff'));
+    new FreighterModel(scene, light.freighters[0]!, noise);
+    new DerelictModel(scene, light.derelicts[0]!, noise);
+  });
+  it.each(STATION_DESIGNS)('of a %s', (design) => { buildStationOf(scene, design, design, noise); });
+  it('of a sphere', () => { buildSphere(scene, light.places.find(isHollow)!, '#888888', '#ffaa66', noise); });
+  it('of a fortress', () => { new FortressModel(scene, dark.fortresses[0]!, noise); });
+  it('of the rings, gates and ruins', () => {
+    for (const ring of light.rings) new RingModel(scene, ring, noise);
+    new GateModel(scene, light.places.find((p) => p.seal)!, noise);
+    for (const ruin of hush.ruins) new RuinModel(scene, ruin, noise);
+  });
+  it('of the comets and black holes', () => {
+    new CometModel(scene, light.comets[0]!, noise, false);
+    new HoleModel(scene, dark.places.find((p) => p.kind === 'hole')!, dark.def.holes[0]!, noise, noise, false);
+  });
+  it('of the beasts', () => {
+    for (const bird of dark.birds) new BirdModel(scene, bird, noise);
+    for (const worm of hush.worms) new WormModel(scene, worm, noise);
+  });
+  it('of everything loose', () => {
+    buildRock(scene, 1);
+    buildCrate(scene);
+    buildMine(scene, 'mine', '#ff0000');
+    for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
+      const wreck = buildWreckage(scene, `wreck-${variant}`, variant);
+      // Collisions treat every piece as a ball of radius 1.
+      const { boundingSphere } = wreck.getBoundingInfo();
+      expect(boundingSphere.radius).toBeGreaterThan(0.7);
+      expect(boundingSphere.radius).toBeLessThan(1.6);
+    }
+  });
 });
 
 it('builds land in every direction, finest nearby', () => {
