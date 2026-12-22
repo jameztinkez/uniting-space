@@ -15,6 +15,8 @@ export interface LoopLevels {
   plasma: number;
   /** The mining beam. */
   beam: number;
+  /** Fire licking at the hull near a star. */
+  heat: number;
 }
 
 const SETTLE = 0.09;
@@ -30,6 +32,7 @@ export class Loops {
   private readonly wormhole;
   private readonly plasma;
   private readonly beam;
+  private readonly heat;
 
   constructor(private readonly kit: Kit) {
     const hum = this.filter('lowpass', 200, 1.4);
@@ -84,10 +87,27 @@ export class Loops {
     this.oscillator('square', 368, buzz);
     this.noise(buzz);
     this.beam = this.fader(buzz);
+
+    const blaze = this.filter('lowpass', 480, 1);
+    this.noise(blaze);
+    this.oscillator('sine', 48, blaze);
+    const alarm = this.filter('lowpass', 1500, 0.8);
+    // Swings between silent and full, twice a second.
+    const pulse = kit.ctx.createGain();
+    const half = kit.ctx.createGain();
+    pulse.gain.value = half.gain.value = 0.5;
+    const beat = kit.ctx.createOscillator();
+    beat.type = 'square';
+    beat.frequency.value = 2.2;
+    this.oscillator('triangle', 620, alarm);
+    alarm.connect(pulse);
+    beat.connect(half).connect(pulse.gain);
+    beat.start();
+    this.heat = { blaze: this.fader(blaze), alarm: this.fader(pulse), tone: blaze };
   }
 
   set(levels: LoopLevels): void {
-    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam } = levels;
+    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam, heat } = levels;
     this.glide(this.engine.hum.gain, engine > 0 ? 0.014 + engine * 0.024 : 0);
     this.glide(this.engine.breath.gain, engine * 0.034);
     this.glide(this.engine.low.frequency, 42 + engine * 26);
@@ -106,6 +126,9 @@ export class Loops {
     this.glide(this.plasma.fizz.gain, plasma * 0.012);
     this.glide(this.plasma.swell.gain, plasma * 0.06);
     this.glide(this.beam.gain, beam * 0.05);
+    this.glide(this.heat.blaze.gain, heat * 0.22);
+    this.glide(this.heat.tone.frequency, 260 + heat * 700);
+    this.glide(this.heat.alarm.gain, heat > 0 ? 0.012 + heat * 0.02 : 0);
   }
 
   private glide(param: AudioParam, value: number): void {

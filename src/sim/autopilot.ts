@@ -121,6 +121,9 @@ const escape = (from: Vec3, direct: Vec3, zones: Place[]): Vec3 => {
   return dot(outward, direct) > 0.3 ? direct : normalize(add(outward, scale(direct, 0.5)));
 };
 
+/** Where a place becomes dangerous: its surface, or the reach of its heat. */
+const edgeOf = (p: Place): number => Math.max(p.radius, p.heatRadius);
+
 const warpObstacles = (world: World, target: Place): Obstacle[] =>
   knownPlaces(world)
     .filter((p) => p !== target && !p.debris)
@@ -128,7 +131,7 @@ const warpObstacles = (world: World, target: Place): Obstacle[] =>
       centre: p.position,
       // Something can sit inside its neighbour's gravity. Then pass as wide as the target allows.
       radius: Math.max(
-        p.kind === 'cloud' ? 0 : p.radius + SURFACE_CLEARANCE,
+        p.kind === 'cloud' ? 0 : edgeOf(p) + SURFACE_CLEARANCE,
         Math.min(p.gravityRadius + GRAVITY_CLEARANCE, distance(p.position, target.position) * 0.97),
       ),
     }));
@@ -145,7 +148,7 @@ const solidObstacles = (world: World, target: Place): Obstacle[] => {
         if (distance(centre, from) < ROCK_SIGHT) obstacles.push({ centre, radius: rock.radius + ROCK_CLEARANCE });
       }
     } else if (p !== target) {
-      obstacles.push({ centre: p.position, radius: p.radius + SURFACE_CLEARANCE });
+      obstacles.push({ centre: p.position, radius: edgeOf(p) + SURFACE_CLEARANCE });
     }
   }
   return obstacles;

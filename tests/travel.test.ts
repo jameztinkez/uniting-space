@@ -48,9 +48,9 @@ describe('the network', () => {
       }
       return [];
     };
-    expect(problems((f) => { f.raiders[0].position = [-55000, 5000, 20000]; })).toContain(
+    expect(problems((f) => { f.raiders[0].position = [-97000, 6500, 29000]; })).toContain(
       'toll-keepers: raiders are too close to where ships arrive from lantern-door');
-    expect(problems((f) => { f.fields[0].position = [-54000, 5600, 19500]; })).toContain(
+    expect(problems((f) => { f.fields[0].position = [-96500, 6700, 29400]; })).toContain(
       'lantern-door: ships would arrive too close to the-scree');
   });
 });

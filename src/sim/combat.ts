@@ -217,7 +217,7 @@ export const strikes = (shot: Pick<Shot, 'position' | 'previousPosition'>, targe
   ) < radius;
 
 /** Takes the damage off the shield, then the hull. Returns what the hit landed on. */
-const absorb = (defences: Defences, damage: number): 'shield' | 'hull' => {
+export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' => {
   const layer = defences.shield > 0 ? 'shield' : 'hull';
   const spill = Math.max(0, damage - defences.shield);
   defences.shield = Math.max(0, defences.shield - damage);
@@ -230,7 +230,11 @@ export const damageRaider = (world: World, raider: Raider, damage: number, event
   const layer = absorb(raider.defences, damage);
   raider.mode = 'attack';
   events.push({ type: 'hit', layer, onPlayer: false, position: raider.position, velocity: raider.velocity });
-  if (raider.defences.hull > 0) return;
+  if (raider.defences.hull <= 0) destroyRaider(world, raider, events);
+};
+
+/** However it happened, the bounty is the player's. */
+export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[]): void => {
   raider.alive = false;
   world.pilot.credits += BOUNTY;
   dropCrates(world, raider);
@@ -247,7 +251,11 @@ export const damagePlayer = (world: World, damage: number, events: WorldEvent[])
   }
   const layer = absorb(world.defences, damage);
   events.push({ type: 'hit', layer, onPlayer: true, position: ship.position, velocity: ship.velocity });
-  if (world.defences.hull > 0) return;
+  if (world.defences.hull <= 0) destroyPlayer(world, events);
+};
+
+export const destroyPlayer = (world: World, events: WorldEvent[]): void => {
+  const { ship } = world;
   world.relaunchIn = 3.5;
   ship.velocity = vec();
   ship.previousPosition = ship.position;

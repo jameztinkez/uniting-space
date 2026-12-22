@@ -97,6 +97,7 @@ body.steering #space { cursor: none; }
   clip-path: none; transform: rotate(var(--turn)); }
 .marker.away span { top: 14px; }
 
+#heat { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 220px 60px rgb(255 122 30 / 0.7); }
 #hurt { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 120px 20px rgb(224 64 44 / 0.75); }
 #hurt.shielded { box-shadow: inset 0 0 90px 5px rgb(111 180 255 / 0.5); }
 

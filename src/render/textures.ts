@@ -18,12 +18,12 @@ export const sphereTexture = (scene: Scene, { data, width, height }: Pixels): Te
 
 /** A one-pixel-high strip read from the inner edge of a ring to the outer edge. */
 export const ringTexture = (scene: Scene, seed: number): Texture => {
-  const width = 512;
+  const width = 2048;
   const noise = createNoise(seed);
   const data = new Uint8Array(width * 4);
   for (let i = 0; i < width; i++) {
     const t = i / width;
-    const density = layered(noise, 5, t * 22, 3.5, 3.5);
+    const density = layered(noise, 7, t * 22, 3.5, 3.5);
     const edge = smooth(0, 0.06, t) * (1 - smooth(0.9, 1, t));
     data.set([214, 190, 160, 255 * edge * smooth(0.3, 0.62, density)], i * 4);
   }

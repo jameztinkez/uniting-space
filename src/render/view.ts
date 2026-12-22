@@ -8,6 +8,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -32,7 +33,8 @@ import { type PlayerShip, buildShip } from './ship-model';
 import { buildRock, buildStation, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
-import { ringTexture, sphereTexture } from './textures';
+import { Surface } from './surface';
+import { noiseTexture, ringTexture, sphereTexture } from './textures';
 
 const NORMAL_FOV = 0.95;
 const WARP_FOV = 1.4;
@@ -82,6 +84,8 @@ export class View {
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
   private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
+  private readonly surfaces: Surface[] = [];
+  private readonly noise: BaseTexture;
   private readonly effects: DefaultRenderingPipeline;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private cameraOrientation: Quat;
@@ -106,7 +110,7 @@ export class View {
     this.camera = new TargetCamera('chase', Vector3.Zero(), this.scene);
     this.camera.rotationQuaternion = Quaternion.Identity();
     this.camera.minZ = 1;
-    this.camera.maxZ = 400_000;
+    this.camera.maxZ = 700_000;
     this.camera.fov = NORMAL_FOV;
 
     const { star } = world.def;
@@ -118,6 +122,7 @@ export class View {
     ambient.groundColor = new Color3(0.05, 0.05, 0.09);
     ambient.specular = Color3.Black();
 
+    this.noise = noiseTexture(this.scene);
     const sky = buildSky(this.scene, world.def.sky, painting.nebula, 1 / engine.getHardwareScalingLevel());
     this.buildStar(world);
     for (const planet of world.def.planets) this.buildPlanet(planet);
@@ -136,7 +141,7 @@ export class View {
     this.dockLight.setEnabled(false);
     this.dust = new Dust(this.scene);
     this.combat = new CombatView(this.scene, world);
-    this.clouds = new Clouds(this.scene, world, this.calm);
+    this.clouds = new Clouds(this.scene, world, this.noise, this.calm);
     this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
 
     this.shownLoadout = world.pilot.loadout;
@@ -194,6 +199,7 @@ export class View {
       material.setVector3('centre', c);
       material.setVector3('sunDirection', this.sun.position.subtract(c).normalize());
     }
+    for (const surface of this.surfaces) surface.time = this.time;
     this.clouds.update(relative, this.camera.position, position, this.time);
     for (const { material, place } of this.wormholes) {
       material.setFloat('time', this.time);
@@ -315,10 +321,12 @@ export class View {
     surface.emissiveTexture = sphereTexture(this.scene, this.painting.star);
     surface.disableLighting = true;
     surface.useLogarithmicDepth = true;
-    const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 48 }, this.scene);
+    this.surfaces.push(new Surface(surface, 'star', this.noise));
+    const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 96 }, this.scene);
     ball.material = surface;
     ball.parent = root;
-    this.spinners.push({ node: ball, rate: 0.01 });
+    this.spinners.push({ node: ball, rate: 0.004 });
+    this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
 
     const size = 512;
     const halo = new DynamicTexture('halo', size, this.scene, true);
@@ -340,7 +348,7 @@ export class View {
     glare.alphaMode = Constants.ALPHA_ADD;
     glare.disableDepthWrite = true;
     glare.useLogarithmicDepth = true;
-    const plane = CreatePlane('glare', { size: star.radius * 14 }, this.scene);
+    const plane = CreatePlane('glare', { size: star.radius * 11 }, this.scene);
     plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
     plane.material = glare;
     plane.parent = root;
@@ -357,23 +365,30 @@ export class View {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 64 }, this.scene);
+    this.surfaces.push(new Surface(surface, planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
+    const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 96 }, this.scene);
     globe.material = surface;
     globe.parent = root;
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
     const { colour, depth } = AIR[planet.kind];
-    const airRadius = planet.radius * (1 + depth);
-    const air = atmosphereMaterial(`${planet.id}-air`, this.scene);
+    this.buildAir(planet.id, planet.radius, depth, colour, root, false);
+    if (planet.rings) this.buildRings(planet, root);
+  }
+
+  /** The glow around a globe: air lit by the star, or the star's own fire. */
+  private buildAir(id: string, radius: number, depth: number, colour: string, root: TransformNode, glows: boolean): void {
+    const airRadius = radius * (1 + depth);
+    const air = atmosphereMaterial(`${id}-air`, this.scene);
     air.setColor3('colour', Color3.FromHexString(colour));
-    air.setFloat('planetRadius', planet.radius);
+    air.setFloat('planetRadius', radius);
     air.setFloat('airRadius', airRadius);
-    const shell = CreateSphere(`${planet.id}-air`, { diameter: airRadius * 2, segments: 64 }, this.scene);
+    air.setFloat('glows', glows ? 1 : 0);
+    const shell = CreateSphere(`${id}-air`, { diameter: airRadius * 2, segments: 96 }, this.scene);
     shell.material = air;
     shell.parent = root;
+    const { position } = this.anchors.find((a) => a.node === root)!;
     this.atmospheres.push({ material: air, position, airRadius });
-
-    if (planet.rings) this.buildRings(planet, root);
   }
 
   private buildRings(planet: PlanetDef, root: TransformNode): void {

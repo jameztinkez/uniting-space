@@ -72,6 +72,7 @@ export class Hud {
   private readonly help = el('help');
   private readonly settings = el('settings');
   private readonly hurt = el('hurt');
+  private readonly heat = el('heat');
 
   private world!: World;
   private holdShown = '';
@@ -175,6 +176,8 @@ export class Hud {
         return this.toast('', this.refusal(event));
       case 'turret':
         return this.toast('', event.on ? 'Turret on. It will fire at anyone attacking you.' : 'Turret off.');
+      case 'heat':
+        return this.toast('Too close to the star', 'Its heat burns through your shield, then your hull. Turn away.');
       case 'mined-out':
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
@@ -216,6 +219,7 @@ export class Hud {
     const speed = length(ship.velocity);
     this.speed.textContent = Math.round(speed).toLocaleString('en-GB');
     this.mode.textContent = this.describeMode(speed);
+    this.heat.style.opacity = String(Math.min(1, this.world.heat * 1.6));
     this.updateGauges();
     this.updateHold();
     this.updatePrompt();
@@ -309,6 +313,7 @@ export class Hud {
   private describeMode(speed: number): string {
     const { ship, stats, relaunchIn, gravitySource, autopilot, cloud, debris } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
+    if (this.world.heat > 0) return 'Burning: turn away';
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
