@@ -4,6 +4,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
@@ -51,6 +52,12 @@ export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour:
     const tank = CreateSphere('tank', { diameter: radius * 2, segments: 20 }, scene);
     tank.position.set(at.x, at.y, at.z);
     kit.add(plates, tank);
+  }
+  if (hull.ring) {
+    const { radius, tube } = hull.ring;
+    const torus = CreateTorus('ring', { diameter: radius * 2, thickness: tube * 2, tessellation: 72 }, scene);
+    torus.rotation.x = Math.PI / 2;
+    kit.add(plates, torus);
   }
   return { kit, surfaces: [new Surface(plates, 'panel', noise)] };
 };

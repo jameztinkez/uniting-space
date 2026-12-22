@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GOOD_IDS } from './goods';
-import { FREIGHTER_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
+import { FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -114,6 +114,14 @@ const freighter = z.strictObject({
   cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'machinery', 'crystals']),
 });
 
+/** A robot ring to fly through. Friendly ones shoot whoever attacks the player, hostile ones shoot the player. */
+const ring = z.strictObject({
+  ...common,
+  mood: z.enum(['friendly', 'hostile']),
+  /** The way through points along this. */
+  towards: z.tuple([z.number(), z.number(), z.number()]).refine((d) => d.some((n) => n !== 0), 'needs a direction'),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -129,6 +137,7 @@ const systemSchema = z.strictObject({
   wormholes: z.array(wormhole).max(8),
   raiders: z.array(raiders).max(6).default([]),
   freighters: z.array(freighter).max(4).default([]),
+  rings: z.array(ring).max(6).default([]),
   clouds: z.array(cloud).max(6).default([]),
   spheres: z.array(sphere).max(2).default([]),
 });
@@ -145,6 +154,8 @@ export const RAIDER_SIGHT = 4500;
 /** How thick the wall of a Dyson sphere is. */
 export const SHELL_THICKNESS = 500;
 export const WORMHOLE_RADIUS = 220;
+/** Nobody should appear within reach of a hostile ring. */
+const RING_SAFETY = 4000;
 
 /** How far above a star's surface its heat starts to hurt ships. */
 export const heatReach = (radius: number): number => Math.min(8000, Math.max(1500, radius * 0.4));
@@ -190,6 +201,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.planets,
     ...def.stations.map((s) => ({ ...s, radius: STATION_REACH[s.design] })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
+    ...def.rings.map((r) => ({ ...r, radius: RING_REACH })),
   ];
   const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));
   const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders, ...def.spheres, ...cores];
@@ -227,7 +239,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     }
   }
   const cool = [
-    ...def.stations, ...def.raiders, { id: 'spawn', position: def.spawn.position },
+    ...def.stations, ...def.raiders, ...def.rings, { id: 'spawn', position: def.spawn.position },
     ...def.wormholes.map((w) => ({ id: w.id, position: w.position })),
   ];
   for (const { id, position } of cool) {
@@ -237,8 +249,15 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       }
     }
   }
+  const hostile = def.rings.filter((r) => r.mood === 'hostile');
+  for (const r of hostile) {
+    if (distance(toVec(r.position), toVec(def.spawn.position)) < RING_SAFETY) problems.push(`${r.id}: a hostile ring is too close to where players start`);
+  }
   for (const w of def.wormholes) {
     const { point } = arrivalPoint(def, w);
+    for (const r of hostile) {
+      if (distance(toVec(r.position), point) < RING_SAFETY) problems.push(`${r.id}: a hostile ring is too close to where ships arrive from ${w.id}`);
+    }
     const blocked = [...solids, ...def.fields].find(
       (s) => s.id !== w.id && distance(toVec(s.position), point) < s.radius + ARRIVAL_CLEARANCE,
     );

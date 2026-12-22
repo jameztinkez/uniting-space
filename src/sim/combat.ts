@@ -3,7 +3,7 @@ import {
 } from './math';
 import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
-import { type Gun, destroyGun } from './freighters';
+import { type Gun, destroyGun } from './guns';
 import type { Raider } from './raiders';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
@@ -13,7 +13,14 @@ import type { World, WorldEvent } from './world';
 /** Anything hostile that can be locked on to and destroyed. */
 export type Target = Raider | Gun;
 
-export const targets = (world: World): Target[] => [...world.raiders, ...world.freighters.flatMap((f) => f.guns)];
+export const targets = (world: World): Target[] => [
+  ...world.raiders, ...world.freighters.flatMap((f) => f.guns), ...world.rings.flatMap((r) => (r.friendly ? [] : r.guns)),
+];
+
+/** True if it is after the player right now. */
+export const isAttacking = (world: World, target: Target): boolean => target.kind === 'raider'
+  ? target.mode === 'attack'
+  : [...world.freighters, ...world.rings].some((armed) => armed.firing && armed.guns.includes(target));
 
 /** Shield soaks up damage first; hull damage lasts until a station repairs it. */
 export interface Defences {
@@ -36,7 +43,7 @@ interface Shot {
 }
 
 export interface Bolt extends Shot {
-  from: 'player' | 'raider';
+  from: 'player' | 'raider' | 'ring';
   /** Follows this all the way. */
   homing?: Target | null;
 }
@@ -177,7 +184,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     moveShot(world, bolt, dt);
     // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
-    const target = bolt.from === 'player' ? hostile.find((t) => t.alive && strikes(bolt, t, HIT_RADIUS[t.kind])) : undefined;
+    const target = bolt.from !== 'raider' ? hostile.find((t) => t.alive && strikes(bolt, t, HIT_RADIUS[t.kind])) : undefined;
     if (target) {
       damageTarget(world, target, bolt.damage, events);
       return false;

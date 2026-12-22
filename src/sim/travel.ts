@@ -1,5 +1,6 @@
 import { length, lookRotation, scale } from './math';
 import { refitAfterAbsence } from './freighters';
+import { mendAfterAbsence } from './rings';
 import { returnAfterAbsence } from './raiders';
 import { createShip } from './ship';
 import { statsFor } from './parts';
@@ -96,6 +97,7 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   const away = to.leftAt === null ? 0 : played - to.leftAt;
   returnAfterAbsence(to, away);
   refitAfterAbsence(to, away);
+  mendAfterAbsence(to, away);
   universe.current = to;
   return to;
 };

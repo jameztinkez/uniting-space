@@ -186,6 +186,24 @@
       "cargo": ["alloys", "machinery", "crystals", "electronics"]
     }
   ],
+  "rings": [
+    {
+      "id": "the-kind-halo",
+      "name": "The Kind Halo",
+      "description": "A robot older than the colony. It dislikes bullies, and it has excellent aim.",
+      "position": [46500, 4500, 8000],
+      "mood": "friendly",
+      "towards": [0.5, -0.4, -0.9]
+    },
+    {
+      "id": "the-grudge",
+      "name": "The Grudge",
+      "description": "A robot ring that has never forgiven anyone for anything.",
+      "position": [-44000, 3000, 34000],
+      "mood": "hostile",
+      "towards": [-0.4, 0, 1]
+    }
+  ],
   "raiders": [
     { "id": "doorkeepers", "name": "Doorkeeper", "position": [-2100, 15600, 110300], "count": 2 },
     { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },

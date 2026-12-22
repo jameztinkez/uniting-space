@@ -95,7 +95,7 @@ export class Sound {
   react(event: WorldEvent, world: World): void {
     switch (event.type) {
       case 'shot':
-        if (event.from === 'raider') return this.playAt('raiderLaser', world, event.position, HEARD_FROM.raiderLaser);
+        if (event.from !== 'player') return this.playAt('raiderLaser', world, event.position, HEARD_FROM.raiderLaser);
         return this.play(event.weapon);
       case 'hit':
         if (!event.onPlayer) return this.playAt('targetHit', world, event.position, HEARD_FROM.targetHit);
@@ -115,6 +115,8 @@ export class Sound {
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');
+      case 'ring':
+        return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
       case 'freighter':
         return this.play(event.phase === 'firing' ? 'hostile' : event.phase === 'open' ? 'discovery' : 'collected');
       case 'sphere':

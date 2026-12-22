@@ -11,6 +11,8 @@ export interface Block {
 export interface Hull {
   blocks: Block[];
   balls: { at: Vec3; radius: number }[];
+  /** A ring around the middle, facing along Z: how wide, to the centre of its metal, and how thick on each side of that. */
+  ring?: { radius: number; tube: number };
   /** Where ships fly in, looking outwards along +Z. Null if there is no way in. */
   berth: Vec3 | null;
 }
@@ -79,6 +81,11 @@ export const FREIGHTER: Record<'shut' | 'open', Hull> = {
 };
 export const FREIGHTER_REACH = 345;
 
+/** A robot ring. Ships fly through the middle. */
+export const RING = { radius: 240, tube: 42 };
+export const RING_HULL: Hull = { blocks: [], balls: [], ring: RING, berth: null };
+export const RING_REACH = 305;
+
 export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
@@ -131,6 +138,13 @@ export const overlap = (solid: Solid, point: Vec3, room = SHIP_ROOM): { normal: 
   for (const { at, radius } of solid.hull.balls) {
     const gap = distance(p, at);
     if (gap < radius + room) consider(gap > 0 ? scale(sub(p, at), 1 / gap) : vec(0, 1, 0), radius + room - gap);
+  }
+  if (solid.hull.ring) {
+    const { radius, tube } = solid.hull.ring;
+    const off = Math.hypot(p.x, p.y) || 1e-6;
+    const [across, along] = [off - radius, p.z];
+    const gap = Math.hypot(across, along) || 1e-6;
+    if (gap < tube + room) consider(vec((p.x / off) * (across / gap), (p.y / off) * (across / gap), along / gap), tube + room - gap);
   }
   // TypeScript does not see that `consider` sets this.
   const found = deepest as { normal: Vec3; depth: number } | null;
