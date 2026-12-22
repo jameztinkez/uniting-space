@@ -6,7 +6,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 The order is not settled.
 
-- [ ] Black holes that bend your path
 - [ ] Giant derelict ships to fly inside and loot
 - [ ] Ancient gates that need a key from another system
 - [ ] Solar storms that knock out shields unless you shelter behind a planet
@@ -65,3 +64,4 @@ The order is not settled.
 - [x] Comets to ride and mine
 - [x] Solar system map, with autopilot to any place on it
 - [x] Galaxy map: choose a discovered system and any wormhole leads to it
+- [x] Black holes that bend your path, and the light around them

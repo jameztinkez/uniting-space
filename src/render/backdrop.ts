@@ -3,20 +3,19 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, clamp, length, normalize } from '../sim/math';
 import { createRng } from '../sim/rng';
 import type { SystemDef } from '../sim/system';
-import type { Pixels } from './painting';
-import { sphereTexture } from './textures';
 
 /** Stars and nebula that never get closer. Returns the meshes so they can be drawn first. */
-export const buildSky = (scene: Scene, sky: SystemDef['sky'], nebula: Pixels, pixelRatio: number): Mesh[] => {
+export const buildSky = (scene: Scene, sky: SystemDef['sky'], nebula: Texture, pixelRatio: number): Mesh[] => {
   const dome = CreateSphere('nebula', { diameter: 2000, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
   const domeMaterial = new StandardMaterial('nebula', scene);
-  domeMaterial.emissiveTexture = sphereTexture(scene, nebula);
+  domeMaterial.emissiveTexture = nebula;
   domeMaterial.disableLighting = true;
   domeMaterial.disableDepthWrite = true;
   dome.material = domeMaterial;

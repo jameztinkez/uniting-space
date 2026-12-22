@@ -13,7 +13,7 @@ const CLOSING_RATE = 1.5;
 const TOUCH_SPEED = 260;
 
 /** Places a ship can fly into. */
-const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud';
+const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole';
 
 interface Mover {
   position: Vec3;

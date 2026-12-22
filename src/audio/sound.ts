@@ -125,6 +125,10 @@ export class Sound {
       case 'freighter':
         return this.play(event.phase === 'firing' ? 'hostile' : event.phase === 'open' ? 'discovery' : 'collected');
       case 'comet':
+      case 'hole':
+        return event.inside ? this.play('hostile') : this.play('collected');
+      case 'swallowed':
+        return this.play('wormholeEnter');
       case 'sphere':
         return this.play(event.inside ? 'discovery' : 'collected');
       case 'debris':

@@ -5,6 +5,7 @@ import { buildCrate, buildMine, buildRaider, buildRock, buildWreckage, raiderPai
 import { buildShip } from '../src/render/ship-model';
 import { FreighterModel } from '../src/render/freighter';
 import { CometModel } from '../src/render/comet';
+import { HoleModel } from '../src/render/hole';
 import { RingModel } from '../src/render/ring';
 import { buildStationOf } from '../src/render/station';
 import { STATION_DESIGNS } from '../src/sim/hulls';
@@ -27,6 +28,8 @@ it('builds every model', () => {
   new FreighterModel(scene, freighters[0]!, noiseTexture(scene));
   for (const ring of rings) new RingModel(scene, ring, noiseTexture(scene));
   new CometModel(scene, comets[0]!, noiseTexture(scene), false);
+  const dark = createWorld(loadSystems()[1]!, STARTER_SHIP);
+  new HoleModel(scene, dark.places.find((p) => p.kind === 'hole')!, dark.def.holes[0]!, noiseTexture(scene), noiseTexture(scene), false);
   buildRock(scene, 1);
   buildCrate(scene);
   buildMine(scene, 'mine', '#ff0000');

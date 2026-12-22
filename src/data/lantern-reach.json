@@ -206,5 +206,16 @@
       "yields": ["water", "titanium", "crystals"],
       "seed": 508
     }
+  ],
+  "holes": [
+    {
+      "id": "the-undertow",
+      "name": "The Undertow",
+      "description": "The lamp keepers send it a letter every year. It has never once written back.",
+      "position": [-62000, 14000, 96000],
+      "radius": 1400,
+      "colour": "#ffab5e",
+      "tilt": [0.35, 1, -0.2]
+    }
   ]
 }

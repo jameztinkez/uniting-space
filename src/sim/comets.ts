@@ -116,9 +116,9 @@ export const updateRide = (world: World, events: WorldEvent[]): void => {
   }
 };
 
-/** The speed the ship has just from being carried. */
-export const carriedBy = ({ ride }: World): Vec3 =>
-  ride ? scale(ride.velocity, ride.strength) : vec();
+/** The speed the ship has just from being carried, by the gas of a comet or down into a black hole. */
+export const carriedBy = ({ ride, fall, ship }: World): Vec3 =>
+  ride ? scale(ride.velocity, ride.strength) : fall && !ship.engineCut ? fall.velocity : vec();
 
 /** Where to wait for a comet that is `seconds` away: in the tail, clear of the ice. */
 export const tailSpot = (world: World, comet: Comet, seconds: number): Vec3 =>

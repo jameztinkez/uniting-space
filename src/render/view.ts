@@ -36,6 +36,7 @@ import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
+import { HoleModel } from './hole';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
 import { buildStationOf } from './station';
@@ -90,6 +91,7 @@ export class View {
   /** Cargo ships and robot rings. */
   private readonly machines: (FreighterModel | RingModel)[];
   private readonly comets: CometModel[];
+  private readonly holes: HoleModel[];
   /** Bits of ice streaming past in the tail of a comet. */
   private readonly flecks: Dust;
   private readonly clouds: Clouds;
@@ -136,7 +138,8 @@ export class View {
     ambient.specular = Color3.Black();
 
     this.noise = noiseTexture(this.scene);
-    const sky = buildSky(this.scene, world.def.sky, painting.nebula, 1 / engine.getHardwareScalingLevel());
+    const nebula = sphereTexture(this.scene, painting.nebula);
+    const sky = buildSky(this.scene, world.def.sky, nebula, 1 / engine.getHardwareScalingLevel());
     this.buildStar(world.def.star, 11);
     for (const planet of world.def.planets) this.buildPlanet(planet);
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
@@ -159,6 +162,7 @@ export class View {
     for (const { surfaces } of this.machines) this.surfaces.push(...surfaces);
     this.comets = world.comets.map((c) => new CometModel(this.scene, c, this.noise, this.calm));
     for (const { surfaces } of this.comets) this.surfaces.push(...surfaces);
+    this.holes = world.def.holes.map((def) => new HoleModel(this.scene, world.places.find((p) => p.id === def.id)!, def, this.noise, nebula, this.calm));
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -189,6 +193,11 @@ export class View {
   }
 
   /** Frees everything this system holds on the graphics card. */
+  /** True once everything in sight can be drawn. The browser prepares shaders in the background, slowly the first time. */
+  get ready(): boolean {
+    return this.scene.meshes.every((m) => !m.isEnabled() || !m.material || m.isReady(true));
+  }
+
   dispose(): void {
     this.effects.dispose();
     this.scene.dispose();
@@ -239,10 +248,13 @@ export class View {
     }
 
     const moved = sub(position, this.lastPosition);
-    this.dust.update(moved, ship.velocity);
+    // Near a black hole everything streams inwards, even past a ship holding still.
+    const inflow = world.fall?.velocity ?? vec();
+    this.dust.update(sub(moved, scale(inflow, seconds)), sub(ship.velocity, inflow));
     const { ride } = world;
     const stream = ride ? add(ride.velocity, scale(ride.comet.tail, FLECK_SPEED)) : vec();
     this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);
+    for (const hole of this.holes) hole.draw(frame, this.time, this.camera.position);
     for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);

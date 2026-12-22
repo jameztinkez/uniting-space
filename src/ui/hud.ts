@@ -8,6 +8,7 @@ import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
 import { credits } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
+import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
 import { RAIDER } from '../sim/raiders';
@@ -34,6 +35,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   freighter: 'Unknown ship',
   ring: 'Unknown machine',
   comet: 'Uncharted comet',
+  hole: 'Unknown darkness',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Target['kind'], number> = { raider: 8000, gun: 2500 };
@@ -183,6 +185,12 @@ export class Hud {
         return this.toast('', event.inside
           ? `Caught in the tail of ${labelOf(event.place)}. It carries you along, and N gathers its gas.`
           : `Clear of the comet. You are on your own speed again.`);
+      case 'hole':
+        return this.toast('', event.inside
+          ? `${labelOf(event.place)} is pulling you in. Turn away, or cut the engine and swing past it.`
+          : `Clear of ${labelOf(event.place)}.`);
+      case 'swallowed':
+        return this.toast(event.place.name, 'Nothing comes back from there. Your ship is gone.');
       case 'cloud':
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
@@ -297,7 +305,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -381,6 +389,9 @@ export class Hud {
       return ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
     }
     if (this.world.ride) return 'Riding the comet';
+    const out = wayOut(this.world);
+    if (out && ship.engineCut) return 'Falling past the hole';
+    if (out) return out === 'engine' ? 'Pulled in: turn away' : out === 'thruster' ? 'Too close: use thrusters' : 'Falling in: cut and swing past';
     if (ship.engineCut) return speed > stats.thrusterSpeed * 1.2 ? 'Coasting, weapons live' : 'Engine cut, drifting';
     return gravitySource ? 'Warp unavailable: gravity' : 'Warp ready';
   }

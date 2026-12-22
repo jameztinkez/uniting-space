@@ -26,10 +26,10 @@ const PLANET_COLOURS: Record<PlanetDef['kind'], string> = {
 };
 const KINDS: Record<Place['kind'], string> = {
   star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
-  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet',
+  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'wormhole', 'comet', 'ring', 'cloud', 'field', 'freighter'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'wormhole', 'hole', 'comet', 'ring', 'cloud', 'field', 'freighter'];
 const UNCHARTED = '#7d8194';
 const LETTER = 7.4;
 const LINE = 17;
@@ -362,6 +362,14 @@ export class MapScreen {
         return { clear: 7, nodes: [
           s('path', { d: `M${x - flat.z * 3} ${y - flat.x * 3}L${x + flat.x * long} ${y - flat.z * long}L${x + flat.z * 3} ${y + flat.x * 3}Z`, fill: comet.def.colour, opacity: 0.45 }),
           s('circle', { cx: x, cy: y, r: 3.5, fill: comet.def.colour })] };
+      }
+      case 'hole': {
+        const r = Math.max(size, 6);
+        const colour = known ? def.holes.find((o) => o.id === p.id)!.colour : UNCHARTED;
+        return { clear: r + 6, nodes: [
+          s('circle', { cx: x, cy: y, r: p.gravityRadius * this.view.scale, class: 'heat' }),
+          s('circle', { cx: x, cy: y, r, fill: '#000', stroke: colour, 'stroke-width': 2.5 }),
+          s('ellipse', { cx: x, cy: y, rx: r + 7, ry: 3, fill: 'none', stroke: colour, 'stroke-width': 1.5, transform: `rotate(-20 ${x} ${y})` })] };
       }
       case 'freighter': {
         const turn = (Math.atan2(p.velocity.x, p.velocity.z) * 180) / Math.PI;

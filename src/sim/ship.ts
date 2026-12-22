@@ -217,12 +217,15 @@ const DEBRIS_SPEED = 260;
 /** Time constant for a drifting ship to settle into the gas around it. Ships much faster than the gas punch through. */
 const STREAM_TIME = 0.9;
 const STREAM_SPEED = 1000;
+const NO_DRAG = { steady: 0, perSpeed: 0 };
 
 /** Moving gas that carries a ship along: everything the ship does is then relative to it. */
 export interface Stream {
   velocity: Vec3;
   /** 0 to 1. How firmly it holds a ship that is only drifting. */
   grip: number;
+  /** Gravity rather than gas: speed a drifting ship gains each second, instead of settling in. */
+  pull?: Vec3;
 }
 
 export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats): ShipState => ({
@@ -260,13 +263,16 @@ export const stepShip = (
   const events: ShipEvent[] = [];
   ship.previousPosition = ship.position;
   ship.previousOrientation = ship.orientation;
-  if (stream) ship.velocity = sub(ship.velocity, stream.velocity);
+  // Adrift under gravity alone, a ship simply falls. Nothing drags on it, so it can swing past and away.
+  const falling = stream?.pull && (ship.engineCut || hindrance !== null) ? stream.pull : null;
+  if (stream && !falling) ship.velocity = sub(ship.velocity, stream.velocity);
   updateDrive(ship, controls, stats, gravityLocked, dt, events);
   updateThruster(ship, controls, stats, dt);
   updateRotation(ship, controls, stats, dt);
-  updateVelocity(ship, controls, stats, dt, hindrance);
-  if (stream) {
-    if (ship.engineCut || hindrance) {
+  updateVelocity(ship, controls, falling ? { ...stats, coastDrag: NO_DRAG } : stats, dt, hindrance);
+  if (falling) ship.velocity = add(ship.velocity, scale(falling, dt));
+  else if (stream) {
+    if (!stream.pull && (ship.engineCut || hindrance)) {
       const time = STREAM_TIME * Math.max(1, (length(ship.velocity) / STREAM_SPEED) ** 2);
       ship.velocity = scale(ship.velocity, Math.exp((-dt / time) * stream.grip));
     }
@@ -368,7 +374,7 @@ const updateRotation = (ship: ShipState, controls: Controls, stats: ShipStats, d
  */
 export const coastDown = (speed: number, floor: number, drag: ShipStats['coastDrag'], dt: number): number => {
   const excess = speed - floor;
-  if (excess <= 0) return speed;
+  if (excess <= 0 || drag.steady === 0) return speed;
   const fade = Math.exp(-drag.steady * dt);
   return floor + (drag.steady * excess * fade) / (drag.steady + drag.perSpeed * excess * (1 - fade));
 };

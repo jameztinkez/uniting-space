@@ -206,6 +206,93 @@ void main() {
   #include<logDepthFragment>
 }`;
 
+// Follows each ray of light as it bends round a black hole. Lengths are in radii of the hole.
+const HOLE = `
+precision highp float;
+varying vec3 vWorld;
+varying vec2 vUV;
+uniform vec3 eye;
+uniform vec3 centre;
+uniform vec3 up;
+uniform vec3 colour;
+uniform float radius;
+uniform float lens;
+uniform float time;
+uniform sampler2D noiseMap;
+uniform sampler2D skyMap;
+#include<logDepthDeclaration>
+${NOISE}
+vec3 skyAt(vec3 d) {
+  vec2 uv = vec2(-atan(d.z, d.x) / 6.2831853, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.14159265);
+  vec3 light = texture2DLodEXT(skyMap, uv, 0.0).rgb;
+  // A scatter of stars, one at most in each cell of a grid around the sky.
+  vec3 cell = floor(d * 46.0);
+  vec3 dice = fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)), dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+  vec3 star = normalize(cell + 0.2 + dice * 0.6);
+  float spark = smoothstep(0.0032, 0.0008, length(d - star)) * step(0.82, dice.x);
+  return light + spark * (0.35 + dice.y * 0.65);
+}
+void main() {
+  vec3 ray = normalize(vWorld - eye);
+  vec3 p = (eye - centre) / radius;
+  float b = dot(p, ray);
+  float h = b * b - dot(p, p) + lens * lens;
+  if (h <= 0.0) discard;
+  h = sqrt(h);
+  if (-b + h <= 0.0) discard;
+  p += ray * max(0.0, -b - h);
+  float miss = length(cross(p, ray));
+  // Nothing out here is changed enough to see.
+  if (miss > lens * 0.86) discard;
+  vec3 v = ray;
+  vec3 side = normalize(abs(up.y) < 0.95 ? cross(up, vec3(0.0, 1.0, 0.0)) : cross(up, vec3(1.0, 0.0, 0.0)));
+  vec3 other = cross(up, side);
+  vec3 glow = vec3(0.0);
+  float clear = 1.0;
+  float caught = 0.0;
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  for (int i = 0; i < 26; i++) {
+    float r = length(p);
+    if (r < 1.0) { caught = 1.0; break; }
+    if (r > 6.6 && dot(p, v) > 0.0) break;
+    float stride = clamp(r * 0.27, 0.12, 1.9) * (i == 0 ? 0.4 + 0.6 * jitter : 1.0);
+    vec3 turn = cross(p, v);
+    // Eased off towards the edge, so that nothing jumps where the bending starts.
+    float ease = clamp((lens - r) / 3.0, 0.0, 1.0);
+    v = normalize(v - p * (1.5 * dot(turn, turn) / (r * r * r * r * r)) * stride * ease);
+    vec3 next = p + v * stride;
+    float before = dot(p, up);
+    float after = dot(next, up);
+    if (before * after < 0.0) {
+      vec3 q = mix(p, next, before / (before - after));
+      float far = length(q);
+      float band = smoothstep(2.0, 2.7, far) * smoothstep(6.4, 4.2, far);
+      if (band > 0.0) {
+        vec2 flat_ = vec2(dot(q, side), dot(q, other));
+        float spin = time * 0.5;
+        vec2 round = mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * flat_ / far;
+        float streaks = noise(vec3(round * 2.6 + 20.0, far * 5.0)) * 0.6 + noise(vec3(round * 6.0 + 50.0, far * 13.0)) * 0.4;
+        float heat = 1.0 - smoothstep(2.2, 6.0, far);
+        // The side coming towards us is brighter.
+        float speed = dot(normalize(cross(up, q)), -v) * 0.62 / sqrt(far * 0.5);
+        float beam = pow(max(0.05, 1.0 + speed), 3.0);
+        vec3 tint = mix(colour * colour * vec3(1.0, 0.55, 0.4), mix(colour, vec3(1.0), 0.3), heat);
+        float thick = band * (0.08 + 1.5 * streaks * streaks * streaks);
+        glow += clear * tint * thick * min(beam, 2.2) * (0.35 + 0.75 * heat);
+        clear *= 1.0 - clamp(thick * 0.75, 0.0, 0.92);
+      }
+    }
+    p = next;
+  }
+  vec3 back = caught > 0.5 ? vec3(0.0) : skyAt(v);
+  // Far from the middle light is hardly bent, so the real view behind shows through.
+  float cover = max(caught, smoothstep(lens * 0.86, lens * 0.5, miss));
+  float light = 1.0 - clear * (1.0 - cover);
+  vec3 shown = 1.0 - exp(-glow * 1.25);
+  gl_FragColor = vec4((shown + back * clear * cover) / max(light, 0.001), light);
+  #include<logDepthFragment>
+}`;
+
 // Covers the whole screen, whatever the camera does.
 const SCREEN = `
 precision highp float;
@@ -268,6 +355,7 @@ Effect.ShadersStore['atmosphereFragmentShader'] = ATMOSPHERE;
 Effect.ShadersStore['wormholeFragmentShader'] = WORMHOLE;
 Effect.ShadersStore['cloudFragmentShader'] = CLOUD;
 Effect.ShadersStore['cometFragmentShader'] = COMET;
+Effect.ShadersStore['holeFragmentShader'] = HOLE;
 
 export const atmosphereMaterial = (name: string, scene: Scene): ShaderMaterial => {
   const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'atmosphere' }, {
@@ -316,6 +404,19 @@ export const cometMaterial = (name: string, scene: Scene, noise: BaseTexture): S
   });
   material.alphaMode = Constants.ALPHA_ADD;
   material.setTexture('noiseMap', noise);
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const holeMaterial = (name: string, scene: Scene, noise: BaseTexture, sky: BaseTexture): ShaderMaterial => {
+  const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'hole' }, {
+    attributes: ['position', 'uv'],
+    uniforms: ['world', 'worldViewProjection', 'eye', 'centre', 'up', 'colour', 'radius', 'lens', 'time'],
+    samplers: ['noiseMap', 'skyMap'],
+    needAlphaBlending: true,
+  });
+  material.setTexture('noiseMap', noise);
+  material.setTexture('skyMap', sky);
   material.useLogarithmicDepth = true;
   return material;
 };

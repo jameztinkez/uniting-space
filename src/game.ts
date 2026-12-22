@@ -25,6 +25,8 @@ const STEP = 1 / 60;
 const MAX_CATCH_UP = 0.25;
 /** The shortest a trip between systems takes. It lasts longer only if the next one is still being painted. */
 const TUNNEL_SECONDS = 3.4;
+/** The longest to wait for shaders. Past this, whatever is ready will do. */
+const SHADER_PATIENCE = 12;
 const SAVE_EVERY = 10;
 
 interface Journey {
@@ -32,6 +34,8 @@ interface Journey {
   elapsed: number;
   /** Set once the next system is ready to show. */
   painting: SystemPainting | null;
+  /** Set while waiting for the browser to get the next system's shaders ready. */
+  landing: boolean;
 }
 
 /** Runs the game: steps the simulation and hands each moment to the screen, instruments and speakers. */
@@ -53,7 +57,10 @@ export class Game {
 
   static async create(canvas: HTMLCanvasElement, universe: Universe): Promise<Game> {
     const painter = new Painter();
-    return new Game(canvas, universe, painter, await painter.prepare(universe.current.def));
+    const game = new Game(canvas, universe, painter, await painter.prepare(universe.current.def));
+    const giveUp = performance.now() + SHADER_PATIENCE * 1000;
+    while (!game.view.ready && performance.now() < giveUp) await new Promise((done) => setTimeout(done, 50));
+    return game;
   }
 
   private constructor(
@@ -233,7 +240,7 @@ export class Game {
   private enter(wormhole: Place): boolean {
     const exit = exitOf(this.universe, wormhole);
     if (!exit) return false;
-    const journey: Journey = { exit, elapsed: 0, painting: null };
+    const journey: Journey = { exit, elapsed: 0, painting: null, landing: false };
     this.journey = journey;
     void this.painter.prepare(exit.system).then((painting) => {
       journey.painting = painting;
@@ -248,16 +255,20 @@ export class Game {
   private travel(journey: Journey, seconds: number): void {
     journey.elapsed += Math.min(seconds, MAX_CATCH_UP);
     const progress = Math.min(1, journey.elapsed / TUNNEL_SECONDS);
-    if (progress === 1 && journey.painting) this.arrive(journey.exit, journey.painting);
+    if (progress === 1 && journey.painting && !journey.landing) {
+      // Building the scene takes a moment too. The bright end of the tunnel covers it.
+      const world = jump(this.universe, journey.exit);
+      this.view.dispose();
+      this.view = new View(this.engine, this.canvas, world, journey.painting);
+      journey.landing = true;
+      journey.elapsed = TUNNEL_SECONDS;
+    }
+    if (journey.landing && (this.view.ready || journey.elapsed > TUNNEL_SECONDS + SHADER_PATIENCE)) this.arrive();
     else this.tunnel.render(progress, seconds);
   }
 
-  private arrive(exit: Exit, painting: SystemPainting): void {
-    // Building the scene takes a moment. The flash covers it.
-    const world = jump(this.universe, exit);
-    this.view.dispose();
-    this.view = new View(this.engine, this.canvas, world, painting);
-    this.hud.enter(world);
+  private arrive(): void {
+    this.hud.enter(this.world);
     this.showCourse();
     this.hud.setTravelling(false);
     this.sound.travel('exit');

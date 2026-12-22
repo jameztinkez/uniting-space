@@ -11,8 +11,9 @@ import { type GoodId, type Hold, pickYield } from './goods';
 import { type Freighter, createFreighters, stepFreighters } from './freighters';
 import type { Gun } from './guns';
 import { type Ring, createRings, stepRings } from './rings';
-import { COMET_GRAVITY, type Comet, type Ride, carriedBy, createComets, stepComets, updateRide } from './comets';
+import { COMET_GRAVITY, type Comet, type Ride, createComets, stepComets, updateRide } from './comets';
 import { stepHeat } from './heat';
+import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
@@ -29,7 +30,7 @@ import { type Shell, doorOf, shellAround } from './shell';
 import { collide, softenApproach, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -90,6 +91,8 @@ export type WorldEvent =
   | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'sphere'; place: Place; inside: boolean }
   | { type: 'comet'; place: Place; inside: boolean }
+  | { type: 'hole'; place: Place; inside: boolean }
+  | { type: 'swallowed'; place: Place }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
@@ -164,6 +167,8 @@ export interface World {
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
   ride: Ride | null;
+  /** The black hole pulling at the player. */
+  fall: Fall | null;
   /** Seconds the player has been thrusting away from their course. */
   evadingFor: number;
   /** Set while the ship turns itself to face an enemy. */
@@ -215,6 +220,10 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     })),
     // Its mass holds the warp drive down well outside the reach of its guns.
     ...def.comets.map((c) => place('comet', c, c.radius, COMET_GRAVITY, 14_000)),
+    ...def.holes.map((x) => ({
+      ...place('hole', x, x.radius, x.radius * (HOLE_REACH - 1), 25_000), heatRadius: x.radius * HOLE_DANGER,
+      orientation: lookRotation(vec(...x.tilt)),
+    })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   const comets = createComets(def, places);
@@ -260,6 +269,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     rings: createRings(def, places),
     comets,
     ride: null,
+    fall: null,
     evadingFor: 0,
     swing: null,
     course: vec(),
@@ -356,12 +366,14 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepShots(world, dt, events);
   stepMines(world, dt, events);
   stepHeat(world, dt, events);
+  stepHoles(world, dt, events);
   updateLock(world, controls.nextLock);
   if (controls.nextLock) beginSwing(world);
   return events;
 };
 
-const streamOf = (world: World): Stream | undefined => world.ride ? { velocity: carriedBy(world), grip: world.ride.strength } : undefined;
+const streamOf = ({ ride, fall }: World): Stream | undefined =>
+  ride ? { velocity: scale(ride.velocity, ride.strength), grip: ride.strength } : fall ? { velocity: fall.velocity, grip: 0, pull: fall.pull } : undefined;
 
 const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEvent[]): void => {
   const { ship } = world;
@@ -392,6 +404,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   }
 
   updateRide(world, events);
+  updateFall(world, events);
   updateAutopilot(world, pilot, events);
   const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : steeringDuring(world, pilot), dt, events);
   for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
