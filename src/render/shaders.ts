@@ -7,6 +7,16 @@ import '@babylonjs/core/Shaders/ShadersInclude/logDepthDeclaration';
 import '@babylonjs/core/Shaders/ShadersInclude/logDepthFragment';
 import '@babylonjs/core/Shaders/ShadersInclude/logDepthVertex';
 
+const NOISE = `// The two channels hold neighbouring layers, so one read gives smooth noise in three dimensions.
+float noise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 layers = texture2D(noiseMap, (i.xy + vec2(37.0, 239.0) * i.z + f.xy + 0.5) / 256.0).rg;
+  return mix(layers.x, layers.y, f.z);
+}
+`;
+
 const VERTEX = `
 precision highp float;
 attribute vec3 position;
@@ -88,15 +98,7 @@ uniform float flicker;
 uniform float steps;
 uniform sampler2D noiseMap;
 #include<logDepthDeclaration>
-// The two channels hold neighbouring layers, so one read gives smooth noise in three dimensions.
-float noise(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  vec2 layers = texture2D(noiseMap, (i.xy + vec2(37.0, 239.0) * i.z + f.xy + 0.5) / 256.0).rg;
-  return mix(layers.x, layers.y, f.z);
-}
-void main() {
+${NOISE}void main() {
   vec3 ray = normalize(vWorld - eye);
   vec3 from = (eye - centre) / radius;
   float b = dot(from, ray);
@@ -131,6 +133,76 @@ void main() {
   // Close enough to solid counts as solid, or stars would twinkle through.
   float cover = min(1.0, (1.0 - clear) * 1.03);
   gl_FragColor = vec4(light / max(1.0 - clear, 0.001), cover);
+  #include<logDepthFragment>
+}`;
+
+// Steps along the view ray through a tube around the comet, adding up the light of its gas.
+const COMET = `
+precision highp float;
+varying vec3 vWorld;
+varying vec2 vUV;
+uniform vec3 eye;
+uniform vec3 head;
+uniform vec3 axis;
+uniform vec3 side;
+uniform vec3 colour;
+uniform float radius;
+uniform float tail;
+uniform float coma;
+uniform float reach;
+uniform float flow;
+uniform float time;
+uniform sampler2D noiseMap;
+#include<logDepthDeclaration>
+${NOISE}
+void main() {
+  vec3 ray = normalize(vWorld - eye);
+  vec3 from = eye - head;
+  vec3 up = cross(axis, side);
+  // Along the tail is z; across it are x and y.
+  vec3 o = vec3(dot(from, side), dot(from, up), dot(from, axis));
+  vec3 d = vec3(dot(ray, side), dot(ray, up), dot(ray, axis));
+  float a = max(dot(d.xy, d.xy), 1e-6);
+  float b = dot(o.xy, d.xy);
+  float h = b * b - a * (dot(o.xy, o.xy) - reach * reach);
+  if (h <= 0.0) discard;
+  h = sqrt(h);
+  float slope = abs(d.z) < 1e-5 ? 1e-5 : d.z;
+  float end1 = (-coma - o.z) / slope;
+  float end2 = (tail - o.z) / slope;
+  float near = max(max((-b - h) / a, min(end1, end2)), 0.0);
+  float far = min((-b + h) / a, max(end1, end2));
+  if (far <= near) discard;
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 light = vec3(0.0);
+  vec3 pale = mix(colour, vec3(1.0), 0.6);
+  float before = near;
+  for (int i = 0; i < 6; i++) {
+    // Closer together near the eye, where the detail shows.
+    float u = (float(i) + jitter) / 6.0;
+    float t = near + (far - near) * u * u;
+    float stride = max(t - before, 0.0);
+    before = t;
+    vec3 p = o + d * t;
+    float off = length(p.xy);
+    float along = clamp(p.z / tail, 0.0, 1.0);
+    float width = radius * mix(2.0, 6.0, along);
+    float body = clamp(1.0 - off / width, 0.0, 1.0);
+    float thin = (1.0 - along) * (1.0 - 0.6 * along) * smoothstep(-0.2, 1.2, p.z / radius);
+    float round = clamp(1.0 - length(p) / coma, 0.0, 1.0);
+    float glow = round * round * round * round * 3.0;
+    vec3 gas = pale * glow;
+    if (body * thin > 0.004) {
+      // Long threads, blown down the tail.
+      float threads = noise(vec3(p.xy / (width * 0.16) + 40.0, p.z / 2600.0 - time * 0.35 * flow));
+      float puffs = noise(vec3(p.xy / (width * 0.45) + 9.0, p.z / 900.0 - time * 0.6 * flow));
+      float dust = body * body * thin * (0.25 + 1.1 * puffs * puffs);
+      float ion = body * body * body * body * body * thin * smoothstep(0.35, 0.8, threads) * 2.2;
+      gas += colour * colour * (dust + ion) + pale * dust * 0.25;
+    }
+    light += gas * stride / (radius * 4.5);
+  }
+  gl_FragColor = vec4((1.0 - exp(-light)) * 0.85, 1.0);
   #include<logDepthFragment>
 }`;
 
@@ -195,6 +267,7 @@ Effect.ShadersStore['spaceVertexShader'] = VERTEX;
 Effect.ShadersStore['atmosphereFragmentShader'] = ATMOSPHERE;
 Effect.ShadersStore['wormholeFragmentShader'] = WORMHOLE;
 Effect.ShadersStore['cloudFragmentShader'] = CLOUD;
+Effect.ShadersStore['cometFragmentShader'] = COMET;
 
 export const atmosphereMaterial = (name: string, scene: Scene): ShaderMaterial => {
   const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'atmosphere' }, {
@@ -227,6 +300,21 @@ export const cloudMaterial = (name: string, scene: Scene, noise: BaseTexture): S
     samplers: ['noiseMap'],
     needAlphaBlending: true,
   });
+  material.setTexture('noiseMap', noise);
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const cometMaterial = (name: string, scene: Scene, noise: BaseTexture): ShaderMaterial => {
+  const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'comet' }, {
+    attributes: ['position', 'uv'],
+    uniforms: [
+      'world', 'worldViewProjection', 'eye', 'head', 'axis', 'side', 'colour', 'radius', 'tail', 'coma', 'reach', 'flow', 'time',
+    ],
+    samplers: ['noiseMap'],
+    needAlphaBlending: true,
+  });
+  material.alphaMode = Constants.ALPHA_ADD;
   material.setTexture('noiseMap', noise);
   material.useLogarithmicDepth = true;
   return material;

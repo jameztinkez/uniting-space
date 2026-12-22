@@ -100,7 +100,8 @@ export const gasAt = ({ place, def, tail }: Comet, point: Vec3): number => {
 /** Finds the comet whose gas the ship is in, and tells the pilot when that changes. */
 export const updateRide = (world: World, events: WorldEvent[]): void => {
   let ride: Ride | null = null;
-  for (const comet of world.comets) {
+  // A ship in warp goes straight through without being touched.
+  for (const comet of world.ship.drive === 'warp' ? [] : world.comets) {
     const gas = gasAt(comet, world.ship.position);
     const strength = clamp(gas / EDGE, 0, 1);
     if (strength === 0 || strength <= (ride?.strength ?? 0)) continue;
@@ -115,9 +116,9 @@ export const updateRide = (world: World, events: WorldEvent[]): void => {
   }
 };
 
-/** The speed the ship has just from being carried. In warp it passes straight through the gas. */
-export const carriedBy = ({ ride, ship }: World): Vec3 =>
-  ride && ship.drive !== 'warp' ? scale(ride.velocity, ride.strength) : vec();
+/** The speed the ship has just from being carried. */
+export const carriedBy = ({ ride }: World): Vec3 =>
+  ride ? scale(ride.velocity, ride.strength) : vec();
 
 /** Where to wait for a comet that is `seconds` away: in the tail, clear of the ice. */
 export const tailSpot = (world: World, comet: Comet, seconds: number): Vec3 =>

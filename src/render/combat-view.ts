@@ -14,6 +14,7 @@ import { type Vec3, add, clamp, length, lookRotation, rotate, scale, slerp, sub,
 import { EMP_RANGE, raisedShield } from '../sim/gear';
 import { coastDown } from '../sim/ship';
 import { targets } from '../sim/combat';
+import { carriedBy } from '../sim/comets';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
 import { type ShipModel, buildCrate, buildMine, buildRaider, glow, raiderPaint } from './models';
@@ -263,7 +264,10 @@ export class CombatView {
   private drawBeam(frame: Frame, seconds: number): void {
     const { mining, tractor } = frame.world;
     const crate = tractor.active ? tractor.target : null;
-    const point = crate ? frame.offsetOf(crate) : mining.active && mining.target ? frame.offsetTo(mining.target.point) : null;
+    const point = crate ? frame.offsetOf(crate) : mining.active && mining.target
+      // Riding along with a comet, it keeps its place beside the ship.
+      ? frame.world.ride ? sub(mining.target.point, frame.world.ship.position) : frame.offsetTo(mining.target.point)
+      : null;
     this.beam.isVisible = point !== null;
     if (!point) return;
     this.beam.material = this.beamMaterials[crate ? 'tractor' : 'mining'];
@@ -280,7 +284,7 @@ export class CombatView {
     if (crate || this.sparkIn > 0) return;
     this.sparkIn = 0.06;
     const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
-    this.flash(end, scale(way, 60), Math.random() < 0.4 ? 'spark' : 'fire', 6 + Math.random() * 9, 0.35);
+    this.flash(end, add(scale(way, 60), carriedBy(frame.world)), Math.random() < 0.4 ? 'spark' : 'fire', 6 + Math.random() * 9, 0.35);
   }
 
   private flash(offset: Vec3, velocity: Vec3, colour: FlashColour, size: number, life: number): void {

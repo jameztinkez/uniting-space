@@ -115,6 +115,12 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const speed = length(velocity);
 
   if (remaining <= 0 && ship.drive === 'normal') {
+    // Finish facing the ice, or there is nothing to see but gas.
+    const ice = normalize(sub(destination.position, ship.position));
+    if (destination.kind === 'comet' && speed < STOPPED && !ship.engineCut && angleBetween(forwardOf(ship), ice) > 0.15) {
+      ship.throttle = 0;
+      return steer(world, controls, ice, 2);
+    }
     // A cargo ship sails on, so there is no standing still beside it.
     if (speed < STOPPED || destination.kind === 'freighter') {
       world.autopilot = null;

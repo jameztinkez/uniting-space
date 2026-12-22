@@ -169,6 +169,7 @@ describe('comets', () => {
         for (; seconds < 120 && !events.some((e) => e.type === 'autopilot' && e.status === 'arrived'); seconds += DT) events.push(...step(world));
         expect(seconds).toBeLessThan(75);
         expect(world.ride?.comet).toBe(comet);
+        expect(angleBetween(forwardOf(world.ship), normalize(sub(comet.place.position, world.ship.position)))).toBeLessThan(0.3);
         run(world, 10);
         expect(distance(world.ship.position, comet.place.position)).toBeLessThan(comet.place.gravityRadius);
       }

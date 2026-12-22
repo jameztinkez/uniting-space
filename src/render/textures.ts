@@ -49,5 +49,7 @@ export const noiseTexture = (scene: Scene): Texture => {
   }
   const texture = RawTexture.CreateRGBATexture(data, size, size, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
   texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE;
+  // Reads jump about the texture between layers, which anisotropic filtering would smear into thin lines.
+  texture.anisotropicFilteringLevel = 1;
   return texture;
 };

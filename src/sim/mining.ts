@@ -136,4 +136,4 @@ const gasTarget = (world: World, { comet }: Ride, ray: Vec3): MiningTarget | nul
 };
 
 export const describeYields = (yields: readonly GoodId[]): string =>
-  yields.map((id) => GOODS[id].name.toLowerCase()).join(' and ');
+  yields.map((id) => GOODS[id].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');

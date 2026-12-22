@@ -241,8 +241,8 @@ export const buildWreckage = (scene: Scene, name: string, variant: number): Mesh
 };
 
 /** Lumpy rock of about radius 1, faceted so light catches its edges. */
-export const buildRock = (scene: Scene, seed: number): Mesh => {
-  const rock = CreateIcoSphere(`rock-${seed}`, { radius: 1, subdivisions: 3, flat: true, updatable: true }, scene);
+export const buildRock = (scene: Scene, seed: number, detail = 3): Mesh => {
+  const rock = CreateIcoSphere(`rock-${seed}`, { radius: 1, subdivisions: detail, flat: true, updatable: true }, scene);
   const noise = createNoise(seed);
   const positions = rock.getVerticesData(VertexBuffer.PositionKind)!;
   for (let i = 0; i < positions.length; i += 3) {
