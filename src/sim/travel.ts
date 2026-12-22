@@ -1,4 +1,5 @@
 import { length, lookRotation, scale } from './math';
+import { refitAfterAbsence } from './freighters';
 import { returnAfterAbsence } from './raiders';
 import { createShip } from './ship';
 import { statsFor } from './parts';
@@ -92,7 +93,9 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
   // Only one system runs at a time, so the clocks of all of them add up to the time played.
   const played = [...universe.worlds.values()].reduce((sum, w) => sum + w.time, 0);
   from.leftAt = played;
-  returnAfterAbsence(to, to.leftAt === null ? 0 : played - to.leftAt);
+  const away = to.leftAt === null ? 0 : played - to.leftAt;
+  returnAfterAbsence(to, away);
+  refitAfterAbsence(to, away);
   universe.current = to;
   return to;
 };

@@ -31,6 +31,7 @@ import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type PlayerShip, buildShip } from './ship-model';
+import { FreighterModel } from './freighter';
 import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
@@ -82,6 +83,7 @@ export class View {
   private readonly dockLight: HemisphericLight;
   private readonly dust: Dust;
   private readonly combat: CombatView;
+  private readonly freighters: FreighterModel[];
   private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
@@ -142,6 +144,8 @@ export class View {
       }
       if (place.kind === 'wormhole') this.buildWormhole(place);
     }
+    this.freighters = world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise));
+    for (const { surfaces } of this.freighters) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -222,6 +226,7 @@ export class View {
 
     this.dust.update(sub(position, this.lastPosition), ship.velocity);
     this.lastPosition = position;
+    for (const freighter of this.freighters) freighter.draw(frame, this.time);
     this.combat.draw(frame, seconds);
     this.scene.render();
   }

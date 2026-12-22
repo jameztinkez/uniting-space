@@ -115,6 +115,8 @@ export class Sound {
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');
+      case 'freighter':
+        return this.play(event.phase === 'firing' ? 'hostile' : event.phase === 'open' ? 'discovery' : 'collected');
       case 'sphere':
         return this.play(event.inside ? 'discovery' : 'collected');
       case 'debris':

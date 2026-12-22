@@ -2,7 +2,8 @@ import { type GoodId, adjustHold, holdSpace } from './goods';
 import { type Vec3, add, distance, length, normalize, scale, sub, vec } from './math';
 import type { Raider } from './raiders';
 import { type Controls, coastDown } from './ship';
-import type { World, WorldEvent } from './world';
+import { isInHold } from './hulls';
+import type { Place, World, WorldEvent } from './world';
 
 export type Salvage =
   | { kind: 'goods'; good: GoodId; count: number }
@@ -16,6 +17,8 @@ export interface Crate {
   velocity: Vec3;
   contents: Salvage;
   life: number;
+  /** The cargo ship it is still aboard. The beam cannot reach in there from outside. */
+  stowedIn: Place | null;
 }
 
 export interface Tractor {
@@ -58,6 +61,7 @@ export const dropCrates = (world: World, raider: Raider): void => {
       velocity: add(raider.velocity, burst),
       contents,
       life: CRATE_LIFE,
+      stowedIn: null,
     });
   }
 };
@@ -84,7 +88,7 @@ export const stepSalvage = (world: World, controls: Controls | null, dt: number,
   const { tractor, ship } = world;
   const range = (c: Crate): number => distance(c.position, ship.position);
   const near = controls && ship.drive !== 'warp'
-    ? world.crates.filter((c) => range(c) < TRACTOR_RANGE).sort((a, b) => range(a) - range(b))
+    ? world.crates.filter((c) => range(c) < TRACTOR_RANGE && (!c.stowedIn || isInHold(c.stowedIn, ship.position))).sort((a, b) => range(a) - range(b))
     : [];
   tractor.target = near.find((c) => fits(world, c.contents)) ?? null;
   tractor.active = tractor.target !== null && controls!.useBeam;

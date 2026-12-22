@@ -1,7 +1,6 @@
-import { leadPoint } from './combat';
+import { type Target, leadPoint, targets } from './combat';
 import { type Vec3, add, distance, normalize, rotate, scale, sub, vec } from './math';
 import { type GearId, SINGLE_USE } from './parts';
-import type { Raider } from './raiders';
 import { type Controls, forwardOf } from './ship';
 import type { World, WorldEvent } from './world';
 
@@ -137,8 +136,8 @@ const use = (world: World, id: GearId, events: WorldEvent[]): void => {
     case 'emp':
       if (raisedShield(world)) return refuse('shield');
       breakCloak(world, events);
-      for (const raider of world.raiders) {
-        if (raider.alive && distance(raider.position, ship.position) < EMP_RANGE) raider.stunnedFor = EMP_STUN;
+      for (const target of targets(world)) {
+        if (target.alive && distance(target.position, ship.position) < EMP_RANGE) target.stunnedFor = EMP_STUN;
       }
       world.mines = world.mines.filter((m) => m.from === 'player' || distance(m.position, ship.position) > EMP_RANGE);
       return enter(world, id, 'cooling', events);
@@ -151,10 +150,11 @@ export const stepTurret = (world: World, dt: number, events: WorldEvent[]): void
   gear.turretCooldown = Math.max(0, gear.turretCooldown - dt);
   if (!gear.turretOn || !world.pilot.loadout.gear.includes('turret')) return;
   if (gear.turretCooldown > 0 || weaponsBlocked(world) || isCloaked(world) || isCloaking(world)) return;
-  const range = (r: Raider): number => distance(r.position, ship.position);
+  const range = (t: Target): number => distance(t.position, ship.position);
+  const hostile = (t: Target): boolean => (t.kind === 'raider' ? t.mode === 'attack' : world.freighters.some((f) => f.firing && f.guns.includes(t)));
   const target = lock && range(lock) < TURRET.range
     ? lock
-    : world.raiders.filter((r) => r.alive && r.mode === 'attack' && range(r) < TURRET.range).sort((a, b) => range(a) - range(b))[0];
+    : targets(world).filter((t) => t.alive && hostile(t) && range(t) < TURRET.range).sort((a, b) => range(a) - range(b))[0];
   if (!target) return;
   gear.turretCooldown = stats.laser.interval * TURRET.slower;
 

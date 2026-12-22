@@ -1,5 +1,6 @@
 import type { Frame } from '../render/frame';
-import { leadPoint } from '../sim/combat';
+import { type Target, leadPoint, targets } from '../sim/combat';
+import { GUN, GUN_BOUNTY } from '../sim/freighters';
 import { canDock } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { BOUNTY } from '../sim/market';
@@ -9,7 +10,7 @@ import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
-import { RAIDER, type Raider } from '../sim/raiders';
+import { RAIDER } from '../sim/raiders';
 import { type Crate, type Salvage, TRACTOR_RANGE } from '../sim/salvage';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
@@ -30,9 +31,11 @@ const UNCHARTED: Record<Place['kind'], string> = {
   wormhole: 'Unknown anomaly',
   cloud: 'Uncharted cloud',
   sphere: 'Unknown megastructure',
+  freighter: 'Unknown ship',
 };
 const HIGHLIGHT_SECONDS = 14;
-const HOSTILE_RANGE = 8000;
+const HOSTILE_RANGE: Record<Target['kind'], number> = { raider: 8000, gun: 2500 };
+const STRENGTH: Record<Target['kind'], { shield: number; hull: number }> = { raider: RAIDER, gun: GUN };
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
@@ -64,7 +67,7 @@ export class Hud {
   private readonly navMarker: Marker;
   private readonly lockMarker: Marker;
   private readonly scanMarkers = new Map<Place, Marker>();
-  private readonly hostileMarkers = new Map<Raider, Marker>();
+  private readonly hostileMarkers = new Map<Target, Marker>();
   private readonly looseMarkers = new Map<Crate | Mine, Marker>();
   private readonly lead = el('lead');
   private readonly drift = el('drift');
@@ -103,7 +106,7 @@ export class Hud {
     }
     const markers = el('markers');
     for (const p of world.places) this.scanMarkers.set(p, new Marker(markers, 'scanned'));
-    for (const r of world.raiders) this.hostileMarkers.set(r, new Marker(markers, 'hostile'));
+    for (const t of targets(world)) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
     el('torpedoes').replaceChildren(
       ...Array.from({ length: world.stats.torpedo.capacity }, () => document.createElement('i')),
     );
@@ -198,6 +201,15 @@ export class Hud {
         return this.toast('', 'You shook them off. They will need a moment to find you.');
       case 'raider-destroyed':
         return this.toast('', `${event.raider.name} destroyed. Bounty: ${credits(BOUNTY)}.`);
+      case 'gun-destroyed':
+        if (event.left > 0) this.toast('', `Turret destroyed, ${event.left} left. Bounty: ${credits(GUN_BOUNTY)}.`);
+        return;
+      case 'freighter': {
+        const { name } = event.place;
+        if (event.phase === 'firing') return this.toast(name, 'Its turrets are firing. Destroy them all to stop the ship.');
+        if (event.phase === 'disabled') return this.toast(`${name} disabled`, 'It has no guns left, and it is slowing down.');
+        return this.toast('Cargo doors open', 'Fly in from behind and hold N to take what you want.');
+      }
       case 'player-destroyed':
         return this.toast('Ship destroyed', 'A new one is being readied. Its cargo is lost.');
       case 'relaunched':
@@ -255,7 +267,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -266,7 +278,7 @@ export class Hud {
       if (phase === 'active') this.toast(`${GEAR[id].name} up`, 'Weapons cannot hurt you for a minute, and you cannot fire.');
       if (phase === 'cooling') this.toast('', id === 'aegis' ? 'Battleship shield down.' : 'One-shot shield burnt out. Stations sell more.');
     }
-    if (id === 'emp' && phase === 'cooling') this.toast('', 'Raiders in range are knocked out.');
+    if (id === 'emp' && phase === 'cooling') this.toast('', 'Raiders and turrets in range are knocked out.');
     if (id === 'slingshot' && phase === 'cooling') this.toast('', 'Engine cut to keep your speed. Z starts it again.');
   }
 
@@ -380,8 +392,9 @@ export class Hud {
 
   private updateContacts(frame: Frame): void {
     const places = knownPlaces(this.world);
-    const charted = places.filter((p) => p.charted).length;
-    el('chart-count').textContent = `${charted} of ${this.world.places.length} places charted`;
+    const fixed = this.world.places.filter((p) => p.kind !== 'freighter');
+    const charted = fixed.filter((p) => p.charted).length;
+    el('chart-count').textContent = `${charted} of ${fixed.length} places charted`;
     for (const p of places) {
       let row = this.rows.get(p.id);
       if (!row) {
@@ -490,9 +503,10 @@ export class Hud {
 
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {
     const { lock, ship, stats } = this.world;
-    for (const [raider, marker] of this.hostileMarkers) {
-      const offset = frame.offsetOf(raider);
-      if (raider.alive && raider !== lock && length(offset) < HOSTILE_RANGE) marker.show(toScreen(offset), raider.lostFor > 0 ? 'Lost you' : '');
+    const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
+    for (const [target, marker] of this.hostileMarkers) {
+      const offset = frame.offsetOf(target);
+      if (target.alive && target !== lock && length(offset) < HOSTILE_RANGE[target.kind]) marker.show(toScreen(offset), lost(target) ? 'Lost you' : '');
       else marker.hide();
     }
     this.lead.hidden = true;
@@ -502,9 +516,9 @@ export class Hud {
     }
     const offset = frame.offsetOf(lock);
     const range = length(offset);
-    this.lockMarker.show(toScreen(offset), `${lock.name}  ${formatDistance(range)}${lock.lostFor > 0 ? '  Lost you' : ''}`, {
-      shield: lock.defences.shield / RAIDER.shield,
-      hull: lock.defences.hull / RAIDER.hull,
+    this.lockMarker.show(toScreen(offset), `${lock.name}  ${formatDistance(range)}${lost(lock) ? '  Lost you' : ''}`, {
+      shield: lock.defences.shield / STRENGTH[lock.kind].shield,
+      hull: lock.defences.hull / STRENGTH[lock.kind].hull,
     });
     if (range > stats.laser.range || ship.drive === 'warp') return;
     const aim = toScreen(leadPoint(offset, sub(lock.velocity, ship.velocity), stats.laser.speed));

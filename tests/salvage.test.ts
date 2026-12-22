@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSystems } from '../src/data/systems';
-import { damageRaider } from '../src/sim/combat';
+import { damageTarget } from '../src/sim/combat';
 import { holdUsed } from '../src/sim/goods';
 import { add, distance, length, vec } from '../src/sim/math';
 import type { Raider } from '../src/sim/raiders';
@@ -27,14 +27,14 @@ const withRaider = (z: number): { world: World; raider: Raider } => {
 };
 const leave = (world: World, contents: Salvage, z = 600): void => {
   const position = add(world.ship.position, vec(0, 0, z));
-  world.crates.push({ position, previousPosition: position, velocity: vec(), contents, life: 100 });
+  world.crates.push({ position, previousPosition: position, velocity: vec(), contents, life: 100, stowedIn: null });
 };
 
 describe('salvage', () => {
   it('is left behind by every raider, including the mines it still had', () => {
     const { world, raider } = withRaider(500);
     raider.mines = 3;
-    damageRaider(world, raider, 500, []);
+    damageTarget(world, raider, 500, []);
     expect(raider.alive).toBe(false);
     expect(world.crates.filter((c) => c.contents.kind === 'goods')).toHaveLength(1);
     expect(world.crates.find((c) => c.contents.kind === 'mines')?.contents.count).toBe(2);
