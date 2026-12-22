@@ -73,6 +73,18 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 A story is a list of `steps`, and each does one thing: `talk` to someone, `go` somewhere, `bring` goods to someone, or `defeat` ships of a `group` or a `faction`. The first is always talk, since that is how the story is offered. In a story's talk, a choice with `leads` moves the story: to the `next` step, to a step by name, or to its `end`. Steps can lead into other systems with ids like `lantern-reach/wick`. Rewards can be credits, standing, goods, a hidden place on the charts, a prize part or something to wear. The game turns down a story with loose ends: talk nobody can reach, steps that lead nowhere, or no way to finish. See `src/sim/story-file.ts` for everything a story can hold.
 
+To have Claude write something new for a system to talk about:
+
+```bash
+npm run dialogue -- first-light --theme "a letter that came back" --story
+```
+
+It replaces the small talk, keeps the people and the stories already there, and adds a story if you ask for one with `--story`. Nothing is saved until the game would accept it, and you should still read it before sharing it. It uses Claude Opus 5.6 and is billed to your own Claude Console account, which needs data retention of 30 days. The game itself never calls Claude: players only ever get the saved files.
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
 Prize parts and decorations are in `src/sim/parts.ts`, next to the parts on sale.
 
 A planet with `land` can be flown down to. `wet` and `rugged`, from 0 to 1, decide how much of it is sea and how high its hills are, and `rows` plants its trees in lines. It can list `stations`, `raiders`, `derelicts` and `ruins` as a system does, with positions in metres from the middle of the map and heights above the ground. Stations there use the `port` design. On the surface engines are slower, a ship under power skims over whatever it meets, and one with its engine cut falls and can crash. Warping, or climbing past 9000 metres, leads back to space. Gas planets have no ground. See `src/sim/ground.ts` and `src/sim/surface.ts`.

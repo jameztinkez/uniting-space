@@ -23,9 +23,16 @@ export const withDialogue = (system: unknown, dialogue: unknown): SystemDef => {
   });
 };
 
+/** The files of every system that ships with the game, unchecked. */
+export const FILES: { system: { id: string }; dialogue: unknown }[] = [
+  { system: firstLight, dialogue: firstLightTalk },
+  { system: lanternReach, dialogue: lanternReachTalk },
+  { system: theHush, dialogue: theHushTalk },
+];
+
 /** Every system that ships with the game, checked and linked. */
 export const loadSystems = (): SystemDef[] => {
-  const systems = ([[firstLight, firstLightTalk], [lanternReach, lanternReachTalk], [theHush, theHushTalk]] as const).map(([system, talk]) => withDialogue(system, talk));
+  const systems = FILES.map(({ system, dialogue }) => withDialogue(system, dialogue));
   const problems = networkProblems(systems);
   if (problems.length > 0) throw new SystemFileError(problems);
   return systems;
