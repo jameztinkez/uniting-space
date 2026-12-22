@@ -52,6 +52,7 @@ describe('docking', () => {
     expect(step(world, { dock: true })).toContainEqual({ type: 'dock-refused', reason: 'range' });
     const place = world.places.find((p) => p.kind === 'station')!;
     world.ship.position = add(place.position, vec(0, place.radius + 500, 0));
+    world.ship.engineCut = true;
     world.ship.velocity = vec(900, 0, 0);
     expect(step(world, { dock: true })).toContainEqual({ type: 'dock-refused', reason: 'speed' });
     expect(world.docked).toBeNull();
@@ -135,7 +136,7 @@ describe('ship parts', () => {
     expect(top('engine-colossus')).toBeGreaterThan(top('engine-kestrel'));
     expect(top('wings-swept')).toBeGreaterThan(top('wings-broad'));
     expect(statsFor({ ...starterLoadout(), gear: ['turret'] }).maxSpeed).toBeLessThan(STARTER_SHIP.maxSpeed);
-    expect(STARTER_SHIP.maxSpeed).toBe(120);
+    expect(STARTER_SHIP.maxSpeed).toBe(500);
   });
 
   it('are paid for once, and can be swapped back for nothing', () => {
@@ -145,7 +146,7 @@ describe('ship parts', () => {
     world.pilot.credits = 4000;
     expect(fitPart(world, 'engine-kestrel')).toBe(true);
     expect(world.pilot.credits).toBe(400);
-    expect(world.stats.maxSpeed).toBeGreaterThan(120);
+    expect(world.stats.maxSpeed).toBeGreaterThan(500);
     expect(fitPart(world, 'engine-wren')).toBe(true);
     expect(fitPart(world, 'engine-kestrel')).toBe(true);
     expect(world.pilot.credits).toBe(400);

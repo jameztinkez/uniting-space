@@ -61,11 +61,12 @@ export const RAIDER = {
   shieldRecharge: 8,
   shieldDelay: 5,
   hull: 55,
-  turnRate: 1.15,
-  attackSpeed: 135,
-  approachSpeed: 240,
-  laserSpeed: 900,
-  laserRange: 950,
+  turnRate: 1.4,
+  attackSpeed: 300,
+  approachSpeed: 640,
+  breakSpeed: 420,
+  laserSpeed: 1200,
+  laserRange: 1200,
   laserDamage: 5,
   burst: 6,
   burstInterval: 0.17,
@@ -74,11 +75,14 @@ export const RAIDER = {
 
 const GIVE_UP_RANGE = 12_000;
 /** Above this speed a dogfight makes no sense, so raiders sit on your tail instead. */
-const CHASE_SPEED = 300;
+const CHASE_SPEED = 620;
 const TRAIL_DISTANCE = 450;
+const CLOSE_ENOUGH = 600;
 /** Thrusting this far off your course (radians) for this long (seconds) shakes off anyone tracking you. */
 const EVADE_ANGLE = 0.5;
 const EVADE_TIME = 0.35;
+/** Seconds for a new course to become the one a pursuer expects. */
+const COURSE_MEMORY = 1;
 /** Below this speed there is no course to break from. */
 const EVADE_SPEED = 40;
 const LOST_FOR = 2.5;
@@ -196,10 +200,10 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
 const trackEvasion = (world: World, dt: number): boolean => {
   const { ship } = world;
   const speed = length(ship.velocity);
-  const offCourse =
-    ship.thrusterActive &&
-    speed > EVADE_SPEED &&
-    angleBetween(forwardOf(ship), scale(ship.velocity, 1 / speed)) > EVADE_ANGLE;
+  const forward = forwardOf(ship);
+  // Under power the ship turns on the spot, so what counts is how far it has swung from where it was going a moment ago.
+  world.course = speed > EVADE_SPEED ? approachVec(world.course, scale(ship.velocity, 1 / speed), COURSE_MEMORY, dt) : forward;
+  const offCourse = ship.thrusterActive && speed > EVADE_SPEED && angleBetween(forward, normalize(world.course)) > EVADE_ANGLE;
   world.evadingFor = offCourse ? world.evadingFor + dt : 0;
   return world.evadingFor >= EVADE_TIME;
 };
@@ -273,14 +277,16 @@ const fly = (world: World, raider: Raider, dt: number): void => {
     drift = add(scale(heading, clamp((range - TRAIL_DISTANCE) * 0.9, -150, 1500)), weave);
   } else {
     raider.breakFor -= dt;
-    if (raider.breakFor <= 0 && range < 150) {
+    if (raider.breakFor <= 0 && range < 260) {
       const side = vec(world.random() - 0.5, world.random() - 0.5, world.random() - 0.5);
       raider.breakFor = 1.3 + world.random() * 1.0;
       raider.breakHeading = normalize(add(forward, scale(normalize(side), 1.6)));
     }
     const breaking = raider.breakFor > 0;
     heading = breaking ? raider.breakHeading : normalize(aimAtPlayer(world, raider));
-    const speed = breaking ? 190 : range > 1200 ? RAIDER.approachSpeed : RAIDER.attackSpeed;
+    const speed = breaking ? RAIDER.breakSpeed : range > 1600 ? RAIDER.approachSpeed
+      // Keeps up with someone running for it.
+      : range > CLOSE_ENOUGH ? clamp(length(quarry.velocity) * 1.2, RAIDER.attackSpeed, RAIDER.approachSpeed) : RAIDER.attackSpeed;
     drift = scale(forward, speed);
   }
 

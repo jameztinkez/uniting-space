@@ -4,7 +4,7 @@ import { sendHome } from './raiders';
 import type { World, WorldEvent } from './world';
 
 /** Ships must be slower than this to dock. */
-export const DOCKING_SPEED = 300;
+export const DOCKING_SPEED = 550;
 
 export const canDock = (world: World): boolean =>
   world.haven !== null && world.relaunchIn <= 0 && world.ship.drive !== 'warp' && length(world.ship.velocity) < DOCKING_SPEED;

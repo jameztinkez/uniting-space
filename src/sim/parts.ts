@@ -42,12 +42,12 @@ export const PARTS = define({
 
   'wings-standard': { slot: 'wings', name: 'Standard', price: 0, power: 0, note: 'A bit of everything.', apply: () => {} },
   'wings-swept': {
-    slot: 'wings', name: 'Swept', price: 2400, power: 0, note: 'Faster, but slides wider in turns.',
-    apply: (s) => { s.maxSpeed *= 1.15; s.thrusterSpeed *= 1.12; s.driftResponse *= 1.25; },
+    slot: 'wings', name: 'Swept', price: 2400, power: 0, note: 'Faster, but slower to turn.',
+    apply: (s) => { s.maxSpeed *= 1.15; s.thrusterSpeed *= 1.12; turn(s, 0.9); },
   },
   'wings-broad': {
     slot: 'wings', name: 'Broad', price: 2100, power: 0, note: 'Turns and strafes sharply, at a lower top speed.',
-    apply: (s) => { turn(s, 1.25); s.strafeSpeed *= 1.3; s.driftResponse *= 0.75; s.maxSpeed *= 0.93; },
+    apply: (s) => { turn(s, 1.25); s.strafeSpeed *= 1.3; s.maxSpeed *= 0.93; },
   },
 
   'hold-30': { slot: 'hold', name: 'Small', price: 0, power: 0, note: '30 units.', apply: () => {} },
