@@ -27,7 +27,7 @@ const HOSTILE_RANGE = 8000;
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
-const labelOf = (p: Place): string => (p.charted ? p.name : UNCHARTED[p.kind]);
+const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : UNCHARTED[p.kind]);
 
 const formatDistance = (metres: number): string =>
   metres < 1000 ? `${Math.max(0, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
@@ -129,6 +129,9 @@ export class Hud {
       case 'cloud':
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
+      case 'debris':
+        if (event.inside) this.toast('', 'Debris has choked your engine. Thrusters only until you are clear.');
+        return;
       case 'autopilot':
         return this.showAutopilot(event);
       case 'hold-full':
@@ -155,6 +158,10 @@ export class Hud {
         return;
       case 'ship': {
         const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
+        if (event.gravitySource?.debris) {
+          if (event.event === 'warp-blocked') this.toast('', 'The warp drive will not run among debris. Thrust clear first.');
+          return;
+        }
         const plasma = event.gravitySource?.kind === 'cloud';
         if (event.event === 'warp-blocked') this.toast('', plasma ? 'The warp drive will not run in plasma. Fly clear first.' : `Too close to ${source} to warp. Fly clear first.`);
         // The autopilot meant to stop there.
@@ -194,6 +201,7 @@ export class Hud {
   private showAutopilot({ status, place }: Extract<WorldEvent, { type: 'autopilot' }>): void {
     const name = labelOf(place);
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
+    else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
     else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : ''}.`);
   }
@@ -225,18 +233,20 @@ export class Hud {
   }
 
   private describeMode(speed: number): string {
-    const { ship, stats, relaunchIn, gravitySource, autopilot, cloud } = this.world;
+    const { ship, stats, relaunchIn, gravitySource, autopilot, cloud, debris } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
       return gravitySource && gravitySource !== autopilot ? 'Autopilot, leaving gravity' : 'Autopilot on';
     }
+    if (debris) return ship.thrusterLockout ? 'Thrusters recharging' : 'Debris: thrusters only';
     if (cloud) return 'Hidden in plasma, no warp';
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
     if (ship.drive === 'warp') {
       const ahead = gravityAhead(this.world, GRAVITY_WARNING);
       if (!ahead) return 'Warp, weapons offline';
+      if (ahead.debris) return 'Debris ahead';
       return ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
     }
     if (ship.engineCut) return speed > stats.thrusterSpeed * 1.2 ? 'Coasting, weapons live' : 'Engine cut, drifting';

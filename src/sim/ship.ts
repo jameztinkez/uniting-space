@@ -195,6 +195,9 @@ export type ShipEvent =
 const THROTTLE_RATE = 0.9;
 const THRUSTER_RESTART = 0.2;
 const LEVEL_RATE = 0.9;
+/** Time constants for losing speed to debris, engine cut or not: warp speed at once, the rest unless you keep thrusting. */
+const DEBRIS_STOP_TIME = 0.35;
+const DEBRIS_DRAG_TIME = 4;
 
 export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats): ShipState => ({
   position,
@@ -214,13 +217,17 @@ export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats):
 
 export const forwardOf = (ship: ShipState): Vec3 => rotate(ship.orientation, vec(0, 0, 1));
 
-/** Advances the ship by one step, changing it in place. `gravityLocked` stops the warp drive working. */
+/**
+ * Advances the ship by one step, changing it in place. `gravityLocked` stops the warp drive working;
+ * `choked` stops the main engine too, leaving momentum and thrusters.
+ */
 export const stepShip = (
   ship: ShipState,
   controls: Controls,
   stats: ShipStats,
   gravityLocked: boolean,
   dt: number,
+  choked = false,
 ): ShipEvent[] => {
   const events: ShipEvent[] = [];
   ship.previousPosition = ship.position;
@@ -228,7 +235,7 @@ export const stepShip = (
   updateDrive(ship, controls, stats, gravityLocked, dt, events);
   updateThruster(ship, controls, stats, dt);
   updateRotation(ship, controls, stats, dt);
-  updateVelocity(ship, controls, stats, dt);
+  updateVelocity(ship, controls, stats, dt, choked);
   ship.position = add(ship.position, scale(ship.velocity, dt));
   return events;
 };
@@ -332,6 +339,7 @@ const updateVelocity = (
   controls: Controls,
   stats: ShipStats,
   dt: number,
+  choked: boolean,
 ): void => {
   const right = rotate(ship.orientation, vec(1, 0, 0));
   const up = rotate(ship.orientation, vec(0, 1, 0));
@@ -341,7 +349,7 @@ const updateVelocity = (
   let z = dot(ship.velocity, forward);
   // Charging keeps the momentum too, so you can go from coasting straight back into warp.
   const coasting =
-    ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
+    choked || ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
 
   if (ship.drive === 'warp') {
     x = approach(x, 0, stats.warpSpoolTime / 4, dt);
@@ -367,10 +375,12 @@ const updateVelocity = (
   const speed = length(velocity);
   if (ship.drive !== 'warp' && speed > stats.thrusterSpeed) {
     const limited =
-      coasting
+      choked
+        ? approach(speed, stats.thrusterSpeed, DEBRIS_STOP_TIME, dt)
+        : coasting
         ? coastDown(speed, stats.thrusterSpeed, stats.coastDrag, dt)
         : approach(speed, stats.thrusterSpeed, stats.warpExitTime, dt);
     velocity = scale(velocity, limited / speed);
   }
-  ship.velocity = velocity;
+  ship.velocity = choked ? scale(velocity, Math.exp(-dt / DEBRIS_DRAG_TIME)) : velocity;
 };

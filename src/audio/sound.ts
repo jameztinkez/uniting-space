@@ -109,6 +109,8 @@ export class Sound {
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');
+      case 'debris':
+        return event.inside ? this.play('debris') : undefined;
       case 'collected':
         return this.play('collected');
       case 'hold-full':

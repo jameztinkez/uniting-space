@@ -9,6 +9,9 @@ export const GOODS = {
   water: { name: 'Water', group: 'Mineral', value: 12 },
   hydrogen: { name: 'Hydrogen', group: 'Gas', value: 13 },
   helium: { name: 'Helium-3', group: 'Gas', value: 34 },
+  scrap: { name: 'Scrap', group: 'Salvage', value: 9 },
+  alloys: { name: 'Alloys', group: 'Salvage', value: 42 },
+  relics: { name: 'Relics', group: 'Salvage', value: 160 },
 } as const;
 
 export type GoodId = keyof typeof GOODS;

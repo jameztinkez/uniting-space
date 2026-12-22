@@ -39,6 +39,13 @@ const stopDistance = (p: Place): number => {
 /** Turns the autopilot on, off or towards somewhere new, as the pilot asks. */
 export const updateAutopilot = (world: World, controls: Controls, events: WorldEvent[]): void => {
   const { autopilot } = world;
+  if (world.debris) {
+    // It never saw the debris coming, and cannot find a way through.
+    const place = autopilot ?? knownPlaces(world).find((p) => p.id === controls.autopilot);
+    world.autopilot = null;
+    if (place) events.push({ type: 'autopilot', status: 'lost', place });
+    return;
+  }
   if (controls.autopilot && !controls.manual) {
     const place = knownPlaces(world).find((p) => p.id === controls.autopilot);
     if (!place) return;
@@ -116,7 +123,7 @@ const escape = (from: Vec3, direct: Vec3, zones: Place[]): Vec3 => {
 
 const warpObstacles = (world: World, target: Place): Obstacle[] =>
   knownPlaces(world)
-    .filter((p) => p !== target)
+    .filter((p) => p !== target && !p.debris)
     .map((p) => ({
       centre: p.position,
       // Something can sit inside its neighbour's gravity. Then pass as wide as the target allows.
@@ -130,7 +137,7 @@ const solidObstacles = (world: World, target: Place): Obstacle[] => {
   const from = world.ship.position;
   const obstacles: Obstacle[] = [];
   for (const p of knownPlaces(world)) {
-    if (p.kind === 'cloud') continue;
+    if (p.kind === 'cloud' || p.debris) continue;
     const inside = distance(p.position, from) < p.radius * 1.1;
     if (p.kind === 'field' && inside) {
       for (const rock of world.rocks.get(p.id) ?? []) {

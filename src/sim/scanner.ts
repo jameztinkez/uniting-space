@@ -17,6 +17,7 @@ export const stepScanner = (world: World, wanted: boolean, dt: number, events: W
   // Plasma smothers the scanner, so what a cloud hides only shows from inside it.
   const revealed = nearby.filter((p) => p.hidden && !p.detected && !p.charted && (!p.cloud || p.cloud === world.cloud?.id));
   for (const p of revealed) p.detected = true;
+  for (const p of nearby) if (p.debris) p.detected = true;
 
   const faint = world.places
     .filter((p) => p.hidden && !p.detected && !p.charted && range(p) < FAINT_RANGE)

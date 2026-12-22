@@ -39,11 +39,16 @@ const station = z.strictObject({ ...common });
 
 const field = z.strictObject({
   ...common,
+  /**
+   * Debris knocks ships out of warp and chokes their engines, leaving only thrusters. It is on nobody's
+   * charts: the autopilot flies straight into it, and it is not a contact until scanned or found.
+   */
+  kind: z.enum(['rock', 'debris']).default('rock'),
   radius: z.number().min(500).max(8000),
   count: z.int().min(10).max(800),
   rockSize: z.tuple([z.number().min(4), z.number().max(200)]),
   /** What the rocks are made of, most common first. */
-  yields: z.array(z.enum(GOOD_IDS)).min(1).max(4).default(['iron', 'silicates']),
+  yields: z.array(z.enum(GOOD_IDS)).min(1).max(4).optional(),
   colour,
   seed,
 });

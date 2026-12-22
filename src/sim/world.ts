@@ -27,6 +27,8 @@ export interface Place {
   hidden: boolean;
   /** For wormholes: the system and wormhole at the other end. */
   leadsTo: { system: string; wormhole: string } | null;
+  /** A field of wreckage rather than rock. */
+  debris: boolean;
   charted: boolean;
   /** Found by the scanner, so it shows as a contact even if hidden. */
   detected: boolean;
@@ -58,7 +60,8 @@ export type WorldEvent =
   | { type: 'cloud'; place: Place; inside: boolean }
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
-  | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off'; place: Place }
+  | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost'; place: Place }
+  | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'hold-full' }
@@ -84,6 +87,8 @@ export interface World {
   insideWormhole: Place | null;
   /** The plasma cloud the player is hiding in. */
   cloud: Place | null;
+  /** The debris field the player is stuck in. */
+  debris: Place | null;
   /** Where the autopilot is heading, while it is on. */
   autopilot: Place | null;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
@@ -121,7 +126,9 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     place('star', def.star, def.star.radius, 5000, 12_000),
     ...def.planets.map((p) => place('planet', p, p.radius, 1500 + p.radius * 0.45, 6000)),
     ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
-    ...def.fields.map((f) => place('field', f, f.radius, 1200, 2000)),
+    ...def.fields.map((f) => (f.kind === 'debris'
+      ? { ...place('field', f, f.radius, 0, 1000), debris: true }
+      : place('field', f, f.radius, 1200, 2000))),
     ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
     ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
@@ -141,6 +148,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     gravitySource: null,
     insideWormhole: null,
     cloud: null,
+    debris: null,
     autopilot: null,
     haven: null,
     time: 0,
@@ -182,6 +190,7 @@ const place = (
   radius,
   hidden: false,
   leadsTo: null,
+  debris: false,
   charted: false,
   detected: false,
   cloud: null,
@@ -189,9 +198,9 @@ const place = (
   chartRadius: radius + chartMargin,
 });
 
-/** Places the pilot knows about: everything except hidden places not yet found. */
-export const knownPlaces = (world: World): Place[] => 
-  world.places.filter((p) => p.charted || p.detected || !p.hidden);
+/** Places the pilot knows about: everything except hidden places and debris not yet found. */
+export const knownPlaces = (world: World): Place[] =>
+  world.places.filter((p) => p.charted || p.detected || !(p.hidden || p.debris));
 
 /** The known place whose gravity will end the warp within this many seconds on the current course, if any. */
 export const gravityAhead = (world: World, seconds: number): Place | null => {
@@ -244,9 +253,16 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     events.push({ type: 'cloud', place, inside: cloud !== null });
   }
 
+  const debris = world.places.find((p) => p.debris && within(p)) ?? null;
+  if (debris !== world.debris) {
+    const place = (debris ?? world.debris)!;
+    world.debris = debris;
+    events.push({ type: 'debris', place, inside: debris !== null });
+  }
+
   updateAutopilot(world, pilot, events);
   const controls = world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot;
-  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt)) {
+  for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt, world.debris !== null)) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
   if (ship.drive !== 'warp') softenApproach(world, ship);
@@ -301,6 +317,11 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
   events.push({ type: 'relaunched' });
 };
 
+const DEFAULT_YIELDS: Record<FieldDef['kind'], GoodId[]> = {
+  rock: ['iron', 'silicates'],
+  debris: ['scrap', 'scrap', 'alloys', 'relics'],
+};
+
 const scatterRocks = (field: FieldDef): Rock[] => {
   const rng = createRng(field.seed);
   // A stream of its own, so changing what a field is made of never moves its rocks.
@@ -317,7 +338,7 @@ const scatterRocks = (field: FieldDef): Rock[] => {
       radius,
       orientation: fromRotationVector(vec(rng() * 6, rng() * 6, rng() * 6)),
       variant: Math.floor(rng() * ROCK_VARIANTS),
-      good: pickYield(field.yields, oreRng()),
+      good: pickYield(field.yields ?? DEFAULT_YIELDS[field.kind], oreRng()),
       ore: oreIn(radius),
       renewsAt: 0,
     };
