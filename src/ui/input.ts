@@ -2,7 +2,7 @@ import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { type MouseSettings, loadMouseSettings, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'help' | 'settings' | 'mute';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -32,10 +32,14 @@ export class Input {
   private warp = false;
   private scan = false;
   private nextLock = false;
+  /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
+  private manual = false;
 
   constructor(surface: HTMLElement, onCommand: (command: Command) => void) {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      const flying = HELD.has(e.code) && e.code !== LASER_KEY && e.code !== TORPEDO_KEY;
+      if (!e.repeat && (flying || e.code === 'KeyZ' || e.code === 'KeyC')) this.manual = true;
       if (HELD.has(e.code)) this.held.add(e.code);
       else if (e.code === 'Space') { if (!e.repeat) this.setMouseFlight(!this.mouseFlight); }
       else if (e.code === 'KeyZ') { if (!e.repeat) this.cut = true; }
@@ -43,6 +47,10 @@ export class Input {
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
       else if (e.code === 'KeyT') onCommand('next-target');
+      else if (e.code === 'KeyP') {
+        // A flight key pressed after this one still wins, even within the same frame.
+        if (!e.repeat) { this.manual = false; onCommand('autopilot'); }
+      }
       else if (e.code === 'KeyM') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
       else if (e.code === 'KeyO') { if (!e.repeat) onCommand('settings'); }
@@ -101,9 +109,11 @@ export class Input {
       nextLock: this.nextLock,
       fireLaser: (buttons & 1) !== 0 || this.held.has(LASER_KEY),
       fireTorpedo: (buttons & 2) !== 0 || this.held.has(TORPEDO_KEY),
+      autopilot: null,
+      manual: this.manual,
       aim: null,
     };
-    this.cut = this.warp = this.scan = this.nextLock = false;
+    this.cut = this.warp = this.scan = this.nextLock = this.manual = false;
     return controls;
   }
 

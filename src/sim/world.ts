@@ -4,6 +4,7 @@ import {
 import {
   type Arms, type Bolt, type Defences, type Torpedo, createArms, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
+import { fly, updateAutopilot } from './autopilot';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
@@ -47,6 +48,7 @@ export type WorldEvent =
   | { type: 'wormhole'; place: Place }
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
+  | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off'; place: Place }
   | { type: 'weapons-locked' }
   | { type: 'no-torpedoes' }
   | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }
@@ -67,6 +69,8 @@ export interface World {
   /** What is currently holding the warp drive down, if anything. */
   gravitySource: Place | null;
   insideWormhole: Place | null;
+  /** Where the autopilot is heading, while it is on. */
+  autopilot: Place | null;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
   haven: Place | null;
   /** Seconds the player has spent in this system. */
@@ -109,6 +113,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     rocks: new Map(def.fields.map((f) => [f.id, scatterRocks(f)])),
     gravitySource: null,
     insideWormhole: null,
+    autopilot: null,
     haven: null,
     time: 0,
     leftAt: null,
@@ -195,12 +200,14 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   return events;
 };
 
-const stepPlayer = (world: World, controls: Controls, dt: number, events: WorldEvent[]): void => {
+const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEvent[]): void => {
   const { ship } = world;
   const within = (p: Place): boolean => distance(p.position, ship.position) < p.gravityRadius;
   world.gravitySource = world.places.find(within) ?? null;
   world.haven = world.places.find((p) => p.kind === 'station' && within(p)) ?? null;
 
+  updateAutopilot(world, pilot, events);
+  const controls = world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot;
   for (const event of stepShip(ship, controls, world.stats, world.gravitySource !== null, dt)) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
@@ -243,6 +250,7 @@ const service = (world: World, dt: number): void => {
 
 const relaunch = (world: World, events: WorldEvent[]): void => {
   world.relaunchIn = 0;
+  world.autopilot = null;
   world.ship = launchShip(world.def, world.places, world.stats);
   world.defences = { shield: world.stats.shield, hull: world.stats.hull, sinceHit: 0 };
   world.arms = createArms(world.stats);

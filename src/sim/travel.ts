@@ -66,6 +66,7 @@ export const jump = (universe: Universe, { system, wormhole }: Exit): World => {
     world.torpedoes = [];
     world.lock = null;
     world.insideWormhole = null;
+    world.autopilot = null;
     world.evadingFor = 0;
   }
   // Only one system runs at a time, so the clocks of all of them add up to the time played.

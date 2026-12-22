@@ -148,6 +148,10 @@ export interface Controls {
   nextLock: boolean;
   fireLaser: boolean;
   fireTorpedo: boolean;
+  /** One-shot: the id of a place to fly to by autopilot. The same place again turns it off. */
+  autopilot: string | null;
+  /** One-shot: the pilot touched a flight control, which takes over from the autopilot. */
+  manual: boolean;
   /** Point to shoot at, relative to the ship. Null shoots straight ahead. */
   aim: Vec3 | null;
 }
@@ -167,6 +171,8 @@ export const NO_CONTROLS: Readonly<Controls> = {
   nextLock: false,
   fireLaser: false,
   fireTorpedo: false,
+  autopilot: null,
+  manual: false,
   aim: null,
 };
 

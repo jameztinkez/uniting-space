@@ -1,0 +1,177 @@
+import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
+import { type Controls, forwardOf } from './ship';
+import { type Place, type World, type WorldEvent, knownPlaces } from './world';
+
+/** Room to leave when passing something: enough for its gravity to miss us in warp, or its surface otherwise. */
+const GRAVITY_CLEARANCE = 300;
+const SURFACE_CLEARANCE = 200;
+const ROCK_CLEARANCE = 60;
+/** Rocks further away than this can wait. */
+const ROCK_SIGHT = 1500;
+/** Typical average speeds, for judging whether a warp is worth the time it takes to charge. */
+const CRUISE_ESTIMATE = 230;
+const WARP_ESTIMATE = 4500;
+const WARP_OVERHEAD = 5;
+/** Start charging once pointing roughly the right way; the turn finishes before the warp begins. */
+const CHARGE_ANGLE = 1.2;
+/** Leave warp rather than swing round further than this. */
+const WARP_ANGLE = 0.6;
+const STOPPED = 15;
+
+interface Obstacle {
+  centre: Vec3;
+  radius: number;
+}
+
+/** How far from the centre of a place to stop. */
+const stopDistance = (p: Place): number => {
+  switch (p.kind) {
+    case 'station': return p.radius + 350;
+    case 'wormhole': return p.radius + 400;
+    case 'field': return p.radius + 700;
+    // Nothing to do at the surface, and warp is close at hand again from here.
+    default: return p.gravityRadius - 300;
+  }
+};
+
+/** Turns the autopilot on, off or towards somewhere new, as the pilot asks. */
+export const updateAutopilot = (world: World, controls: Controls, events: WorldEvent[]): void => {
+  const { autopilot } = world;
+  if (controls.autopilot && !controls.manual) {
+    const place = knownPlaces(world).find((p) => p.id === controls.autopilot);
+    if (!place) return;
+    world.autopilot = place === autopilot ? null : place;
+    events.push({ type: 'autopilot', status: world.autopilot ? 'engaged' : 'off', place });
+  } else if (autopilot && controls.manual) {
+    world.autopilot = null;
+    events.push({ type: 'autopilot', status: 'off', place: autopilot });
+  }
+};
+
+/** Flies towards the chosen place using the ship's own controls. The pilot keeps the weapons and scanner. */
+export const fly = (world: World, place: Place, pilot: Controls, events: WorldEvent[]): Controls => {
+  const { ship, stats } = world;
+  const controls: Controls = {
+    ...pilot, yaw: 0, pitch: 0, roll: 0, strafeX: 0, strafeY: 0, throttleChange: 0,
+    thruster: false, brake: false, toggleEngineCut: false, toggleWarp: false,
+  };
+  const offset = sub(place.position, ship.position);
+  const range = length(offset);
+  const remaining = range - stopDistance(place);
+  const speed = length(ship.velocity);
+
+  if (remaining <= 0 && ship.drive === 'normal') {
+    if (speed < STOPPED) {
+      world.autopilot = null;
+      ship.throttle = 0;
+      events.push({ type: 'autopilot', status: 'arrived', place });
+      return controls;
+    }
+    return { ...controls, toggleEngineCut: ship.engineCut, brake: !ship.engineCut };
+  }
+
+  const direct = scale(offset, 1 / range);
+  const zones = world.places.filter((p) => p !== place && distance(p.position, ship.position) < p.gravityRadius);
+  const wayOut = Math.max(0, ...zones.map((p) => p.gravityRadius - distance(p.position, ship.position)));
+  const worthWarping =
+    range > place.gravityRadius &&
+    remaining / CRUISE_ESTIMATE > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
+
+  const course = worthWarping && zones.length === 0
+    ? around(ship.position, direct, range, warpObstacles(world, place))
+    : around(ship.position, worthWarping ? escape(ship.position, direct, zones) : direct, range, solidObstacles(world, place));
+  const angle = angleBetween(forwardOf(ship), course);
+
+  if (ship.drive === 'warp') {
+    // Warp turns so wide that a place too far to one side could be circled for ever.
+    const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
+    controls.toggleWarp = angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    return steer(world, controls, course, 5);
+  }
+
+  steer(world, controls, course, 2);
+  controls.thruster = angle < 0.3 && remaining > 400;
+  if (ship.drive === 'charging') return controls;
+  if (worthWarping && !world.gravitySource && angle < CHARGE_ANGLE) return { ...controls, toggleWarp: true };
+
+  // Leftover warp speed in the right direction is faster than the engine, so ride it while it lasts.
+  const coasting =
+    speed > stats.thrusterSpeed && remaining > speed * 0.6 && dot(ship.velocity, course) > speed * 0.95;
+  controls.toggleEngineCut = ship.engineCut && !coasting;
+  ship.throttle = angle > 1 ? 0.25 : clamp(remaining / stats.maxSpeed, 0.15, 1);
+  return controls;
+};
+
+/** The quickest way out of gravity that still makes some progress. */
+const escape = (from: Vec3, direct: Vec3, zones: Place[]): Vec3 => {
+  if (zones.length === 0) return direct;
+  const outward = normalize(zones.map((p) => normalize(sub(from, p.position))).reduce(add));
+  return dot(outward, direct) > 0.3 ? direct : normalize(add(outward, scale(direct, 0.5)));
+};
+
+const warpObstacles = (world: World, target: Place): Obstacle[] =>
+  knownPlaces(world)
+    .filter((p) => p !== target)
+    .map((p) => ({
+      centre: p.position,
+      // Something can sit inside its neighbour's gravity. Then pass as wide as the target allows.
+      radius: Math.max(
+        p.radius + SURFACE_CLEARANCE,
+        Math.min(p.gravityRadius + GRAVITY_CLEARANCE, distance(p.position, target.position) * 0.97),
+      ),
+    }));
+
+const solidObstacles = (world: World, target: Place): Obstacle[] => {
+  const from = world.ship.position;
+  const obstacles: Obstacle[] = [];
+  for (const p of knownPlaces(world)) {
+    const inside = distance(p.position, from) < p.radius * 1.1;
+    if (p.kind === 'field' && inside) {
+      for (const rock of world.rocks.get(p.id) ?? []) {
+        const centre = add(p.position, rock.position);
+        if (distance(centre, from) < ROCK_SIGHT) obstacles.push({ centre, radius: rock.radius + ROCK_CLEARANCE });
+      }
+    } else if (p !== target) {
+      obstacles.push({ centre: p.position, radius: p.radius + SURFACE_CLEARANCE });
+    }
+  }
+  return obstacles;
+};
+
+/** Bends a course just enough to skim past whatever blocks it within `reach` metres. */
+const around = (from: Vec3, wanted: Vec3, reach: number, obstacles: Obstacle[]): Vec3 => {
+  let course = wanted;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let blocker: Obstacle | null = null;
+    let nearest = reach;
+    for (const o of obstacles) {
+      const offset = sub(o.centre, from);
+      const along = dot(offset, course);
+      const spare = o.radius ** 2 - (dot(offset, offset) - along * along);
+      if (along <= 0 || spare <= 0) continue;
+      const entry = along - Math.sqrt(spare);
+      if (entry < nearest) {
+        nearest = entry;
+        blocker = o;
+      }
+    }
+    if (!blocker) return course;
+    const offset = sub(blocker.centre, from);
+    const range = length(offset);
+    const towards = scale(offset, 1 / range);
+    let aside = sub(course, scale(towards, dot(course, towards)));
+    if (length(aside) < 1e-3) aside = cross(towards, Math.abs(towards.y) < 0.9 ? vec(0, 1, 0) : vec(1, 0, 0));
+    // The edge of the obstacle as seen from here. Too close already: head slightly away from it.
+    const edge = range > blocker.radius ? Math.asin(blocker.radius / range) + 0.01 : 1.75;
+    course = add(scale(towards, Math.cos(edge)), scale(normalize(aside), Math.sin(edge)));
+  }
+  return course;
+};
+
+const steer = (world: World, controls: Controls, course: Vec3, gain: number): Controls => {
+  const { x, y, z, w } = world.ship.orientation;
+  const local = rotate({ x: -x, y: -y, z: -z, w }, course);
+  controls.yaw = clamp(Math.atan2(local.x, local.z) * gain, -1, 1);
+  controls.pitch = clamp(Math.asin(clamp(local.y, -1, 1)) * gain, -1, 1);
+  return controls;
+};
