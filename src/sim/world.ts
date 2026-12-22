@@ -160,6 +160,8 @@ export interface World {
   rings: Ring[];
   /** Seconds the player has been thrusting away from their course. */
   evadingFor: number;
+  /** Which way they have been going lately. */
+  course: Vec3;
   bolts: Bolt[];
   torpedoes: Torpedo[];
   /** Counts down to a fresh ship after the player is destroyed. Zero while flying. */
@@ -247,6 +249,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     freighters: createFreighters(def, places),
     rings: createRings(def, places),
     evadingFor: 0,
+    course: vec(),
     bolts: [],
     torpedoes: [],
     relaunchIn: 0,

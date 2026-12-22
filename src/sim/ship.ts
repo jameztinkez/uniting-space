@@ -24,8 +24,8 @@ export interface ShipStats {
   /** Time constant for reaching the speed you asked for. */
   engineResponse: number;
   brakeResponse: number;
-  /** Time constant for losing sideways speed. Higher means the ship drifts wider in turns. */
-  driftResponse: number;
+  /** Time constant for moving sideways when asked to. Turning needs none: under power the ship goes where it points. */
+  strafeResponse: number;
   /** Acceleration available while the engine is cut and the ship is coasting. */
   coastAcceleration: number;
   pitchRate: number;
@@ -81,14 +81,14 @@ export interface TorpedoStats {
 }
 
 export const STARTER_SHIP: ShipStats = {
-  maxSpeed: 120,
-  reverseSpeed: 40,
-  thrusterSpeed: 260,
-  strafeSpeed: 70,
-  engineResponse: 0.8,
-  brakeResponse: 0.5,
-  driftResponse: 1.1,
-  coastAcceleration: 70,
+  maxSpeed: 500,
+  reverseSpeed: 120,
+  thrusterSpeed: 1000,
+  strafeSpeed: 160,
+  engineResponse: 0.4,
+  brakeResponse: 0.3,
+  strafeResponse: 0.12,
+  coastAcceleration: 100,
   pitchRate: 1.15,
   yawRate: 1.25,
   rollRate: 2.2,
@@ -111,7 +111,7 @@ export const STARTER_SHIP: ShipStats = {
   weaponPower: 100,
   weaponRecharge: 18,
   laser: { damage: 8, speed: 1400, range: 1500, interval: 0.13, power: 3.5 },
-  torpedo: { damage: 150, speed: 480, turnRate: 1.9, life: 9, interval: 1.5, capacity: 6 },
+  torpedo: { damage: 150, speed: 700, turnRate: 2.2, life: 9, interval: 1.5, capacity: 6 },
   mineCapacity: 6,
 };
 
@@ -126,6 +126,8 @@ export interface ShipState {
   previousOrientation: Quat;
   /** Turn rate in the ship's own frame, radians per second. */
   angularVelocity: Vec3;
+  /** Sideways and upward speed the pilot has asked for, while under power. */
+  slide: Vec3;
   throttle: number;
   engineCut: boolean;
   drive: Drive;
@@ -204,11 +206,13 @@ export type ShipEvent =
   | 'engine-restored';
 
 const THROTTLE_RATE = 0.9;
+const ARRIVAL_THROTTLE = 0.3;
 const THRUSTER_RESTART = 0.2;
 const LEVEL_RATE = 0.9;
 /** Time constants for losing speed to debris, engine cut or not: warp speed at once, the rest unless you keep thrusting. */
 const DEBRIS_STOP_TIME = 0.35;
-const DEBRIS_DRAG_TIME = 4;
+const DEBRIS_DRAG_TIME = 3;
+const DEBRIS_SPEED = 260;
 
 export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats): ShipState => ({
   position,
@@ -217,6 +221,7 @@ export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats):
   previousOrientation: orientation,
   velocity: vec(),
   angularVelocity: vec(),
+  slide: vec(),
   throttle: 0,
   engineCut: false,
   drive: 'normal',
@@ -288,7 +293,10 @@ const updateDrive = (
   if (ship.drive !== 'normal' && gravityLocked) {
     // Losing a charge must not cost the speed you were coasting at.
     if (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed) ship.engineCut = true;
+    const arriving = ship.drive === 'warp';
     leaveWarp('warp-interrupted', 'warp-interrupted');
+    // Something large is close ahead, so come in gently.
+    if (arriving) ship.throttle = ARRIVAL_THROTTLE;
   }
 
   if (ship.drive === 'charging') {
@@ -363,9 +371,8 @@ const updateVelocity = (
     hindrance !== null || ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
 
   if (ship.drive === 'warp') {
-    x = approach(x, 0, stats.warpSpoolTime / 4, dt);
-    y = approach(y, 0, stats.warpSpoolTime / 4, dt);
-    z = approach(z, stats.warpSpeed, stats.warpSpoolTime, dt);
+    x = y = 0;
+    z = approach(Math.max(0, z), stats.warpSpeed, stats.warpSpoolTime, dt);
   } else if (coasting) {
     const push = stats.coastAcceleration * dt;
     x += controls.strafeX * push;
@@ -377,20 +384,23 @@ const updateVelocity = (
       : controls.brake
         ? -stats.reverseSpeed
         : ship.throttle * stats.maxSpeed;
-    x = approach(x, controls.strafeX * stats.strafeSpeed, stats.driftResponse, dt);
-    y = approach(y, controls.strafeY * stats.strafeSpeed, stats.driftResponse, dt);
-    z = approach(z, target, controls.brake ? stats.brakeResponse : stats.engineResponse, dt);
+    // Under power there is no inertia to fight: all speed is along the nose at once, plus what the pilot strafes.
+    x = ship.slide.x = approach(ship.slide.x, controls.strafeX * stats.strafeSpeed, stats.strafeResponse, dt);
+    y = ship.slide.y = approach(ship.slide.y, controls.strafeY * stats.strafeSpeed, stats.strafeResponse, dt);
+    z = approach(Math.max(z, controls.brake ? -stats.reverseSpeed : 0), target, controls.brake ? stats.brakeResponse : stats.engineResponse, dt);
   }
 
+  if (coasting || ship.drive === 'warp') ship.slide = vec();
   let velocity = add(add(scale(right, x), scale(up, y)), scale(forward, z));
   const speed = length(velocity);
-  if (ship.drive !== 'warp' && speed > stats.thrusterSpeed) {
+  const most = hindrance === 'debris' ? DEBRIS_SPEED : stats.thrusterSpeed;
+  if (ship.drive !== 'warp' && speed > most) {
     const limited =
       hindrance === 'debris'
-        ? approach(speed, stats.thrusterSpeed, DEBRIS_STOP_TIME, dt)
+        ? approach(speed, most, DEBRIS_STOP_TIME, dt)
         : coasting
         ? coastDown(speed, stats.thrusterSpeed, stats.coastDrag, dt)
-        : approach(speed, stats.thrusterSpeed, stats.warpExitTime, dt);
+        : approach(speed, stats.maxSpeed, stats.warpExitTime, dt);
     velocity = scale(velocity, limited / speed);
   }
   ship.velocity = hindrance === 'debris' ? scale(velocity, Math.exp(-dt / DEBRIS_DRAG_TIME)) : velocity;

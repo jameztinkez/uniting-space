@@ -9,6 +9,8 @@ const BOUNCE = 0.35;
 
 /** How much faster you may close on something large for each metre between you and its surface. */
 const CLOSING_RATE = 1.5;
+/** The most speed left when it touches. */
+const TOUCH_SPEED = 260;
 
 /** Places a ship can fly into. */
 const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud';
@@ -51,7 +53,7 @@ export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
     if (isOpen(p) || p.kind === 'field' || p.kind === 'ring') continue;
     if (isHollow(p)) {
-      softenShell(p, mover, world.stats.thrusterSpeed);
+      softenShell(p, mover);
       continue;
     }
     const offset = sub(p.position, mover.position);
@@ -59,7 +61,7 @@ export const softenApproach = (world: World, mover: Mover): void => {
     const towards = scale(offset, 1 / range);
     const closing = dot(mover.velocity, towards);
     const gap = Math.max(0, range - p.radius - HULL_CLEARANCE);
-    const limit = world.stats.thrusterSpeed + gap * CLOSING_RATE;
+    const limit = TOUCH_SPEED + gap * CLOSING_RATE;
     if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
   }
 };
@@ -69,8 +71,7 @@ export const softenRings = (world: World, mover: Mover): void => {
   for (const p of world.places) {
     if (p.kind !== 'ring') continue;
     const speed = length(mover.velocity);
-    const freely = world.stats.thrusterSpeed;
-    if (speed <= freely || distance(p.position, mover.position) > speed / CLOSING_RATE + p.radius) continue;
+    if (speed <= TOUCH_SPEED || distance(p.position, mover.position) > speed / CLOSING_RATE + p.radius) continue;
     const from = toHull(p, mover.position);
     const way = scale(sub(toHull(p, add(mover.position, mover.velocity)), from), 1 / speed);
     // How far to the plane of the ring, and how wide of the middle that is. Edge on, the rim is simply in the way.
@@ -82,7 +83,7 @@ export const softenRings = (world: World, mover: Mover): void => {
     const thick = RING.tube + HULL_CLEARANCE;
     if (flat ? wide > RING.radius + thick || Math.abs(landing.z) > thick : Math.abs(wide - RING.radius) > thick) continue;
     const gap = Math.max(0, ahead - (flat ? RING.radius : 0) - thick);
-    const limit = freely + gap * CLOSING_RATE;
+    const limit = TOUCH_SPEED + gap * CLOSING_RATE;
     if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
   }
 };
@@ -139,9 +140,9 @@ const bounceOffShell = (p: HollowPlace, mover: Mover): boolean => {
 };
 
 /** As for solid things, unless the ship is on course for a door. */
-const softenShell = (p: HollowPlace, mover: Mover, freely: number): void => {
+const softenShell = (p: HollowPlace, mover: Mover): void => {
   const speed = length(mover.velocity);
-  if (speed <= freely) return;
+  if (speed <= TOUCH_SPEED) return;
   const offset = sub(mover.position, p.position);
   const range = length(offset);
   const outside = range > p.radius;
@@ -151,7 +152,7 @@ const softenShell = (p: HollowPlace, mover: Mover, freely: number): void => {
   if (!landing || doorAt(p.shell, landing)) return;
   const towards = scale(offset, (outside ? -1 : 1) / range);
   const closing = dot(mover.velocity, towards);
-  const limit = freely + Math.max(0, Math.abs(range - face) - HULL_CLEARANCE) * CLOSING_RATE;
+  const limit = TOUCH_SPEED + Math.max(0, Math.abs(range - face) - HULL_CLEARANCE) * CLOSING_RATE;
   if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
 };
 

@@ -315,7 +315,7 @@ export class View {
     rotation.set(q.x, q.y, q.z, q.w);
 
     const speed = length(ship.velocity);
-    const rush = clamp((speed - 120) / 140, 0, 1) * 0.1 + clamp((speed - 300) / 4500, 0, 1) * (WARP_FOV - NORMAL_FOV - 0.1);
+    const rush = clamp((speed - 500) / 500, 0, 1) * 0.1 + clamp((speed - 1000) / 4000, 0, 1) * (WARP_FOV - NORMAL_FOV - 0.1);
     this.camera.fov = approach(this.camera.fov, NORMAL_FOV + (this.calm ? 0 : rush), 0.25, seconds);
 
     const shake = this.calm

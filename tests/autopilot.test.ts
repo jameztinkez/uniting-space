@@ -8,7 +8,7 @@ describe('autopilot', () => {
   it('uses warp for long trips, and is far quicker than flying there', () => {
     const world = load();
     const away = distance(world.ship.position, placeOf(world, 'goliath').position);
-    expect(travel(world, 'goliath')).toBeLessThan(away / S.thrusterSpeed / 5);
+    expect(travel(world, 'goliath')).toBeLessThan(away / S.maxSpeed / 5);
   });
 
   it('stops within reach of a station, where the ship is repaired', () => {

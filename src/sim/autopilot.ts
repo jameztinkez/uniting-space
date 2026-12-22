@@ -12,7 +12,7 @@ const ROCK_CLEARANCE = 60;
 /** Rocks further away than this can wait. */
 const ROCK_SIGHT = 1500;
 /** Typical average speeds, for judging whether a warp is worth the time it takes to charge. */
-const CRUISE_ESTIMATE = 230;
+const CRUISE_ESTIMATE = 700;
 const WARP_ESTIMATE = 4500;
 const WARP_OVERHEAD = 5;
 /** Start charging once pointing roughly the right way; the turn finishes before the warp begins. */
@@ -134,7 +134,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   }
 
   steer(world, controls, course, 2);
-  controls.thruster = angle < 0.3 && remaining > 400;
+  controls.thruster = angle < 0.3 && remaining > 1500;
   if (ship.drive === 'charging') return controls;
   if (worthWarping && !world.gravitySource && angle < CHARGE_ANGLE) return { ...controls, toggleWarp: true };
 

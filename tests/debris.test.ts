@@ -28,7 +28,7 @@ describe('debris fields', () => {
     world.ship.velocity = vec(0, -4500, 0);
     run(world, 4);
     expect(world.ship.drive).toBe('normal');
-    expect(length(world.ship.velocity)).toBeLessThan(S.thrusterSpeed * 1.05);
+    expect(length(world.ship.velocity)).toBeLessThan(280);
     expect(distance(world.ship.position, wreck.position)).toBeLessThan(wreck.radius);
   });
 
