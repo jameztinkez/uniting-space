@@ -11,11 +11,13 @@ export interface Pilot {
   parts: PartId[];
   gear: GearId[];
   loadout: Loadout;
+  /** Things there was only ever one of, which this pilot has. */
+  taken: string[];
 }
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [] };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -32,6 +34,7 @@ const progressFile = z.object({
       gear: z.array(z.enum(GEAR_IDS)),
       colours: z.partialRecord(z.enum(PAINTED), colour),
     }),
+    taken: z.array(z.string()).default([]),
   }),
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,

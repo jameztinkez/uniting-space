@@ -226,5 +226,18 @@
       "yields": ["water", "crystals", "helium"],
       "seed": 77
     }
+  ],
+  "derelicts": [
+    {
+      "id": "the-long-patience",
+      "name": "The Long Patience",
+      "description": "A colony ship that never arrived. Nobody has found the rest of her crew.",
+      "position": [-38000, -12000, -92000],
+      "turned": 30,
+      "leaning": 12,
+      "cargo": ["alloys", "electronics", "relics"],
+      "credits": 1500,
+      "log": "Day 2,190. Goliath is no closer. I have told the children that we meant to stop here, and that the lights outside are other ships."
+    }
   ]
 }

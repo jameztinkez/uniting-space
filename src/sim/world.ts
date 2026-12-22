@@ -12,9 +12,10 @@ import { type Freighter, createFreighters, stepFreighters } from './freighters';
 import type { Gun } from './guns';
 import { type Ring, createRings, stepRings } from './rings';
 import { COMET_GRAVITY, type Comet, type Ride, createComets, stepComets, updateRide } from './comets';
+import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './derelicts';
 import { stepHeat } from './heat';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
-import { FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
+import { DERELICT, DERELICT_REACH, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
@@ -30,7 +31,7 @@ import { type Shell, doorOf, shellAround } from './shell';
 import { collide, softenApproach, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -93,6 +94,8 @@ export type WorldEvent =
   | { type: 'comet'; place: Place; inside: boolean }
   | { type: 'hole'; place: Place; inside: boolean }
   | { type: 'swallowed'; place: Place }
+  /** `log` is what the ship's log says, at the moment it is found. */
+  | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
@@ -163,6 +166,7 @@ export interface World {
   lock: Target | null;
   raiders: Raider[];
   freighters: Freighter[];
+  derelicts: Derelict[];
   rings: Ring[];
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
@@ -224,9 +228,11 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       ...place('hole', x, x.radius, x.radius * (HOLE_REACH - 1), 25_000), heatRadius: x.radius * HOLE_DANGER,
       orientation: lookRotation(vec(...x.tilt)),
     })),
+    ...def.derelicts.map((d) => ({ ...place('derelict', d, DERELICT_REACH, 1200, 5000), hull: DERELICT, orientation: lying(d) })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   const comets = createComets(def, places);
+  const derelicts = createDerelicts(def, places);
   for (const p of places) {
     if (!p.shell) p.enclosure = shellAround(places, p.position)?.id ?? null;
     const around = places.find((c) => c.kind === 'cloud' && c !== p && distance(c.position, p.position) < c.radius);
@@ -261,11 +267,12 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     hold: {},
     mining: createMining(),
     tractor: createTractor(),
-    crates: [],
+    crates: derelicts.flatMap((d) => stow(d, pilot.taken)),
     mines: [],
     lock: null,
     raiders: createRaiders(def),
     freighters: createFreighters(def, places),
+    derelicts,
     rings: createRings(def, places),
     comets,
     ride: null,
@@ -362,6 +369,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   }
   stepFreighters(world, dt, events);
   stepRings(world, dt, events);
+  stepDerelicts(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);

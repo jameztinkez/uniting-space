@@ -15,6 +15,8 @@ export interface Hull {
   ring?: { radius: number; tube: number };
   /** Where ships fly in, looking outwards along +Z. Null if there is no way in. */
   berth: Vec3 | null;
+  /** The spaces inside, for hulls with walls between them. The tractor beam only works within one. */
+  rooms?: Block[];
 }
 
 /** Room a ship needs on every side. Much closer than to a planet, so it can fly indoors. */
@@ -75,9 +77,10 @@ export const FREIGHTER_BODY: Block[] = [
 export const FREIGHTER_DOOR = box(44, 0, -266, 88, 116, 10);
 export const DOOR_TRAVEL = 90;
 const doorsAt = (x: number): Block[] => [1, -1].map((side) => ({ ...FREIGHTER_DOOR, at: vec(side * x, 0, FREIGHTER_DOOR.at.z) }));
+const FREIGHTER_HOLD = [box(0, 0, -101, 176, 116, 322)];
 export const FREIGHTER: Record<'shut' | 'open', Hull> = {
-  shut: { blocks: [...FREIGHTER_BODY, ...doorsAt(FREIGHTER_DOOR.at.x)], balls: [], berth: null },
-  open: { blocks: [...FREIGHTER_BODY, ...doorsAt(FREIGHTER_DOOR.at.x + DOOR_TRAVEL)], balls: [], berth: null },
+  shut: { blocks: [...FREIGHTER_BODY, ...doorsAt(FREIGHTER_DOOR.at.x)], balls: [], berth: null, rooms: FREIGHTER_HOLD },
+  open: { blocks: [...FREIGHTER_BODY, ...doorsAt(FREIGHTER_DOOR.at.x + DOOR_TRAVEL)], balls: [], berth: null, rooms: FREIGHTER_HOLD },
 };
 export const FREIGHTER_REACH = 345;
 
@@ -85,6 +88,48 @@ export const FREIGHTER_REACH = 345;
 export const RING = { radius: 240, tube: 42 };
 export const RING_HULL: Hull = { blocks: [], balls: [], ring: RING, berth: null };
 export const RING_REACH = 305;
+
+/**
+ * A ship longer than most stations, torn in two. The stern lies open at the front, with three rooms one behind
+ * the other and another way out through the roof of the last; the bow drifts beside it.
+ */
+export const DERELICT_ROOMS = {
+  hold: box(0, 0, 280, 320, 220, 440), engineering: box(0, 0, -120, 320, 220, 360),
+  reactor: box(0, 0, -560, 320, 220, 520), quarters: box(470, -190, 425, 210, 166, 510),
+};
+export const DERELICT_CORE = { at: vec(-70, -20, -690), radius: 48 };
+export const DERELICT: Hull = {
+  blocks: [
+    // Floor, roof with a hole in it, and sides with a gash in one.
+    box(0, -120, -250, 360, 20, 1500), box(0, 120, -820, 360, 20, 360), box(0, 120, 20, 360, 20, 960),
+    box(120, 120, -550, 120, 20, 180), box(-120, 120, -550, 120, 20, 180),
+    box(-170, 0, -250, 20, 220, 1500), box(170, 0, -450, 20, 220, 1100), box(170, 0, 380, 20, 220, 240),
+    box(170, 85, 180, 20, 50, 160), box(170, -85, 180, 20, 50, 160),
+    // The wall between hold and engineering, with its doorway to the left.
+    box(-145, 0, 60, 30, 220, 16), box(75, 0, 60, 170, 220, 16), box(-70, 85, 60, 120, 50, 16), box(-70, -85, 60, 120, 50, 16),
+    // Between engineering and the reactor, up and to the right.
+    box(150, 0, -300, 20, 220, 16), box(-70, 0, -300, 180, 220, 16), box(80, 105, -300, 120, 10, 16), box(80, -65, -300, 120, 90, 16),
+    box(0, 0, -826, 320, 220, 12),
+    // Engines, tower and pipes.
+    box(0, 0, -915, 360, 240, 166), box(-100, 0, -1040, 130, 150, 90), box(100, 0, -1040, 130, 150, 90),
+    box(0, 165, -790, 180, 70, 260), box(0, 225, -830, 110, 50, 150), box(38, 290, -840, 10, 80, 10),
+    box(-190, 60, -120, 20, 30, 900), box(190, 50, -480, 20, 40, 620), box(-190, -50, -420, 20, 50, 500),
+    // What is left of the frame where she broke.
+    box(-170, -60, 535, 20, 60, 70), box(-100, 120, 530, 80, 20, 60), box(110, -120, 555, 60, 20, 110), box(170, 70, 522, 20, 50, 44), box(20, -120, 520, 40, 20, 40),
+    // Cargo that never arrived, and what the reactor stands on.
+    box(112, -85, 330, 60, 50, 90), box(118, -92, 250, 50, 36, 44), box(-124, -80, 420, 50, 60, 60), box(-110, -90, -230, 70, 40, 60),
+    box(-70, -90, -690, 70, 40, 70), box(-70, 74, -690, 40, 72, 40),
+    // The bow.
+    box(470, -281, 430, 242, 16, 540), box(470, -99, 430, 242, 16, 540), box(357, -190, 430, 16, 166, 540), box(583, -190, 430, 16, 166, 540),
+    box(470, -190, 690, 242, 198, 20), box(470, -190, 735, 190, 150, 70), box(470, -190, 795, 120, 100, 50),
+    box(370, -90, 146, 30, 20, 40), box(570, -281, 140, 40, 16, 50), box(470, -76, 520, 120, 30, 150),
+  ],
+  balls: [DERELICT_CORE],
+  // In front of the open end of the stern.
+  berth: vec(0, 0, 300),
+  rooms: Object.values(DERELICT_ROOMS),
+};
+export const DERELICT_REACH = 1120;
 
 export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
@@ -153,8 +198,27 @@ export const overlap = (solid: Solid, point: Vec3, room = SHIP_ROOM): { normal: 
 
 export const isInHull = (solid: Solid, point: Vec3): boolean => overlap(solid, point, 0.01) !== null;
 
-/** True if a point is inside the hold of a cargo ship. */
-export const isInHold = (ship: Omit<Solid, 'hull'>, point: Vec3): boolean => {
-  const p = toHull(ship, point);
-  return Math.abs(p.x) < 88 && Math.abs(p.y) < 58 && p.z > -262 && p.z < 60;
+/** Which room of a hull a point is in, or -1 if it is in none of them. */
+export const roomOf = (solid: Omit<Solid, 'hull'> & { hull: Hull | null }, point: Vec3): number => {
+  const p = toHull(solid, point);
+  return solid.hull?.rooms?.findIndex(({ at, half }) => Math.abs(p.x - at.x) < half.x && Math.abs(p.y - at.y) < half.y && Math.abs(p.z - at.z) < half.z) ?? -1;
+};
+
+/** True if no wall of the hull stands between two points. */
+export const inSight = (solid: Solid, from: Vec3, to: Vec3): boolean => {
+  const [a, b] = [toHull(solid, from), toHull(solid, to)];
+  return !solid.hull.blocks.some(({ at, half }) => {
+    let [enter, leave] = [0, 1];
+    for (const axis of ['x', 'y', 'z'] as const) {
+      const [start, way] = [a[axis] - at[axis], b[axis] - a[axis]];
+      if (Math.abs(way) < 1e-9) {
+        if (Math.abs(start) >= half[axis]) return false;
+        continue;
+      }
+      const [near, far] = [(-half[axis] - start) / way, (half[axis] - start) / way];
+      enter = Math.max(enter, Math.min(near, far));
+      leave = Math.min(leave, Math.max(near, far));
+    }
+    return enter < leave;
+  });
 };

@@ -55,4 +55,6 @@ A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly
 
 `holes` are black holes. `radius` is the point nothing comes back from, and the pull reaches nine times as far: from half way in an ordinary engine cannot get out, and closer still not even thrusters can. A ship that cuts its engine falls past freely, which bends its path. Nothing else may sit within the pull. See `src/sim/holes.ts`.
 
+`derelicts` are giant wrecks to fly inside. `turned` points the open end, `leaning` tips them over, `cargo` is what lies in the holds, best last, and `log` is what the captain wrote, found beside the safe with `credits` in it. Their guns wake when somebody takes something, and what a pilot takes is gone for good. The rooms are in `src/sim/hulls.ts`, the rest in `src/sim/derelicts.ts`.
+
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

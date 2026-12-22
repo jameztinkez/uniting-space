@@ -3,7 +3,7 @@ import { loadSystems } from '../src/data/systems';
 import { damageTarget } from '../src/sim/combat';
 import { stepFreighters } from '../src/sim/freighters';
 import { GUN_BOUNTY } from '../src/sim/guns';
-import { fromHull, isInHold, isInHull } from '../src/sim/hulls';
+import { fromHull, isInHull, roomOf } from '../src/sim/hulls';
 import { add, distance, length, lookRotation, rotate, scale, sub, vec } from '../src/sim/math';
 import { type Controls, NO_CONTROLS, STARTER_SHIP as S } from '../src/sim/ship';
 import { SystemFileError, parseSystem } from '../src/sim/system';
@@ -16,6 +16,7 @@ const run = (world: World, seconds: number, controls: Partial<Controls> = {}): W
 
 const load = () => {
   const world = createWorld(loadSystems()[0]!, S);
+  world.crates = [];
   world.raiders = [];
   return { world, freighter: world.freighters[0]! };
 };
@@ -88,7 +89,7 @@ describe('raider cargo ships', () => {
     expect(length(freighter.place.velocity)).toBe(0);
     expect(world.crates).toHaveLength(8);
     for (const crate of world.crates) {
-      expect(isInHold(freighter.place, crate.position)).toBe(true);
+      expect(roomOf(freighter.place, crate.position)).toBe(0);
       expect(isInHull({ ...freighter.place, hull: freighter.place.hull! }, crate.position)).toBe(false);
     }
   });
@@ -100,7 +101,7 @@ describe('raider cargo ships', () => {
     world.ship.velocity = add(freighter.place.velocity, rotate(freighter.place.orientation, vec(0, 0, 150)));
     for (const gun of freighter.guns) gun.stunnedFor = 99;
     run(world, 6);
-    expect(isInHold(freighter.place, world.ship.position)).toBe(false);
+    expect(roomOf(freighter.place, world.ship.position)).toBe(-1);
 
     disarm(world);
     run(world, 12);
@@ -109,7 +110,7 @@ describe('raider cargo ships', () => {
     expect(world.hold).toEqual({});
     world.ship.velocity = rotate(freighter.place.orientation, vec(0, 0, 120));
     const events = run(world, 4, { useBeam: true });
-    expect(isInHold(freighter.place, world.ship.position)).toBe(true);
+    expect(roomOf(freighter.place, world.ship.position)).toBe(0);
     events.push(...run(world, 15, { useBeam: true }));
     expect(events.filter((e) => e.type === 'salvaged').length).toBeGreaterThan(2);
     expect(Object.values(world.hold).reduce((a, b) => a + b, 0)).toBeGreaterThan(10);

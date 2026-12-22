@@ -14,6 +14,7 @@ const run = (world: World, seconds: number, controls: Partial<Controls> = {}): W
 /** A ship so many radii from the hole, facing away from it unless told otherwise. */
 const near = (radii: number, facing: Vec3 = vec(1, 0, 0)) => {
   const world = createWorld(loadSystems()[1]!, S);
+  world.crates = [];
   world.raiders = world.raiders.slice(0, 1);
   const hole = world.places.find((p) => p.kind === 'hole')!;
   world.ship.position = world.ship.previousPosition = add(hole.position, vec(hole.radius * radii, 0, 0));
