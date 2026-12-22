@@ -30,7 +30,9 @@ const formatDistance = (metres: number): string =>
   metres < 1000 ? `${Math.max(0, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`;
 
 export class Hud {
-  private target: Place | null = null;
+  target: Place | null = null;
+  /** Called when the pilot picks a target, but not when a scan does. */
+  onChoose: (place: Place) => void = () => {};
   private highlighted: Place[] = [];
   private highlightUntil = 0;
   private readonly rows = new Map<string, { button: HTMLButtonElement; name: HTMLElement; range: HTMLElement }>();
@@ -103,7 +105,13 @@ export class Hud {
   nextTarget(): void {
     const places = this.byDistance();
     const current = places.findIndex((p) => p === this.target);
-    this.target = places[(current + 1) % places.length] ?? null;
+    const next = places[(current + 1) % places.length];
+    if (next) this.choose(next);
+  }
+
+  private choose(place: Place): void {
+    this.target = place;
+    this.onChoose(place);
   }
 
   announce(event: WorldEvent): void {
@@ -114,6 +122,8 @@ export class Hud {
         return this.toast(event.place.name, 'The way through is closed.');
       case 'scan':
         return this.showScan(event);
+      case 'autopilot':
+        return this.showAutopilot(event);
       case 'weapons-locked':
         return this.toast('', 'Weapons are offline during warp. Cut the engine with Z to coast and fire.');
       case 'no-torpedoes':
@@ -134,7 +144,8 @@ export class Hud {
       case 'ship': {
         const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
         if (event.event === 'warp-blocked') this.toast('', `Too close to ${source} to warp. Fly clear first.`);
-        if (event.event === 'warp-interrupted') this.toast('', `Pulled out of warp by ${source}. Cut the engine first to coast through.`);
+        // The autopilot meant to stop there.
+        if (event.event === 'warp-interrupted' && !this.world.autopilot) this.toast('', `Pulled out of warp by ${source}. Cut the engine first to coast through.`);
       }
     }
   }
@@ -165,9 +176,21 @@ export class Hud {
     this.updateHostiles(frame, toScreen);
   }
 
+  private showAutopilot({ status, place }: Extract<WorldEvent, { type: 'autopilot' }>): void {
+    const name = labelOf(place);
+    if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
+    else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? '; fly in to go through' : ''}.`);
+  }
+
   private describeMode(speed: number): string {
-    const { ship, stats, relaunchIn, gravitySource } = this.world;
+    const { ship, stats, relaunchIn, gravitySource, autopilot } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
+    if (autopilot) {
+      if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
+      if (ship.drive === 'warp') return 'Autopilot, in warp';
+      return gravitySource && gravitySource !== autopilot ? 'Autopilot, leaving gravity' : 'Autopilot on';
+    }
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
     if (ship.drive === 'warp') {
       return gravityAhead(this.world, GRAVITY_WARNING) ? 'Gravity ahead, Z to coast' : 'Warp, weapons offline';
@@ -225,7 +248,7 @@ export class Hud {
         const range = document.createElement('span');
         button.append(name, range);
         button.addEventListener('click', () => {
-          this.target = p;
+          this.choose(p);
           button.blur();
         });
         const item = document.createElement('li');

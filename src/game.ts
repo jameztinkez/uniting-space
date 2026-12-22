@@ -37,6 +37,8 @@ export class Game {
   private readonly hud: Hud;
   private journey: Journey | null = null;
   private pending = 0;
+  /** Place to hand the autopilot at the next step, if the pilot asked. */
+  private course: string | null = null;
 
   static async create(canvas: HTMLCanvasElement, universe: Universe): Promise<Game> {
     const painter = new Painter();
@@ -57,10 +59,15 @@ export class Game {
     this.input = new Input(canvas, (command) => {
       if (command === 'next-target') this.hud.nextTarget();
       else if (command === 'mute') toggleMute();
+      else if (command === 'autopilot') this.toggleAutopilot();
       else if (command === 'settings') this.hud.toggleSettings();
       else this.hud.toggleHelp();
     });
     bindMouseControls(this.input);
+    // Choosing somewhere else with the autopilot on changes course.
+    this.hud.onChoose = (place) => {
+      if (this.world.autopilot && this.world.autopilot !== place) this.course = place.id;
+    };
     this.prepareNeighbours();
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
   }
@@ -109,7 +116,14 @@ export class Game {
     const range = lock ? distance(lock.position, ship.position) : 800;
     const { pointer } = this.input;
     const aim = pointer ? this.view.aimPoint(pointer.x, pointer.y, range) : null;
-    return { ...this.input.take(), aim };
+    const { course } = this;
+    this.course = null;
+    return { ...this.input.take(), autopilot: course, aim };
+  }
+
+  private toggleAutopilot(): void {
+    // A scan may have moved the target since, but the same key must still turn it off.
+    this.course = (this.world.autopilot ?? this.hud.target)?.id ?? null;
   }
 
   /** Begins the trip through a wormhole. Returns false if it leads nowhere. */
@@ -146,6 +160,7 @@ export class Game {
     flash(1100);
     // Anything pressed in the tunnel should not take effect now.
     this.input.take();
+    this.course = null;
     this.pending = 0;
     this.journey = null;
     this.prepareNeighbours();
