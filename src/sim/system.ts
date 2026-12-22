@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GOOD_IDS } from './goods';
+import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
@@ -122,6 +123,27 @@ const ring = z.strictObject({
   towards: z.tuple([z.number(), z.number(), z.number()]).refine((d) => d.some((n) => n !== 0), 'needs a direction'),
 });
 
+/**
+ * A comet on a long orbit round the star. `position` is its closest point to the star and `towards` the way it is
+ * going there; `furthest` is how far from the star the other end of the orbit is.
+ */
+const comet = z.strictObject({
+  ...common,
+  towards: z.tuple([z.number(), z.number(), z.number()]),
+  furthest: z.number().max(MAX_EXTENT),
+  /** Time to go round once. */
+  minutes: z.number().min(3).max(120),
+  /** How far round it is at the start, from 0 to 1. */
+  startsAt: z.number().min(0).max(1).default(0),
+  radius: z.number().min(150).max(1000),
+  /** How long its tail is. */
+  tail: z.number().min(4000).max(30_000).default(12_000),
+  colour,
+  /** What the ice holds besides the gas of its tail, most common first. */
+  yields: z.array(z.enum(GOOD_IDS)).min(1).max(4).default(['water', 'crystals']),
+  seed,
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -140,6 +162,7 @@ const systemSchema = z.strictObject({
   rings: z.array(ring).max(6).default([]),
   clouds: z.array(cloud).max(6).default([]),
   spheres: z.array(sphere).max(2).default([]),
+  comets: z.array(comet).max(3).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -147,6 +170,7 @@ export type PlanetDef = z.infer<typeof planet>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;
+export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
 
 /** Raiders attack anyone this close to them. */
@@ -212,8 +236,9 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     if (both) problems.push(`${s.id}: cannot both sell and want ${both}`);
   }
   problems.push(...def.freighters.flatMap((f) => routeProblems(def, f, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
+  problems.push(...def.comets.flatMap((c) => orbitProblems(def, c, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   const seen = new Set<string>();
-  for (const { id } of [...all, ...def.freighters]) {
+  for (const { id } of [...all, ...def.freighters, ...def.comets]) {
     if (seen.has(id)) problems.push(`${id}: this id is used more than once`);
     seen.add(id);
   }
@@ -292,6 +317,38 @@ const routeProblems = (
       const to = sub(toVec(other.position), from);
       const along = Math.min(1, Math.max(0, (to.x * leg.x + to.y * leg.y + to.z * leg.z) / Math.max(1, long * long)));
       if (distance(to, scale(leg, along)) < other.radius + FREIGHTER_REACH + ROUTE_CLEARANCE) problems.add(`${id}: its route passes too close to ${other.id}`);
+    }
+  });
+  return [...problems];
+};
+
+/** Room a comet needs on every side, so its gas sweeps over nobody who is not looking for it. */
+const ORBIT_CLEARANCE = 3500;
+const FASTEST_COMET = 1200;
+
+const orbitProblems = (def: SystemDef, comet: CometDef, solids: { id: string; position: [number, number, number]; radius: number }[]): string[] => {
+  const star = toVec(def.star.position);
+  if (!hasDirection(comet, star)) return [`${comet.id}: towards must point across the line to the star`];
+  if (comet.furthest < distance(toVec(comet.position), star)) return [`${comet.id}: furthest is closer to the star than its closest point`];
+  const problems = new Set<string>();
+  const path = orbitSamples(comet, star);
+  const lap = comet.minutes * 60;
+  // It is at its quickest closest to the star.
+  if (distance(orbitPoint({ ...comet, startsAt: 0 }, star, 0), orbitPoint({ ...comet, startsAt: 0 }, star, lap / 2000)) / (lap / 2000) > FASTEST_COMET) {
+    problems.add(`${comet.id}: too fast to catch, so give it more minutes`);
+  }
+  const others = [
+    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatReach(s.radius) } : s)),
+    { id: 'spawn', position: def.spawn.position, radius: 0 },
+    ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number], radius: 0 })),
+  ];
+  path.forEach((from, i) => {
+    const leg = sub(path[(i + 1) % path.length]!, from);
+    const long = distance(leg, vec());
+    for (const other of others) {
+      const to = sub(toVec(other.position), from);
+      const along = Math.min(1, Math.max(0, (to.x * leg.x + to.y * leg.y + to.z * leg.z) / (long * long)));
+      if (distance(to, scale(leg, along)) < other.radius + comet.radius + ORBIT_CLEARANCE) problems.add(`${comet.id}: its orbit passes too close to ${other.id}`);
     }
   });
   return [...problems];

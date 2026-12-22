@@ -62,7 +62,7 @@ export const checkRoutes = (def: SystemDef, part: number): void => {
       const target = placeOf(world, to);
       world.ship.orientation = lookRotation(sub(world.ship.position, target.position));
       travel(world, to);
-      if (target.kind !== 'freighter') expect(length(world.ship.velocity)).toBeLessThan(20);
+      if (target.kind !== 'freighter' && target.kind !== 'comet') expect(length(world.ship.velocity)).toBeLessThan(20);
       expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.gravityRadius - target.radius);
     }
   });
