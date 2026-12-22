@@ -70,6 +70,63 @@ void main() {
   #include<logDepthFragment>
 }`;
 
+// Covers the whole screen, whatever the camera does.
+const SCREEN = `
+precision highp float;
+attribute vec3 position;
+varying vec2 vPlace;
+void main() {
+  vPlace = position.xy;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+// Looks down a twisting tube: the closer to the middle of the screen, the further along it.
+const TUNNEL = `
+precision highp float;
+varying vec2 vPlace;
+uniform float time;
+uniform float travel;
+uniform float aspect;
+uniform float progress;
+uniform vec3 from;
+uniform vec3 to;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Repeats every 'period' cells around the tube, so there is no seam.
+float noise(vec2 p, float period) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mod(i.x, period);
+  float b = mod(i.x + 1.0, period);
+  return mix(mix(hash(vec2(a, i.y)), hash(vec2(b, i.y)), f.x),
+             mix(hash(vec2(a, i.y + 1.0)), hash(vec2(b, i.y + 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 p = vPlace * vec2(aspect, 1.0);
+  p += vec2(sin(time * 0.9), cos(time * 0.7)) * 0.16 * (1.0 - min(length(p), 1.0));
+  float r = length(p) + 0.001;
+  float depth = 0.55 / r;
+  float around = atan(p.y, p.x) / 6.2831853 + 0.5 + depth * 0.05 + time * 0.03;
+  float along = depth + travel;
+  float cloud = noise(vec2(around * 10.0, along * 0.9), 10.0) * 0.6
+              + noise(vec2(around * 24.0, along * 2.1), 24.0) * 0.4;
+  float threads = pow(noise(vec2(around * 64.0, along * 0.35), 64.0), 5.0);
+  float ribs = pow(0.5 + 0.5 * sin(along * 3.2 + cloud * 5.0), 6.0);
+  // The wormhole's own blue and amber wind round each other, warmed or cooled by the star ahead.
+  float strand = 0.5 + 0.5 * sin((around * 3.0 + along * 0.22) * 6.2831853 + cloud * 2.5);
+  vec3 star = mix(from, to, progress);
+  vec3 cool = vec3(0.10, 0.24, 1.0);
+  vec3 warm = vec3(1.0, 0.42, 0.12);
+  vec3 tint = mix(mix(cool, warm, smoothstep(0.3, 0.75, strand)), star, 0.12 + threads * 0.6);
+  float light = cloud * cloud * 1.5 + threads * 1.6 + ribs * 0.3;
+  light *= smoothstep(0.02, 0.5, r);
+  // The far end opens up as the ship gets there.
+  float mouth = exp(-r * mix(16.0, 1.6, progress * progress * progress));
+  gl_FragColor = vec4(tint * light + mix(vec3(1.0), to, 0.35) * mouth * (0.35 + progress), 1.0);
+}`;
+
+Effect.ShadersStore['screenVertexShader'] = SCREEN;
+Effect.ShadersStore['tunnelFragmentShader'] = TUNNEL;
 Effect.ShadersStore['spaceVertexShader'] = VERTEX;
 Effect.ShadersStore['atmosphereFragmentShader'] = ATMOSPHERE;
 Effect.ShadersStore['wormholeFragmentShader'] = WORMHOLE;
@@ -95,5 +152,15 @@ export const wormholeMaterial = (name: string, scene: Scene): ShaderMaterial => 
   });
   material.backFaceCulling = false;
   material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const tunnelMaterial = (scene: Scene): ShaderMaterial => {
+  const material = new ShaderMaterial('tunnel', scene, { vertex: 'screen', fragment: 'tunnel' }, {
+    attributes: ['position'],
+    uniforms: ['time', 'travel', 'aspect', 'progress', 'from', 'to'],
+  });
+  material.backFaceCulling = false;
+  material.disableDepthWrite = true;
   return material;
 };

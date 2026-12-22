@@ -26,6 +26,10 @@ export class Marker {
     parent.append(this.root);
   }
 
+  remove(): void {
+    this.root.remove();
+  }
+
   hide(): void {
     this.root.hidden = true;
   }

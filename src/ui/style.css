@@ -118,6 +118,8 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #settings :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .hint kbd + span, .hint kbd:not(:first-child) { margin-left: 4px; }
 
+#flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #dfe9ff; }
+
 #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 8vw;
   background: linear-gradient(90deg, rgb(5 6 11 / 0.86), rgb(5 6 11 / 0.1) 70%); }
 #title h1 { font-size: clamp(3.4rem, 9vw, 7.5rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.01em; }

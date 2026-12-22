@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Vec3, distance, vec } from './math';
+import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
  * The solar system file format. The game, the future editor, player submissions and
@@ -49,6 +49,8 @@ const wormhole = z.strictObject({
   ...common,
   /** Hidden wormholes stay off the contact list until a ship flies close. */
   hidden: z.boolean().default(false),
+  /** The wormhole at the other end. Without it, or if that system is not available, the way is closed. */
+  leadsTo: z.strictObject({ system: common.id, wormhole: common.id }).optional(),
 });
 
 /** A group of hostile ships that circles a spot and attacks pilots who come near. */
@@ -78,6 +80,7 @@ const systemSchema = z.strictObject({
 export type SystemDef = z.infer<typeof systemSchema>;
 export type PlanetDef = z.infer<typeof planet>;
 export type FieldDef = z.infer<typeof field>;
+export type WormholeDef = z.infer<typeof wormhole>;
 
 /** Raiders attack anyone this close to them. */
 export const RAIDER_SIGHT = 4500;
@@ -85,6 +88,18 @@ export const STATION_RADIUS = 150;
 export const WORMHOLE_RADIUS = 220;
 
 export const toVec = (p: readonly [number, number, number]): Vec3 => vec(p[0], p[1], p[2]);
+
+/** How far in front of a wormhole ships come out. */
+const ARRIVAL_DISTANCE = WORMHOLE_RADIUS + 400;
+/** Open space needed around that point. */
+const ARRIVAL_CLEARANCE = 600;
+
+/** Where ships appear when they come out of a wormhole, facing the star. */
+export const arrivalPoint = (def: SystemDef, from: WormholeDef): { point: Vec3; heading: Vec3 } => {
+  const mouth = toVec(from.position);
+  const heading = normalize(sub(toVec(def.star.position), mouth));
+  return { point: add(mouth, scale(heading, ARRIVAL_DISTANCE)), heading };
+};
 
 /** Every problem in one error, so a player fixing a system sees the whole list at once. */
 export class SystemFileError extends Error {
@@ -142,6 +157,41 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       problems.push(`${r.id}: raiders are too close to where players start`);
     }
   }
+  for (const w of def.wormholes) {
+    const { point } = arrivalPoint(def, w);
+    const blocked = [...solids, ...def.fields].find(
+      (s) => s.id !== w.id && distance(toVec(s.position), point) < s.radius + ARRIVAL_CLEARANCE,
+    );
+    if (blocked) problems.push(`${w.id}: ships would arrive too close to ${blocked.id}`);
+    for (const r of def.raiders) {
+      if (distance(toVec(r.position), point) < RAIDER_SIGHT * 1.5) {
+        problems.push(`${r.id}: raiders are too close to where ships arrive from ${w.id}`);
+      }
+    }
+  }
   if (![...solids, ...def.fields].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  return problems;
+};
+
+/** Checks that systems fit together: every link must reach a real wormhole that leads straight back. */
+export const networkProblems = (systems: SystemDef[]): string[] => {
+  const problems: string[] = [];
+  const byId = new Map<string, SystemDef>();
+  for (const def of systems) {
+    if (byId.has(def.id)) problems.push(`${def.id}: two systems share this id`);
+    byId.set(def.id, def);
+  }
+  for (const def of systems) {
+    for (const { id, leadsTo } of def.wormholes) {
+      if (!leadsTo) continue;
+      const here = `${def.id}, ${id}`;
+      const other = byId.get(leadsTo.system)?.wormholes.find((w) => w.id === leadsTo.wormhole);
+      if (!byId.has(leadsTo.system)) problems.push(`${here}: there is no system called ${leadsTo.system}`);
+      else if (!other) problems.push(`${here}: ${leadsTo.system} has no wormhole called ${leadsTo.wormhole}`);
+      else if (other.leadsTo?.system !== def.id || other.leadsTo.wormhole !== id) {
+        problems.push(`${here}: ${leadsTo.wormhole} in ${leadsTo.system} does not lead back here`);
+      }
+    }
+  }
   return problems;
 };

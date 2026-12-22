@@ -22,6 +22,8 @@ export interface Place {
   position: Vec3;
   radius: number;
   hidden: boolean;
+  /** For wormholes: the system and wormhole at the other end. */
+  leadsTo: { system: string; wormhole: string } | null;
   charted: boolean;
   /** Found by the scanner, so it shows as a contact even if hidden. */
   detected: boolean;
@@ -67,8 +69,10 @@ export interface World {
   insideWormhole: Place | null;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
   haven: Place | null;
-  /** Seconds since the system was entered. */
+  /** Seconds the player has spent in this system. */
   time: number;
+  /** Time played, across all systems, when the player last left this one. */
+  leftAt: number | null;
   random: () => number;
   scanCooldown: number;
   defences: Defences;
@@ -95,7 +99,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     ...def.planets.map((p) => place('planet', p, p.radius, 1500 + p.radius * 0.45, 6000)),
     ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
     ...def.fields.map((f) => place('field', f, f.radius, 1200, 2000)),
-    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden })),
+    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null })),
   ];
   return {
     def,
@@ -107,6 +111,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     insideWormhole: null,
     haven: null,
     time: 0,
+    leftAt: null,
     random: createRng(def.sky.seed),
     scanCooldown: 0,
     defences: { shield: stats.shield, hull: stats.hull, sinceHit: 0 },
@@ -141,6 +146,7 @@ const place = (
   position: toVec(source.position),
   radius,
   hidden: false,
+  leadsTo: null,
   charted: false,
   detected: false,
   gravityRadius: radius + gravityMargin,

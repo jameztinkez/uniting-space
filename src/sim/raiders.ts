@@ -120,6 +120,14 @@ export const sendHome = (raider: Raider): void => {
   raider.lostFor = raider.waryFor = 0;
 };
 
+/** Settles the raiders after the player has been in another system for `seconds`. */
+export const returnAfterAbsence = (world: World, seconds: number): void => {
+  for (const raider of world.raiders) {
+    if (!raider.alive) raider.deadFor += seconds;
+    if (raider.alive || raider.deadFor > RETURN_AFTER) sendHome(raider);
+  }
+};
+
 const patrolPoint = (raider: Raider, time: number): Vec3 => {
   const angle = raider.phase + time * 0.1;
   return add(raider.home, vec(Math.cos(angle) * 600, Math.sin(angle * 2) * 90, Math.sin(angle) * 600));

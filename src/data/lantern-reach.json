@@ -1,0 +1,124 @@
+{
+  "formatVersion": 1,
+  "id": "lantern-reach",
+  "name": "Lantern Reach",
+  "author": "Uniting Space",
+  "description": "A cold, bright star with one lamp left burning beside its wormhole.",
+  "sky": { "colour": "#1f7a78", "seed": 317 },
+  "spawn": { "position": [-49600, 4100, 15800], "facing": "lantern-station" },
+  "star": {
+    "id": "vigil",
+    "name": "Vigil",
+    "description": "Small, blue-white and very hot. Pilots here fly with their visors down.",
+    "position": [0, 0, 0],
+    "radius": 3200,
+    "colour": "#bcd4ff"
+  },
+  "planets": [
+    {
+      "id": "kiln",
+      "name": "Kiln",
+      "description": "Close enough to Vigil that the ground runs. Miners work the night side and never stop moving.",
+      "position": [9000, 300, -11000],
+      "kind": "lava",
+      "radius": 1400,
+      "seed": 61
+    },
+    {
+      "id": "saltmere",
+      "name": "Saltmere",
+      "description": "One ocean, no tides, and a thousand low islands. The nearest thing here to a holiday.",
+      "position": [31000, -1500, 20000],
+      "kind": "terran",
+      "radius": 2300,
+      "seed": 144
+    },
+    {
+      "id": "mother-dun",
+      "name": "Mother Dun",
+      "description": "The storms have names, and some of them are older than the station.",
+      "position": [-38000, -3000, 2000],
+      "kind": "gas",
+      "radius": 7000,
+      "seed": 27
+    },
+    {
+      "id": "little-dun",
+      "name": "Little Dun",
+      "description": "Mother Dun's only surviving moon. The other one is spread across the system.",
+      "position": [-45000, -1800, -11500],
+      "kind": "desert",
+      "radius": 900,
+      "seed": 90
+    },
+    {
+      "id": "brine",
+      "name": "Brine",
+      "description": "Its rings are frozen spray, thrown up by an ocean that has not quite finished freezing.",
+      "position": [6000, 5000, -64000],
+      "kind": "ice",
+      "radius": 3000,
+      "seed": 52,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "lantern-station",
+      "name": "Lantern Station",
+      "description": "Its keepers light the lamp for every ship that comes through the door, expected or not.",
+      "position": [-49000, 4000, 15000]
+    },
+    {
+      "id": "dun-skimworks",
+      "name": "Dun Skimworks",
+      "description": "Two hundred people, one gas giant, and a very long waiting list for leave.",
+      "position": [-29500, -1000, 14500]
+    },
+    {
+      "id": "saltmere-anchorage",
+      "name": "Saltmere Anchorage",
+      "description": "Traders wait here for buyers. The buyers wait on the beach.",
+      "position": [27500, -900, 15500]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-scree",
+      "name": "The Scree",
+      "description": "Loose ice, tumbling slowly. Pretty from outside.",
+      "position": [14000, 2000, 38000],
+      "radius": 5000,
+      "count": 440,
+      "rockSize": [12, 150],
+      "colour": "#9fb3bd",
+      "seed": 812
+    },
+    {
+      "id": "broken-moon",
+      "name": "The Broken Moon",
+      "description": "Whatever broke it did so from the inside.",
+      "position": [-20000, -6000, -32000],
+      "radius": 3500,
+      "count": 360,
+      "rockSize": [14, 190],
+      "colour": "#80604e",
+      "seed": 1999
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "lantern-door",
+      "name": "The Lantern Door",
+      "description": "The far side of The Quiet Door. Somebody has been keeping count of who comes through.",
+      "position": [-58000, 6000, 21000],
+      "leadsTo": { "system": "first-light", "wormhole": "quiet-door" }
+    }
+  ],
+  "raiders": [
+    { "id": "toll-keepers", "name": "Toll Keeper", "position": [-15000, 2500, 24000], "count": 2 },
+    { "id": "scree-jackals", "name": "Scree Jackal", "position": [8500, 2500, 32500], "count": 2 },
+    { "id": "moonbreakers", "name": "Moonbreaker", "position": [-15500, -5500, -28500], "count": 3 },
+    { "id": "brine-ghost", "name": "Brine Ghost", "position": [9000, 5500, -56500], "count": 1 }
+  ]
+}

@@ -3,7 +3,7 @@ import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineMa
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Constants } from '@babylonjs/core/Engines/constants';
-import { Engine } from '@babylonjs/core/Engines/engine';
+import type { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
@@ -27,7 +27,8 @@ import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type ShipModel, buildRock, buildShip, buildStation, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
-import { planetTexture, ringTexture, starTexture } from './textures';
+import type { SystemPainting } from './painting';
+import { ringTexture, sphereTexture } from './textures';
 
 const NORMAL_FOV = 0.95;
 const WARP_FOV = 1.4;
@@ -51,11 +52,10 @@ export interface ScreenPoint {
 }
 
 /**
- * Draws the world. The ship always sits at the origin and everything else is placed relative to it,
+ * Draws one solar system. The ship always sits at the origin and everything else is placed relative to it,
  * which keeps graphics-card precision high no matter how far the player flies.
  */
 export class View {
-  private readonly engine: Engine;
   private readonly scene: Scene;
   private readonly camera: TargetCamera;
   private readonly sun: PointLight;
@@ -66,6 +66,7 @@ export class View {
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
   private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
+  private readonly effects: DefaultRenderingPipeline;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private cameraOrientation: Quat;
   private lastPosition: Vec3;
@@ -73,11 +74,13 @@ export class View {
   private thrust = 0;
   private time = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement, world: World) {
-    this.engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false });
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    this.engine.setHardwareScalingLevel(1 / pixelRatio);
-    this.scene = new Scene(this.engine);
+  constructor(
+    private readonly engine: Engine,
+    private readonly canvas: HTMLCanvasElement,
+    world: World,
+    private readonly painting: SystemPainting,
+  ) {
+    this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.01, 0.012, 0.025, 1);
     this.scene.skipPointerMovePicking = true;
     this.cameraOrientation = world.ship.orientation;
@@ -98,7 +101,7 @@ export class View {
     ambient.groundColor = new Color3(0.05, 0.05, 0.09);
     ambient.specular = Color3.Black();
 
-    const sky = buildSky(this.scene, world.def.sky, pixelRatio);
+    const sky = buildSky(this.scene, world.def.sky, painting.nebula, 1 / engine.getHardwareScalingLevel());
     this.buildStar(world);
     for (const planet of world.def.planets) this.buildPlanet(planet);
     for (const place of world.places) {
@@ -118,7 +121,7 @@ export class View {
     // The sky is group 0; the depth buffer clears before group 1, so nothing can fall behind it.
     for (const mesh of this.scene.meshes) mesh.renderingGroupId = sky.includes(mesh as Mesh) ? 0 : 1;
 
-    const effects = new DefaultRenderingPipeline('effects', true, this.scene, [this.camera]);
+    const effects = (this.effects = new DefaultRenderingPipeline('effects', true, this.scene, [this.camera]));
     effects.samples = 4;
     effects.bloomEnabled = true;
     effects.bloomThreshold = 0.72;
@@ -129,12 +132,13 @@ export class View {
     effects.imageProcessing.vignetteWeight = 1.6;
     effects.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
     effects.imageProcessing.contrast = 1.12;
-
-    window.addEventListener('resize', () => this.engine.resize());
   }
 
-  onFrame(callback: (seconds: number) => void): void {
-    this.engine.runRenderLoop(() => callback(this.engine.getDeltaTime() / 1000));
+  /** Frees everything this system holds on the graphics card. */
+  dispose(): void {
+    this.effects.dispose();
+    this.scene.dispose();
+    this.engine.wipeCaches(true);
   }
 
   react(event: WorldEvent, world: World): void {
@@ -245,7 +249,7 @@ export class View {
     // First anchor: the light follows it.
     const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
     const surface = new StandardMaterial('star', this.scene);
-    surface.emissiveTexture = starTexture(this.scene, star.colour);
+    surface.emissiveTexture = sphereTexture(this.scene, this.painting.star);
     surface.disableLighting = true;
     surface.useLogarithmicDepth = true;
     const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 48 }, this.scene);
@@ -282,7 +286,7 @@ export class View {
   private buildPlanet(planet: PlanetDef): void {
     const position = { x: planet.position[0], y: planet.position[1], z: planet.position[2] };
     const root = this.anchor(planet.id, position);
-    const texture = planetTexture(this.scene, planet);
+    const texture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
     const surface = paint(this.scene, planet.id, '#ffffff', planet.kind === 'terran' ? 0.12 : 0.02);
     surface.diffuseTexture = texture;
     surface.specularPower = 24;

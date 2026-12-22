@@ -1,60 +1,11 @@
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
-import type { PlanetDef } from '../sim/system';
 import { createNoise, layered } from './noise';
+import { type Pixels, smooth } from './painting';
 
-type Rgb = [number, number, number];
-type Paint = (x: number, y: number, z: number) => Rgb;
-
-export const hexToRgb = (hex: string): Rgb => [
-  parseInt(hex.slice(1, 3), 16),
-  parseInt(hex.slice(3, 5), 16),
-  parseInt(hex.slice(5, 7), 16),
-];
-
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
-
-const smooth = (lo: number, hi: number, v: number): number => {
-  const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-  return t * t * (3 - 2 * t);
-};
-
-/** Blends through a list of [position, colour] stops. */
-const ramp = (stops: [number, Rgb][], v: number): Rgb => {
-  let previous = stops[0]!;
-  for (const stop of stops) {
-    if (v <= stop[0]) {
-      const span = stop[0] - previous[0];
-      return span > 0 ? mix(previous[1], stop[1], (v - previous[0]) / span) : stop[1];
-    }
-    previous = stop;
-  }
-  return previous[1];
-};
-
-/** Paints a wrap-around sphere map by sampling 3D space, so there is no seam or pinching. */
-const paintSphere = (scene: Scene, width: number, paint: Paint): Texture => {
-  const height = width / 2;
-  const data = new Uint8Array(width * height * 4);
-  for (let row = 0; row < height; row++) {
-    const latitude = ((row + 0.5) / height - 0.5) * Math.PI;
-    const y = Math.sin(latitude);
-    const ring = Math.cos(latitude);
-    for (let column = 0; column < width; column++) {
-      const longitude = (column / width) * Math.PI * 2;
-      const colour = paint(ring * Math.cos(longitude), y, ring * Math.sin(longitude));
-      const i = (row * width + column) * 4;
-      data[i] = colour[0];
-      data[i + 1] = colour[1];
-      data[i + 2] = colour[2];
-      data[i + 3] = 255;
-    }
-  }
+/** Sends a painted sphere map to the graphics card. */
+export const sphereTexture = (scene: Scene, { data, width, height }: Pixels): Texture => {
   const texture = RawTexture.CreateRGBATexture(
     data, width, height, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE,
   );
@@ -62,113 +13,6 @@ const paintSphere = (scene: Scene, width: number, paint: Paint): Texture => {
   texture.wrapV = Texture.CLAMP_ADDRESSMODE;
   texture.anisotropicFilteringLevel = 8;
   return texture;
-};
-
-const terran = (seed: number): Paint => {
-  const land = createNoise(seed);
-  const cloud = createNoise(seed + 1);
-  const stops: [number, Rgb][] = [
-    [0.0, [8, 28, 62]],
-    [0.46, [16, 62, 104]],
-    [0.505, [42, 122, 138]],
-    [0.515, [176, 164, 118]],
-    [0.55, [78, 108, 58]],
-    [0.64, [58, 82, 46]],
-    [0.72, [112, 98, 78]],
-    [0.8, [226, 226, 222]],
-  ];
-  return (x, y, z) => {
-    const h = layered(land, 6, x * 2.1 + 9, y * 2.1 + 9, z * 2.1 + 9);
-    let colour = ramp(stops, h);
-    const pole = Math.abs(y) + (h - 0.5) * 0.5;
-    colour = mix(colour, [232, 240, 244], smooth(0.84, 0.92, pole));
-    const warp = cloud(x * 3 + 5, y * 3 + 5, z * 3 + 5);
-    const c = layered(cloud, 5, x * 3 + warp * 1.6 + 20, y * 6 + 20, z * 3 + warp * 1.6 + 20);
-    return mix(colour, [246, 247, 248], smooth(0.52, 0.72, c) * 0.88);
-  };
-};
-
-const rocky = (seed: number, stops: [number, Rgb][], frequency: number): Paint => {
-  const noise = createNoise(seed);
-  return (x, y, z) => {
-    const bend = noise(x * 2 + 3, y * 2 + 3, z * 2 + 3) * 1.4;
-    const h = layered(noise, 6, x * frequency + bend + 9, y * frequency * 1.5 + 9, z * frequency + bend + 9);
-    return ramp(stops, h);
-  };
-};
-
-const lava = (seed: number): Paint => {
-  const noise = createNoise(seed);
-  return (x, y, z) => {
-    const h = layered(noise, 5, x * 3 + 9, y * 3 + 9, z * 3 + 9);
-    const crust = ramp([[0.3, [30, 22, 22]], [0.7, [82, 64, 58]]], h);
-    // Cracks follow the line where the noise crosses its midpoint.
-    const crack = 1 - Math.abs(layered(noise, 4, x * 4 + 30, y * 4 + 30, z * 4 + 30) - 0.5) * 2;
-    return mix(crust, [255, 128, 40], smooth(0.93, 0.995, crack));
-  };
-};
-
-const gas = (seed: number): Paint => {
-  const noise = createNoise(seed);
-  const stops: [number, Rgb][] = [
-    [0.2, [122, 84, 66]],
-    [0.38, [196, 152, 112]],
-    [0.5, [232, 208, 172]],
-    [0.62, [178, 122, 86]],
-    [0.8, [240, 226, 200]],
-  ];
-  return (x, y, z) => {
-    const swirl = layered(noise, 5, x * 3 + 9, y * 9 + 9, z * 3 + 9) - 0.5;
-    const band = layered(noise, 3, 4.5, (y + swirl * 0.16) * 7 + 40, 4.5);
-    return ramp(stops, band + swirl * 0.12);
-  };
-};
-
-const DESERT: [number, Rgb][] = [
-  [0.25, [92, 50, 34]],
-  [0.45, [168, 100, 60]],
-  [0.58, [206, 150, 96]],
-  [0.75, [234, 200, 150]],
-];
-const ICE: [number, Rgb][] = [
-  [0.25, [70, 106, 134]],
-  [0.45, [140, 176, 196]],
-  [0.56, [206, 224, 232]],
-  [0.75, [244, 248, 250]],
-];
-
-export const planetTexture = (scene: Scene, planet: PlanetDef): Texture => {
-  const paints: Record<PlanetDef['kind'], () => Paint> = {
-    terran: () => terran(planet.seed),
-    desert: () => rocky(planet.seed, DESERT, 2.4),
-    ice: () => rocky(planet.seed, ICE, 3),
-    lava: () => lava(planet.seed),
-    gas: () => gas(planet.seed),
-  };
-  return paintSphere(scene, 1024, paints[planet.kind]());
-};
-
-export const starTexture = (scene: Scene, colour: string): Texture => {
-  const base = hexToRgb(colour);
-  const noise = createNoise(1);
-  return paintSphere(scene, 512, (x, y, z) => {
-    const cell = layered(noise, 4, x * 14 + 40, y * 14 + 40, z * 14 + 40);
-    return mix(mix(base, [255, 150, 60], 0.2), [255, 246, 226], smooth(0.2, 0.75, cell));
-  });
-};
-
-/** Faint drifts of colour behind the stars. */
-export const nebulaTexture = (scene: Scene, colour: string, seed: number): Texture => {
-  const base = hexToRgb(colour);
-  const noise = createNoise(seed);
-  return paintSphere(scene, 1024, (x, y, z) => {
-    const bend = layered(noise, 3, x * 1.5 + 9, y * 1.5 + 9, z * 1.5 + 9) * 2.2;
-    const cloud = layered(noise, 5, x * 1.7 + bend + 20, y * 2.6 + 20, z * 1.7 + bend + 20);
-    const glow = smooth(0.46, 0.8, cloud);
-    const warm = noise(x + 50, y + 50, z + 50);
-    const tint = mix(base, [150, 84, 70], smooth(0.45, 0.8, warm));
-    return mix([4, 5, 10], tint, glow * 0.62);
-  });
 };
 
 /** A one-pixel-high strip read from the inner edge of a ring to the outer edge. */

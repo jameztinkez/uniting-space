@@ -93,9 +93,10 @@
     {
       "id": "quiet-door",
       "name": "The Quiet Door",
-      "description": "A stable wormhole that appears on no chart. It could lead to anyone's system.",
+      "description": "A stable wormhole that appears on no chart. The light coming through it is the wrong colour.",
       "position": [62000, -4000, -27000],
-      "hidden": true
+      "hidden": true,
+      "leadsTo": { "system": "lantern-reach", "wormhole": "lantern-door" }
     }
   ],
   "raiders": [

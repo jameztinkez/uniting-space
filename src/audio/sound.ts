@@ -4,7 +4,7 @@ import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
 import { EFFECTS, type EffectName, type Kit, createNoiseBuffer } from './effects';
 import { Loops } from './loops';
-import { loopLevels, placeSound } from './mix';
+import { SILENT, loopLevels, placeSound } from './mix';
 
 const STORAGE_KEY = 'uniting-space-sound';
 const HULL_ALARM_BELOW = 0.35;
@@ -66,6 +66,12 @@ export class Sound {
     this.settings = { ...this.settings, ...settings };
     save(STORAGE_KEY, this.settings);
     this.applySettings();
+  }
+
+  /** Entering or leaving the tunnel between two systems. */
+  travel(stage: 'enter' | 'exit'): void {
+    this.play(stage === 'enter' ? 'wormholeEnter' : 'wormholeExit');
+    if (stage === 'enter') this.loops?.set(SILENT);
   }
 
   update(world: World): void {

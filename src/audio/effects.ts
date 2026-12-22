@@ -187,6 +187,21 @@ export const EFFECTS = {
     tone(kit, at, 'sine', 130, 30, { decay: 1.4, peak: 0.95 });
     rush(kit, at, 'bandpass', 240, 5200, { attack: 0.05, decay: 1.5, peak: 0.85 }, 0.7);
   },
+  /** Fills the length of a wormhole tunnel, rising all the way. */
+  wormholeEnter: (kit, at) => {
+    const hot = driven(kit, 2.5, 0.8);
+    tone(hot, at, 'sine', 150, 30, { hold: 0.1, decay: 1.6, peak: 1 });
+    rush(kit, at, 'bandpass', 5200, 300, { attack: 0.02, decay: 1.2, peak: 0.9 }, 0.7);
+    rush(kit, at, 'bandpass', 220, 2600, { after: 0.3, attack: 2.6, decay: 0.7, peak: 0.75 }, 1.4);
+    [69.3, 103.8, 138.9, 207.4].forEach((note, i) =>
+      tone(kit, at, i % 2 ? 'sine' : 'triangle', note, note * 2, { after: 0.2 + i * 0.12, attack: 1.8, hold: 0.6, decay: 0.8, peak: 0.16 }));
+  },
+  wormholeExit: (kit, at) => {
+    const hot = driven(kit, 2.5, 1);
+    tone(hot, at, 'sine', 190, 34, { hold: 0.08, decay: 1.5, peak: 1 });
+    rush(kit, at, 'bandpass', 3800, 160, { attack: 0.01, decay: 1.6, peak: 1 }, 0.7);
+    chime(kit, at + 0.35, [415, 622, 831, 1245], 0.14, 0.09);
+  },
   warpExit: (kit, at) => {
     rush(kit, at, 'bandpass', 4200, 130, { attack: 0.02, decay: 1.0, peak: 0.75 }, 0.7);
     tone(kit, at, 'sine', 150, 38, { decay: 0.7, peak: 0.7 });

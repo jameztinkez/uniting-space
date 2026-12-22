@@ -9,13 +9,14 @@ import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, clamp, length, normalize } from '../sim/math';
 import { createRng } from '../sim/rng';
 import type { SystemDef } from '../sim/system';
-import { nebulaTexture } from './textures';
+import type { Pixels } from './painting';
+import { sphereTexture } from './textures';
 
 /** Stars and nebula that never get closer. Returns the meshes so they can be drawn first. */
-export const buildSky = (scene: Scene, sky: SystemDef['sky'], pixelRatio: number): Mesh[] => {
+export const buildSky = (scene: Scene, sky: SystemDef['sky'], nebula: Pixels, pixelRatio: number): Mesh[] => {
   const dome = CreateSphere('nebula', { diameter: 2000, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
   const domeMaterial = new StandardMaterial('nebula', scene);
-  domeMaterial.emissiveTexture = nebulaTexture(scene, sky.colour, sky.seed);
+  domeMaterial.emissiveTexture = sphereTexture(scene, nebula);
   domeMaterial.disableLighting = true;
   domeMaterial.disableDepthWrite = true;
   dome.material = domeMaterial;

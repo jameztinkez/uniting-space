@@ -49,20 +49,45 @@ export class Hud {
   private readonly settings = el('settings');
   private readonly hurt = el('hurt');
 
-  constructor(private readonly world: World) {
+  private world!: World;
+
+  constructor(world: World) {
+    this.navMarker = new Marker(el('markers'), 'nav');
+    this.lockMarker = new Marker(el('markers'), 'locked');
+    this.enter(world);
+  }
+
+  /** Points the instruments at a solar system, clearing whatever they showed of the last one. */
+  enter(world: World): void {
+    this.world = world;
     el('system-name').textContent = world.def.name;
     this.target = world.places.find((p) => p.id === world.def.spawn.facing) ?? null;
+    this.highlighted = [];
+    this.highlightUntil = 0;
+    this.rows.clear();
+    this.list.replaceChildren();
+    el('toasts').replaceChildren();
+    for (const old of [this.scanMarkers, this.hostileMarkers]) {
+      for (const marker of old.values()) marker.remove();
+      old.clear();
+    }
     const markers = el('markers');
     for (const p of world.places) this.scanMarkers.set(p, new Marker(markers, 'scanned'));
     for (const r of world.raiders) this.hostileMarkers.set(r, new Marker(markers, 'hostile'));
-    this.navMarker = new Marker(markers, 'nav');
-    this.lockMarker = new Marker(markers, 'locked');
-    for (let i = 0; i < world.stats.torpedo.capacity; i++) el('torpedoes').append(document.createElement('i'));
+    el('torpedoes').replaceChildren(
+      ...Array.from({ length: world.stats.torpedo.capacity }, () => document.createElement('i')),
+    );
   }
 
   show(): void {
     this.root.hidden = false;
     this.help.hidden = false;
+  }
+
+  /** Clears the view while the ship is between systems. */
+  setTravelling(travelling: boolean): void {
+    this.root.hidden = travelling;
+    if (!travelling) this.toast(this.world.def.name, this.world.def.description);
   }
 
   toggleHelp(): void {
@@ -86,7 +111,7 @@ export class Hud {
       case 'charted':
         return this.toast(event.place.name, event.place.description);
       case 'wormhole':
-        return this.toast(event.place.name, 'Nothing is linked to the other side yet.');
+        return this.toast(event.place.name, 'The way through is closed.');
       case 'scan':
         return this.showScan(event);
       case 'weapons-locked':
