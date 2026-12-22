@@ -97,6 +97,25 @@
       "position": [62000, -4000, -27000],
       "hidden": true,
       "leadsTo": { "system": "lantern-reach", "wormhole": "lantern-door" }
+    },
+    {
+      "id": "short-way",
+      "name": "The Short Way",
+      "description": "Someone welded a marker beside it, then scratched the name off.",
+      "position": [-30000, 1500, 36000],
+      "hidden": true,
+      "leadsTo": { "system": "lantern-reach", "wormhole": "drowned-door" }
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-veil",
+      "name": "The Veil",
+      "description": "A drift of charged gas. Warp drives die in it, and so does every targeting lock.",
+      "position": [38000, 3500, 3500],
+      "radius": 4500,
+      "colour": "#d9508f",
+      "seed": 12
     }
   ],
   "raiders": [

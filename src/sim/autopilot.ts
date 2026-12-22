@@ -29,6 +29,8 @@ const stopDistance = (p: Place): number => {
     case 'station': return p.radius + 350;
     case 'wormhole': return p.radius + 400;
     case 'field': return p.radius + 700;
+    // Well inside, where it hides you and a scan can search it.
+    case 'cloud': return p.radius * 0.6;
     // Nothing to do at the surface, and warp is close at hand again from here.
     default: return p.gravityRadius - 300;
   }
@@ -73,8 +75,11 @@ export const fly = (world: World, place: Place, pilot: Controls, events: WorldEv
   const direct = scale(offset, 1 / range);
   const zones = world.places.filter((p) => p !== place && distance(p.position, ship.position) < p.gravityRadius);
   const wayOut = Math.max(0, ...zones.map((p) => p.gravityRadius - distance(p.position, ship.position)));
+  // Leaving a cloud to warp makes no sense when the plasma around the target would end the warp again.
+  const sharedCloud = zones.some((p) => p.kind === 'cloud' && p.id === place.cloud);
   const worthWarping =
     range > place.gravityRadius &&
+    !sharedCloud &&
     remaining / CRUISE_ESTIMATE > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
 
   const course = worthWarping && zones.length === 0
@@ -116,7 +121,7 @@ const warpObstacles = (world: World, target: Place): Obstacle[] =>
       centre: p.position,
       // Something can sit inside its neighbour's gravity. Then pass as wide as the target allows.
       radius: Math.max(
-        p.radius + SURFACE_CLEARANCE,
+        p.kind === 'cloud' ? 0 : p.radius + SURFACE_CLEARANCE,
         Math.min(p.gravityRadius + GRAVITY_CLEARANCE, distance(p.position, target.position) * 0.97),
       ),
     }));
@@ -125,6 +130,7 @@ const solidObstacles = (world: World, target: Place): Obstacle[] => {
   const from = world.ship.position;
   const obstacles: Obstacle[] = [];
   for (const p of knownPlaces(world)) {
+    if (p.kind === 'cloud') continue;
     const inside = distance(p.position, from) < p.radius * 1.1;
     if (p.kind === 'field' && inside) {
       for (const rock of world.rocks.get(p.id) ?? []) {

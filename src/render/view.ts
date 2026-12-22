@@ -23,6 +23,7 @@ import type { ShipState } from '../sim/ship';
 import type { PlanetDef } from '../sim/system';
 import { type Place, ROCK_VARIANTS, type World, type WorldEvent } from '../sim/world';
 import { Dust, buildSky } from './backdrop';
+import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type ShipModel, buildRock, buildShip, buildStation, paint } from './models';
@@ -62,6 +63,7 @@ export class View {
   private readonly ship: ShipModel;
   private readonly dust: Dust;
   private readonly combat: CombatView;
+  private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
@@ -117,6 +119,8 @@ export class View {
     this.ship.root.rotationQuaternion = Quaternion.Identity();
     this.dust = new Dust(this.scene);
     this.combat = new CombatView(this.scene, world);
+    this.clouds = new Clouds(this.scene, world, this.calm);
+    this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
 
     // The sky is group 0; the depth buffer clears before group 1, so nothing can fall behind it.
     for (const mesh of this.scene.meshes) mesh.renderingGroupId = sky.includes(mesh as Mesh) ? 0 : 1;
@@ -167,11 +171,14 @@ export class View {
       material.setVector3('centre', c);
       material.setVector3('sunDirection', this.sun.position.subtract(c).normalize());
     }
+    this.clouds.update(relative, this.camera.position, position, this.time);
     for (const { material, place } of this.wormholes) {
       material.setFloat('time', this.time);
       // A hidden wormhole only shimmers into view around the distance where it gets charted.
-      const range = length(sub(place.position, position)) / place.chartRadius;
-      material.setFloat('presence', place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1);
+      const distance = length(sub(place.position, position));
+      const range = distance / place.chartRadius;
+      const presence = place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1;
+      material.setFloat('presence', presence * (place.cloud ? this.clouds.clarity(distance) : 1));
     }
 
     this.dust.update(sub(position, this.lastPosition), ship.velocity);

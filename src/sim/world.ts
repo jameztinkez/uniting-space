@@ -12,7 +12,7 @@ import { type Controls, type ShipEvent, type ShipState, type ShipStats, createSh
 import { collide, softenApproach } from './solids';
 import { type FieldDef, STATION_RADIUS, type SystemDef, WORMHOLE_RADIUS, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -32,6 +32,8 @@ export interface Place {
   gravityRadius: number;
   /** Coming this close charts the place. */
   chartRadius: number;
+  /** Id of the plasma cloud around it, if any. */
+  cloud: string | null;
 }
 
 export interface Rock {
@@ -46,6 +48,7 @@ export type WorldEvent =
   | { type: 'ship'; event: ShipEvent; gravitySource: Place | null }
   | { type: 'charted'; place: Place }
   | { type: 'wormhole'; place: Place }
+  | { type: 'cloud'; place: Place; inside: boolean }
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off'; place: Place }
@@ -69,6 +72,8 @@ export interface World {
   /** What is currently holding the warp drive down, if anything. */
   gravitySource: Place | null;
   insideWormhole: Place | null;
+  /** The plasma cloud the player is hiding in. */
+  cloud: Place | null;
   /** Where the autopilot is heading, while it is on. */
   autopilot: Place | null;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
@@ -96,6 +101,8 @@ export interface World {
 const REPAIR_RATE = 10;
 const RESTOCK_TIME = 1.5;
 export const ROCK_VARIANTS = 4;
+/** How close you must come to stumble on something hidden in a plasma cloud. */
+const SIGHT_IN_CLOUD = 1000;
 
 export const createWorld = (def: SystemDef, stats: ShipStats): World => {
   const places: Place[] = [
@@ -104,7 +111,15 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     ...def.stations.map((s) => place('station', s, STATION_RADIUS, 1000, 2500)),
     ...def.fields.map((f) => place('field', f, f.radius, 1200, 2000)),
     ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null })),
+    // The plasma itself stops the warp drive, so its reach is the cloud and no more.
+    ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
   ];
+  for (const p of places) {
+    const around = places.find((c) => c.kind === 'cloud' && c !== p && distance(c.position, p.position) < c.radius);
+    if (!around) continue;
+    p.cloud = around.id;
+    if (p.hidden) p.chartRadius = p.radius + SIGHT_IN_CLOUD;
+  }
   return {
     def,
     stats,
@@ -113,6 +128,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats): World => {
     rocks: new Map(def.fields.map((f) => [f.id, scatterRocks(f)])),
     gravitySource: null,
     insideWormhole: null,
+    cloud: null,
     autopilot: null,
     haven: null,
     time: 0,
@@ -154,6 +170,7 @@ const place = (
   leadsTo: null,
   charted: false,
   detected: false,
+  cloud: null,
   gravityRadius: radius + gravityMargin,
   chartRadius: radius + chartMargin,
 });
@@ -205,6 +222,13 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   const within = (p: Place): boolean => distance(p.position, ship.position) < p.gravityRadius;
   world.gravitySource = world.places.find(within) ?? null;
   world.haven = world.places.find((p) => p.kind === 'station' && within(p)) ?? null;
+
+  const cloud = world.places.find((p) => p.kind === 'cloud' && within(p)) ?? null;
+  if (cloud !== world.cloud) {
+    const place = (cloud ?? world.cloud)!;
+    world.cloud = cloud;
+    events.push({ type: 'cloud', place, inside: cloud !== null });
+  }
 
   updateAutopilot(world, pilot, events);
   const controls = world.autopilot ? fly(world, world.autopilot, pilot, events) : pilot;

@@ -45,6 +45,12 @@ const field = z.strictObject({
   seed,
 });
 
+/**
+ * Glowing gas to hide in: raiders lose track of anyone inside, the warp drive will not run and nobody sees far.
+ * Anything may sit inside one. Something hidden there can only be found by searching the cloud itself.
+ */
+const cloud = z.strictObject({ ...common, radius: z.number().min(1000).max(9000), colour, seed });
+
 const wormhole = z.strictObject({
   ...common,
   /** Hidden wormholes stay off the contact list until a ship flies close. */
@@ -75,11 +81,13 @@ const systemSchema = z.strictObject({
   fields: z.array(field).max(8),
   wormholes: z.array(wormhole).max(8),
   raiders: z.array(raiders).max(6).default([]),
+  clouds: z.array(cloud).max(6).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
 export type PlanetDef = z.infer<typeof planet>;
 export type FieldDef = z.infer<typeof field>;
+export type CloudDef = z.infer<typeof cloud>;
 export type WormholeDef = z.infer<typeof wormhole>;
 
 /** Raiders attack anyone this close to them. */
@@ -129,7 +137,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.stations.map((s) => ({ ...s, radius: STATION_RADIUS })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
   ];
-  const all = [...solids, ...def.fields, ...def.raiders];
+  const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders];
 
   const seen = new Set<string>();
   for (const { id } of all) {
@@ -169,7 +177,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       }
     }
   }
-  if (![...solids, ...def.fields].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  if (![...solids, ...def.fields, ...def.clouds].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
   return problems;
 };
 
