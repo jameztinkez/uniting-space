@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
-import { type Solid, isInHull, overlap, toHull } from './hulls';
+import { SHIP_ROOM, type Solid, boreAhead, isInHull, overlap, toHull } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
 
@@ -52,7 +52,8 @@ export const collide = (world: World, mover: Mover): boolean => {
  */
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
-    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring') continue;
+    // What matters near a fortress is whether there is metal ahead, not where its middle is.
+    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring' || p.kind === 'fortress') continue;
     if (isHollow(p)) {
       softenShell(p, mover);
       continue;
@@ -86,6 +87,21 @@ export const softenRings = (world: World, mover: Mover): void => {
     if (flat ? wide > ring.radius + thick || Math.abs(landing.z) > thick : Math.abs(wide - ring.radius) > thick) continue;
     const gap = Math.max(0, ahead - (flat ? ring.radius : 0) - thick);
     const limit = TOUCH_SPEED + gap * CLOSING_RATE;
+    if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
+  }
+};
+
+/** Brakes a ship about to hit a fortress. Along the trench or down the shaft, it keeps all its speed. */
+export const softenBores = (world: World, mover: Mover): void => {
+  for (const p of world.places) {
+    const bore = p.hull?.bore;
+    const speed = length(mover.velocity);
+    if (!bore || speed <= TOUCH_SPEED || distance(p.position, mover.position) > bore.radius + speed) continue;
+    const from = toHull(p, mover.position);
+    const way = scale(sub(toHull(p, add(mover.position, mover.velocity)), from), 1 / speed);
+    const ahead = boreAhead(bore, from, way, speed / CLOSING_RATE, SHIP_ROOM - 2);
+    if (ahead === null) continue;
+    const limit = TOUCH_SPEED + ahead * CLOSING_RATE;
     if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
   }
 };

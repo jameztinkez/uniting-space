@@ -3,7 +3,9 @@ import {
 } from './math';
 import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
+import { exposed } from './fortress';
 import { type Gun, destroyGun } from './guns';
+import { CORE_CAGE, MAST } from './hulls';
 import type { Raider } from './raiders';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
@@ -15,13 +17,13 @@ export type Target = Raider | Gun;
 
 export const targets = (world: World): Target[] => [
   ...world.raiders, ...world.freighters.flatMap((f) => f.guns), ...world.rings.flatMap((r) => (r.friendly ? [] : r.guns)),
-  ...world.derelicts.flatMap((d) => (d.awake ? d.guns : [])),
+  ...world.derelicts.flatMap((d) => (d.awake ? d.guns : [])), ...world.fortresses.flatMap((f) => exposed(world, f)),
 ];
 
 /** True if it is after the player right now. */
 export const isAttacking = (world: World, target: Target): boolean => target.kind === 'raider'
   ? target.mode === 'attack'
-  : [...world.freighters, ...world.rings, ...world.derelicts].some((armed) => armed.firing && armed.guns.includes(target));
+  : [...world.freighters, ...world.rings, ...world.derelicts, ...world.fortresses].some((armed) => armed.firing && armed.guns.includes(target));
 
 /** Shield soaks up damage first; hull damage lasts until a station repairs it. */
 export interface Defences {
@@ -67,7 +69,8 @@ export interface Arms {
 }
 
 const PLAYER_HIT_RADIUS = 9;
-const HIT_RADIUS: Record<Target['kind'], number> = { raider: 13, gun: 14 };
+const GUN_SIZE: Record<Gun['part'], number> = { turret: 14, eye: 14, mast: MAST.radius + 4, core: CORE_CAGE + 6 };
+const hitRadius = (t: Target): number => (t.kind === 'raider' ? 13 : GUN_SIZE[t.part]);
 const TORPEDO_HIT_RADIUS = 24;
 /** Guns swivel this far from straight ahead. */
 const GUN_CONE = 0.5;
@@ -185,7 +188,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     moveShot(world, bolt, dt);
     // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
-    const target = bolt.from !== 'raider' ? hostile.find((t) => t.alive && strikes(bolt, t, HIT_RADIUS[t.kind])) : undefined;
+    const target = bolt.from !== 'raider' ? hostile.find((t) => t.alive && strikes(bolt, t, hitRadius(t))) : undefined;
     if (target) {
       damageTarget(world, target, bolt.damage, events);
       return false;
@@ -209,7 +212,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     torpedo.own = scale(heading, approach(length(torpedo.own), stats.speed, 0.7, dt));
     moveShot(world, torpedo, dt);
-    const target = hostile.find((t) => t.alive && strikes(torpedo, t, TORPEDO_HIT_RADIUS));
+    const target = hostile.find((t) => t.alive && strikes(torpedo, t, Math.max(TORPEDO_HIT_RADIUS, hitRadius(t))));
     if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
     events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
     if (target) damageTarget(world, target, torpedo.damage, events);

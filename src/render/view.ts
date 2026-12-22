@@ -37,6 +37,7 @@ import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
 import { DerelictModel } from './derelict';
+import { FortressModel } from './fortress';
 import { GateModel } from './gate';
 import { gale } from '../sim/storms';
 import { HoleModel } from './hole';
@@ -51,10 +52,10 @@ const WARP_FOV = 1.4;
 const CAMERA_LAG = 0.16;
 /** Below this width the station's screen covers the view. This and its size match the stylesheet. */
 const DOCK_NARROW = 1000;
-/** How fast ice blows down the tail of a comet, past a ship riding along. */
 /** How fast a solar storm seems to blow past. */
 const GALE_SPEED = 2600;
 const SUNLIGHT = 1.25;
+/** How fast ice blows down the tail of a comet, past a ship riding along. */
 const FLECK_SPEED = 260;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
@@ -99,6 +100,7 @@ export class View {
   private readonly comets: CometModel[];
   private readonly holes: HoleModel[];
   private readonly gates: GateModel[];
+  private readonly fortresses: FortressModel[];
   /** Bits of ice streaming past in the tail of a comet. */
   private readonly embers: Dust;
   private readonly flecks: Dust;
@@ -174,6 +176,8 @@ export class View {
     this.holes = world.def.holes.map((def) => new HoleModel(this.scene, world.places.find((p) => p.id === def.id)!, def, this.noise, nebula, this.calm));
     this.gates = world.places.filter((p) => p.kind === 'wormhole' && p.hull).map((p) => new GateModel(this.scene, p, this.noise));
     for (const { surfaces } of this.gates) this.surfaces.push(...surfaces);
+    this.fortresses = world.fortresses.map((f) => new FortressModel(this.scene, f, this.noise));
+    for (const { surfaces } of this.fortresses) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -276,6 +280,7 @@ export class View {
     this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);
     for (const hole of this.holes) hole.draw(frame, this.time, this.camera.position);
     for (const gate of this.gates) gate.draw(frame, this.time);
+    for (const fortress of this.fortresses) fortress.draw(frame, this.time, seconds);
     for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);

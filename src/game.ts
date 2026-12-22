@@ -1,6 +1,7 @@
 import { Sound } from './audio/sound';
 import { saveProgress } from './progress';
-import { createEngine } from './render/engine';
+import { Pace } from './render/pace';
+import { createEngine, setSharpness } from './render/engine';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
@@ -44,6 +45,7 @@ export class Game {
   readonly input: Input;
   readonly sound = new Sound();
   private readonly engine;
+  private readonly pace = new Pace();
   private readonly tunnel: Tunnel;
   private readonly hud: Hud;
   private readonly station: Station;
@@ -159,6 +161,7 @@ export class Game {
     const frame = new Frame(this.world, this.pending / STEP);
     this.view.render(frame, seconds);
     if (!this.input.enabled) return;
+    if (this.pace.add(seconds)) setSharpness(this.engine, this.pace.sharpness);
     this.hud.update(frame, this.input, (offset) => this.view.toScreen(offset));
     this.sound.update(this.world);
   }
@@ -268,6 +271,7 @@ export class Game {
   }
 
   private arrive(): void {
+    this.pace.forgive();
     this.hud.enter(this.world);
     this.showCourse();
     this.hud.setTravelling(false);

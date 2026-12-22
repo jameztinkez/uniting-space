@@ -189,7 +189,8 @@
     { "id": "toll-keepers", "name": "Toll Keeper", "position": [-18600, 3000, 40600], "count": 2 },
     { "id": "scree-jackals", "name": "Scree Jackal", "position": [21100, 4300, 66700], "count": 2 },
     { "id": "moonbreakers", "name": "Moonbreaker", "position": [-33500, -10900, -57300], "count": 3 },
-    { "id": "brine-ghost", "name": "Brine Ghost", "position": [17100, 10500, -107200], "count": 1 }
+    { "id": "brine-ghost", "name": "Brine Ghost", "position": [17100, 10500, -107200], "count": 1 },
+    { "id": "bailiffs", "name": "Bailiff", "position": [-8000, -10500, 95500], "count": 3 }
   ],
   "comets": [
     {
@@ -217,6 +218,17 @@
       "radius": 1400,
       "colour": "#ffab5e",
       "tilt": [0.35, 1, -0.2]
+    }
+  ],
+  "fortresses": [
+    {
+      "id": "the-toll-house",
+      "name": "The Toll House",
+      "description": "Where the Toll Keepers keep the tolls. It was built to be paid once by everybody, for ever.",
+      "position": [-12000, -14000, 104000],
+      "turned": 155,
+      "bounty": 9000,
+      "cargo": ["relics", "electronics", "medicine", "alloys", "crystals"]
     }
   ],
   "derelicts": [

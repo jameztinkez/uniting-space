@@ -17,7 +17,7 @@ import { isSealed, stepGates, stonework } from './gates';
 import { type Storm, createStorm, stepStorm } from './storms';
 import { stepHeat } from './heat';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
-import { DERELICT, DERELICT_REACH, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
+import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
 import type { Glut } from './market';
 import type { GearId } from './parts';
@@ -30,10 +30,11 @@ import { stepScanner } from './scanner';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
-import { collide, softenApproach, softenRings } from './solids';
+import { type Fortress, createFortresses, stepFortresses } from './fortress';
+import { collide, softenApproach, softenBores, softenRings } from './solids';
 import { type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -100,6 +101,7 @@ export type WorldEvent =
   | { type: 'swallowed'; place: Place }
   | { type: 'storm'; phase: Storm['phase'] }
   | { type: 'gate'; place: Place; phase: 'sealed' | 'opening' | 'open' }
+  | { type: 'fortress'; place: Place; phase: 'firing' | 'charging' | 'fired' | 'mast' | 'open' | 'breaking' | 'gone'; left: number }
   /** `log` is what the ship's log says, at the moment it is found. */
   | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
   | { type: 'collected'; good: GoodId; count: number }
@@ -175,6 +177,7 @@ export interface World {
   raiders: Raider[];
   freighters: Freighter[];
   derelicts: Derelict[];
+  fortresses: Fortress[];
   rings: Ring[];
   comets: Comet[];
   /** The comet whose gas is carrying the player along. */
@@ -238,6 +241,9 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       orientation: lookRotation(vec(...x.tilt)),
     })),
     ...def.derelicts.map((d) => ({ ...place('derelict', d, DERELICT_REACH, 1200, 5000), hull: DERELICT, orientation: lying(d) })),
+    ...def.fortresses.map((f) => ({
+      ...place('fortress', f, FORTRESS.radius, 3000, 12_000), orientation: fromRotationVector(vec(0, (f.turned * Math.PI) / 180, 0)),
+    })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   const random = createRng(def.sky.seed);
@@ -284,6 +290,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     raiders: createRaiders(def),
     freighters: createFreighters(def, places),
     derelicts,
+    fortresses: createFortresses(def, places, pilot.taken),
     rings: createRings(def, places),
     comets,
     ride: null,
@@ -383,6 +390,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepFreighters(world, dt, events);
   stepRings(world, dt, events);
   stepDerelicts(world, dt, events);
+  stepFortresses(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
@@ -436,6 +444,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   stepSwing(world, dt);
   if (ship.drive !== 'warp') softenApproach(world, ship);
   softenRings(world, ship);
+  softenBores(world, ship);
   collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepTurret(world, dt, events);

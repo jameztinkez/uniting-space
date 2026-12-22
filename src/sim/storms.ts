@@ -30,7 +30,7 @@ export const isSheltered = (world: World, point: Vec3): boolean => {
     if (p.kind === 'derelict' || p.kind === 'freighter') return roomOf(p, point) >= 0;
     // Stations keep a field up for whoever is close.
     if (p.kind === 'station') return distance(p.position, point) < p.gravityRadius;
-    if (p.kind !== 'planet' && p.kind !== 'sphere' && p.kind !== 'comet') return false;
+    if (p.kind !== 'planet' && p.kind !== 'sphere' && p.kind !== 'comet' && p.kind !== 'fortress') return false;
     const offset = sub(p.position, point);
     if (p.shell && length(offset) < p.radius) return true;
     const along = dot(offset, way);

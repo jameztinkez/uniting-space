@@ -1,6 +1,7 @@
 import type { Frame } from '../render/frame';
 import { type Target, leadPoint, targets } from '../sim/combat';
-import { GUN, GUN_BOUNTY } from '../sim/guns';
+import { FUSE, shaftMouth } from '../sim/fortress';
+import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { BOUNTY } from '../sim/market';
@@ -39,10 +40,12 @@ const UNCHARTED: Record<Place['kind'], string> = {
   comet: 'Uncharted comet',
   hole: 'Unknown darkness',
   derelict: 'Unknown wreck',
+  fortress: 'Unknown moon',
 };
 const HIGHLIGHT_SECONDS = 14;
-const HOSTILE_RANGE: Record<Target['kind'], number> = { raider: 8000, gun: 2500 };
-const STRENGTH: Record<Target['kind'], { shield: number; hull: number }> = { raider: RAIDER, gun: GUN };
+const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
+const hostileRange = (t: Target): number => (t.kind === 'raider' ? 8000 : HOSTILE_RANGE[t.part]);
+const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? RAIDER : STRENGTH[t.part]);
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
@@ -118,7 +121,9 @@ export class Hud {
     }
     const markers = el('markers');
     for (const p of world.places) this.scanMarkers.set(p, new Marker(markers, 'scanned'));
-    for (const t of targets(world)) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
+    // Everything that could ever be a target, including guns still asleep.
+    const armed = [...world.freighters, ...world.rings.filter((r) => !r.friendly), ...world.derelicts, ...world.fortresses];
+    for (const t of [...world.raiders, ...armed.flatMap((a) => a.guns)]) this.hostileMarkers.set(t, new Marker(markers, 'hostile'));
     el('torpedoes').replaceChildren(
       ...Array.from({ length: world.stats.torpedo.capacity }, () => document.createElement('i')),
     );
@@ -198,6 +203,21 @@ export class Hud {
           : `Clear of ${labelOf(event.place)}.`);
       case 'swallowed':
         return this.toast(event.place.name, 'Nothing comes back from there. Your ship is gone.');
+      case 'fortress': {
+        const { name } = event.place;
+        switch (event.phase) {
+          case 'firing': return this.toast(name, event.left > 0 ? 'Its guns are awake. The masts hold a field across the way in: shoot them all down.' : 'Its guns are awake.');
+          case 'charging': return this.toast('The great gun is charging', 'Keep moving, across its line of fire or close in under it.');
+          case 'mast': return this.toast('Mast down', `${event.left} left, and the field is weaker.`);
+          case 'open': return this.toast('The field has fallen', 'The shaft at the bottom of the trench is open. The core is at the far end.');
+          case 'breaking': return this.toast('The core is breaking up', `You have ${FUSE} seconds. Get out, and then get further out.`);
+          case 'gone': {
+            const { bounty } = this.world.def.fortresses.find((f) => f.id === event.place.id)!;
+            return this.toast(`${name} is gone`, `Bounty: ${credits(bounty)}. What it was hoarding is drifting where its heart used to be.`);
+          }
+        }
+        return;
+      }
       case 'derelict':
         switch (event.phase) {
           case 'entered': return this.toast('', `Inside ${event.place.name}. Hold N to take what you find.`);
@@ -332,7 +352,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -414,6 +434,8 @@ export class Hud {
     const { ship, stats, relaunchIn, gravitySource, autopilot, cloud, debris } = this.world;
     if (relaunchIn > 0) return 'Relaunching';
     if (this.world.heat > 0) return 'Burning: turn away';
+    const breaking = this.world.fortresses.find((f) => f.stage === 'breaking');
+    if (breaking) return `Get clear: ${formatCountdown(breaking.left)}`;
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
@@ -509,9 +531,10 @@ export class Hud {
   private updatePlaces(frame: Frame, toScreen: ToScreen): void {
     const highlighting = this.world.time < this.highlightUntil;
     const describe = (p: Place): [ReturnType<ToScreen>, string] => {
-      // From outside, a sphere is marked at its nearest door.
-      const door = isHollow(p) && p !== this.world.sphere;
-      const offset = frame.offsetTo(door ? nearestDoorstep(p, this.world.ship.position) : p.position);
+      // From outside, a sphere is marked at its nearest door, and a fortress at its shaft.
+      const open = this.world.fortresses.find((f) => f.place === p && f.stage === 'open' && distance(p.position, this.world.ship.position) > p.radius - 250);
+      const door = open !== undefined || (isHollow(p) && p !== this.world.sphere);
+      const offset = frame.offsetTo(open ? shaftMouth(open) : isHollow(p) && door ? nearestDoorstep(p, this.world.ship.position) : p.position);
       return [toScreen(offset), `${labelOf(p)}${door ? ', way in' : ''}  ${formatDistance(length(offset) - (door ? 0 : p.radius))}`];
     };
     for (const [p, marker] of this.scanMarkers) {
@@ -591,9 +614,10 @@ export class Hud {
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {
     const { lock, ship, stats } = this.world;
     const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
+    const awake = new Set(targets(this.world));
     for (const [target, marker] of this.hostileMarkers) {
       const offset = frame.offsetOf(target);
-      if (target.alive && target !== lock && length(offset) < HOSTILE_RANGE[target.kind]) marker.show(toScreen(offset), lost(target) ? 'Lost you' : '');
+      if (target.alive && awake.has(target) && target !== lock && length(offset) < hostileRange(target)) marker.show(toScreen(offset), lost(target) ? 'Lost you' : target.kind === 'gun' && target.part === 'mast' ? 'Mast' : target.kind === 'gun' && target.part === 'core' ? 'Core' : '');
       else marker.hide();
     }
     this.lead.hidden = true;
@@ -604,8 +628,8 @@ export class Hud {
     const offset = frame.offsetOf(lock);
     const range = length(offset);
     this.lockMarker.show(toScreen(offset), `${lock.name}  ${formatDistance(range)}${lost(lock) ? '  Lost you' : ''}`, {
-      shield: lock.defences.shield / STRENGTH[lock.kind].shield,
-      hull: lock.defences.hull / STRENGTH[lock.kind].hull,
+      shield: lock.defences.shield / Math.max(1, strengthOf(lock).shield),
+      hull: lock.defences.hull / strengthOf(lock).hull,
     });
     if (range > stats.laser.range || ship.drive === 'warp') return;
     const aim = toScreen(leadPoint(offset, sub(lock.velocity, ship.velocity), stats.laser.speed));

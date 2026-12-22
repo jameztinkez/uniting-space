@@ -1,6 +1,7 @@
 import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
 import { carriedBy, tailSpot } from './comets';
+import { FORTRESS_REACH } from './fortress';
 import { GUN } from './guns';
 import { fromHull, toHull } from './hulls';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
@@ -62,6 +63,12 @@ const inFront = (world: World, ring: Place): Vec3 => {
 const offshore = (world: World, hole: Place): Vec3 =>
   add(hole.position, scale(normalize(sub(world.ship.position, hole.position)), hole.gravityRadius + 900));
 
+/** Beyond the reach of the great gun, on the side with the way in. Once it has gone, there is nothing to fear. */
+const outOfRange = (world: World, fortress: Place): Vec3 => {
+  const gone = world.fortresses.some((f) => f.place === fortress && f.stage === 'gone');
+  return fromHull(fortress, vec(0, 0, gone ? fortress.radius + 1500 : FORTRESS_REACH + 800));
+};
+
 /** Where a comet will be by the time the ship gets there. Once in its gas, the ship keeps pace by itself. */
 const ahead = (world: World, place: Place): Vec3 => {
   const { ship, ride } = world;
@@ -105,6 +112,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
     : destination.kind === 'comet' ? waypoint(destination, ahead(world, destination))
     : destination.kind === 'hole' ? waypoint(destination, offshore(world, destination))
+    : destination.kind === 'fortress' ? waypoint(destination, outOfRange(world, destination))
     : destination.kind === 'ring' ? waypoint(destination, inFront(world, destination))
     : destination;
   const controls: Controls = {
@@ -159,7 +167,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Warp turns so wide that a place too far to one side could be circled for ever.
     const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
     // Nothing else ends the warp in front of a ring, or outside the pull of a black hole.
-    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole') && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress') && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
     return steer(world, controls, course, 5);
   }
 
