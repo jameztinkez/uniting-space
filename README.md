@@ -19,6 +19,7 @@ Then open http://localhost:5173. Press `H` in the game to show or hide the contr
 - `src/audio` makes every sound in code, so there are no audio files. `effects.ts` has one-off sounds, `loops.ts` the engine, warp and wormhole, and `mix.ts` decides how loud things are.
 - `src/ui` handles the instruments, keyboard and mouse.
 - `src/data` holds solar systems.
+- `src/design` is the system designer, a page of its own (`designer.html`).
 - `src/progress.ts` saves the player's credits, ship, cargo and charts in the browser every few seconds. `src/sim/pilot.ts` checks a save when it is read, and takes off anything the ship can no longer power.
 
 ## Tuning the ship
@@ -33,9 +34,11 @@ Salvage is in `src/sim/salvage.ts` and mines in `src/sim/mines.ts`.
 
 ## Solar system files
 
+The easiest way to make a system is the designer: choose "Design a solar system" on the title screen, or open `/designer.html`. Drag things about on the chart, fill in the form beside it, and press Test flight to fly round what you have made with a ship of its own. It lists anything that would not work and will not let you fly until that is put right. Designs are kept in the browser, and "Save as a file" gives you the JSON file described here. The forms are built from the file format itself (`src/design/form.ts`), so a new value in the format turns up in the designer without more work; only its label is written by hand.
+
 A system is one JSON file. `src/sim/system.ts` defines the format and rejects bad files with a list of what to fix. `src/data/first-light.json` is a working example.
 
-To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, then add new files to the list in `src/data/systems.ts`. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed. One with a `gate` stands in an ancient ring of stone; if that has a `key`, it stays shut until a pilot brings the key, which has to be aboard a derelict or inside a ruin in some system. See `src/sim/gates.ts`.
+To link two systems, give a wormhole in each a `leadsTo` that names the other system and wormhole, in files in `src/data`, where the game finds them. The game refuses to start if a link does not lead back, or if ships would arrive next to raiders or inside something. A wormhole without `leadsTo` is closed. One with a `gate` stands in an ancient ring of stone; if that has a `key`, it stays shut until a pilot brings the key, which has to be aboard a derelict or inside a ruin in some system. See `src/sim/gates.ts`.
 
 A field with `"kind": "debris"` is wreckage: it knocks ships out of warp, chokes their engines and is invisible to the autopilot.
 

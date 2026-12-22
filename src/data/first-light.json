@@ -96,7 +96,7 @@
             "id": "the-second-landing",
             "name": "The Second Landing",
             "description": "So somebody did land twice, after all.",
-            "position": [0, 200, 2500],
+            "position": [0, 190, 2500],
             "turned": 160,
             "leaning": -9,
             "cargo": ["titanium", "crystals", "electronics"],

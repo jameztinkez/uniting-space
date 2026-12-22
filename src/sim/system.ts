@@ -21,8 +21,8 @@ export const FORMAT_VERSION = 1;
 export const MAX_EXTENT = 250_000;
 
 const coordinate = z.number().min(-MAX_EXTENT).max(MAX_EXTENT);
-const position = z.tuple([coordinate, coordinate, coordinate]);
-const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a colour like #ffcc88');
+export const position = z.tuple([coordinate, coordinate, coordinate]);
+export const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a colour like #ffcc88');
 const seed = z.int().min(0).max(0xffffffff);
 
 const common = {
@@ -264,7 +264,7 @@ const planet = z.strictObject({
   land: land.optional(),
 });
 
-const systemSchema = z.strictObject({
+export const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
   name: common.name,
@@ -300,6 +300,7 @@ const systemSchema = z.strictObject({
 
 /** A solar system, or the surface of a planet dressed as one. Only a surface has `ground`. */
 export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
+export type LandDef = z.infer<typeof land>;
 export type FactionDef = z.infer<typeof faction>;
 export type PlanetDef = z.infer<typeof planet>;
 export type SphereDef = z.infer<typeof sphere>;
@@ -349,22 +350,29 @@ export class SystemFileError extends Error {
   }
 }
 
-export const parseSystem = (input: unknown): SystemDef => {
+/** Reads a file that has the right shape, without asking whether everything in it fits together. */
+export const readSystem = (input: unknown): SystemDef => {
   const result = systemSchema.safeParse(input);
-  if (!result.success) {
-    throw new SystemFileError(
-      result.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`),
-    );
-  }
-  const problems = findLayoutProblems(result.data);
-  for (const planet of result.data.planets) {
+  if (!result.success) throw new SystemFileError(result.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`));
+  return result.data;
+};
+
+/** Everything about a system that would not work in the game. */
+export const problemsWith = (def: SystemDef): string[] => {
+  const problems = findLayoutProblems(def);
+  for (const planet of def.planets) {
     if (!planet.land) continue;
     if (!canLand(planet)) problems.push(`${planet.id}: nobody can land on a gas planet`);
-    else problems.push(...findLayoutProblems(surfaceOf(result.data, planet)).map((problem) => `on ${planet.id}: ${problem}`));
+    else problems.push(...findLayoutProblems(surfaceOf(def, planet)).map((problem) => `on ${planet.id}: ${problem}`));
   }
-  problems.push(...storyProblems(result.data.id, result.data, namesIn(result.data)));
+  return [...problems, ...storyProblems(def.id, def, namesIn(def))];
+};
+
+export const parseSystem = (input: unknown): SystemDef => {
+  const def = readSystem(input);
+  const problems = problemsWith(def);
   if (problems.length > 0) throw new SystemFileError(problems);
-  return result.data;
+  return def;
 };
 
 /** Everything in a system and on its planets that a story can mention. */
@@ -384,7 +392,8 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
   };
 };
 
-const findLayoutProblems = (def: SystemDef): string[] => {
+/** What does not fit in one place: open space, or the surface of one planet. */
+export const findLayoutProblems = (def: SystemDef): string[] => {
   const problems: string[] = [];
   const solids = [
     def.star,
