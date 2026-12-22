@@ -13,6 +13,7 @@ import type { Gun } from './guns';
 import { type Ring, createRings, stepRings } from './rings';
 import { COMET_GRAVITY, type Comet, type Ride, createComets, stepComets, updateRide } from './comets';
 import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './derelicts';
+import { isSealed, stepGates, stonework } from './gates';
 import { stepHeat } from './heat';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
@@ -44,6 +45,8 @@ export interface Place {
   hidden: boolean;
   /** For wormholes: the system and wormhole at the other end. */
   leadsTo: { system: string; wormhole: string } | null;
+  /** For ancient gates that need a key: how far open they are, from 0 to 1. Null for every other wormhole. */
+  seal: { key: string; hint: string | null; open: number } | null;
   /** A field of wreckage rather than rock. */
   debris: boolean;
   charted: boolean;
@@ -94,6 +97,7 @@ export type WorldEvent =
   | { type: 'comet'; place: Place; inside: boolean }
   | { type: 'hole'; place: Place; inside: boolean }
   | { type: 'swallowed'; place: Place }
+  | { type: 'gate'; place: Place; phase: 'sealed' | 'opening' | 'open' }
   /** `log` is what the ship's log says, at the moment it is found. */
   | { type: 'derelict'; place: Place; phase: 'entered' | 'awake' | 'quiet' | 'log'; log: string | null }
   | { type: 'collected'; good: GoodId; count: number }
@@ -131,6 +135,8 @@ export interface World {
   /** What is currently holding the warp drive down, if anything. */
   gravitySource: Place | null;
   insideWormhole: Place | null;
+  /** The sealed gate the pilot has been turned away from, until they leave. */
+  refusedBy: Place | null;
   /** The plasma cloud the player is hiding in. */
   cloud: Place | null;
   /** The debris field the player is stuck in. */
@@ -215,7 +221,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.fields.map((f) => (f.kind === 'debris'
       ? { ...place('field', f, f.radius, 0, 1000), debris: true }
       : place('field', f, f.radius, 1200, 2000))),
-    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null })),
+    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null, ...stonework(def, w, pilot) })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
     ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
     // Rings hold no gravity, so ships can pass through them in warp.
@@ -248,6 +254,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     rocks: new Map(def.fields.map((f) => [f.id, scatterRocks(f)])),
     gravitySource: null,
     insideWormhole: null,
+    refusedBy: null,
     cloud: null,
     debris: null,
     sphere: null,
@@ -308,6 +315,7 @@ const place = (
   radius,
   hidden: false,
   leadsTo: null,
+  seal: null,
   debris: false,
   charted: false,
   detected: false,
@@ -370,6 +378,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepFreighters(world, dt, events);
   stepRings(world, dt, events);
   stepDerelicts(world, dt, events);
+  stepGates(world, dt, events);
   stepRaiders(world, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
@@ -442,7 +451,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
 
   const wormhole =
     world.places.find(
-      (p) => p.kind === 'wormhole' && distance(p.position, ship.position) < p.radius,
+      (p) => p.kind === 'wormhole' && !isSealed(p) && distance(p.position, ship.position) < p.radius,
     ) ?? null;
   if (wormhole && wormhole !== world.insideWormhole) events.push({ type: 'wormhole', place: wormhole });
   world.insideWormhole = wormhole;

@@ -8,6 +8,7 @@ import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
 import { credits } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { length, normalize, scale, sub } from '../sim/math';
+import { isSealed } from '../sim/gates';
 import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
@@ -44,9 +45,10 @@ const STRENGTH: Record<Target['kind'], { shield: number; hull: number }> = { rai
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
-export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : UNCHARTED[p.kind]);
+export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
+  if (s.kind === 'key') return s.name;
   if (s.kind === 'credits') return credits(s.count);
   if (s.kind === 'goods') return `${s.count} ${GOODS[s.good].name.toLowerCase()}`;
   const one = s.kind === 'mines' ? 'mine' : 'torpedo';
@@ -215,7 +217,11 @@ export class Hud {
       case 'hold-full':
         return this.toast('', 'Your hold is full.');
       case 'salvaged':
+        if (event.contents.kind === 'key') return this.toast(event.contents.name, event.contents.description);
         return this.toast('', `${describeSalvage(event.contents)} aboard.`);
+      case 'gate':
+        if (event.phase === 'sealed') return this.toast('Sealed', event.place.seal?.hint ?? 'It needs a key, and you do not have it.');
+        return this.toast(event.phase === 'open' ? `${event.place.name} is open` : '', event.phase === 'open' ? 'Fly in whenever you are ready.' : 'The stones know what you are carrying.');
       case 'no-mines':
         return this.toast('', 'No mines left. Stations sell them, and some raiders carry them.');
       case 'dock-refused':
@@ -315,7 +321,7 @@ export class Hud {
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -346,6 +352,7 @@ export class Hud {
     count.textContent = `Hold ${holdUsed(hold)} of ${stats.holdSize}`;
     count.classList.toggle('full', holdSpace(hold, stats) < 1);
     const wanted = GOOD_IDS.filter((id) => hold[id]).map((id) => `${GOODS[id].name}\t${hold[id]}`);
+    wanted.push(...pilot.keys.map((k) => `${k.name}\tkey`));
     if (wanted.join() === this.holdShown) return;
     this.holdShown = wanted.join();
     el('hold').replaceChildren(...wanted.map((line) => {

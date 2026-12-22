@@ -130,9 +130,51 @@ const DIFFUSE = `
   baseColor.rgb *= 1.0 - 0.75 * smoothstep(0.6, 0.72, grain(vLocal / 130.0 + 11.0));
 #endif
 }
+#endif
+#ifdef SURFACE_STONE
+{
+  float foot = length(fwidth(vLocal));
+  float shade = 0.0;
+  float height = 0.0;
+  float size = 160.0;
+  vec3 p = vLocal;
+  for (int i = 0; i < 6; i++) {
+    float seen = visible(size, foot);
+    if (seen <= 0.0) break;
+    p = TURN * p;
+    float g = (grain(p / size + float(i) * 17.3) - 0.5) * seen;
+    shade += g * 0.36;
+    height += g * size * 0.05;
+    size *= 0.42;
+  }
+  // Fitted blocks, with joints too fine for any tool anyone knows of.
+  vec2 q = flat_(vLocal);
+  float course = floor(q.y / 26.0);
+  float joint = seams(vec2(q.x + course * 23.0, q.y) - 13.0, 26.0, 0.35, foot);
+  baseColor.rgb *= clamp(1.0 + shade, 0.4, 1.6) * (1.0 - 0.55 * joint) * (0.86 + 0.28 * hash(vec2(floor((q.x + course * 23.0) / 26.0), course)));
+  normalW = tilt(normalW, vPositionW, height);
+}
 #endif`;
 
 const GLOW = `
+#ifdef SURFACE_STONE
+{
+  // Rows of carved signs, each its own small mirrored pattern. More of them light as it wakes.
+  float foot = length(fwidth(vLocal));
+  vec2 q = flat_(vLocal) / vec2(9.0, 13.0);
+  float row = floor(q.y);
+  vec2 cell = floor(q);
+  vec2 dot_ = floor(fract(q) * vec2(5.0, 7.0));
+  float inked = step(0.5, dot_.x) * step(dot_.x, 3.5) * step(0.5, dot_.y) * step(dot_.y, 5.5);
+  float carved = step(0.42, hash(cell * 7.0 + vec2(abs(dot_.x - 2.0), dot_.y) * 1.7 + 3.0));
+  float written = step(0.72, hash(vec2(row, 5.0))) * step(0.12, hash(cell + 40.0));
+  float woken = smoothstep(0.0, 0.12, surfaceLit * 1.12 - hash(cell + 11.0));
+  float near = visible(2.4, foot);
+  float sign_ = written * mix(0.24, inked * carved, near);
+  color.rgb *= 1.0 - 0.5 * sign_ * near;
+  color.rgb += vec3(0.42, 1.0, 0.82) * sign_ * woken * (0.75 + 0.25 * sin(surfaceTime * 1.3 + hash(cell) * 6.0));
+}
+#endif
 #ifdef SURFACE_STAR
 {
   float foot = length(fwidth(vLocal));
@@ -215,7 +257,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;
@@ -257,6 +299,8 @@ if (${rooms.map(({ at, half }) => `all(lessThan(abs(vLocal - ${glsl(at)}), ${gls
 /** Adds close-up detail to the material of something enormous. */
 export class Surface extends MaterialPluginBase {
   time = 0;
+  /** How much of the writing on ancient stone glows, from 0 to 1. */
+  lit = 1;
   /** Where the ship's lamp shines from, and which way. */
   readonly lamp = { at: vec(), way: vec(0, 0, 1) };
 
@@ -290,13 +334,14 @@ export class Surface extends MaterialPluginBase {
 
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
     return {
-      ubo: [{ name: 'surfaceTime', size: 1, type: 'float' }, { name: 'lampAt', size: 3, type: 'vec3' }, { name: 'lampWay', size: 3, type: 'vec3' }],
-      fragment: 'uniform float surfaceTime;\nuniform vec3 lampAt;\nuniform vec3 lampWay;',
+      ubo: [{ name: 'surfaceTime', size: 1, type: 'float' }, { name: 'surfaceLit', size: 1, type: 'float' }, { name: 'lampAt', size: 3, type: 'vec3' }, { name: 'lampWay', size: 3, type: 'vec3' }],
+      fragment: 'uniform float surfaceTime;\nuniform float surfaceLit;\nuniform vec3 lampAt;\nuniform vec3 lampWay;',
     };
   }
 
   override bindForSubMesh(uniforms: UniformBuffer): void {
     uniforms.updateFloat('surfaceTime', this.time);
+    uniforms.updateFloat('surfaceLit', this.lit);
     const { at, way } = this.lamp;
     uniforms.updateFloat3('lampAt', at.x, at.y, at.z);
     uniforms.updateFloat3('lampWay', way.x, way.y, way.z);

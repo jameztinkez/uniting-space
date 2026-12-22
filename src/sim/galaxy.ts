@@ -1,3 +1,4 @@
+import { openedMark } from './gates';
 import type { SystemDef } from './system';
 import type { Universe } from './travel';
 import { knownPlaces } from './world';
@@ -50,7 +51,9 @@ export const galaxyChart = (universe: Universe): { systems: MappedSystem[]; link
   const links: MappedLink[] = [];
   for (const def of universe.systems.values()) if (isDiscovered(universe, def.id)) systems.set(def.id, { def, discovered: true });
   for (const { def } of [...systems.values()]) {
-    for (const { name, leadsTo } of knownDoors(universe, def)) {
+    for (const { id, name, leadsTo, gate } of knownDoors(universe, def)) {
+      // Nobody knows where a gate leads until it opens.
+      if (gate?.key && !universe.current.pilot.taken.includes(openedMark(def.id, id))) continue;
       const other = leadsTo && universe.systems.get(leadsTo.system);
       if (!other) continue;
       if (!systems.has(other.id)) systems.set(other.id, { def: other, discovered: false });

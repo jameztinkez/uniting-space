@@ -131,6 +131,18 @@ export const DERELICT: Hull = {
 };
 export const DERELICT_REACH = 1120;
 
+/** The stone round an ancient gate, with great blocks at its quarters. The wormhole opens inside it. */
+export const GATE_RING = { radius: 335, tube: 46 };
+export const GATE: Hull = {
+  blocks: [
+    box(395, 0, 0, 130, 120, 150), box(-395, 0, 0, 130, 120, 150), box(0, 395, 0, 120, 130, 150), box(0, -395, 0, 120, 130, 150),
+    box(0, 490, 0, 60, 80, 70), box(0, -480, 0, 200, 50, 220),
+  ],
+  balls: [],
+  ring: GATE_RING,
+  berth: vec(0, 0, 0),
+};
+
 export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 

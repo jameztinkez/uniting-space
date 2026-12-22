@@ -1,0 +1,126 @@
+{
+  "formatVersion": 1,
+  "id": "the-hush",
+  "name": "The Hush",
+  "author": "Uniting Space",
+  "description": "An old red star, and the work of people who left without saying where.",
+  "sky": { "colour": "#8a4a2a", "seed": 733 },
+  "spawn": { "position": [71500, 5600, -29500], "facing": "dig-site-nine" },
+  "star": {
+    "id": "old-ember",
+    "name": "Old Ember",
+    "description": "Swollen, slow and red. It has a few million years left, and it is not in any hurry.",
+    "position": [0, 0, 0],
+    "radius": 15000,
+    "colour": "#ff8450"
+  },
+  "planets": [
+    {
+      "id": "last-garden",
+      "name": "Last Garden",
+      "description": "Every tree on it stands in a straight line. The rows run right round the world and meet.",
+      "position": [38000, -1500, -61000],
+      "kind": "terran",
+      "radius": 6500,
+      "seed": 271
+    },
+    {
+      "id": "testament",
+      "name": "Testament",
+      "description": "The deserts are writing. From orbit you can almost read it.",
+      "position": [-58000, -2400, 41000],
+      "kind": "desert",
+      "radius": 8500,
+      "seed": 618
+    },
+    {
+      "id": "mute",
+      "name": "Mute",
+      "description": "Radio does not work here. Nobody has found out why, because they could not report it.",
+      "position": [31000, 3200, 92000],
+      "kind": "ice",
+      "radius": 5200,
+      "seed": 57
+    },
+    {
+      "id": "the-choir",
+      "name": "The Choir",
+      "description": "Its rings hum one note, a little lower every year.",
+      "position": [-99000, 6000, -52000],
+      "kind": "gas",
+      "radius": 20000,
+      "seed": 141,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "dig-site-nine",
+      "name": "Dig Site Nine",
+      "description": "Forty scholars, thirty theories. Sites one to eight are not discussed.",
+      "position": [70000, 5200, -26000],
+      "design": "hangar",
+      "turned": 150,
+      "sells": ["relics", "silicates"],
+      "wants": ["food", "medicine", "machinery", "electronics"]
+    },
+    {
+      "id": "rowkeepers-rest",
+      "name": "Rowkeeper's Rest",
+      "description": "They came to study the trees. Now they water them, and cannot say when that began.",
+      "position": [27500, 1200, -50000],
+      "design": "refinery",
+      "sells": ["food", "water"],
+      "wants": ["machinery", "silicates", "crystals", "relics"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-pavement",
+      "name": "The Pavement",
+      "description": "Every stone in it was once cut to the same size. Something has been at them since.",
+      "position": [-20000, 2500, -58000],
+      "radius": 4500,
+      "count": 420,
+      "rockSize": [14, 120],
+      "yields": ["silicates", "titanium", "crystals"],
+      "colour": "#a08a72",
+      "seed": 909
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "hushed-gate",
+      "name": "The Hushed Gate",
+      "description": "The other side of The Mason's Gate. From here it was never locked.",
+      "position": [84000, 6500, -39000],
+      "leadsTo": { "system": "first-light", "wormhole": "masons-gate" },
+      "gate": {}
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-held-breath",
+      "name": "The Held Breath",
+      "description": "The scholars say it is weather. It has not moved in nine hundred years.",
+      "position": [-34000, 9000, 88000],
+      "radius": 6500,
+      "colour": "#c46ae0",
+      "seed": 77
+    }
+  ],
+  "raiders": [
+    { "id": "grave-robbers", "name": "Grave Robber", "position": [-15500, 3500, -52500], "count": 3 },
+    { "id": "the-uninvited", "name": "Uninvited Guest", "position": [-49000, 1000, 55500], "count": 2 }
+  ],
+  "rings": [
+    {
+      "id": "the-verger",
+      "name": "The Verger",
+      "description": "Older than any other ring that anyone has met, and very strict about visitors.",
+      "position": [24000, 7000, 38000],
+      "mood": "hostile",
+      "towards": [0.4, 0, 1]
+    }
+  ]
+}

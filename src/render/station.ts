@@ -10,7 +10,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Hull, STATION_HULLS, type StationDesign } from '../sim/hulls';
 import { buildStation, glow, paint } from './models';
-import { type Gloom, Surface } from './surface';
+import { type Gloom, Surface, type SurfaceKind } from './surface';
 
 type Size = [number, number, number];
 
@@ -42,7 +42,7 @@ class Kit {
 }
 
 /** Plain plated boxes and tanks, exactly where ships bump into them. */
-export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour: string, noise: BaseTexture, gloom: Gloom | null = null): { kit: Kit; surfaces: Surface[] } => {
+export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour: string, noise: BaseTexture, gloom: Gloom | null = null, kind: SurfaceKind = gloom ? 'wreck' : 'panel'): { kit: Kit; surfaces: Surface[] } => {
   const kit = new Kit(scene, root);
   const plates = paint(scene, `${root.name}-plates`, colour, 0.2);
   // Enough light of its own to see by indoors and on the night side.
@@ -59,7 +59,7 @@ export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour:
     torus.rotation.x = Math.PI / 2;
     kit.add(plates, torus);
   }
-  return { kit, surfaces: [new Surface(plates, gloom ? 'wreck' : 'panel', noise, [], gloom)] };
+  return { kit, surfaces: [new Surface(plates, kind, noise, [], gloom)] };
 };
 
 export const buildStationOf = (

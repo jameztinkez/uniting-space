@@ -96,6 +96,11 @@ const wormhole = z.strictObject({
   hidden: z.boolean().default(false),
   /** The wormhole at the other end. Without it, or if that system is not available, the way is closed. */
   leadsTo: z.strictObject({ system: common.id, wormhole: common.id }).optional(),
+  /**
+   * Puts an ancient stone gate round it. With a `key`, the gate stays shut until a pilot brings that key, which has
+   * to be aboard a derelict somewhere. `hint` is what the gate shows those who come without.
+   */
+  gate: z.strictObject({ key: common.id.optional(), hint: z.string().min(1).max(160).optional() }).optional(),
 });
 
 /** A group of hostile ships that circles a spot and attacks pilots who come near. */
@@ -167,6 +172,8 @@ const derelict = z.strictObject({
   /** What is left in the captain's safe, and the last thing written in the log beside it. */
   credits: z.int().min(0).max(5000).default(1500),
   log: z.string().min(1).max(240),
+  /** Something that opens an ancient gate. */
+  key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
 });
 
 const systemSchema = z.strictObject({
@@ -437,8 +444,10 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     if (byId.has(def.id)) problems.push(`${def.id}: two systems share this id`);
     byId.set(def.id, def);
   }
+  const keys = new Set(systems.flatMap((def) => def.derelicts.map((d) => d.key?.id)));
   for (const def of systems) {
-    for (const { id, leadsTo } of def.wormholes) {
+    for (const { id, leadsTo, gate } of def.wormholes) {
+      if (gate?.key && !keys.has(gate.key)) problems.push(`${def.id}, ${id}: no derelict anywhere has the key ${gate.key}`);
       if (!leadsTo) continue;
       const here = `${def.id}, ${id}`;
       const other = byId.get(leadsTo.system)?.wormholes.find((w) => w.id === leadsTo.wormhole);

@@ -51,6 +51,8 @@ export const stow = ({ place, def }: Derelict, taken: string[]): Crate[] => {
     at, contents: { kind: 'goods', good: def.cargo[Math.min(tier, def.cargo.length - 1)]!, count },
   }));
   crates.push({ at: vec(-100, -96, -400), contents: { kind: 'torpedoes', count: 4 } }, { at: SAFE, contents: { kind: 'credits', count: def.credits } });
+  // Last, so that adding one never changes what counts as taken.
+  if (def.key) crates.push({ at: vec(-20, -96, -790), contents: { kind: 'key', count: 1, ...def.key } });
   return crates.flatMap(({ at, contents }, i) => {
     const once = `${def.id}/${i}`;
     if (taken.includes(once) || contents.count === 0) return [];

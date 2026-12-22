@@ -37,6 +37,7 @@ import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
 import { DerelictModel } from './derelict';
+import { GateModel } from './gate';
 import { HoleModel } from './hole';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
@@ -93,6 +94,7 @@ export class View {
   private readonly machines: (FreighterModel | RingModel | DerelictModel)[];
   private readonly comets: CometModel[];
   private readonly holes: HoleModel[];
+  private readonly gates: GateModel[];
   /** Bits of ice streaming past in the tail of a comet. */
   private readonly flecks: Dust;
   private readonly clouds: Clouds;
@@ -165,6 +167,8 @@ export class View {
     this.comets = world.comets.map((c) => new CometModel(this.scene, c, this.noise, this.calm));
     for (const { surfaces } of this.comets) this.surfaces.push(...surfaces);
     this.holes = world.def.holes.map((def) => new HoleModel(this.scene, world.places.find((p) => p.id === def.id)!, def, this.noise, nebula, this.calm));
+    this.gates = world.places.filter((p) => p.kind === 'wormhole' && p.hull).map((p) => new GateModel(this.scene, p, this.noise));
+    for (const { surfaces } of this.gates) this.surfaces.push(...surfaces);
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -250,7 +254,7 @@ export class View {
       const distance = length(sub(place.position, position));
       const range = distance / place.chartRadius;
       const presence = place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1;
-      material.setFloat('presence', presence * (place.cloud ? this.clouds.clarity(distance) : 1));
+      material.setFloat('presence', presence * (place.seal ? clamp(place.seal.open * 2 - 1, 0, 1) : 1) * (place.cloud ? this.clouds.clarity(distance) : 1));
     }
 
     const moved = sub(position, this.lastPosition);
@@ -261,6 +265,7 @@ export class View {
     const stream = ride ? add(ride.velocity, scale(ride.comet.tail, FLECK_SPEED)) : vec();
     this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);
     for (const hole of this.holes) hole.draw(frame, this.time, this.camera.position);
+    for (const gate of this.gates) gate.draw(frame, this.time);
     for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);

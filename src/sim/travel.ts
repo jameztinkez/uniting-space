@@ -1,5 +1,6 @@
 import { length, lookRotation, scale } from './math';
 import { isDiscovered, knownDoors } from './galaxy';
+import { isSealed } from './gates';
 import { refitAfterAbsence } from './freighters';
 import { mendAfterAbsence } from './rings';
 import { returnAfterAbsence } from './raiders';
@@ -53,17 +54,17 @@ export const setCourse = (universe: Universe, id: string | null): void => {
 
 /** Where a wormhole comes out: at the system the pilot chose, or else wherever it normally leads, if anywhere. */
 export const exitOf = (universe: Universe, place: Place): Exit | null => {
-  if (place.kind !== 'wormhole') return null;
+  if (place.kind !== 'wormhole' || isSealed(place)) return null;
   const usual = usualExit(universe, place);
   const system = universe.bound ? universe.systems.get(universe.bound) : undefined;
   if (!system || usual?.system === system) return usual;
   // Come out somewhere already on the charts, so that nothing hidden is given away.
-  const wormhole = knownDoors(universe, system)[0] ?? system.wormholes.find((w) => !w.hidden) ?? system.wormholes[0];
+  const wormhole = knownDoors(universe, system).find((w) => !w.gate?.key) ?? system.wormholes.find((w) => !w.hidden) ?? system.wormholes[0];
   return wormhole ? { system, wormhole } : usual;
 };
 
 const usualExit = (universe: Universe, place: Place): Exit | null => {
-  const system = place.leadsTo && universe.systems.get(place.leadsTo.system);
+  const system = place.leadsTo && !isSealed(place) && universe.systems.get(place.leadsTo.system);
   const wormhole = system && system.wormholes.find((w) => w.id === place.leadsTo!.wormhole);
   return system && wormhole ? { system, wormhole } : null;
 };

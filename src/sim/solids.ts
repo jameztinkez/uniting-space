@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
-import { RING, type Solid, isInHull, overlap, toHull } from './hulls';
+import { type Solid, isInHull, overlap, toHull } from './hulls';
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import type { Place, World } from './world';
 
@@ -24,13 +24,14 @@ interface Mover {
 export const collide = (world: World, mover: Mover): boolean => {
   let hit = false;
   for (const p of world.places) {
-    if (isOpen(p)) continue;
+    // The stone round a gate is solid, though the wormhole in it is not.
+    if (isOpen(p) && !p.hull) continue;
     if (isHollow(p)) {
       hit = bounceOffShell(p, mover) || hit;
       continue;
     }
     if (p.hull) {
-      if (distance(p.position, mover.position) < p.radius + HULL_CLEARANCE) hit = bounceOffHull({ ...p, hull: p.hull }, mover, p.velocity) || hit;
+      if (distance(p.position, mover.position) < Math.max(p.radius, 560) + HULL_CLEARANCE) hit = bounceOffHull({ ...p, hull: p.hull }, mover, p.velocity) || hit;
       continue;
     }
     if (p.kind !== 'field') {
@@ -69,9 +70,10 @@ export const softenApproach = (world: World, mover: Mover): void => {
 /** Brakes a ship about to hit the metal of a ring. Through the middle or past the outside, it keeps all its speed, even in warp. */
 export const softenRings = (world: World, mover: Mover): void => {
   for (const p of world.places) {
-    if (p.kind !== 'ring') continue;
+    const ring = p.hull?.ring;
+    if (!ring) continue;
     const speed = length(mover.velocity);
-    if (speed <= TOUCH_SPEED || distance(p.position, mover.position) > speed / CLOSING_RATE + p.radius) continue;
+    if (speed <= TOUCH_SPEED || distance(p.position, mover.position) > speed / CLOSING_RATE + ring.radius + ring.tube) continue;
     const from = toHull(p, mover.position);
     const way = scale(sub(toHull(p, add(mover.position, mover.velocity)), from), 1 / speed);
     // How far to the plane of the ring, and how wide of the middle that is. Edge on, the rim is simply in the way.
@@ -80,9 +82,9 @@ export const softenRings = (world: World, mover: Mover): void => {
     if (ahead <= 0) continue;
     const landing = add(from, scale(way, ahead));
     const wide = Math.hypot(landing.x, landing.y);
-    const thick = RING.tube + HULL_CLEARANCE;
-    if (flat ? wide > RING.radius + thick || Math.abs(landing.z) > thick : Math.abs(wide - RING.radius) > thick) continue;
-    const gap = Math.max(0, ahead - (flat ? RING.radius : 0) - thick);
+    const thick = ring.tube + HULL_CLEARANCE;
+    if (flat ? wide > ring.radius + thick || Math.abs(landing.z) > thick : Math.abs(wide - ring.radius) > thick) continue;
+    const gap = Math.max(0, ahead - (flat ? ring.radius : 0) - thick);
     const limit = TOUCH_SPEED + gap * CLOSING_RATE;
     if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
   }
