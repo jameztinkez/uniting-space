@@ -15,7 +15,7 @@ import { type Gloom, Surface, type SurfaceKind } from './surface';
 type Size = [number, number, number];
 
 /** Gathers boxes of one material, so each material costs one draw. */
-class Kit {
+export class Kit {
   private readonly parts = new Map<StandardMaterial, Mesh[]>();
 
   constructor(private readonly scene: Scene, private readonly root: TransformNode) {}

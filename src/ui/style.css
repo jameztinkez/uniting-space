@@ -275,3 +275,5 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 @media (max-width: 800px) { #map .body { grid-template-columns: 1fr; grid-template-rows: 1fr 45%; } #map .side { border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; } #map ul { flex: none; } #map header { padding-inline: 10px; } }
 @media (max-height: 720px) { .contacts { font-size: 0.9rem; } .contacts button { padding-block: 2px; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation-timing-function: step-end; } }
+#map .fortress { fill: #6b2f28; stroke: #e0402c; stroke-width: 1.5; }
+#map .fortress.unknown { fill: #3a3d49; stroke: #7d8194; }

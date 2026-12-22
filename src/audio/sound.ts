@@ -128,6 +128,9 @@ export class Sound {
         return this.play(event.phase === 'calm' ? 'collected' : 'hostile');
       case 'gate':
         return this.play(event.phase === 'sealed' ? 'refused' : event.phase === 'opening' ? 'wormholeEnter' : 'discovery');
+      case 'fortress':
+        if (event.phase === 'gone') this.play('discovery', 1.2);
+        return this.play(event.phase === 'mast' ? 'collected' : event.phase === 'open' ? 'discovery' : event.phase === 'charging' ? 'emp' : event.phase === 'fired' || event.phase === 'gone' ? 'explosion' : 'hostile');
       case 'derelict':
         return this.play(event.phase === 'awake' ? 'hostile' : event.phase === 'entered' ? 'debris' : 'discovery');
       case 'comet':

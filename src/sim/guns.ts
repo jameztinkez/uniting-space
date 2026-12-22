@@ -1,4 +1,5 @@
 import { type Defences, leadPoint } from './combat';
+import { weaken } from './fortress';
 import { isCloaked } from './gear';
 import { fromHull, inSight } from './hulls';
 import { type Vec3, add, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
@@ -10,7 +11,7 @@ export interface Gun {
   id: string;
   name: string;
   /** What pilots call it. */
-  part: 'turret' | 'eye';
+  part: 'turret' | 'eye' | 'mast' | 'core';
   position: Vec3;
   previousPosition: Vec3;
   velocity: Vec3;
@@ -49,6 +50,10 @@ export const GUN = {
   spread: 0.05,
 } as const;
 export const GUN_BOUNTY = 60;
+/** How much each kind of thing can take. */
+export const STRENGTH: Record<Gun['part'], { shield: number; hull: number }> = {
+  turret: GUN, eye: GUN, mast: { shield: 150, hull: 250 }, core: { shield: 0, hull: 900 },
+};
 
 /** How far the middle of a gun stands off the hull. */
 export const GUN_HEIGHT = 9;
@@ -77,7 +82,8 @@ export const mendGuns = (armed: Armed): void => {
   armed.unseenFor = 0;
   for (const gun of armed.guns) {
     gun.alive = true;
-    gun.defences = { shield: GUN.shield, hull: GUN.hull, sinceHit: 99 };
+    const { shield, hull } = STRENGTH[gun.part];
+    gun.defences = { shield, hull, sinceHit: 99 };
     gun.stunnedFor = 0;
     gun.previousPosition = gun.position;
     gun.aim = rotate(armed.place.orientation, gun.up);
@@ -108,7 +114,7 @@ export const fireAtPlayer = (world: World, armed: Armed, dt: number, events: Wor
       continue;
     }
     gun.cooldown -= dt;
-    if (!gun.alive || blind || range > reach) continue;
+    if (!gun.alive || blind || range > reach || gun.part === 'mast' || gun.part === 'core') continue;
     const aim = leadPoint(sub(ship.position, gun.position), sub(ship.velocity, gun.velocity), GUN.laserSpeed);
     const way = normalize(aim);
     if (length(aim) > GUN.range || !canSee(armed, gun, way)) continue;
@@ -146,6 +152,11 @@ export const destroyGun = (world: World, gun: Gun, events: WorldEvent[]): void =
   const owns = (armed: Armed): boolean => armed.guns.includes(gun);
   const freighter = world.freighters.find(owns);
   const derelict = world.derelicts.find(owns);
+  const fortress = world.fortresses.find(owns);
+  if (fortress) {
+    if (gun.part === 'turret') events.push({ type: 'gun-destroyed', gun, left: fortress.guns.filter((g) => g.alive && g.part === 'turret').length });
+    return weaken(fortress, gun, events);
+  }
   const owner = freighter ?? derelict ?? world.rings.find(owns);
   if (!owner) return;
   const left = owner.guns.filter((g) => g.alive).length;

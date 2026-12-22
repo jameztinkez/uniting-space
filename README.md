@@ -57,6 +57,8 @@ A station's `design` is `wheel`, `hangar`, `gantry` or `refinery`: ships can fly
 
 `storms` make the star flare now and then: about `minutes` apart, lasting `seconds`. They strip the shield off every ship in the open, raiders included. A planet between you and the star keeps one off, and so does a station, a Dyson sphere or the inside of a wreck. See `src/sim/storms.ts`.
 
+`fortresses` are enemy stations the size of a small moon, at most one to a system. Shoot down the four masts to drop the field, fly along the trench and down the shaft, and break the core; then get out before it goes up. It pays `bounty` once and stays destroyed. Everything peaceful must be 14 km away. See `src/sim/fortress.ts`.
+
 `derelicts` are giant wrecks to fly inside. `turned` points the open end, `leaning` tips them over, `cargo` is what lies in the holds, best last, and `log` is what the captain wrote, found beside the safe with `credits` in it. Their guns wake when somebody takes something, and what a pilot takes is gone for good. The rooms are in `src/sim/hulls.ts`, the rest in `src/sim/derelicts.ts`.
 
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.

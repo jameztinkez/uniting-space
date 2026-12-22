@@ -27,10 +27,10 @@ const PLANET_COLOURS: Record<PlanetDef['kind'], string> = {
 };
 const KINDS: Record<Place['kind'], string> = {
   star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
-  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck',
+  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'fortress', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
 const UNCHARTED = '#7d8194';
 const LETTER = 7.4;
 const LINE = 17;
@@ -378,6 +378,13 @@ export class MapScreen {
           s('circle', { cx: x, cy: y, r: p.gravityRadius * this.view.scale, class: 'heat' }),
           s('circle', { cx: x, cy: y, r, fill: '#000', stroke: colour, 'stroke-width': 2.5 }),
           s('ellipse', { cx: x, cy: y, rx: r + 7, ry: 3, fill: 'none', stroke: colour, 'stroke-width': 1.5, transform: `rotate(-20 ${x} ${y})` })] };
+      }
+      case 'fortress': {
+        const r = Math.max(size, 9);
+        return { clear: r, nodes: [
+          s('circle', { cx: x, cy: y, r, class: known ? 'fortress' : 'fortress unknown' }),
+          s('line', { x1: x - r, y1: y, x2: x + r, y2: y, class: known ? 'fortress' : 'fortress unknown' }),
+        ] };
       }
       case 'derelict':
         return { clear: 10, nodes: [s('path', { d: 'M-10-3-1-4 1 0-1 4-10 3ZM4-3 10 0 5 4 4 1Z', class: known ? 'derelict' : 'derelict unknown', transform: `translate(${x} ${y})` })] };

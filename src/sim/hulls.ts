@@ -7,12 +7,21 @@ export interface Block {
   half: Vec3;
 }
 
+export interface Bore {
+  radius: number;
+  trench: { half: number; depth: number };
+  shaft: number;
+  chamber: number;
+}
+
 /** Something built of boxes and balls, which ships can fly around and between. */
 export interface Hull {
   blocks: Block[];
   balls: { at: Vec3; radius: number }[];
   /** A ring around the middle, facing along Z: how wide, to the centre of its metal, and how thick on each side of that. */
   ring?: { radius: number; tube: number };
+  /** A great ball with a trench round its middle, a round shaft in along +Z from there, and a chamber at its heart. */
+  bore?: Bore;
   /** Where ships fly in, looking outwards along +Z. Null if there is no way in. */
   berth: Vec3 | null;
   /** The spaces inside, for hulls with walls between them. The tractor beam only works within one. */
@@ -143,6 +152,54 @@ export const GATE: Hull = {
   berth: vec(0, 0, 0),
 };
 
+const BORE: Bore = { radius: 3800, trench: { half: 170, depth: 300 }, shaft: 135, chamber: 620 };
+/** An enemy station the size of a small moon, the field that keeps ships out of it, and what is left when it has gone. */
+export const FORTRESS = {
+  ...BORE,
+  field: box(0, 0, BORE.radius - BORE.trench.depth - 30, 300, 300, 20),
+  wreck: {
+    blocks: [], berth: null,
+    // Spread evenly by the golden angle, so none touch.
+    balls: Array.from({ length: 13 }, (_, i) => {
+      const [y, turn] = [1 - (2 * i + 1) / 13, i * 2.4];
+      const [out, size] = [2100 + ((i * 37) % 11) * 130, 300 + ((i * 53) % 7) * 70];
+      return { at: vec(Math.cos(turn) * Math.sqrt(1 - y * y) * out, y * out, Math.sin(turn) * Math.sqrt(1 - y * y) * out), radius: size };
+    }),
+  } as Hull,
+};
+/** The mechanism round its core, and the heads of its masts: how big, and how far off the surface. */
+export const CORE_CAGE = 180;
+export const MAST = { radius: 46, rise: 120 };
+
+/** How far a point is from the metal of a bored ball. Negative inside the metal. */
+export const boreGap = ({ radius, trench, shaft, chamber }: Bore, { x, y, z }: Vec3): number => {
+  const out = Math.sqrt(x * x + y * y + z * z);
+  const hollow = Math.min(
+    Math.max(Math.abs(y) - trench.half, radius - trench.depth - Math.sqrt(x * x + z * z)),
+    Math.max(Math.sqrt(x * x + y * y) - shaft, -z),
+    out - chamber,
+  );
+  return Math.max(out - radius, -hollow);
+};
+
+/** Straight away from the nearest metal. */
+const boreNormal = (bore: Bore, p: Vec3): Vec3 => {
+  const slope = (axis: 'x' | 'y' | 'z'): number => boreGap(bore, { ...p, [axis]: p[axis] + 0.5 }) - boreGap(bore, { ...p, [axis]: p[axis] - 0.5 });
+  const way = vec(slope('x'), slope('y'), slope('z'));
+  return length(way) > 1e-6 ? scale(way, 1 / length(way)) : vec(0, 1, 0);
+};
+
+/** How far along a line of this length the metal of a bored ball is, or null if it is not in the way. */
+export const boreAhead = (bore: Bore, from: Vec3, way: Vec3, reach: number, room = 0): number | null => {
+  let gone = 0;
+  for (let i = 0; i < 60 && gone < reach; i++) {
+    const gap = boreGap(bore, add(from, scale(way, gone))) - room;
+    if (gap < 1) return gone;
+    gone += gap;
+  }
+  return null;
+};
+
 export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery'] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
@@ -196,6 +253,10 @@ export const overlap = (solid: Solid, point: Vec3, room = SHIP_ROOM): { normal: 
     const gap = distance(p, at);
     if (gap < radius + room) consider(gap > 0 ? scale(sub(p, at), 1 / gap) : vec(0, 1, 0), radius + room - gap);
   }
+  if (solid.hull.bore) {
+    const gap = boreGap(solid.hull.bore, p);
+    if (gap < room) consider(boreNormal(solid.hull.bore, p), room - gap);
+  }
   if (solid.hull.ring) {
     const { radius, tube } = solid.hull.ring;
     const off = Math.hypot(p.x, p.y) || 1e-6;
@@ -219,6 +280,13 @@ export const roomOf = (solid: Omit<Solid, 'hull'> & { hull: Hull | null }, point
 /** True if no wall of the hull stands between two points. */
 export const inSight = (solid: Solid, from: Vec3, to: Vec3): boolean => {
   const [a, b] = [toHull(solid, from), toHull(solid, to)];
+  const { bore } = solid.hull;
+  if (bore) {
+    const apart = distance(a, b);
+    const way = scale(sub(b, a), 1 / Math.max(1, apart));
+    // A gun stands on the metal, so start a little way off it.
+    if (boreAhead(bore, add(a, scale(way, 12)), way, apart - 12) !== null) return false;
+  }
   return !solid.hull.blocks.some(({ at, half }) => {
     let [enter, leave] = [0, 1];
     for (const axis of ['x', 'y', 'z'] as const) {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
-import { DERELICT_REACH, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
+import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -176,6 +176,15 @@ const derelict = z.strictObject({
   key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
 });
 
+/** An enemy station the size of a small moon. Destroying it pays `bounty`, once, and spills its cargo. */
+const fortress = z.strictObject({
+  ...common,
+  /** Degrees it is turned around. At 0 the shaft to its core points along +Z. */
+  turned: z.number().min(-180).max(180).default(0),
+  bounty: z.int().min(0).max(20_000).default(8000),
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'machinery']),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -199,6 +208,7 @@ const systemSchema = z.strictObject({
   comets: z.array(comet).max(3).default([]),
   holes: z.array(hole).max(2).default([]),
   derelicts: z.array(derelict).max(3).default([]),
+  fortresses: z.array(fortress).max(1).default([]),
 });
 
 export type SystemDef = z.infer<typeof systemSchema>;
@@ -207,6 +217,7 @@ export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
 export type CloudDef = z.infer<typeof cloud>;
 export type DerelictDef = z.infer<typeof derelict>;
+export type FortressDef = z.infer<typeof fortress>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
@@ -218,6 +229,8 @@ export const SHELL_THICKNESS = 500;
 export const WORMHOLE_RADIUS = 220;
 /** Nobody should appear within reach of a hostile ring. */
 const RING_SAFETY = 4000;
+/** Nor within reach of a fortress. */
+const FORTRESS_SAFETY = 14_000;
 
 /** How far above a star's surface its heat starts to hurt ships. */
 export const heatReach = (radius: number): number => Math.min(8000, Math.max(1500, radius * 0.4));
@@ -265,6 +278,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
     ...def.rings.map((r) => ({ ...r, radius: RING_REACH })),
     ...def.derelicts.map((d) => ({ ...d, radius: DERELICT_REACH })),
+    ...def.fortresses.map((f) => ({ ...f, radius: FORTRESS.radius })),
     // Everything keeps right out of the pull.
     ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
@@ -319,6 +333,15 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       if (distance(toVec(sun.position), toVec(position)) < sun.radius + heatReach(sun.radius) + 1500) {
         problems.push(`${id}: too close to the heat of ${sun.id}`);
       }
+    }
+  }
+  for (const f of def.fortresses) {
+    const peaceful = [
+      { id: 'spawn', position: def.spawn.position }, ...def.stations,
+      ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number] })),
+    ];
+    for (const { id, position } of peaceful) {
+      if (distance(toVec(position), toVec(f.position)) < FORTRESS_SAFETY) problems.push(`${id}: within reach of the guns of ${f.id}`);
     }
   }
   const hostile = def.rings.filter((r) => r.mood === 'hostile');

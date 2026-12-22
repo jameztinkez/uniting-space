@@ -6,7 +6,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 - [ ] Massive space stations
 - [ ] Ancient civilisations
-- [ ] An enemy station on the scale of a Death Star
 - [ ] Giant birds to escape from
 - [ ] Space worms
 
@@ -60,3 +59,5 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] Giant derelict ships to fly inside and loot
 - [x] Ancient gates that need a key from another system, and a third system behind the first of them
 - [x] Solar storms that knock out shields unless you shelter behind something big
+- [x] An enemy station the size of a small moon, with a trench, a shaft and a core to blow up
+- [x] A softer picture on slower computers, so the game stays smooth
