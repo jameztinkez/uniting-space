@@ -23,7 +23,26 @@
       "position": [38000, -1500, -61000],
       "kind": "terran",
       "radius": 6500,
-      "seed": 271
+      "seed": 271,
+      "land": {
+        "description": "The rows run straight over the hills and out of sight. Something still prunes them.",
+        "wet": 0.25,
+        "rugged": 0.3,
+        "rows": true,
+        "ruins": [
+          {
+            "id": "the-gardener",
+            "name": "The Gardener's House",
+            "description": "The rows all lead here, if you follow one for long enough.",
+            "design": "temple",
+            "position": [0, 755, 2500],
+            "turned": 180,
+            "cargo": ["relics", "food", "crystals"],
+            "credits": 3000,
+            "words": "Water them on the longest day. We will be back before the next one."
+          }
+        ]
+      }
     },
     {
       "id": "testament",
@@ -32,7 +51,33 @@
       "position": [-58000, -2400, 41000],
       "kind": "desert",
       "radius": 8500,
-      "seed": 618
+      "seed": 618,
+      "land": {
+        "description": "Close to, the writing is canyons. Closer still, it is somebody's name.",
+        "wet": 0,
+        "rugged": 0.7,
+        "raiders": [
+          {
+            "id": "copyists",
+            "name": "Copyist",
+            "position": [6000, 800, 6000],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-reader",
+            "name": "The Reader",
+            "description": "It crossed four systems to find out what the desert says.",
+            "position": [-2500, 190, 3000],
+            "turned": 100,
+            "leaning": -14,
+            "cargo": ["relics", "electronics", "medicine"],
+            "credits": 2400,
+            "log": "I have worked it out. It is a list. It is a very long list, and we are near the end of it."
+          }
+        ]
+      }
     },
     {
       "id": "mute",

@@ -4,6 +4,8 @@ import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { NEST_REACH, TERRITORY } from './birds';
+import type { GroundDef } from './ground';
+import { canLand, surfaceOf } from './surface';
 import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
@@ -31,14 +33,6 @@ const common = {
 };
 
 const star = z.strictObject({ ...common, radius: z.number().min(1000).max(30_000), colour });
-
-const planet = z.strictObject({
-  ...common,
-  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
-  radius: z.number().min(500).max(30_000),
-  seed,
-  rings: z.boolean().default(false),
-});
 
 const station = z.strictObject({
   ...common,
@@ -219,6 +213,33 @@ const worm = z.strictObject({
   credits: z.int().min(0).max(10_000).default(3000),
 });
 
+/**
+ * What is down on a planet that ships can land on. Positions here are metres from where ships come out of the clouds,
+ * and the second number is the height above the ground.
+ */
+const land = z.strictObject({
+  description: common.description,
+  /** The share of it under the sea, and how high its mountains stand, both 0 to 1. */
+  wet: z.number().min(0).max(1).default(0.4),
+  rugged: z.number().min(0).max(1).default(0.5),
+  /** Trees stand in straight lines. */
+  rows: z.boolean().default(false),
+  stations: z.array(station).max(4).default([]),
+  raiders: z.array(raiders).max(4).default([]),
+  derelicts: z.array(derelict).max(2).default([]),
+  ruins: z.array(ruin).max(2).default([]),
+});
+
+const planet = z.strictObject({
+  ...common,
+  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
+  radius: z.number().min(500).max(30_000),
+  seed,
+  rings: z.boolean().default(false),
+  /** Set for planets with a surface to fly over. Gas planets have none. */
+  land: land.optional(),
+});
+
 const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -248,7 +269,8 @@ const systemSchema = z.strictObject({
   worms: z.array(worm).max(2).default([]),
 });
 
-export type SystemDef = z.infer<typeof systemSchema>;
+/** A solar system, or the surface of a planet dressed as one. Only a surface has `ground`. */
+export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
 export type PlanetDef = z.infer<typeof planet>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
@@ -305,6 +327,11 @@ export const parseSystem = (input: unknown): SystemDef => {
     );
   }
   const problems = findLayoutProblems(result.data);
+  for (const planet of result.data.planets) {
+    if (!planet.land) continue;
+    if (!canLand(planet)) problems.push(`${planet.id}: nobody can land on a gas planet`);
+    else problems.push(...findLayoutProblems(surfaceOf(result.data, planet)).map((problem) => `on ${planet.id}: ${problem}`));
+  }
   if (problems.length > 0) throw new SystemFileError(problems);
   return result.data;
 };
@@ -335,6 +362,7 @@ const findLayoutProblems = (def: SystemDef): string[] => {
   }
 
   for (const s of def.stations) {
+    if (s.design === 'port' && !def.ground) problems.push(`${s.id}: a port has to stand on a planet`);
     const both = s.sells?.find((good) => s.wants?.includes(good));
     if (both) problems.push(`${s.id}: cannot both sell and want ${both}`);
   }
@@ -515,7 +543,7 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     if (byId.has(def.id)) problems.push(`${def.id}: two systems share this id`);
     byId.set(def.id, def);
   }
-  const keys = new Set(systems.flatMap((def) => [...def.derelicts, ...def.ruins].map((d) => d.key?.id)));
+  const keys = new Set(systems.flatMap((def) => [def, ...def.planets.flatMap((p) => p.land ?? [])].flatMap((x) => [...x.derelicts, ...x.ruins]).map((d) => d.key?.id)));
   for (const def of systems) {
     for (const { id, leadsTo, gate } of def.wormholes) {
       if (gate?.key && !keys.has(gate.key)) problems.push(`${def.id}, ${id}: no derelict or ruin anywhere has the key ${gate.key}`);

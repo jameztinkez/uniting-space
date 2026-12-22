@@ -5,13 +5,15 @@ import { createEngine, setSharpness } from './render/engine';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
-import { Tunnel } from './render/tunnel';
+import { type Passage, Tunnel } from './render/tunnel';
+import { airOf } from './render/ground';
 import { View } from './render/view';
 import { distance } from './sim/math';
 import { undock } from './sim/docking';
 import { progressOf } from './sim/pilot';
 import type { Controls } from './sim/ship';
-import { type Exit, type Universe, exitOf, jump, neighbours, setCourse } from './sim/travel';
+import type { SystemDef } from './sim/system';
+import { type Universe, ascend, descend, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { MapScreen, type MapTab } from './ui/map';
@@ -31,7 +33,8 @@ const SHADER_PATIENCE = 12;
 const SAVE_EVERY = 10;
 
 interface Journey {
-  exit: Exit;
+  /** Moves the ship to the other end. */
+  arrive: () => World;
   elapsed: number;
   /** Set once the next system is ready to show. */
   painting: SystemPainting | null;
@@ -167,7 +170,7 @@ export class Game {
   }
 
   private announce(event: WorldEvent): void {
-    if (event.type === 'wormhole' && this.enter(event.place)) return;
+    if (this.departs(event)) return;
     this.hud.announce(event);
     this.view.react(event, this.world);
     this.sound.react(event, this.world);
@@ -239,20 +242,39 @@ export class Game {
     this.course = (this.world.autopilot ?? this.hud.target)?.id ?? null;
   }
 
-  /** Begins the trip through a wormhole. Returns false if it leads nowhere. */
-  private enter(wormhole: Place): boolean {
-    const exit = exitOf(this.universe, wormhole);
-    if (!exit) return false;
-    const journey: Journey = { exit, elapsed: 0, painting: null, landing: false };
+  /** Begins a trip somewhere else, if that is what the event means. */
+  private departs(event: WorldEvent): boolean {
+    const { universe, world } = this;
+    const here = world.def.star.colour;
+    if (event.type === 'wormhole') {
+      const exit = exitOf(universe, event.place);
+      if (!exit) return false;
+      this.depart('wormhole', exit.system, here, exit.system.star.colour, () => jump(universe, exit));
+      return true;
+    }
+    if (event.type === 'atmosphere') {
+      const surface = surfaceBelow(universe, event.place);
+      if (!surface) return false;
+      this.depart('down', surface, here, airOf(surface.ground!), () => descend(universe, surface));
+      return true;
+    }
+    if (event.type === 'skyward') {
+      this.depart('up', neighbours(universe)[0]!, here, airOf(world.def.ground!), () => ascend(universe));
+      return true;
+    }
+    return false;
+  }
+
+  private depart(passage: Passage, to: SystemDef, from: string, towards: string, arrive: () => World): void {
+    const journey: Journey = { arrive, elapsed: 0, painting: null, landing: false };
     this.journey = journey;
-    void this.painter.prepare(exit.system).then((painting) => {
+    void this.painter.prepare(to).then((painting) => {
       journey.painting = painting;
     });
-    this.tunnel.begin(this.world.def.star.colour, exit.system.star.colour, this.world.pilot.loadout);
+    this.tunnel.begin(passage, from, towards, this.world.pilot.loadout);
     this.hud.setTravelling(true);
     this.sound.travel('enter');
     flash(500);
-    return true;
   }
 
   private travel(journey: Journey, seconds: number): void {
@@ -260,7 +282,7 @@ export class Game {
     const progress = Math.min(1, journey.elapsed / TUNNEL_SECONDS);
     if (progress === 1 && journey.painting && !journey.landing) {
       // Building the scene takes a moment too. The bright end of the tunnel covers it.
-      const world = jump(this.universe, journey.exit);
+      const world = journey.arrive();
       this.view.dispose();
       this.view = new View(this.engine, this.canvas, world, journey.painting);
       journey.landing = true;

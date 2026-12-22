@@ -32,7 +32,24 @@
       "position": [58900, -2800, 38000],
       "kind": "terran",
       "radius": 8500,
-      "seed": 144
+      "seed": 144,
+      "land": {
+        "description": "One ocean, no tides, and a thousand low islands. Mind the swimmers.",
+        "wet": 0.72,
+        "rugged": 0.3,
+        "stations": [
+          {
+            "id": "low-tide",
+            "name": "Low Tide",
+            "description": "The only town on the only island big enough for one.",
+            "position": [0, 0, 0],
+            "design": "port",
+            "turned": 180,
+            "sells": ["water", "food"],
+            "wants": ["electronics", "alloys"]
+          }
+        ]
+      }
     },
     {
       "id": "mother-dun",
@@ -50,7 +67,33 @@
       "position": [-87800, -3000, -26300],
       "kind": "desert",
       "radius": 3000,
-      "seed": 90
+      "seed": 90,
+      "land": {
+        "description": "Dry canyons under a sky full of Mother Dun. Good country for people who would rather not be found.",
+        "wet": 0,
+        "rugged": 0.85,
+        "raiders": [
+          {
+            "id": "dun-hollow-gang",
+            "name": "Hollow Ganger",
+            "position": [2000, 800, 4500],
+            "count": 5
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-gangs-savings",
+            "name": "The Gang's Savings",
+            "description": "They never trusted banks. They kept their money in the ship they robbed one with.",
+            "position": [3500, 190, 8000],
+            "turned": -60,
+            "leaning": 6,
+            "cargo": ["electronics", "relics", "alloys"],
+            "credits": 3800,
+            "log": "Nobody is to touch the money until everybody agrees how to split it. That was nine years ago."
+          }
+        ]
+      }
     },
     {
       "id": "brine",

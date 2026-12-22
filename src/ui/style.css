@@ -83,6 +83,8 @@ body.steering #space { cursor: none; }
 
 .marker { position: absolute; top: 0; left: 0; color: var(--amber); will-change: transform; }
 .marker.scanned { color: var(--blue); }
+/* By day, thin coloured letters need something dark behind them. */
+#hud.day .marker span { padding: 1px 6px; background: rgb(10 14 20 / 0.55); border-radius: 3px; }
 .marker.hostile, .marker.locked { color: var(--red); }
 .marker i { position: absolute; width: 44px; height: 44px; left: -22px; top: -22px; border: 1.5px solid currentColor;
   clip-path: polygon(0 0, 28% 0, 28% 100%, 72% 100%, 72% 0, 100% 0, 100% 100%, 0 100%); }

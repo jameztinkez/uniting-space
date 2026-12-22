@@ -2,13 +2,6 @@
 
 Every idea for Uniting Space, so none get lost. Finished things move to the bottom.
 
-## Planets you can enter
-
-- [ ] An atmosphere entry scene in place of the wormhole tunnel, starting with Haven
-- [ ] Fly low over the surface and get into dogfights
-- [ ] Engine on: fly where you point. Engine cut: gravity pulls you down, and you crash unless you restart it
-- [ ] Warp back out to space at any time
-
 ## Needed for go-live
 
 - [ ] Factions
@@ -24,6 +17,7 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Later
 
+- [ ] Make trees and rock pillars on planets solid (you fly through them for now)
 - [ ] Fly together in real time
 - [ ] Chat, perhaps through Discord or IRC
 - [ ] Link solar systems through friends
@@ -58,3 +52,4 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] Ancient ruins: a temple and a seated giant that open when all their standing stones are awake
 - [x] A giant bird that guards its nest, dives at anyone who comes close, and can be dodged or driven off
 - [x] A giant blind worm that hunts by the sound of your engine, swallows ships, and has to be shot from the inside
+- [x] Planets you can enter: fall through the air in flames, fly low over land and sea, fight, dock at a town, and crash if you cut the engine

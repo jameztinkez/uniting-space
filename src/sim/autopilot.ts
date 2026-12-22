@@ -3,6 +3,7 @@ import { type Controls, forwardOf } from './ship';
 import { carriedBy, tailSpot } from './comets';
 import { FORTRESS_REACH } from './fortress';
 import { watchingPoint } from './birds';
+import { flyover } from './ground';
 import { GUN } from './guns';
 import { fromHull, toHull } from './hulls';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
@@ -146,7 +147,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     return { ...controls, toggleEngineCut: ship.engineCut, brake: !ship.engineCut };
   }
 
-  const direct = range > 0 ? scale(offset, 1 / range) : forwardOf(ship);
+  const direct = world.ground ? normalize(sub(flyover(world.ground, ship.position, place.position), ship.position))
+    : range > 0 ? scale(offset, 1 / range) : forwardOf(ship);
   const zones = world.places.filter((p) => p !== place && distance(p.position, ship.position) < p.gravityRadius);
   const wayOut = Math.max(0, ...zones.map((p) => p.gravityRadius - distance(p.position, ship.position)));
   // Leaving a cloud to warp makes no sense when the plasma around the target would end the warp again.
@@ -158,6 +160,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     !sharedCloud &&
     // The gravity of a sphere fills its inside.
     !world.sphere && !passage?.inDoorway &&
+    // Warp leads away from a planet altogether.
+    !world.ground &&
     remaining / cruise > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
 
   const course = worthWarping && zones.length === 0
