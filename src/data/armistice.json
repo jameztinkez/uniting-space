@@ -151,6 +151,12 @@
       "description": "It works. It just leads somewhere broken.",
       "position": [92000, -5000, -30000],
       "leadsTo": { "system": "the-pieces", "wormhole": "mended-door" }
+    },
+    {
+      "id": "unsigned-door",
+      "name": "The Unsigned Door",
+      "description": "The treaty says that it goes somewhere. Nobody has agreed where.",
+      "position": [-30000, 5000, 98000]
     }
   ],
   "derelicts": [

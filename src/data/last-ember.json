@@ -147,6 +147,12 @@
       "description": "You feel as though you ought to duck.",
       "position": [80000, -4000, 16000],
       "leadsTo": {"system": "evensong", "wormhole": "ember-door"}
+    },
+    {
+      "id": "coal-hole",
+      "name": "The Coal Hole",
+      "description": "It has been swept out, in case anybody wants to use it.",
+      "position": [-88000, 2000, 20000]
     }
   ],
   "derelicts": [

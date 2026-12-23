@@ -138,6 +138,12 @@
       "description": "There are marks scratched all round the edge, as if somebody was counting days.",
       "position": [-6000, -4000, 96000],
       "leadsTo": {"system": "long-count", "wormhole": "zero-door"}
+    },
+    {
+      "id": "garden-gap",
+      "name": "The Gap in the Wall",
+      "description": "There was a wall here once, with a gap in it. The wall has gone, and the gap is still here.",
+      "position": [-20000, 3000, -100000]
     }
   ],
   "derelicts": [

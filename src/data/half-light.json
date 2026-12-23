@@ -4,6 +4,7 @@
   "name": "Half Light",
   "author": "Uniting Space",
   "description": "There used to be more of this star. Somebody has put a straw in it.",
+  "theme": "forest",
   "sky": {
     "colour": "#4a5a7a",
     "glow": "#8a6a3a",
@@ -174,6 +175,12 @@
       "description": "The machine came through here, in nine thousand pieces.",
       "position": [88000, 0, 30000],
       "leadsTo": {"system": "the-foundry", "wormhole": "blank-door"}
+    },
+    {
+      "id": "skylight",
+      "name": "The Skylight",
+      "description": "Somebody cut a window here, for the view. It does not open on to anything yet.",
+      "position": [-30000, -4000, -92000]
     }
   ],
   "raiders": [

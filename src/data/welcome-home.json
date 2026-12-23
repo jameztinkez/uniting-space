@@ -133,6 +133,12 @@
       "description": "It is a bit smaller than the others, and somebody has painted a duck on it.",
       "position": [48000, 0, 83138],
       "leadsTo": { "system": "the-toy-box", "wormhole": "duck-door" }
+    },
+    {
+      "id": "guest-room",
+      "name": "The Guest Room",
+      "description": "It is made up and ready. There is a chocolate on the pillow.",
+      "position": [96000, 0, 0]
     }
   ],
   "derelicts": [
