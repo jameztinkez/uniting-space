@@ -197,6 +197,8 @@ export class View {
   private readonly pictures = new Map<Pixels, Texture>();
   private stream: StreamModel | null = null;
   private lotus: LotusModel | null = null;
+  /** Small ones, round the doors that lead to the middle of everything. */
+  private readonly doorsteps: LotusModel[] = [];
   /** The fire of a star that was stopped while it blew up. It only flows while time slips. */
   private burst: { root: TransformNode; surfaces: Surface[]; time: number } | null = null;
 
@@ -293,7 +295,7 @@ export class View {
         if (spins) this.spinners.push({ node: root, rate: 0.05 });
         else root.rotationQuaternion = new Quaternion(x, y, z, w);
       }
-      if (place.kind === 'wormhole') this.buildWormhole(place);
+      if (place.kind === 'wormhole') this.buildWormhole(place, world.network);
     }
     this.machines = [
       ...world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise)),
@@ -392,6 +394,7 @@ export class View {
     this.dim(world.shine);
     this.fadeImages(seconds);
     if (world.tap) this.sizeStar(world, world.tap, seconds);
+    for (const flower of this.doorsteps) flower.draw(this.calm ? 0 : world.time, seconds, 0, null);
     this.lotus?.draw(this.calm ? 0 : world.time, seconds, calmOf(world), this.camera.position);
     if (this.burst) {
       this.burst.root.scaling.setAll(world.swell);
@@ -959,7 +962,7 @@ export class View {
     rings.rotation.set(0.32, 0, 0.18);
   }
 
-  private buildWormhole(place: Place): void {
+  private buildWormhole(place: Place, network: SystemDef[]): void {
     const { id, position, radius } = place;
     const root = this.anchor(id, position);
     const material = wormholeMaterial(id, this.scene);
@@ -971,6 +974,8 @@ export class View {
     const skin = CreateSphere(`${id}-bubble`, { diameter: BUBBLE_RADIUS * 2, segments: 24 }, this.scene);
     skin.material = bubble;
     skin.parent = root;
+    const beyond = network.find((s) => s.id === place.leadsTo?.system);
+    if (beyond?.star.look === 'lotus') this.doorsteps.push(new LotusModel(this.scene, radius * 1.1, [], root));
     this.wormholes.push({ material, bubble, place });
   }
 

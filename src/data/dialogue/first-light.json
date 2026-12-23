@@ -147,7 +147,7 @@
       "who": "greta",
       "about": "The Lotus Door",
       "nodes": [
-        { "id": "start", "says": "Have you seen the ring with the petals on it? That’s The Lotus Door. It goes to Vrindavan, right in the middle of everything, and there’s a door in there to every other place you’ve ever heard of.", "choices": [{ "says": "What’s it like?", "then": "like" }, { "says": "I’ll have a look." }] },
+        { "id": "start", "says": "Have you seen the wormhole with the petals round it? That’s The Lotus Door. It goes to Vrindavan, right in the middle of everything, and there’s a door in there to every other place you’ve ever heard of.", "choices": [{ "says": "What’s it like?", "then": "like" }, { "says": "I’ll have a look." }] },
         { "id": "like", "says": "I went for the kitchen, because it’s free. Then I saw the star. I forgot about lunch for two hours, and you know what I’m like about lunch.", "choices": [{ "says": "Then it must be good." }] }
       ]
     },

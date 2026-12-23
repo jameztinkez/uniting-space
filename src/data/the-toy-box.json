@@ -171,7 +171,7 @@
     {
       "id": "lotus-door",
       "name": "The Lotus Door",
-      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
       "position": [-25500, 20000, 94500],
       "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-toy-box" }
     }
