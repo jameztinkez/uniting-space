@@ -1,0 +1,207 @@
+{
+  "formatVersion": 1,
+  "system": "the-toy-box",
+  "theme": "Things that are looked after go on working, and so do people.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "major-tom-tack",
+      "name": "Major Tack",
+      "role": "Three inches tall, and in charge",
+      "station": "the-toy-shop"
+    },
+    {
+      "id": "nan-spindle",
+      "name": "Nan Spindle",
+      "role": "Mends things. Is mostly buttons herself",
+      "station": "the-mending-table"
+    },
+    {
+      "id": "boing",
+      "name": "Boing",
+      "role": "Manager. Lives in a box",
+      "station": "the-toy-shop"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "boing-hello",
+      "who": "boing",
+      "about": "Being the manager",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "SURPRISE!",
+          "choices": [
+            {"says": "You made me jump.", "then": "jump"},
+            {"says": "I could see you the whole time.", "then": "saw"}
+          ]
+        },
+        {
+          "id": "jump",
+          "says": "Yes! Forty-one years in the job, and I've still got it. Can I interest you in some machinery?",
+          "choices": [
+            {"says": "Maybe in a minute."}
+          ]
+        },
+        {
+          "id": "saw",
+          "says": "Well, that's just unkind. Go out and come in again, and this time don't look.",
+          "choices": [
+            {"says": "All right. Not looking."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "major-train",
+      "who": "major-tom-tack",
+      "about": "The train",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Finest railway in the galaxy! It doesn't go anywhere, but it's never been late.",
+          "choices": [
+            {"says": "Can I get on it?", "then": "on"},
+            {"says": "Very impressive, Major."}
+          ]
+        },
+        {
+          "id": "on",
+          "says": "Good grief, no. It doesn't stop. But if you fly beside it and match its speed, the driver will throw you a parcel. He's very fond of company.",
+          "choices": [
+            {"says": "I'll wave to him."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nan-wriggles",
+      "who": "nan-spindle",
+      "about": "Wriggles",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You've met Wriggles? He's only tin, you know. He hears an engine, and he thinks somebody's come to play. He doesn't mean to swallow people.",
+          "choices": [
+            {"says": "How do I get away from him?", "then": "away"},
+            {"says": "He's got a lot of teeth for a toy."}
+          ]
+        },
+        {
+          "id": "away",
+          "says": "Cut your engine and drift, love. If it's quiet, he forgets you're there. If he does swallow you, give him a good kick from the inside. He's got a tin tummy, and it tickles.",
+          "choices": [
+            {"says": "I'll try not to find out."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "wind-it-up",
+      "name": "Wind It Up",
+      "description": "The clockwork sun is running slow, and nobody can remember who used to wind it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Report to Major Tack",
+          "do": "talk",
+          "who": "major-tom-tack",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Ah, a big person! Just what we need. It's the sun. It's running four minutes slow, and yesterday it stopped for a whole second. I don't mind telling you that there was some screaming.",
+              "choices": [
+                {"says": "What does it need?", "then": "need"}
+              ]
+            },
+            {
+              "id": "need",
+              "says": "Winding! There's a key in the top, but none of us can turn it. We've tried. All nine hundred of us, on one side, pushing. Nan Spindle will know what to do. Will you go and see her?",
+              "choices": [
+                {"says": "Of course, Major.", "leads": "next"},
+                {"says": "Sorry, not just now."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nan",
+          "task": "Talk to Nan Spindle at The Mending Table",
+          "do": "talk",
+          "who": "nan-spindle",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The sun? Well, it's no good just winding it, love. The old spring's worn as thin as thread. Wind that, and it'll snap. It wants a new one.",
+              "choices": [
+                {"says": "Can you make one?", "then": "make"}
+              ]
+            },
+            {
+              "id": "make",
+              "says": "If you bring me the alloys, I can. I made all of this once, you know. Or I mended it so many times that it comes to the same thing.",
+              "choices": [
+                {"says": "I'll bring you some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "alloys",
+          "task": "Bring 5 alloys to Nan Spindle",
+          "do": "bring",
+          "who": "nan-spindle",
+          "good": "alloys",
+          "count": 5,
+          "reward": {"credits": 1400}
+        },
+        {
+          "id": "screws",
+          "task": "Shoot down four Loose Screws, who want the spring for themselves",
+          "do": "defeat",
+          "count": 4,
+          "faction": "loose-screws"
+        },
+        {
+          "id": "sun",
+          "task": "Take the new spring to Tick, but not too close",
+          "do": "go",
+          "to": "tick"
+        },
+        {
+          "id": "thanks",
+          "task": "Tell Major Tack at The Toy Shop",
+          "do": "talk",
+          "who": "major-tom-tack",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Listen to that! Tick. Tick. Tick. Right on the second! Nine hundred of us pushed when you gave the word, and it turned as easily as anything.",
+              "choices": [
+                {"says": "Who used to wind it, before?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Somebody big, I think. It was a long time ago. They grew up, I expect. They do that. But they wound it right to the end before they went, so that it would last. You'd only do that if you were fond of somebody, wouldn't you?",
+              "choices": [
+                {"says": "I think you would.", "then": "fond"}
+              ]
+            },
+            {
+              "id": "fond",
+              "says": "Yes. Well. There's something in my eye. Sawdust. Here, this is for you. Regiment! Three cheers for the big person!",
+              "choices": [
+                {"says": "Thank you, Major.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 4400, "standing": [{"faction": "tin-regiment", "by": 30}], "finery": "windup-key"}
+        }
+      ]
+    }
+  ]
+}

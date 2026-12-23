@@ -1,6 +1,7 @@
 import { type Vec3, add, angleBetween, clamp, cross, distance, dot, length, normalize, rotate, scale, sub, vec } from './math';
 import { type Controls, forwardOf } from './ship';
 import { carriedBy, tailSpot } from './comets';
+import { COMPANY } from './trains';
 import { FORTRESS_REACH } from './fortress';
 import { watchingPoint } from './birds';
 import { flyover } from './ground';
@@ -74,6 +75,13 @@ const outOfRange = (world: World, fortress: Place): Vec3 => {
   return fromHull(fortress, vec(0, 0, gone ? fortress.radius + 1500 : FORTRESS_REACH + 800));
 };
 
+/** Above a train, on whichever side of its track the ship is, and a little way ahead. */
+const alongside = (world: World, place: Place): Vec3 => {
+  const { up } = world.trains.find((t) => t.place === place)!;
+  const side = dot(sub(world.ship.position, place.position), up) < 0 ? -1 : 1;
+  return add(place.position, add(scale(up, side * 640), scale(place.velocity, 2)));
+};
+
 /** Where a comet will be by the time the ship gets there. Once in its gas, the ship keeps pace by itself. */
 const ahead = (world: World, place: Place): Vec3 => {
   const { ship, ride } = world;
@@ -127,6 +135,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Stop in front of the way in, not behind it.
     : destination.hull?.berth ? waypoint(destination, fromHull(destination, vec(0, 0, destination.radius + 450)))
     : destination.kind === 'comet' ? waypoint(destination, ahead(world, destination))
+    : destination.kind === 'train' ? waypoint(destination, alongside(world, destination))
     : destination.kind === 'nest' ? waypoint(destination, watchingPoint(world, destination))
     : destination.kind === 'hole' ? waypoint(destination, offshore(world, destination))
     : destination.kind === 'fortress' ? waypoint(destination, outOfRange(world, destination))
@@ -152,9 +161,16 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
       return steer(world, controls, ice, 2);
     }
     // A cargo ship sails on, so there is no standing still beside it.
-    if (speed < STOPPED || destination.kind === 'freighter') {
+    if (destination.kind === 'train' && length(sub(ship.velocity, destination.velocity)) > COMPANY.drift * 0.7) {
+      // Turn to go along with it, at the same speed.
+      const pace = length(destination.velocity);
+      ship.throttle = pace / stats.maxSpeed;
+      return { ...steer(world, controls, normalize(destination.velocity), 3), toggleEngineCut: ship.engineCut, brake: !ship.engineCut && speed > pace * 1.4 };
+    }
+    if (speed < STOPPED || destination.kind === 'freighter' || destination.kind === 'train') {
       world.autopilot = null;
-      ship.throttle = 0;
+      // As fast as a train, so that it only takes a turn to go along with it.
+      ship.throttle = destination.kind === 'train' ? length(destination.velocity) / stats.maxSpeed : 0;
       events.push({ type: 'autopilot', status: 'arrived', place: destination });
       return controls;
     }
@@ -205,7 +221,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   controls.toggleEngineCut = ship.engineCut && !coasting;
   // Between walls it takes its time, and nearly stops for a sharp bend.
   if (tunnel?.inside) ship.throttle = (angle > 0.6 ? 40 : angle > 0.25 ? 130 : TUNNEL_SPEED) / stats.maxSpeed;
-  else ship.throttle = angle > 1 ? 0.25 : clamp(remaining / stats.maxSpeed, 0.15, 1);
+  else ship.throttle = angle > 1 ? 0.25 : clamp((remaining + (destination.kind === 'train' ? length(destination.velocity) * 1.4 : 0)) / stats.maxSpeed, 0.15, 1);
   return controls;
 };
 

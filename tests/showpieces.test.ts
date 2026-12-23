@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { carveOf, mouthsOf } from '../src/sim/carved';
-import { add, distance, length, normalize, scale, vec } from '../src/sim/math';
+import { add, distance, dot, length, normalize, rotate, scale, sub, vec } from '../src/sim/math';
+import { insideSolid } from '../src/sim/solids';
+import { TRAIN_SPEED, carsOf } from '../src/sim/trains';
 import { cube, cubeHalf } from '../src/sim/shapes';
 import { heatAt } from '../src/sim/heat';
 import { LAMP, shineOf } from '../src/sim/stars';
@@ -125,5 +127,51 @@ describe('a station that is always being rebuilt', () => {
     const second = jump(universe, { system: def, wormhole: inn });
     expect(placeOf(second, 'reception').charted).toBe(true);
     expect(second.def.stations[0]!.design).not.toBe(first.def.stations[0]!.design);
+  });
+});
+
+describe('a toy train', () => {
+  const def = named('the-toy-box');
+
+  it('stays on its track, with every truck the right way up', () => {
+    const world = load(def);
+    const train = world.trains[0]!;
+    for (let i = 0; i < 60 * 30; i++) step(world);
+    expect(train.angle).toBeCloseTo((TRAIN_SPEED * 30) / train.def.radius, 3);
+    for (const { position, orientation, way } of carsOf(train)) {
+      expect(distance(position, train.centre)).toBeCloseTo(train.def.radius, 2);
+      expect(dot(sub(position, train.centre), train.up)).toBeCloseTo(0, 3);
+      expect(distance(rotate(orientation, vec(0, 0, 1)), way)).toBeLessThan(1e-6);
+      expect(distance(rotate(orientation, vec(0, 1, 0)), train.up)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('throws a parcel to whoever keeps up with it, and no more for a while', () => {
+    const world = load(def);
+    const train = world.trains[0]!;
+    const phases: string[] = [];
+    for (let i = 0; i < 60 * 20; i++) {
+      const { position, way } = carsOf(train)[2]!;
+      world.ship.position = add(position, scale(train.up, 500));
+      world.ship.velocity = scale(way, TRAIN_SPEED);
+      world.ship.engineCut = true;
+      for (const e of step(world)) if (e.type === 'train') phases.push(e.phase);
+    }
+    expect(phases).toEqual(['noticed', 'parcel']);
+    expect(world.crates.filter((c) => c.stowedIn === null).length).toBe(1);
+  });
+
+  it('is solid, and so is the track', () => {
+    const world = load(def);
+    const train = world.trains[0]!;
+    const { position } = carsOf(train)[3]!;
+    expect(insideSolid(world, position)).toBe(true);
+    world.ship.position = add(position, scale(train.up, 400));
+    world.ship.velocity = scale(train.up, -300);
+    world.ship.engineCut = true;
+    for (let i = 0; i < 60 * 4; i++) {
+      step(world);
+      expect(insideSolid(world, world.ship.position)).toBe(false);
+    }
   });
 });
