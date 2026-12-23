@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
-import type { WarrenDef } from './system';
+import type { PlanetDef, StarDef, SystemDef, WarrenDef } from './system';
 import type { Place, World } from './world';
 
 /**
@@ -17,6 +17,8 @@ export interface Carve {
   burns: boolean;
   /** Ways through, for anything that has them. */
   tunnels: Tunnel[];
+  /** How big a ball there is in the very middle, with room to fly round it. */
+  heart?: number;
 }
 
 export interface Tunnel {
@@ -37,8 +39,8 @@ const nearestOn = (p: Vec3, a: Vec3, b: Vec3): { off: number; share: number } =>
   return { off: Math.sqrt((ox - lx * share) ** 2 + (oy - ly * share) ** 2 + (oz - lz * share) ** 2), share };
 };
 
-/** A ball with tunnels through it. */
-export const tunnelled = (radius: number, tunnels: Tunnel[], burns = false): Carve => {
+/** A ball with tunnels through it. `heart` is the size of a smaller ball in the middle, for tunnels that lead to it. */
+export const tunnelled = (radius: number, tunnels: Tunnel[], burns = false, heart = 0): Carve => {
   const legs = tunnels.flatMap(({ path, bore }) => path.slice(1).map((b, i) => ({ a: path[i]!, b, bore, way: sub(b, path[i]!), long: Math.max(1, distance(path[i]!, b) ** 2) })));
   type Leg = (typeof legs)[number];
   // Asked many times for every ship and every point of the drawing, so nothing in here makes anything new.
@@ -55,11 +57,11 @@ export const tunnelled = (radius: number, tunnels: Tunnel[], burns = false): Car
       const depth = depthIn(some[i]!, o);
       if (depth > most) most = depth;
     }
-    return most;
+    return heart > 0 ? Math.min(most, length(o) - heart) : most;
   };
   const free = among(legs);
   return {
-    reach: radius, burns, tunnels, free,
+    reach: radius, burns, tunnels, free, heart,
     freeAround: (middle, within) => {
       const least = free(middle) - within * 2;
       return among(legs.filter((leg) => depthIn(leg, middle) >= least));
@@ -67,15 +69,31 @@ export const tunnelled = (radius: number, tunnels: Tunnel[], burns = false): Car
   };
 };
 
+type Diggable = StarDef | PlanetDef | WarrenDef;
 const carved = new WeakMap<object, Carve>();
-export const carveWarren = (def: WarrenDef): Carve => {
-  let made = carved.get(def);
-  if (!made) {
-    const tunnels = def.tunnels.map(({ path, bore }) => ({ bore, path: path.map((p) => vec(...p)) }));
-    carved.set(def, (made = tunnelled(def.radius, tunnels, def.made === 'plasma')));
-  }
+/** The shape of something in a system file, or null if it is simply round. */
+export const carveOf = (def: Diggable): Carve | null => {
+  const known = carved.get(def);
+  if (known) return known;
+  const made = shapeOf(def);
+  if (made) carved.set(def, made);
   return made;
 };
+
+const dug = (tunnels: WarrenDef['tunnels']): Tunnel[] => tunnels.map(({ path, bore }) => ({ bore, path: path.map((p) => vec(...p)) }));
+
+const shapeOf = (def: Diggable): Carve | null => {
+  if ('made' in def) return tunnelled(def.radius, dug(def.tunnels), def.made === 'plasma');
+  if ('look' in def && def.look === 'dead') return tunnelled(def.radius, dug(def.tunnels), false, def.heart);
+  return null;
+};
+
+/** Everything in a system that is not simply round. */
+export const carvingsIn = (def: Pick<SystemDef, 'star' | 'planets' | 'warrens'> & { ground?: unknown }): { def: Diggable; carve: Carve }[] =>
+  [...(def.ground ? [] : [def.star]), ...def.planets, ...def.warrens].flatMap((thing) => {
+    const carve = carveOf(thing);
+    return carve ? [{ def: thing, carve }] : [];
+  });
 
 /** The slope of the empty space: straight away from the nearest wall. */
 export const awayFromWall = ({ free }: Carve, o: Vec3): Vec3 => {
@@ -269,7 +287,22 @@ export const wayThroughTunnels = (world: World, { id, position: target }: Pick<P
       if (!isOpenBetween(p, from, add(position, next), ROOM)) break;
       aim = next;
     }
-    return { aim: add(position, aim), inside: true };
+    return { aim: add(position, roundHeart(carve.heart ?? 0, here, aim)), inside: true };
   }
   return null;
 };
+
+/** Bends the way past the ball in the middle, if it would go through it. */
+const roundHeart = (heart: number, from: Vec3, to: Vec3): Vec3 => {
+  const { off, share } = nearestOn(vec(), from, to);
+  const berth = heart + ROOM + 90;
+  if (heart === 0 || off > berth - 30) return to;
+  const closest = add(from, scale(sub(to, from), share));
+  // Dead ahead, any side will do.
+  const side = off > 1 ? scale(closest, 1 / off) : perpendicular(sub(to, from));
+  const past = scale(side, berth + 60);
+  // Right up against it, first get some distance.
+  return length(from) < berth ? add(from, scale(add(normalize(from), scale(normalize(sub(past, from)), 0.6)), 300)) : past;
+};
+
+const perpendicular = (way: Vec3): Vec3 => normalize(Math.abs(way.y) > Math.abs(way.x) ? vec(0, -way.z, way.y) : vec(-way.z, 0, way.x));

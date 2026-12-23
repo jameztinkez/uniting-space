@@ -1,7 +1,7 @@
 import { orbitSamples } from '../sim/comets';
 import { isSealed } from '../sim/gates';
 import { type Vec3, add, clamp, normalize } from '../sim/math';
-import { type PlanetDef, toVec } from '../sim/system';
+import { type PlanetDef, type SystemDef, toVec } from '../sim/system';
 import type { Place, World } from '../sim/world';
 import { type Child, s } from './dom';
 
@@ -57,6 +57,10 @@ export const zoomView = (view: View, by: number, least: number, most: number, x 
 };
 
 /** Draws one place, and says how much room it takes. */
+/** The tunnels through something, seen from above. */
+const burrows = (view: View, { position }: Place, tunnels: SystemDef['star']['tunnels']): Child[] => tunnels.map(({ path }) => s('polyline', {
+  points: path.map((o) => onChart(view, add(position, toVec(o))).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+
 export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[]; clear: number } => {
   const [x, y] = onChart(view, p.position);
   const { def } = world;
@@ -65,6 +69,9 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
   switch (p.kind) {
     case 'star': {
       const r = Math.max(size, 6);
+      if (p.id === def.star.id && def.star.look === 'dead') {
+        return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: '#2a2628', stroke: def.star.colour, 'stroke-width': 1.5 }), ...(known ? burrows(view, p, def.star.tunnels) : [])] };
+      }
       const colour = p.id === def.star.id ? def.star.colour : def.spheres.find((x) => x.core?.id === p.id)?.core?.colour ?? '#ffffff';
       return { clear: r, nodes: [
         p.heatRadius > 0 ? s('circle', { cx: x, cy: y, r: p.heatRadius * view.scale, class: 'heat' }) : null,
@@ -106,9 +113,7 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
     case 'warren': {
       const r = Math.max(size, 9);
       const warren = def.warrens.find((x) => x.id === p.id)!;
-      const lines = warren.tunnels.map(({ path }) => s('polyline', {
-        points: path.map((o) => onChart(view, add(p.position, toVec(o))).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-      return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: known ? warren.colour : UNCHARTED, opacity: 0.55 }), ...(known ? lines : [])] };
+      return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: known ? warren.colour : UNCHARTED, opacity: 0.55 }), ...(known ? burrows(view, p, warren.tunnels) : [])] };
     }
     case 'sphere': {
       const r = Math.max(size, 8);

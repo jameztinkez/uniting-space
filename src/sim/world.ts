@@ -5,7 +5,7 @@ import {
   type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, destroyPlayer, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
 import { fly, stopForBandits, updateAutopilot } from './autopilot';
-import { type Carve, carveWarren } from './carved';
+import { type Carve, carveOf } from './carved';
 import { dock } from './docking';
 import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
@@ -301,7 +301,7 @@ const SIGHT_IN_CLOUD = 1000;
 /** `network` is every system there is, for stories that lead from one to another. */
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot(), network: SystemDef[] = [def]): World => {
   const places: Place[] = [
-    ...(def.ground ? [] : [sun(def.star, 20_000)]),
+    ...(def.ground ? [] : [def.star.look === 'dead' ? { ...place('star', def.star, def.star.radius, 1500, 20_000), carve: carveOf(def.star) } : sun(def.star, 20_000)]),
     ...def.planets.map((p) => ({ ...place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000), hasLand: canLand(p) })),
     ...def.spheres.flatMap((s) => [
       {
@@ -310,7 +310,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       },
       ...(s.core ? [sun({ ...s.core, position: s.position }, heatReach(s.core.radius) + 1500)] : []),
     ]),
-    ...def.warrens.map((w) => ({ ...place('warren', w, w.radius, 1500, 12_000), carve: carveWarren(w) })),
+    ...def.warrens.map((w) => ({ ...place('warren', w, w.radius, 1500, 12_000), carve: carveOf(w) })),
     ...def.stations.map((s) => ({
       ...place('station', s, STATION_REACH[s.design], 1000, 2500),
       hull: STATION_HULLS[s.design],
@@ -462,7 +462,7 @@ const place = (
   chartRadius: radius + chartMargin,
 });
 
-const sun = (star: SystemDef['star'], chartMargin: number): Place => ({
+const sun = (star: Parameters<typeof place>[1] & { radius: number }, chartMargin: number): Place => ({
   ...place('star', star, star.radius, heatReach(star.radius) + STAR_MARGIN, chartMargin),
   heatRadius: star.radius + heatReach(star.radius),
 });

@@ -117,7 +117,8 @@
       "id": "dark-door",
       "name": "The Dark Door",
       "description": "No light comes out of this one. It should, and nobody can explain it.",
-      "position": [20000, -3000, 98000]
+      "position": [20000, -3000, 98000],
+      "leadsTo": { "system": "last-ember", "wormhole": "string-door" }
     }
   ],
   "warrens": [

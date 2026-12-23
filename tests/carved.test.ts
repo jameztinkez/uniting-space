@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cellFor, meshOf } from '../src/render/nets';
 import { type CarvedPlace, isCarved, isOpenBetween, isWalled, mouthsOf, tunnelled } from '../src/sim/carved';
-import { add, distance, length, lookRotation, normalize, scale, vec } from '../src/sim/math';
+import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { type Vec3, add, cross, distance, dot, length, lookRotation, normalize, scale, sub, vec } from '../src/sim/math';
 import { findLayoutProblems } from '../src/sim/system';
 import { STARTER_SHIP } from '../src/sim/ship';
 import { type World, type WorldEvent, createWorld } from '../src/sim/world';
@@ -32,6 +33,17 @@ describe('a ball of tunnels', () => {
     }
     expect(off).toBeLessThan(45);
     expect(facing / (positions.length / 3)).toBeGreaterThan(0.97);
+    // Triangles run the same way round as those of the engine's own ball, or the far walls would show through the near ones.
+    const turnsOut = (p: ArrayLike<number>, n: ArrayLike<number>, tri: number[]): boolean => {
+      const [a, b, c] = tri.map((i) => vec(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!)) as [Vec3, Vec3, Vec3];
+      const i = tri[0]!;
+      return dot(cross(sub(b, a), sub(c, a)), vec(n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!)) > 0;
+    };
+    const ball = CreateSphereVertexData({ diameter: 2, segments: 8 });
+    const usual = turnsOut(ball.positions!, ball.normals!, [...ball.indices!.slice(300, 303)]);
+    let same = 0;
+    for (let i = 0; i < indices.length; i += 3) if (turnsOut(positions, normals, [...indices.slice(i, i + 3)]) === usual) same++;
+    expect(same / (indices.length / 3)).toBeGreaterThan(0.99);
     // Every edge is shared by two triangles, so there are no holes in it.
     const edges = new Map<string, number>();
     for (let i = 0; i < indices.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
@@ -108,5 +120,25 @@ describe('The Tangle', () => {
     const [x, y, z] = buried.warrens[0]!.position;
     buried.stations[1]!.position = [x + 3000, y + 6500, z + 3000];
     expect(findLayoutProblems(buried).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Last Ember', () => {
+  const def = systems.find((s) => s.id === 'last-ember')!;
+
+  it('has a star that is cold to the touch and can be flown into, right up to its heart', () => {
+    const world = load(def);
+    const star = world.places[0]!;
+    expect(star.heatRadius).toBe(0);
+    for (const at of [vec(0, 900, 0), vec(-900, 0, 0), vec(560, 0, 100), vec(-600, -600, 300)]) {
+      const inside = load(def);
+      inside.ship.position = at;
+      expect(travel(inside, 'number-nine')).toBeGreaterThan(30);
+      expect(inside.heat).toBe(0);
+    }
+  });
+
+  it('only lets a dead star have tunnels', () => {
+    expect(findLayoutProblems({ ...def, star: { ...def.star, look: 'burning' } }).join()).toContain('only a dead star');
   });
 });

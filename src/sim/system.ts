@@ -3,7 +3,7 @@ import { FINERY_IDS, PRIZE_IDS } from './parts';
 import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
-import { carveWarren, isReachable } from './carved';
+import { carvingsIn, isReachable } from './carved';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { NEST_REACH, TERRITORY } from './birds';
 import type { GroundDef } from './ground';
@@ -36,7 +36,22 @@ const common = {
   position,
 };
 
-const star = z.strictObject({ ...common, radius: z.number().min(1000).max(30_000), colour });
+/**
+ * Points are measured from the middle. Tunnels that share a point join up there, and one that ends at the surface is a
+ * way in. For a room, use a wide tunnel between two points close together.
+ */
+const tunnels = z.array(z.strictObject({ path: z.array(position).min(2).max(8), bore: z.number().min(250).max(4000) })).max(40);
+
+const star = z.strictObject({
+  ...common,
+  radius: z.number().min(1000).max(30_000),
+  colour,
+  /** A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels. */
+  look: z.enum(['burning', 'dead']).default('burning'),
+  tunnels: tunnels.default([]),
+  /** For a dead star: how big the part in the middle is that still glows. */
+  heart: z.number().min(0).max(3000).default(0),
+});
 
 /**
  * People who own stations, fly patrols and have an opinion of the pilot. A faction with the same id in another system
@@ -192,11 +207,7 @@ const warren = z.strictObject({
   radius: z.number().min(4000).max(20_000),
   made: z.enum(['plasma', 'rock', 'flesh']),
   colour,
-  /**
-   * Points are measured from the middle. Tunnels that share a point join up there, and one that ends at the surface is a
-   * way in. For a room, use a wide tunnel between two points close together.
-   */
-  tunnels: z.array(z.strictObject({ path: z.array(position).min(2).max(8), bore: z.number().min(250).max(4000) })).min(1).max(40),
+  tunnels: tunnels.min(1),
 });
 
 /** A black hole. `radius` is the point nothing comes back from; its pull reaches nine times as far. */
@@ -378,6 +389,9 @@ const FORTRESS_SAFETY = 14_000;
 /** How far above a star's surface its heat starts to hurt ships. */
 export const heatReach = (radius: number): number => Math.min(8000, Math.max(1500, radius * 0.4));
 
+/** The same for the star of a system. A dead one has none. */
+export const heatOf = (star: StarDef): number => (star.look === 'dead' ? 0 : heatReach(star.radius));
+
 export const toVec = (p: readonly [number, number, number]): Vec3 => vec(p[0], p[1], p[2]);
 
 /** How far in front of a wormhole ships come out. */
@@ -445,7 +459,8 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
 /** What does not fit in one place: open space, or the surface of one planet. */
 export const findLayoutProblems = (def: SystemDef): string[] => {
   const problems: string[] = [];
-  const caves = def.warrens.map((w) => ({ id: w.id, position: toVec(w.position), carve: carveWarren(w) }));
+  const caves = carvingsIn(def).map(({ def: { id, position }, carve }) => ({ id, position: toVec(position), carve }));
+  if (def.star.look !== 'dead' && (def.star.tunnels.length > 0 || def.star.heart > 0)) problems.push(`${def.star.id}: only a dead star can have tunnels or a heart`);
   /** What a point is inside of, and how much room there is round it. */
   const caveAt = (at: readonly [number, number, number]) => {
     const cave = caves.find((c) => distance(c.position, toVec(at)) < c.carve.reach);
@@ -521,7 +536,7 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     const at = toVec(s.position);
     const cave = caveAt(s.position);
     if (cave && !cave.reachable) problems.push(`${s.id}: no way in to it through ${cave.id}`);
-    const cover = solids.find((x) => (cave?.id !== x.id || cave.room < 200) && distance(toVec(x.position), at) < x.radius + (x === def.star ? heatReach(def.star.radius) : 0) + 400);
+    const cover = solids.find((x) => (cave?.id !== x.id || cave.room < 200) && distance(toVec(x.position), at) < x.radius + (x === def.star ? heatOf(def.star) : 0) + 400);
     if (cover) problems.push(`${s.id}: inside ${cover.id}, or too close to it`);
   }
   for (const w of def.worms) {
@@ -539,7 +554,7 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.wormholes.map((w) => ({ id: w.id, position: w.position })),
   ];
   for (const { id, position } of cool) {
-    for (const sun of [def.star, ...cores]) {
+    for (const sun of [...(heatOf(def.star) > 0 ? [def.star] : []), ...cores]) {
       if (distance(toVec(sun.position), toVec(position)) < sun.radius + heatReach(sun.radius) + 1500) {
         problems.push(`${id}: too close to the heat of ${sun.id}`);
       }
@@ -586,7 +601,7 @@ const routeProblems = (
 ): string[] => {
   const problems = new Set<string>();
   const others = [
-    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatReach(s.radius) } : s)),
+    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatOf(def.star) } : s)),
     { id: 'spawn', position: def.spawn.position, radius: 3000 },
   ];
   route.forEach((point, i) => {
@@ -619,7 +634,7 @@ const orbitProblems = (def: SystemDef, comet: CometDef, solids: { id: string; po
     problems.add(`${comet.id}: too fast to catch, so give it more minutes`);
   }
   const others = [
-    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatReach(s.radius) } : s)),
+    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatOf(def.star) } : s)),
     { id: 'spawn', position: def.spawn.position, radius: 0 },
     ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number], radius: 0 })),
   ];

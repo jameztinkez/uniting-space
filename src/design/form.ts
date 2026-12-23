@@ -40,6 +40,7 @@ interface Schema {
 type Words = string | [label: string, note: string];
 /** What each value is called. `list.key` wins over `key`. */
 const WORDS: Record<string, Words> = {
+  'star.look': ['State', 'A dead star is cold rock. It gives no light, and can have tunnels.'], heart: ['Glowing heart', 'How big the part in the middle is that still burns. Only for a dead star.'],
   name: 'Name', author: ['Made by', 'Shown with the system.'], description: ['Description', 'What pilots read when they first see it.'],
   position: 'Where it is', radius: 'Size', colour: 'Colour', kind: 'Kind', seed: ['Pattern', 'Shuffle for a different look.'],
   sky: 'Sky', storms: ['Solar storms', 'They knock out shields in the open.'], 'storms.minutes': 'Minutes between storms', 'storms.seconds': 'Seconds each one lasts',
@@ -69,7 +70,7 @@ const HIDDEN = new Set(['id', 'formatVersion', 'leadsTo', 'abroad', 'stations', 
 const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 
 const NAMES: Record<string, string> = {
-  pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
+  burning: 'Burning', dead: 'Dead', pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
   crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
   township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic',

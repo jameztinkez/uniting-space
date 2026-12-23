@@ -161,6 +161,13 @@
       "position": [-96000, 3000, -20000],
       "gate": {},
       "leadsTo": { "system": "the-hush", "wormhole": "evening-door" }
+    },
+    {
+      "id": "ember-door",
+      "name": "The Ember Door",
+      "description": "It is cold to look at, but the edge of it glows a little.",
+      "position": [30000, -6000, 92000],
+      "leadsTo": { "system": "last-ember", "wormhole": "the-low-door" }
     }
   ],
   "spheres": [
