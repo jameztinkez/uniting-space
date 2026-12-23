@@ -24,6 +24,9 @@ Showpiece solar systems, on top of the thirteen we have:
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
 - [ ] A lion system called Leo, which is not hidden. Suggested: close to where everyone starts, with a sun called Regulus after the real star at the heart of the constellation, a station shaped like a sleeping lion, a pride of friendly ships and a cub to look after
+- [ ] A choice of ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Still to decide: whether they are bought, won in stories or free, and how the wings and parts we have now fit on to them
+- [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
+- [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
 
 ## Making money from it
