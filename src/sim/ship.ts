@@ -162,6 +162,8 @@ export interface Controls {
   useBeam: boolean;
   /** One-shot: come in to land at the station nearby. */
   dock: boolean;
+  /** Set along with `autopilot`: fly into the place, not just up to it. */
+  flyInto?: boolean;
   /** One-shot: challenge the pilot nearby, or accept their challenge. */
   challenge: boolean;
   /** One-shot: turn a challenge down, or run from a duel. */

@@ -18,10 +18,12 @@ import { RELATION_NAMES, relationNews } from './names';
 import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow, nodesOf, objective, topicsAt } from '../sim/stories';
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
+import type { Trip } from '../sim/trips';
 import { h } from './dom';
+import { Inventory } from './inventory';
 
-type Tab = 'trade' | 'people' | 'ship' | 'equipment' | 'escort' | 'factions';
-const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
+type Tab = 'trade' | 'people' | 'inventory' | 'ship' | 'equipment' | 'escort' | 'factions';
+const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', inventory: 'Inventory', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -29,6 +31,8 @@ export interface StationEvents {
   /** Something was bought, sold, fitted or painted. */
   onChange(kind: 'trade' | 'fit' | 'paint' | 'story'): void;
   onLeave(): void;
+  onTrip(trip: Trip): void;
+  tripProblem(trip: Trip): string | null;
 }
 
 /** The screen shown while docked: trading on one side, the ship itself in view on the other. */
@@ -42,7 +46,10 @@ export class Station {
   /** What the last thing said led to. */
   private news: string[] = [];
 
+  private readonly inventory: Inventory;
+
   constructor(private readonly events: StationEvents) {
+    this.inventory = new Inventory({ onFit: () => events.onChange('fit'), onTrip: (trip) => events.onTrip(trip), tripProblem: (trip) => events.tripProblem(trip) }, () => this.draw());
     window.addEventListener('keydown', (e) => {
       if (this.root.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.code !== 'KeyL' && e.code !== 'Escape') return;
@@ -71,7 +78,7 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const sheets = { trade: () => this.trade(), people: () => this.people(), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
+    const sheets = { trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 

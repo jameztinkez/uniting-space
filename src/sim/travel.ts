@@ -12,6 +12,7 @@ import { type SystemDef, type WormholeDef, arrivalPoint } from './system';
 import { addBandits } from './bandits';
 import { addDuels, bringRival, giveUp } from './duel';
 import { RETREAT_POINTS } from './rivals';
+import type { Trip } from './trips';
 import { bringVisitors } from './visitors';
 import { type Place, type World, createWorld, launchShip } from './world';
 
@@ -30,6 +31,8 @@ export interface Universe {
   roll: () => number;
   /** Where everybody starts. Nobody may fight a duel there. */
   home: string;
+  /** Where the autopilot has been told to go, if that is more than one flight away. */
+  trip: Trip | null;
 }
 
 export interface Exit {
@@ -55,16 +58,16 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
     current.arms.mines = Math.min(saved.mines, current.stats.mineCapacity);
     restoreFound(current, saved);
   }
-  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null, known: new Set(known), roll, home };
+  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null, known: new Set(known), roll, home, trip: null };
   // Anyone who was in a system before factions kept count has met whoever lives there.
   meet(pilot, [def, ...Object.keys(saved?.found ?? {}).flatMap((id) => systems.get(id) ?? [])]);
-  // Nobody has to fight strangers in their first minutes.
   // Whoever leaves the game in the middle of a duel has run from it.
   if (pilot.duelling) {
     pilot.duelling = false;
     pilot.score.retreats += 1;
     pilot.score.points += RETREAT_POINTS;
   }
+  // Nobody has to fight strangers in their first minutes.
   addBandits(current, roll, !saved);
   addDuels(current, roll, def.id === home);
   bringVisitors(current, roll, !saved);
