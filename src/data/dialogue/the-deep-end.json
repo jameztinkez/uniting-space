@@ -1,0 +1,266 @@
+{
+  "formatVersion": 1,
+  "system": "the-deep-end",
+  "theme": "It is never too late to learn something, and it is never too late to admit that you never did.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "bernard-float",
+      "name": "Bernard Float",
+      "role": "Head Lifeguard. Always has a cold",
+      "station": "the-shallow-end"
+    },
+    {
+      "id": "mrs-bickerstaff",
+      "name": "Mrs Bickerstaff",
+      "role": "Runs the snack bar. Counts to thirty after every meal",
+      "station": "the-shallow-end"
+    },
+    {
+      "id": "nerys-tidewell",
+      "name": "Nerys Tidewell",
+      "role": "Sings with the whales. Teaches the under-fives",
+      "station": "rock-bottom"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "bickerstaff-chips",
+      "who": "mrs-bickerstaff",
+      "about": "What is on the menu",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Chips. They taste of the pool, whatever I do. People have started to ask for it.",
+          "choices": [
+            {"says": "I'll have some chips, please.", "then": "chips"},
+            {"says": "I've just eaten, thanks."}
+          ]
+        },
+        {
+          "id": "chips",
+          "says": "There you go, love. Now, you don't go in that water for half an hour. I'll be watching.",
+          "choices": [
+            {"says": "Yes, Mrs Bickerstaff."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nerys-whales",
+      "who": "nerys-tidewell",
+      "about": "What the whales sing about",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Everybody thinks that it's something deep and sad. It's mostly directions. “Left a bit. Mind that station.”",
+          "choices": [
+            {"says": "Mostly?", "then": "mostly"},
+            {"says": "I'll listen out for it."}
+          ]
+        },
+        {
+          "id": "mostly",
+          "says": "There's one about a duck. I've never got to the bottom of it.",
+          "choices": [
+            {"says": "I'll keep an eye out for a duck."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bernard-rules",
+      "who": "bernard-float",
+      "about": "The rules of the pool",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "No running, no bombing, no shouting, and no warp drives. The last one is new. You can see why, if you look at the Belly Flop.",
+          "choices": [
+            {"says": "How's your cold?", "then": "cold"},
+            {"says": "I'll be careful."}
+          ]
+        },
+        {
+          "id": "cold",
+          "says": "What cold? Oh. Yes. It's terrible. I couldn't possibly get wet.",
+          "choices": [
+            {"says": "Get well soon."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-plug",
+      "name": "Out of Your Depth",
+      "description": "The Pool is getting smaller, and the Head Lifeguard has a cold. He has had it for thirty years.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Bernard Float at The Shallow End",
+          "do": "talk",
+          "who": "bernard-float",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The water's going down. It's an inch a week. I've checked the walls, and there aren't any. That only leaves the plug.",
+              "choices": [
+                {"says": "There's a plug?", "then": "plug"}
+              ]
+            },
+            {
+              "id": "plug",
+              "says": "There has to be. Nobody's ever seen it, that's all. I'd dive down and look for it myself, but I've got this cold. Ask for Nerys at Rock Bottom. It's right in the middle. Cut your speed before you go in, or it'll do it for you.",
+              "choices": [
+                {"says": "I'll go down and have a look.", "leads": "next"},
+                {"says": "I haven't brought my trunks."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nerys",
+          "task": "Dive down to Rock Bottom, and find Nerys Tidewell",
+          "do": "talk",
+          "who": "nerys-tidewell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "A cold? Is that what he's calling it? Bernard can't swim. He's been Head Lifeguard for thirty years, and he's never been in past his ankles.",
+              "choices": [
+                {"says": "Does everybody know?", "then": "know"}
+              ]
+            },
+            {
+              "id": "know",
+              "says": "Everybody but Bernard. We don't like to upset him. He's a very good lifeguard, apart from that. Now, your plug. It's in the Weeds. Old Tickler has it. She thinks that it's an egg, and she won't leave it alone.",
+              "choices": [
+                {"says": "Who's Old Tickler?", "then": "tickler"}
+              ]
+            },
+            {
+              "id": "tickler",
+              "says": "She's an eel. She's two kilometres long, and she carries a lamp. She can't see a thing, but she can hear your engine from miles away. If she comes for you, cut it and drift. The water will stop you, and she'll swim right past.",
+              "choices": [
+                {"says": "I'll try to be quiet.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "weeds",
+          "task": "Look for the plug in the Weeds. If Old Tickler hears you, cut your engine",
+          "do": "go",
+          "to": "the-weeds"
+        },
+        {
+          "id": "plug",
+          "task": "Tell Nerys what you saw",
+          "do": "talk",
+          "who": "nerys-tidewell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You're all in one piece! Did you see it?",
+              "choices": [
+                {"says": "She was curled right round it. It fits perfectly.", "then": "fits"}
+              ]
+            },
+            {
+              "id": "fits",
+              "says": "She's sitting in the hole? Then she's the plug! She's been keeping the water in all by herself. No wonder she's in a bad mood.",
+              "choices": [
+                {"says": "Then why is the water going down?", "then": "why"}
+              ]
+            },
+            {
+              "id": "why",
+              "says": "Because she has to get up now and then, poor thing. She must be hungry. If somebody took her dinner to her, she wouldn't have to leave. It ought to be a lifeguard, really. It would have to be somebody who can swim.",
+              "choices": [
+                {"says": "I know just the man.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bernard",
+          "task": "Tell Bernard who has to feed the eel",
+          "do": "talk",
+          "who": "bernard-float",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Feed her? Every day? Down there? I told you, I've got a cold.",
+              "choices": [
+                {"says": "Bernard, everybody knows.", "then": "knows"}
+              ]
+            },
+            {
+              "id": "knows",
+              "says": "Oh. Everybody? Even Mrs Bickerstaff?",
+              "choices": [
+                {"says": "She's known for years. Nobody minds.", "then": "minds"}
+              ]
+            },
+            {
+              "id": "minds",
+              "says": "I was always going to learn. Then they gave me the whistle, and it was too late to ask. You can't put the Head Lifeguard in with the under-fives.",
+              "choices": [
+                {"says": "Nerys says you can. She's saved you a place.", "then": "place"},
+                {"says": "You could just wear a big rubber ring.", "then": "ring"}
+              ]
+            },
+            {
+              "id": "place",
+              "says": "Did she? Well, then. Every Tuesday, she says? I'd better buy some trunks. Would you tell her yes, before I change my mind? And bring some food down for the eel. She'll be starving.",
+              "choices": [
+                {"says": "I'll tell her.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "ring",
+              "says": "I've got one. It's got a horse's head on it. I'll take it with me on Tuesday, when I start. Would you tell Nerys yes, before I change my mind? And bring some food down for the eel. She'll be starving.",
+              "choices": [
+                {"says": "I'll tell her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dinner",
+          "task": "Bring 5 food to Nerys at Rock Bottom, for the eel",
+          "do": "bring",
+          "who": "nerys-tidewell",
+          "good": "food",
+          "count": 5,
+          "reward": {"credits": 1200}
+        },
+        {
+          "id": "yes",
+          "task": "Give Nerys Bernard’s answer",
+          "do": "talk",
+          "who": "nerys-tidewell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He said yes? After thirty years! I'll have to find him some armbands. The big ones.",
+              "choices": [
+                {"says": "Go easy on him.", "then": "easy"}
+              ]
+            },
+            {
+              "id": "easy",
+              "says": "I will. And I'll take this over to Tickler. The whales are singing about it already. It's you, a duck, and something about dinner. Here, have this. We give one to everybody who gets to the bottom and back.",
+              "choices": [
+                {"says": "I'll wear it with pride.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 5800, "standing": [{"faction": "the-lifeguards", "by": 35}], "finery": "rubber-ring"}
+        }
+      ]
+    }
+  ]
+}

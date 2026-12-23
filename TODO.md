@@ -14,7 +14,7 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] An ocean with no planet: a vast ball of water to fly through, slower and in the murk
+- [ ] Stadium: a hidden system that is all about football. The planets are footballs, the stations are football boots and whistles, and two factions, Liverpool in red and Everton in blue, are at war
 - [ ] A secret system, which is an Easter egg. James has the details
 
 ## Being refined
@@ -58,6 +58,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The Deep End: a vast ball of water with no planet under it. Ships are slower and cannot see far, whales sing, and an eel with a lamp hunts by sound
 - [x] Second Glance: a hall of mirrors. Planets, stations, bandits and even the sun have reflections, and only a scan shows which are real. Pilots can see their own ship in the mirrors
 - [x] The Long Second: a star that was stopped half way through blowing up. Pilots weave between still walls of fire, and about once a minute time slips and the walls move
 - [x] Half Light: a machine is drinking the star, which really does get smaller and dimmer as the story goes on. The pilot decides how it ends, and the star stays that way

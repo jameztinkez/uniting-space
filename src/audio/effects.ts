@@ -187,6 +187,16 @@ export const EFFECTS = {
     rush(kit, at, 'lowpass', 1400, 120, { attack: 0.02, hold: 0.1, decay: 0.8, peak: 1 });
     tone(kit, at, 'sine', 95, 34, { after: 0.55, attack: 0.03, decay: 0.8, peak: 0.8 });
   },
+  splash: (kit, at) => {
+    rush(kit, at, 'lowpass', 5200, 300, { attack: 0.01, hold: 0.12, decay: 1.1, peak: 0.8 });
+    rush(kit, at, 'bandpass', 1800, 500, { after: 0.18, attack: 0.05, decay: 0.9, peak: 0.35 });
+    for (const [i, pitch] of [420, 560, 380, 690, 510].entries()) tone(kit, at, 'sine', pitch, pitch * 1.9, { after: 0.4 + i * 0.13, attack: 0.01, decay: 0.09, peak: 0.12 });
+  },
+  whale: (kit, at) => {
+    tone(kit, at, 'sine', 190, 330, { attack: 0.5, hold: 0.3, decay: 0.9, peak: 0.4 });
+    tone(kit, at, 'sine', 330, 150, { after: 1.3, attack: 0.3, hold: 0.2, decay: 1.4, peak: 0.42 });
+    tone(kit, at, 'triangle', 96, 74, { after: 0.2, attack: 0.6, hold: 0.8, decay: 1.5, peak: 0.12 }, 400);
+  },
   refused: (kit, at) => {
     for (const after of [0, 0.1]) tone(kit, at, 'square', 150, 115, { after, decay: 0.08, peak: 0.24 }, 900);
   },

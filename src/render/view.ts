@@ -31,6 +31,7 @@ import { type PlanetDef, type SphereDef, type SystemDef, toVec } from '../sim/sy
 import { type Place, ROCK_VARIANTS, type Rock, type World, type WorldEvent } from '../sim/world';
 import { Dust, buildSky } from './backdrop';
 import { Clouds } from './clouds';
+import { SeaLife } from './sea';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type PlayerShip, buildShip } from './ship-model';
@@ -144,6 +145,7 @@ export class View {
   private readonly embers: Dust;
   private readonly flecks: Dust;
   private readonly clouds: Clouds;
+  private readonly seaLife: SeaLife;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
   /** Whatever moves by itself on a station, given the time. */
   private readonly tickers: ((time: number) => void)[] = [];
@@ -299,6 +301,7 @@ export class View {
     this.flecks = new Dust(this.scene, 'flecks', [0.75, 0.95, 1]);
     this.embers = new Dust(this.scene, 'embers', [1, 0.72, 0.34]);
     this.combat = new CombatView(this.scene, world);
+    this.seaLife = new SeaLife(this.scene, world);
     this.clouds = new Clouds(this.scene, world, this.noise, this.calm);
     this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
 
@@ -400,7 +403,8 @@ export class View {
       surface.lamp.way = lampWay;
     }
     this.land?.draw(position, this.camera.position, this.time);
-    this.clouds.update(relative, this.camera.position, position, this.time);
+    this.clouds.update(relative, this.camera.position, position, this.time, this.anchors[0]!.position);
+    this.seaLife.draw(frame, world.time - (1 - frame.blend) / 60, seconds);
     for (const { material, bubble, place } of this.wormholes) {
       material.setFloat('time', this.time);
       // A hidden wormhole only shimmers into view around the distance where it gets charted.
@@ -464,6 +468,16 @@ export class View {
 
   /** Between glowing walls the light comes from all sides, and none of it from the star. */
   private lightTunnels(world: World, position: Vec3): void {
+    const water = this.clouds.colour;
+    if (water) {
+      // Blue light from every side, and less of it all the way down.
+      const { down } = this.clouds;
+      Color3.LerpToRef(SHADE, water, 0.75, this.ambient.diffuse);
+      Color3.LerpToRef(UNDERSIDE, water, 0.75, this.ambient.groundColor);
+      this.sunlight = world.shine * (0.75 - 0.62 * down);
+      this.headlight.intensity = world.docked ? 0 : 1.5 * clamp(down * 2 - 0.2, 0, 1);
+      return;
+    }
     const around = tunnelsAround(world.places, position);
     const warren = around && world.def.warrens.find((w) => w.id === around.id);
     const shine = world.sphere ? 1 : world.shine;

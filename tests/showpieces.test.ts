@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carveOf, isReachable, mouthsOf } from '../src/sim/carved';
-import { add, distance, dot, length, normalize, rotate, scale, sub, vec } from '../src/sim/math';
+import { parseSystem } from '../src/sim/system';
+import { add, distance, dot, length, lookRotation, normalize, rotate, scale, sub, vec } from '../src/sim/math';
 import { TRAIN_SPEED, carsOf } from '../src/sim/trains';
 import { cube, cubeHalf } from '../src/sim/shapes';
 import { heatAt } from '../src/sim/heat';
@@ -10,6 +11,8 @@ import { damageTarget } from '../src/sim/combat';
 import { chartedIn } from '../src/sim/galaxy';
 import { SCAN_RANGE } from '../src/sim/scanner';
 import { insideSolid } from '../src/sim/solids';
+import { WATER_SPEED, WHALE, whaleAt } from '../src/sim/seas';
+import { loudness } from '../src/sim/worms';
 import { createUniverse, jump, rebuild } from '../src/sim/travel';
 import { HULK_STEP, ROCK_VARIANTS, type World, type WorldEvent, createWorld, knownPlaces } from '../src/sim/world';
 import { STARTER_SHIP } from '../src/sim/ship';
@@ -377,5 +380,81 @@ describe('a hall of mirrors', () => {
     const seen = step(world, { scan: true }).find((e) => e.type === 'image');
     expect(seen?.type === 'image' && seen.ships).toBeGreaterThan(2);
     expect(world.raiders.some((r) => r.alive)).toBe(false);
+  });
+});
+
+describe('a sea with no planet', () => {
+  const def = named('the-deep-end');
+  const pool = def.clouds.find((c) => c.made === 'water')!;
+  const dive = (down: number): World => {
+    const world = load(def);
+    world.ship.position = add(placeOf(world, pool.id).position, vec(0, pool.radius - down, 0));
+    return world;
+  };
+  const speed = (world: World): number => length(world.ship.velocity);
+
+  it('slows ships down, and stops the warp drive', () => {
+    const world = dive(3000);
+    world.ship.orientation = lookRotation(vec(1, 0, 0.01));
+    world.ship.throttle = 1;
+    const events = Array.from({ length: 60 * 12 }, () => step(world)).flat();
+    expect(events.some((e) => e.type === 'cloud' && e.inside && e.place.water)).toBe(true);
+    expect(speed(world)).toBeGreaterThan(STARTER_SHIP.maxSpeed * WATER_SPEED * 0.9);
+    expect(speed(world)).toBeLessThan(STARTER_SHIP.maxSpeed * WATER_SPEED * 1.02);
+    expect(step(world, { toggleWarp: true }).some((e) => e.type === 'ship' && e.event === 'warp-blocked')).toBe(true);
+  });
+
+  it('takes the speed off a ship that dives in, and brings one that drifts to a stop', () => {
+    const world = dive(-200);
+    world.ship.velocity = vec(0, -4500, 0);
+    world.ship.engineCut = true;
+    for (let i = 0; i < 60 * 4; i++) step(world);
+    expect(world.cloud?.id).toBe(pool.id);
+    expect(speed(world)).toBeLessThan(400);
+    for (let i = 0; i < 60 * 14; i++) step(world);
+    expect(speed(world)).toBeLessThan(15);
+    expect(loudness(world, [])).toBe(0);
+  });
+
+  it('has whales that swim well clear of everything, sing, and cannot be flown through', () => {
+    const world = dive(500);
+    for (let i = 0; i < pool.whales; i++) {
+      for (let t = 0; t < 2000; t += 25) {
+        const at = whaleAt(pool, i, t);
+        expect(distance(at, placeOf(world, pool.id).position)).toBeLessThan(pool.radius - WHALE.long);
+        for (const p of world.places) if (p.cloud === pool.id) expect(distance(at, p.position)).toBeGreaterThan(p.radius + WHALE.long / 2);
+      }
+    }
+    world.ship.position = add(whaleAt(pool, 0, world.time), vec(0, 40, 0));
+    const events = Array.from({ length: 60 * 20 }, () => step(world)).flat();
+    const songs = events.filter((e) => e.type === 'whale-song');
+    expect(songs.length).toBeGreaterThan(0);
+    expect(songs.filter((e) => e.type === 'whale-song' && e.first)).toHaveLength(1);
+    expect(distance(world.ship.position, whaleAt(pool, 0, world.time))).toBeGreaterThan(WHALE.thick * 0.8);
+    expect(world.defences.hull).toBe(STARTER_SHIP.hull);
+  });
+
+  it('hides an eel that loses a ship as soon as it goes quiet', () => {
+    const world = createWorld(def, STARTER_SHIP);
+    const eel = world.worms[0]!;
+    expect(eel.def.look).toBe('eel');
+    expect(eel.field.cloud).toBe(pool.id);
+    world.ship.position = add(eel.position, vec(0, 1700, 0));
+    world.ship.throttle = 1;
+    for (let i = 0; i < 30; i++) step(world);
+    expect(eel.hunting).toBe(true);
+    world.ship.engineCut = true;
+    world.ship.position = add(eel.position, vec(0, 2600, 0));
+    for (let i = 0; i < 60 * 14 && eel.hunting; i++) step(world);
+    expect(eel.hunting).toBe(false);
+    expect(world.swallowedBy).toBe(null);
+  });
+
+  it('is only for water: plasma stays small, and has no whales', () => {
+    const plasma = (change: object): unknown => ({ ...def, clouds: [{ ...pool, made: 'plasma', ...change }] });
+    expect(() => parseSystem(plasma({ whales: 0 }))).toThrow('only water');
+    expect(() => parseSystem(plasma({ radius: 8000 }))).toThrow('whales need water');
+    const { x, y, z } = whaleAt(pool, 0, 0);
+    expect(() => parseSystem({ ...def, stations: def.stations.map((s, i) => (i ? { ...s, position: [x, y, z] } : s)) })).toThrow('in the way of the whales');
   });
 });

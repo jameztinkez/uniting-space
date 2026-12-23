@@ -350,6 +350,18 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       add(CreateBox('mirror', { width: 1.2, height: 0.85, depth: 0.2 }, scene), silver, side * 3.3, 1.3, 1.4);
     }
   }
+  if (finery.includes('rubber-ring')) {
+    const [red, white] = [paint(scene, 'ship-ring-red', '#e8402c', 0.5), paint(scene, 'ship-ring-white', '#f6f2e8', 0.5)];
+    const tube = CreateTorus('ring', { diameter: 6.4, thickness: 1.5, tessellation: 30 }, scene);
+    add(tube, red, 0, 0.1, 0.6);
+    tube.rotation.x = Math.PI / 2;
+    for (const side of [0.5, -0.5]) {
+      const band = CreateTorus('ring', { diameter: 6.4, thickness: 1.54, tessellation: 30 }, scene);
+      add(band, white, 0, 0.1, 0.6 + side * 0.55);
+      band.rotation.x = Math.PI / 2;
+      band.scaling.y = 0.25;
+    }
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);
