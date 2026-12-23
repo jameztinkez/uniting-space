@@ -12,6 +12,34 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 Nothing at the moment.
 
+## Being refined
+
+Ideas we are still working out. Nothing here gets built until it is agreed.
+
+Inventory:
+
+- [ ] A screen that shows the ship and its hold, and can be opened anywhere
+- [ ] Swap the parts and equipment on the ship from there, using what the pilot already owns
+- [ ] See all the cargo aboard. Clicking on some lists the stations visited so far and what each one pays for it
+- [ ] Pick a station from that list and the autopilot flies there, through wormholes if it is in another system (today the autopilot only works within one system)
+- [ ] To decide: whether parts can be swapped in flight, or only while docked
+- [ ] To decide: whether the list shows today's price, or the price when the pilot was last there
+
+Bandits:
+
+- [ ] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full, and evenly in between (about 53% when half full)
+
+Showpiece solar systems:
+
+- [ ] Several new ones, on top of the thirteen we have
+- [ ] A maze of tunnels through a plasma cloud. The autopilot can fly it, but bandits lie in wait and touching the plasma does damage. Good loot inside for those who take the risk
+- [ ] To decide: what the other showpieces are
+
+Exploring:
+
+- [ ] Hidden objects in solar systems that never show on the map, to reward pilots who go looking
+- [ ] To decide: what they are and what they give, and whether anything hints that one is near
+
 ## Making money from it
 
 - [ ] Decide how it earns: a free Android version with adverts, and a paid one without. Adverts when travelling through wormholes, not on every trip, and perhaps some that players choose to watch for a reward
