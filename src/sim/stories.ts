@@ -4,6 +4,7 @@ import { changeRelation } from './relations';
 import { GOODS, adjustHold, holdSpace } from './goods';
 import { distance, length } from './math';
 import { FINERY, PARTS, SHIP_SHAPES } from './parts';
+import type { Raider } from './raiders';
 import { type ChoiceDef, type ConversationDef, type NodeDef, type PersonDef, type RewardDef, type StepDef, type StoryDef, readRef } from './story-file';
 import type { SystemDef } from './system';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
@@ -90,8 +91,19 @@ export const topicsAt = (world: World, station: string): Topic[] => {
   return topics;
 };
 
-/** What the pilot has to do now, and where, if that is somewhere they can see from here. It `isLost` if it is here but still has to be found. */
-export const objective = (world: World, tale: Tale): { task: string; progress: string | null; system: string; place: Place | null; isLost: boolean } | null => {
+/** True for the ships that a step wants shot down. */
+const isWanted = (tale: Tale, step: StepDef & { do: 'defeat' }, ship: { groupId: string; faction?: string | null | undefined }): boolean =>
+  step.group ? ship.groupId === readRef(step.group, tale.system.id).id : ship.faction === step.faction;
+
+/** The nearest ship that a step wants shot down. Reflections count, or the pilot would know which ones are real. */
+const quarryFor = (world: World, tale: Tale, step: StepDef & { do: 'defeat' }): Raider | null => {
+  if (step.group && readRef(step.group, tale.system.id).system !== systemOf(world)) return null;
+  const range = (r: Raider): number => distance(r.position, world.ship.position);
+  return world.raiders.filter((r) => r.alive && !r.leaving && isWanted(tale, step, r)).sort((a, b) => range(a) - range(b))[0] ?? null;
+};
+
+/** What the pilot has to do now, and where, if that is somewhere they can see from here. It `isLost` if it is here but still has to be found. For ships to shoot down, `quarry` is the nearest, and they are `away` if none are left for now. */
+export const objective = (world: World, tale: Tale): { task: string; progress: string | null; system: string; place: Place | null; isLost: boolean; quarry: Raider | null; away: boolean } | null => {
   const step = stepNow(world, tale);
   if (!step) return null;
   const target = step.do === 'go' || step.do === 'ping' || step.do === 'zip' ? readRef(step.to, tale.system.id)
@@ -101,10 +113,16 @@ export const objective = (world: World, tale: Tale): { task: string; progress: s
     : step.do === 'ping' ? `Press V within ${PING_RANGE / 1000} km` : step.do === 'zip' ? `${ZIP_SPEED} m/s or more, within ${ZIP_RANGE / 1000} km`
     : step.do === 'bring' ? `${Math.min(step.count, world.hold[step.good] ?? 0)} of ${step.count} ${GOODS[step.good].name.toLowerCase()} aboard` : null;
   const near = target.system === systemOf(world);
+  const quarry = step.do === 'defeat' ? quarryFor(world, tale, step) : null;
   // From space, something on a planet is reached through the planet.
-  const planet = near && !world.def.ground ? world.def.planets.find((p) => p.land && [...p.land.stations, ...p.land.derelicts, ...p.land.ruins].some((x) => x.id === target.id)) : undefined;
+  const planet = near && !world.def.ground ? world.def.planets.find((p) => p.land && (step.do === 'defeat' ? !quarry && p.land.raiders.some((r) => isWanted(tale, step, { groupId: r.id, faction: r.faction }))
+    : [...p.land.stations, ...p.land.derelicts, ...p.land.ruins].some((x) => x.id === target.id))) : undefined;
   const place = near ? knownPlaces(world).find((p) => p.id === (planet?.id ?? target.id)) ?? null : null;
-  return { task: step.task, progress, system: target.system, place, isLost: near && !place && world.places.some((p) => p.id === target.id) };
+  const fights = step.do === 'defeat' && world.raiders.some((r) => isWanted(tale, step, r));
+  return {
+    task: step.task, progress, place, quarry, system: quarry ? systemOf(world) : target.system,
+    isLost: near && !place && world.places.some((p) => p.id === target.id), away: near && fights && !quarry,
+  };
 };
 
 /** Gives the reward, as far as there is room for it. Returns what was given, in words. */
@@ -233,7 +251,7 @@ export const stepStories = (world: World, events: WorldEvent[]): void => {
       const thread = threadOf(world, tale)!;
       for (const event of happened) {
         if (event.type !== 'raider-destroyed' || event.bounty === null) continue;
-        if (group ? event.raider.groupId === group.id : event.raider.faction === step.faction) thread.count += 1;
+        if (isWanted(tale, step, event.raider)) thread.count += 1;
       }
       if (thread.count >= step.count) moveOn(world, tale, step, undefined, events);
     }

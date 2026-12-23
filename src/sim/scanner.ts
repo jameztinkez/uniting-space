@@ -1,5 +1,7 @@
 import { distance } from './math';
+import { isAgainst } from './factions';
 import { shatter } from './raiders';
+import { walledOff } from './shell';
 import type { Place, World, WorldEvent } from './world';
 
 /** Everything within this distance is revealed and highlighted. */
@@ -31,12 +33,16 @@ export const stepScanner = (world: World, wanted: boolean, dt: number, events: W
     ? landmarks.find((p) => p.id === (faint.enclosure ?? faint.cloud)) ?? landmarks.reduce((best, p) =>
         distance(p.position, faint.position) < distance(best.position, faint.position) ? p : best)
     : null;
-  events.push({ type: 'scan', nearby, revealed, faintNear: landmark });
+  const { position } = world.ship;
+  const ships = world.raiders
+    .filter((r) => r.alive && !r.image && isAgainst(world, r) && distance(r.position, position) < SCAN_RANGE && !walledOff(world, r.position, position))
+    .sort((a, b) => distance(a.position, position) - distance(b.position, position));
+  events.push({ type: 'scan', nearby, ships, revealed, faintNear: landmark });
 
   // The scanner is not fooled by light.
   const places = seen.filter((p) => p.image && !p.charted);
   for (const p of places) p.charted = true;
-  const ships = world.raiders.filter((r) => r.image && r.alive && distance(r.position, world.ship.position) < SCAN_RANGE);
-  for (const r of ships) shatter(r, events);
-  if (places.length + ships.length > 0) events.push({ type: 'image', places, ships: ships.length });
+  const images = world.raiders.filter((r) => r.image && r.alive && distance(r.position, position) < SCAN_RANGE);
+  for (const r of images) shatter(r, events);
+  if (places.length + images.length > 0) events.push({ type: 'image', places, ships: images.length });
 };
