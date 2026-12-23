@@ -27,7 +27,7 @@ import { InventoryScreen } from './ui/inventory';
 import { bindPowerSaving } from './ui/power';
 import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
 import { TouchControls } from './ui/touch';
-import { bindTilt } from './ui/tilt-controls';
+import { bindTouchSettings } from './ui/touch-settings';
 import { pickAt } from './ui/pick';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
@@ -143,8 +143,8 @@ export class Game {
       }
     });
     bindMouseControls(this.input);
-    bindTilt(this.input.tilt);
     this.touch = new TouchControls(this.input);
+    bindTouchSettings(this.input.tilt, this.touch);
     this.hud.asKey = (button, code) => this.touch.asKey(button, code);
     this.input.onTap = (x, y) => this.tap(x, y);
     this.pauseScreen.onMenu = (choice) => {
@@ -284,7 +284,7 @@ export class Game {
     this.hud.announce(event);
     // Nobody wants to come out of these still firing, or to set off a cloak and then shoot it down.
     if (event.type === 'weapons-locked' || event.type === 'player-destroyed' || (event.type === 'ship' && event.event === 'warp-engaged')
-      || (event.type === 'gear' && event.phase !== 'ready')) this.input.ceaseFire();
+      || (event.type === 'gear' && event.phase !== 'ready')) this.touch.ceaseFire();
     this.view.react(event, this.world);
     this.sound.react(event, this.world);
     if (event.type === 'docked') this.enterStation(event.place);
