@@ -96,6 +96,7 @@ export const updateAutopilot = (world: World, controls: Controls, events: WorldE
     const place = knownPlaces(world).find((p) => p.id === controls.autopilot);
     if (!place) return;
     world.autopilot = place === autopilot ? null : place;
+    world.flyInto = Boolean(controls.flyInto) && (place.kind === 'wormhole' || place.hasLand);
     events.push({ type: 'autopilot', status: world.autopilot ? 'engaged' : 'off', place });
   } else if (autopilot && controls.manual) {
     world.autopilot = null;
@@ -124,8 +125,8 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   };
   const offset = sub(place.position, ship.position);
   const range = length(offset);
-  // Never slow down for a point on the way.
-  const remaining = passage ? range + 3000 : range - stopDistance(place);
+  // Never slow down for a point on the way, or for the mouth of a wormhole.
+  const remaining = passage || world.flyInto ? range + 3000 : range - stopDistance(place);
   // In the gas of a comet, only what the ship does on top of being carried counts.
   const velocity = sub(ship.velocity, carriedBy(world));
   const speed = length(velocity);

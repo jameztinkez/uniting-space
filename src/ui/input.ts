@@ -3,7 +3,7 @@ import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { type MouseSettings, loadMouseSettings, nudge, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -82,6 +82,7 @@ export class Input {
       else if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
       else if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (!e.repeat) this.challenge = true; }
       else if (e.code === 'Backspace') { if (!e.repeat) this.decline = true; }
+      else if (e.code === 'Digit9') { if (!e.repeat) onCommand('inventory'); }
       else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
       else if (gearFor(e.code)) { if (!e.repeat) this.gear.push(gearFor(e.code)!); }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }

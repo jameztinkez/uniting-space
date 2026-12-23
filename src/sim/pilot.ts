@@ -4,6 +4,7 @@ import {
   FINERY_IDS, type FineryId, GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
 } from './parts';
 import type { Errand } from './errands';
+import type { PriceNote } from './prices';
 import { type Escort, MOST_COMPANIONS, RANKS, type Score, noScore } from './escort';
 import type { Thread } from './stories';
 import type { World } from './world';
@@ -44,11 +45,15 @@ export interface Pilot {
   banished: Record<string, number>;
   /** True in the middle of a duel. Leaving the game then counts as a retreat. */
   duelling: boolean;
+  /** Seconds flown so far. */
+  clock: number;
+  /** What stations paid when the pilot was last there. */
+  prices: Record<string, PriceNote>;
 }
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {} };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -82,6 +87,10 @@ const progressFile = z.object({
     rivals: z.record(z.string(), score).default({}),
     banished: z.record(z.string(), z.number().positive().max(3600)).default({}),
     duelling: z.boolean().default(false),
+    clock: z.number().min(0).default(0),
+    prices: z.record(z.string(), z.object({
+      system: z.string(), planet: z.string().nullable(), station: z.string(), name: z.string(), at: count, pays: z.partialRecord(z.enum(GOOD_IDS), count),
+    })).default({}),
   }),
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,

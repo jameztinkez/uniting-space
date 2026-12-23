@@ -12,9 +12,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 All agreed on 23 December 2026, and built in this order.
 
-- [ ] An inventory that opens anywhere and shows the ship and its hold. Parts and equipment can be swapped there, but only while docked
-- [ ] Click on cargo in the inventory to see the stations visited so far, best price first, with the price from the last visit and how long ago that was
-- [ ] Pick a station from that list and the autopilot flies there, through wormholes if it is in another system
 - [ ] Hidden objects that never show on the map, with a faint signal that gets stronger as you get closer. They give rare parts, paint, money or bits of story
 
 Showpiece solar systems, on top of the thirteen we have:
@@ -62,6 +59,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Inventory: the ship, its parts and the hold, who buys what and for how much, and an autopilot that flies there through any number of wormholes
 - [x] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full
 - [x] Escort duels against computer pilots: hire and train companions, challenge other pilots, retreat to a wormhole, ten minutes of banishment for the loser, First Light as a safe zone, and a league table
 - [x] A safe bubble round every wormhole, to stop camping. No weapons can be fired inside, and it works like a shield

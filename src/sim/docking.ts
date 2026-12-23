@@ -1,5 +1,6 @@
 import { fromHull } from './hulls';
 import { distance, length, lookRotation, rotate, sub, vec } from './math';
+import { notePrices } from './prices';
 import { sendHome } from './raiders';
 import { fineFor, levelWith, ownerOf, payFine } from './factions';
 import type { World, WorldEvent } from './world';
@@ -58,6 +59,7 @@ export const dock = (world: World, events: WorldEvent[]): void => {
   world.torpedoes = [];
   world.lock = null;
   for (const raider of world.raiders) if (raider.alive && raider.mode === 'attack') sendHome(raider);
+  notePrices(world);
   events.push({ type: 'docked', place: haven! });
 };
 
@@ -65,6 +67,8 @@ export const dock = (world: World, events: WorldEvent[]): void => {
 export const undock = (world: World): void => {
   const { ship, docked } = world;
   if (!docked) return;
+  // Trading will have moved them.
+  notePrices(world);
   const out = docked.hull?.berth ? rotate(docked.orientation, vec(0, 0, 1)) : sub(ship.position, docked.position);
   ship.orientation = ship.previousOrientation = lookRotation(out);
   world.docked = null;

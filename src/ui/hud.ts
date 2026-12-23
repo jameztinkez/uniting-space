@@ -163,6 +163,11 @@ export class Hud {
     this.help.hidden = false;
   }
 
+  /** Something the pilot should know about a flight through several systems. */
+  tellTrip(text: string): void {
+    this.toast('', text);
+  }
+
   explainFullScreen(): void {
     this.toast('', 'This window does not allow full screen. Open the game in a normal browser tab.');
   }

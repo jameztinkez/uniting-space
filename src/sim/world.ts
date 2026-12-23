@@ -198,6 +198,8 @@ export interface World {
   heat: number;
   /** Where the autopilot is heading, while it is on. */
   autopilot: Place | null;
+  /** Set when the autopilot should go into a wormhole or down to a planet, rather than stop outside. */
+  flyInto: boolean;
   /** The station whose protection the player is under. It also repairs and rearms the ship. */
   haven: Place | null;
   /** The station the ship is docked at. Nothing moves meanwhile. */
@@ -349,6 +351,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     sphere: null,
     heat: 0,
     autopilot: null,
+    flyInto: false,
     haven: null,
     docked: null,
     fineOffered: null,
@@ -472,6 +475,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   const events: WorldEvent[] = [];
   if (world.docked) return events;
   world.time += dt;
+  world.pilot.clock += dt;
   // Before the ship moves, so that riding along keeps exact pace.
   stepComets(world, dt);
   if (world.relaunchIn > 0) {

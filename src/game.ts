@@ -15,12 +15,14 @@ import { progressOf } from './sim/pilot';
 import type { Controls } from './sim/ship';
 import type { SystemDef } from './sim/system';
 import { type Universe, ascend, descend, exileFrom, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
+import { type Trip, leadsOn, nextLeg, startTrip, tripProblem } from './sim/trips';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { MapScreen, type MapTab } from './ui/map';
 import { Input } from './ui/input';
 import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
+import { InventoryScreen } from './ui/inventory';
 import { bindFullScreen } from './ui/full-screen';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
@@ -58,6 +60,7 @@ export class Game {
   private readonly hud: Hud;
   private readonly station: Station;
   private readonly map: MapScreen;
+  private readonly inventory: InventoryScreen;
   private readonly pauseScreen = new PauseScreen(() => this.unpause());
   /** Time since the last frame drawn. */
   private waited = 0;
@@ -69,6 +72,8 @@ export class Game {
   private started = false;
   /** Place to hand the autopilot at the next step, if the pilot asked. */
   private course: string | null = null;
+  /** Set when a trip starts on a planet, and the ship has to leave it first. */
+  private climbing = false;
 
   /** `keep` is given the pilot's progress every so often, to store. */
   static async create(canvas: HTMLCanvasElement, universe: Universe, keep: (progress: Progress) => void): Promise<Game> {
@@ -104,6 +109,7 @@ export class Game {
       else if (command === 'autopilot') this.toggleAutopilot();
       else if (command === 'full-screen') toggleFullScreen();
       else if (command === 'pause') this.pause();
+      else if (command === 'inventory') this.openInventory();
       else if (command === 'map' || command === 'galaxy') this.openMap(command === 'map' ? 'system' : 'galaxy');
       else {
         if (command === 'settings') this.hud.toggleSettings();
@@ -124,7 +130,20 @@ export class Game {
         this.save();
       },
       onLeave: () => this.leaveStation(),
+      onTrip: (trip) => {
+        this.leaveStation();
+        this.beginTrip(trip);
+      },
+      tripProblem: (trip) => tripProblem(this.universe, trip),
     });
+    this.inventory = new InventoryScreen({
+      onFit: () => {},
+      onTrip: (trip) => {
+        this.closeInventory();
+        this.beginTrip(trip);
+      },
+      tripProblem: (trip) => tripProblem(this.universe, trip),
+    }, () => this.closeInventory());
     this.map = new MapScreen({
       onChoose: (place) => this.hud.choose(place),
       onFly: (place) => {
@@ -164,7 +183,7 @@ export class Game {
   private frame(seconds: number): void {
     // Everything waits while the pilot reads the map.
     if (this.map.isOpen) return;
-    if (this.pauseScreen.isOpen) {
+    if (this.pauseScreen.isOpen || this.inventory.isOpen) {
       if (this.wiped) this.redraw();
       return;
     }
@@ -210,6 +229,7 @@ export class Game {
   }
 
   private announce(event: WorldEvent): void {
+    this.watchTrip(event);
     if (this.departs(event)) return;
     this.hud.announce(event);
     this.view.react(event, this.world);
@@ -248,6 +268,52 @@ export class Game {
     this.canvas.style.visibility = '';
     this.hud.setAside(false);
     this.resume();
+  }
+
+  private openInventory(): void {
+    if (this.journey || this.world.docked) return;
+    this.input.pause();
+    this.hud.setAside(true);
+    this.sound.hush();
+    this.inventory.open(this.world);
+  }
+
+  private closeInventory(): void {
+    this.inventory.close();
+    this.hud.setAside(false);
+    this.resume();
+  }
+
+  /** Has the autopilot fly to a station, however many wormholes that takes. */
+  private beginTrip(trip: Trip): void {
+    if (!startTrip(this.universe, trip)) return;
+    this.showCourse();
+    this.prepareNeighbours();
+    this.flyLeg();
+  }
+
+  private flyLeg(): void {
+    const { universe, world } = this;
+    if (!universe.trip) return;
+    const leg = nextLeg(universe);
+    if (!leg) {
+      this.hud.tellTrip(`The autopilot knows no way to ${universe.trip.name} from here.`);
+      universe.trip = null;
+    } else if (leg === 'up') this.climbing = true;
+    else {
+      this.hud.choose(leg);
+      if (world.autopilot !== leg) this.course = leg.id;
+    }
+  }
+
+  /** Ends a trip once the pilot has arrived, or has something else in mind. */
+  private watchTrip(event: WorldEvent): void {
+    const { universe } = this;
+    if (!universe.trip) return;
+    if (event.type === 'docked' || event.type === 'player-destroyed' || event.type === 'banished') universe.trip = null;
+    if (event.type !== 'autopilot') return;
+    const leg = nextLeg(universe);
+    if (event.status !== 'engaged' || leg === 'up' || event.place.id !== leg?.id) universe.trip = null;
   }
 
   private showCourse(): void {
@@ -293,10 +359,17 @@ export class Game {
     const aim = pointer ? this.view.aimPoint(pointer.x, pointer.y, range) : null;
     const { course } = this;
     this.course = null;
-    return { ...this.input.take(), autopilot: course, aim };
+    const place = course ? this.world.places.find((p) => p.id === course) : undefined;
+    const controls: Controls = { ...this.input.take(), autopilot: course, aim, flyInto: place !== undefined && leadsOn(this.universe, place) };
+    if (!this.climbing) return controls;
+    // Warp is the quickest way up. Until it is ready, the pilot flies.
+    if (ship.drive !== 'normal' || this.world.jammed > 0) return controls;
+    this.climbing = false;
+    return { ...controls, toggleWarp: true };
   }
 
   private toggleAutopilot(): void {
+    if (!this.world.autopilot) this.universe.trip = null;
     // A scan may have moved the target since, but the same key must still turn it off.
     this.course = (this.world.autopilot ?? this.hud.target)?.id ?? null;
   }
@@ -371,6 +444,7 @@ export class Game {
     this.journey = null;
     this.prepareNeighbours();
     this.save();
+    this.flyLeg();
   }
 
   private prepareNeighbours(): void {
