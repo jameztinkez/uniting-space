@@ -9,6 +9,8 @@ import type { Place, World } from './world';
 export interface Carve {
   /** Metres to the nearest surface, with `offset` measured from the middle. Below zero, the point is in the solid. */
   free: (offset: Vec3) => number;
+  /** The same, but only good within this distance of a point. It leaves out all that is too far off to matter there, so it is quicker. */
+  freeAround?: (middle: Vec3, within: number) => (offset: Vec3) => number;
   /** Nothing outside this distance from the middle is solid. */
   reach: number;
   /** Touching it does damage. */
@@ -37,13 +39,30 @@ const nearestOn = (p: Vec3, a: Vec3, b: Vec3): { off: number; share: number } =>
 
 /** A ball with tunnels through it. */
 export const tunnelled = (radius: number, tunnels: Tunnel[], burns = false): Carve => {
-  const legs = tunnels.flatMap(({ path, bore }) => path.slice(1).map((b, i) => ({ a: path[i]!, b, bore })));
+  const legs = tunnels.flatMap(({ path, bore }) => path.slice(1).map((b, i) => ({ a: path[i]!, b, bore, way: sub(b, path[i]!), long: Math.max(1, distance(path[i]!, b) ** 2) })));
+  type Leg = (typeof legs)[number];
+  // Asked many times for every ship and every point of the drawing, so nothing in here makes anything new.
+  const depthIn = ({ a, way, long, bore }: Leg, o: Vec3): number => {
+    const [ox, oy, oz] = [o.x - a.x, o.y - a.y, o.z - a.z];
+    let share = (ox * way.x + oy * way.y + oz * way.z) / long;
+    share = share < 0 ? 0 : share > 1 ? 1 : share;
+    const [x, y, z] = [ox - way.x * share, oy - way.y * share, oz - way.z * share];
+    return bore - Math.sqrt(x * x + y * y + z * z);
+  };
+  const among = (some: Leg[]) => (o: Vec3): number => {
+    let most = length(o) - radius;
+    for (let i = 0; i < some.length; i++) {
+      const depth = depthIn(some[i]!, o);
+      if (depth > most) most = depth;
+    }
+    return most;
+  };
+  const free = among(legs);
   return {
-    reach: radius, burns, tunnels,
-    free: (o) => {
-      let most = length(o) - radius;
-      for (const { a, b, bore } of legs) most = Math.max(most, bore - nearestOn(o, a, b).off);
-      return most;
+    reach: radius, burns, tunnels, free,
+    freeAround: (middle, within) => {
+      const least = free(middle) - within * 2;
+      return among(legs.filter((leg) => depthIn(leg, middle) >= least));
     },
   };
 };

@@ -29,17 +29,23 @@ export const meshOf = (carve: Carve, cell: number): Shape => {
   const crossings: [x: number, y: number, z: number, axis: 0 | 1 | 2, solid: boolean][] = [];
   const wide = BLOCK + 1;
   const free = new Float32Array(wide ** 3);
-  const half = (BLOCK * cell * Math.sqrt(3)) / 2 + cell;
+  const half = (BLOCK * cell * Math.sqrt(3)) / 2;
   for (let bx = 0; bx < count; bx++) for (let by = 0; by < count; by++) for (let bz = 0; bz < count; bz++) {
     const [ox, oy, oz] = [bx * BLOCK, by * BLOCK, bz * BLOCK];
     const mid = BLOCK / 2;
-    if (Math.abs(carve.free(vec(at(ox + mid), at(oy + mid), at(oz + mid)))) > half) continue;
+    const middle = vec(at(ox + mid), at(oy + mid), at(oz + mid));
+    if (Math.abs(carve.free(middle)) > half) continue;
+    const near: Carve = { ...carve, free: carve.freeAround?.(middle, half + cell) ?? carve.free };
     for (let x = 0; x < wide; x++) for (let y = 0; y < wide; y++) for (let z = 0; z < wide; z++) {
-      free[(x * wide + y) * wide + z] = carve.free(vec(at(ox + x), at(oy + y), at(oz + z)));
+      free[(x * wide + y) * wide + z] = near.free(vec(at(ox + x), at(oy + y), at(oz + z)));
     }
     const value = (x: number, y: number, z: number): number => free[(x * wide + y) * wide + z]!;
     for (let x = 0; x < BLOCK; x++) for (let y = 0; y < BLOCK; y++) for (let z = 0; z < BLOCK; z++) {
       const here = value(x, y, z);
+      // Most cells are wholly in the solid or wholly out of it.
+      let inside = 0;
+      for (let c = 0; c < 8; c++) if (value(x + (c & 1), y + ((c >> 1) & 1), z + (c >> 2)) < 0) inside++;
+      if (inside === 0 || inside === 8) continue;
       // Each edge belongs to the cell it starts in.
       if (here < 0 !== value(x + 1, y, z) < 0) crossings.push([ox + x, oy + y, oz + z, 0, here < 0]);
       if (here < 0 !== value(x, y + 1, z) < 0) crossings.push([ox + x, oy + y, oz + z, 1, here < 0]);
@@ -58,11 +64,10 @@ export const meshOf = (carve: Carve, cell: number): Shape => {
         sz += az + (cz - az) * t;
         n++;
       }
-      if (n === 0) continue;
       let p = vec(at(ox + x + sx / n), at(oy + y + sy / n), at(oz + z + sz / n));
-      const way = awayFromWall(carve, p);
+      const way = awayFromWall(near, p);
       // Pull it on to the true surface, as far as it may go without leaving its cell.
-      const off = Math.max(-cell / 2, Math.min(cell / 2, carve.free(p)));
+      const off = Math.max(-cell / 2, Math.min(cell / 2, near.free(p)));
       p = vec(p.x - way.x * off, p.y - way.y * off, p.z - way.z * off);
       points.set(keyOf(ox + x, oy + y, oz + z), positions.length / 3);
       positions.push(p.x, p.y, p.z);
@@ -83,4 +88,4 @@ export const meshOf = (carve: Carve, cell: number): Shape => {
 };
 
 /** Fine enough to show the narrowest tunnel as round, without filling the graphics card. */
-export const cellFor = ({ reach, tunnels }: Carve): number => Math.max(reach / 75, Math.min(reach / 45, ...tunnels.map((t) => t.bore / 2.4)));
+export const cellFor = ({ reach, tunnels }: Carve): number => Math.max(reach / 62, Math.min(reach / 45, ...tunnels.map((t) => t.bore / 2.4)));
