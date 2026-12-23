@@ -1,3 +1,4 @@
+import { holdUsed } from './goods';
 import { type Vec3, add, cross, distance, lookRotation, normalize, scale, sub, vec } from './math';
 import { createGroup, sendHome } from './raiders';
 import type { Raider } from './raiders';
@@ -16,9 +17,14 @@ export interface Prowl {
   out: boolean;
 }
 
-/** How likely they are to turn up on each trip through empty space, and to knock out the warp drive when they do. */
+/** How likely they are to turn up on each trip through empty space. */
 export const BANDIT_CHANCE = 0.3;
-export const JAM_CHANCE = 0.1;
+/** How likely they are to knock out the warp drive when they do, with an empty hold and with a full one. */
+export const JAM_EMPTY = 0.1;
+export const JAM_FULL = 0.95;
+/** They try harder for a ship with more aboard. */
+export const jamChance = ({ hold, stats }: Pick<World, 'hold' | 'stats'>): number =>
+  JAM_EMPTY + (JAM_FULL - JAM_EMPTY) * Math.min(1, stats.holdSize > 0 ? holdUsed(hold) / stats.holdSize : 0);
 /** Seconds the warp drive stays out. */
 export const JAM_TIME = 20;
 const GROUP = 'bandits';
@@ -109,7 +115,7 @@ export const strike = (world: World, roll: () => number, events: WorldEvent[]): 
     raider.leaving = false;
   });
   events.push({ type: 'bandits', count });
-  if (roll() >= JAM_CHANCE) return;
+  if (roll() >= jamChance(world)) return;
   world.jammed = JAM_TIME;
   events.push({ type: 'jammed', on: true });
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_SYSTEM, loadSystems } from '../src/data/systems';
-import { BANDIT_CHANCE, JAM_CHANCE, JAM_TIME, inEmptySpace, isBandit, strike } from '../src/sim/bandits';
+import { BANDIT_CHANCE, JAM_TIME, inEmptySpace, isBandit, jamChance, strike } from '../src/sim/bandits';
 import { add, distance, length, lookRotation, scale, vec } from '../src/sim/math';
 import { createRng } from '../src/sim/rng';
 import { type Controls, NO_CONTROLS, STARTER_SHIP as S } from '../src/sim/ship';
@@ -46,17 +46,20 @@ describe('bandits', () => {
     expect(new Set(counts)).toEqual(new Set([2, 3]));
   });
 
-  it('knock out the warp drive about one time in ten', () => {
+  it('knock out the warp drive more often the more is aboard: 10% when empty, 95% when full', () => {
     const rng = createRng(11);
     const world = out(rng);
-    let jams = 0;
-    for (let i = 0; i < 3000; i++) {
-      const events: WorldEvent[] = [];
-      strike(world, rng, events);
-      if (events.some((e) => e.type === 'jammed')) jams += 1;
+    for (const [share, chance] of [[0, 0.1], [0.5, 0.525], [1, 0.95]] as const) {
+      world.hold = { iron: Math.round(world.stats.holdSize * share) };
+      expect(jamChance(world)).toBeCloseTo(chance);
+      let jams = 0;
+      for (let i = 0; i < 3000; i++) {
+        const events: WorldEvent[] = [];
+        strike(world, rng, events);
+        if (events.some((e) => e.type === 'jammed')) jams += 1;
+      }
+      expect(Math.abs(jams / 3000 - chance)).toBeLessThan(0.03);
     }
-    expect(jams / 3000).toBeGreaterThan(JAM_CHANCE - 0.02);
-    expect(jams / 3000).toBeLessThan(JAM_CHANCE + 0.02);
   });
 
   it('turn up behind the ship and go for it', () => {
