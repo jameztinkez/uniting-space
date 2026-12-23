@@ -53,6 +53,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
 - [x] Save your game to a file on your computer, and load it back, there or on another computer
 - [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there

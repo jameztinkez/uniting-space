@@ -1,21 +1,21 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
-import { type MouseSettings, loadMouseSettings, nudge, steerFrom } from './steering';
+import { AHEAD, type Look, type MouseSettings, loadMouseSettings, lookFrom, nudge, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory' | 'display';
 
 const LASER_KEY = 'KeyG';
-const TORPEDO_KEY = 'KeyB';
+const TORPEDO_KEYS = ['KeyB', 'Digit8'];
 const BEAM_KEY = 'KeyN';
 /** Keys that leave the autopilot in charge. */
-const HANDS_OFF = new Set([LASER_KEY, TORPEDO_KEY, BEAM_KEY]);
+const HANDS_OFF = new Set([LASER_KEY, ...TORPEDO_KEYS, BEAM_KEY]);
 
 const gearFor = (code: string): GearId | null => GEAR_IDS.find((id) => `Digit${gearKey(id)}` === code) ?? null;
 
 const HELD = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyX',
-  LASER_KEY, TORPEDO_KEY, BEAM_KEY, 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  LASER_KEY, ...TORPEDO_KEYS, BEAM_KEY, 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
 ]);
 
 /** Touch screens and some browsers have no mouse to hold. */
@@ -30,6 +30,10 @@ export class Input {
   mouse: MouseSettings = loadMouseSettings();
   /** Mouse position in pixels, or null when it is not over the view. Weapons fire towards it. */
   pointer: { x: number; y: number } | null = null;
+  /** Where the pilot is looking while the autopilot flies. */
+  look: Look = AHEAD;
+  /** True while the mouse looks around instead of steering. */
+  looking = false;
   /** Ignores flight input until the player starts. */
   enabled = false;
 
@@ -82,6 +86,7 @@ export class Input {
       else if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
       else if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (!e.repeat) this.challenge = true; }
       else if (e.code === 'Backspace') { if (!e.repeat) this.decline = true; }
+      else if (e.code === 'Digit0') { if (!e.repeat) onCommand('display'); }
       else if (e.code === 'Digit9') { if (!e.repeat) onCommand('inventory'); }
       else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
       else if (gearFor(e.code)) { if (!e.repeat) this.gear.push(gearFor(e.code)!); }
@@ -113,6 +118,13 @@ export class Input {
       const overView = this.holding || e.target === surface;
       // Pressing or releasing a second button while one is held reports as a move.
       if (this.buttons !== 0) this.press(e.buttons);
+      if (this.looking && this.mouseFlight) {
+        if (!this.holding) this.seen = overView ? { x: e.clientX, y: e.clientY } : null;
+        if (overView) this.look = lookFrom(this.look, e.movementX, e.movementY, window.innerHeight, this.mouse);
+        this.pointer = middle();
+        this.centre();
+        return;
+      }
       if (this.holding) this.pointer = nudge(this.pointer ?? middle(), e.movementX, e.movementY, window.innerWidth, window.innerHeight);
       else {
         this.seen = overView ? { x: e.clientX, y: e.clientY } : null;
@@ -174,6 +186,14 @@ export class Input {
     document.exitPointerLock();
   }
 
+  /** Lets the mouse look around while something else flies, or gives it back the steering, facing ahead. */
+  lookAround(on: boolean): void {
+    if (this.looking === on) return;
+    this.looking = on;
+    this.look = AHEAD;
+    this.centre();
+  }
+
   /** Puts the aiming circle back in the middle, so the ship flies straight on until the mouse moves again. */
   centre(): void {
     if (!this.mouseFlight || !this.pointer) return;
@@ -228,7 +248,7 @@ export class Input {
       scan: this.scan,
       nextLock: this.nextLock,
       fireLaser: (buttons & 1) !== 0 || this.tapped.has(LASER_KEY) || this.held.has(LASER_KEY),
-      fireTorpedo: (buttons & 2) !== 0 || this.tapped.has(TORPEDO_KEY) || this.held.has(TORPEDO_KEY),
+      fireTorpedo: (buttons & 2) !== 0 || TORPEDO_KEYS.some((key) => this.tapped.has(key) || this.held.has(key)),
       dropMine: this.mine,
       useBeam: this.held.has(BEAM_KEY),
       dock: this.dock,

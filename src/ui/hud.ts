@@ -31,6 +31,9 @@ import { relationNews } from './names';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
 
+/** What has a key of its own at the bottom of the screen. */
+type Gadget = GearId | 'mines' | 'torpedoes';
+
 const el = <T extends HTMLElement>(id: string): T => {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing #${id} in index.html`);
@@ -129,6 +132,7 @@ export class Hud {
   private readonly hurt = el('hurt');
   private readonly heat = el('heat');
   private toldOfLamp = false;
+  private toldOfLooking = false;
   private readonly gale = el('gale');
   private readonly shelter = new Marker(el('markers'), 'shelter');
   private readonly stone = new Marker(el('markers'), 'stone');
@@ -138,7 +142,7 @@ export class Hud {
   private world!: World;
   private holdShown = '';
   private gadgetsShown: string | null = null;
-  private readonly gadgets = new Map<GearId | 'mines', { item: HTMLElement; state: HTMLElement; bar: HTMLElement }>();
+  private readonly gadgets = new Map<Gadget, { item: HTMLElement; state: HTMLElement; bar: HTMLElement }>();
 
   constructor(world: World) {
     this.navMarker = new Marker(el('markers'), 'nav');
@@ -210,6 +214,14 @@ export class Hud {
   /** True while a panel is open that the pilot may want to click on. */
   get panelOpen(): boolean {
     return !this.settings.hidden;
+  }
+
+  /** Leaves only the gauges, the aiming circle and what the game has to say, or brings the rest back. */
+  toggleDisplay(): void {
+    const clear = this.root.classList.toggle('clear');
+    if (!clear) return;
+    this.help.hidden = this.settings.hidden = true;
+    this.toast('', 'Display hidden. Press 0 to bring it back.');
   }
 
   toggleHelp(): void {
@@ -531,6 +543,7 @@ export class Hud {
     this.updateGadgets();
 
     document.body.classList.toggle('steering', input.enabled && input.mouseFlight);
+    this.root.classList.toggle('looking', input.looking);
     this.reticle.hidden = !input.mouseFlight;
     const reach = Math.min(window.innerWidth, window.innerHeight) * 0.38;
     place(
@@ -574,7 +587,10 @@ export class Hud {
 
   private showAutopilot({ status, place }: Extract<WorldEvent, { type: 'autopilot' }>): void {
     const name = labelOf(place);
-    if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
+    if (status === 'engaged') {
+      this.toast('', `Autopilot on. Heading for ${name}.${this.toldOfLooking ? '' : ' Move the mouse to look around.'}`);
+      this.toldOfLooking = true;
+    }
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'stopped') this.toast('Autopilot off', 'You are under attack, so it has given you the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
@@ -868,9 +884,10 @@ export class Hud {
       this.gadgets.clear();
       this.addGadget('mines', '1', 'Mines');
       for (const id of fitted) this.addGadget(id, gearKey(id), GEAR[id].name);
+      this.addGadget('torpedoes', '8', 'Torpedoes');
       el('gadgets').replaceChildren(...[...this.gadgets.values()].map((g) => g.item));
     }
-    const show = (id: GearId | 'mines', state: string, look: string, amount = 0): void => {
+    const show = (id: Gadget, state: string, look: string, amount = 0): void => {
       const gadget = this.gadgets.get(id);
       if (!gadget) return;
       write(gadget.state, state);
@@ -878,6 +895,7 @@ export class Hud {
       gadget.bar.style.transform = `scaleX(${amount})`;
     };
     show('mines', String(arms.mines), arms.mines === 0 ? 'spent' : '');
+    show('torpedoes', String(arms.torpedoes), arms.torpedoes === 0 ? 'spent' : '');
     show('turret', gear.turretOn ? 'On' : 'Off', gear.turretOn ? 'active' : '');
     for (const id of Object.keys(gear.timers) as TimedGear[]) {
       const { phase, left } = gear.timers[id];
@@ -896,7 +914,7 @@ export class Hud {
     el('cloak').style.transform = `scaleX(${phase === 'active' ? share : 1 - share})`;
   }
 
-  private addGadget(id: GearId | 'mines', key: string, name: string): void {
+  private addGadget(id: Gadget, key: string, name: string): void {
     const item = document.createElement('li');
     const [state, bar] = [document.createElement('b'), document.createElement('i')];
     item.append(Object.assign(document.createElement('kbd'), { textContent: key }), ` ${name}`, state, bar);

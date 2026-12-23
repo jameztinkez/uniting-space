@@ -97,6 +97,10 @@ export class Game {
       this.wiped = true;
     });
     document.getElementById('pause')!.addEventListener('click', () => this.pause());
+    document.getElementById('hide-display')!.addEventListener('click', () => {
+      this.hud.toggleDisplay();
+      this.input.hold();
+    });
     this.view = new View(this.engine, canvas, this.world, painting);
     this.tunnel = new Tunnel(this.engine);
     this.hud = new Hud(this.world);
@@ -110,6 +114,7 @@ export class Game {
       else if (command === 'full-screen') toggleFullScreen();
       else if (command === 'pause') this.pause();
       else if (command === 'inventory') this.openInventory();
+      else if (command === 'display') this.hud.toggleDisplay();
       else if (command === 'map' || command === 'galaxy') this.openMap(command === 'map' ? 'system' : 'galaxy');
       else {
         if (command === 'settings') this.hud.toggleSettings();
@@ -204,7 +209,7 @@ export class Game {
   private redraw(): void {
     this.wiped = false;
     if (this.journey) this.tunnel.render(Math.min(1, this.journey.elapsed / TUNNEL_SECONDS), 0);
-    else this.view.render(new Frame(this.world, this.pending / STEP), 0);
+    else this.view.render(new Frame(this.world, this.pending / STEP), 0, this.input.look);
   }
 
   private fly(seconds: number): void {
@@ -214,6 +219,7 @@ export class Game {
       if (!this.input.enabled) continue;
       for (const event of stepWorld(this.world, this.readControls(), STEP)) this.announce(event);
       if (this.world.swing) this.input.centre();
+      this.input.lookAround(this.world.autopilot !== null);
       if (this.journey) return;
     }
     this.saveIn -= seconds;
@@ -222,7 +228,7 @@ export class Game {
     if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);
-    this.view.render(frame, seconds);
+    this.view.render(frame, seconds, this.input.look);
     if (!this.input.enabled) return;
     this.hud.update(frame, this.input, (offset) => this.view.toScreen(offset));
     this.sound.update(this.world);
