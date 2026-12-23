@@ -24,12 +24,13 @@ describe('a ball of tunnels', () => {
   it('is drawn where the walls are, facing the empty side', () => {
     const { positions, normals, indices } = meshOf(carve, cellFor(carve));
     expect(positions.length / 3).toBeLessThan(120_000);
-    let facing = 0;
+    let [facing, off] = [0, 0];
     for (let i = 0; i < positions.length; i += 3) {
       const at = vec(positions[i]!, positions[i + 1]!, positions[i + 2]!);
-      expect(Math.abs(carve.free(at))).toBeLessThan(45);
+      off = Math.max(off, Math.abs(carve.free(at)));
       if (carve.free(add(at, scale(vec(normals[i]!, normals[i + 1]!, normals[i + 2]!), 30))) > 0) facing++;
     }
+    expect(off).toBeLessThan(45);
     expect(facing / (positions.length / 3)).toBeGreaterThan(0.97);
     // Every edge is shared by two triangles, so there are no holes in it.
     const edges = new Map<string, number>();
