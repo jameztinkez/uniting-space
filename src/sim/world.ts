@@ -29,6 +29,8 @@ import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } fr
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
+import { type Duel, type DuelRefusal, stepDuel } from './duel';
+import type { Rival } from './rivals';
 import { bubbleAt } from './bubble';
 import { type Prowl, dismissBandits, stepBandits } from './bandits';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
@@ -155,6 +157,12 @@ export type WorldEvent =
   | { type: 'under-attack'; raider: Raider }
   /** Bandits have come out of nowhere. */
   | { type: 'bandits'; count: number }
+  /** What happens between two pilots. `mine` and `theirs` count the companions left, and `ours` says whose was shot down. */
+  | { type: 'duel'; phase: 'met' | 'challenged' | 'begun' | 'down' | 'won' | 'lost' | 'retreated' | 'fled'; rival: Rival; mine: number; theirs: number; ours?: boolean }
+  | { type: 'duel-refused'; reason: DuelRefusal }
+  /** The loser has to leave this system, and may come back to that one. */
+  | { type: 'banished' }
+  | { type: 'pardoned'; system: string }
   /** The warp drive has been knocked out, or is working again. */
   | { type: 'jammed'; on: boolean }
   | { type: 'lock-broken' }
@@ -219,6 +227,8 @@ export interface World {
   /** What the player's weapons are tracking. */
   lock: Target | null;
   raiders: Raider[];
+  /** Another pilot to meet here, and to fight. Null where there never is one. */
+  duel: Duel | null;
   /** Decides when bandits strike. Null where there are none. */
   prowl: Prowl | null;
   /** Seconds left until the warp drive works again. */
@@ -360,6 +370,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     mines: [],
     lock: null,
     raiders: createRaiders(def),
+    duel: null,
     prowl: null,
     jammed: 0,
     guests: [],
@@ -480,6 +491,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
   stepBandits(world, dt, events);
+  stepDuel(world, controls, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
   stepHeat(world, dt, events);
@@ -616,7 +628,8 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
   world.ship = launchShip(world.def, world.places, world.stats);
   world.defences = { shield: world.stats.shield, hull: world.stats.hull, sinceHit: 0 };
   world.arms = createArms(world.stats);
-  world.hold = {};
+  // Losing a duel costs the companions and nothing else.
+  if (world.duel?.stage !== 'lost') world.hold = {};
   world.gear = createGear();
   world.lock = null;
   world.bolts = [];

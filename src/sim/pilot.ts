@@ -4,6 +4,7 @@ import {
   FINERY_IDS, type FineryId, GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
 } from './parts';
 import type { Errand } from './errands';
+import { type Escort, MOST_COMPANIONS, RANKS, type Score, noScore } from './escort';
 import type { Thread } from './stories';
 import type { World } from './world';
 
@@ -33,15 +34,26 @@ export interface Pilot {
   heard: string[];
   /** Things to wear that this pilot has won. */
   finery: FineryId[];
+  /** Companions hired, who only turn up for duels. */
+  escort: Escort;
+  /** How this pilot's duels have gone. */
+  score: Score;
+  /** What that has done to the scores of other pilots, by id. */
+  rivals: Record<string, Score>;
+  /** Seconds until this pilot may go back to each system that has thrown them out. */
+  banished: Record<string, number>;
+  /** True in the middle of a duel. Leaving the game then counts as a retreat. */
+  duelling: boolean;
 }
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [] };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false };
 };
 
 const count = z.number().int().min(0).max(1e9);
 const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
+const score = z.object({ wins: count, losses: count, retreats: count, points: z.number().int().min(-1e9).max(1e9) });
 const progressFile = z.object({
   version: z.literal(1),
   system: z.string(),
@@ -65,6 +77,11 @@ const progressFile = z.object({
     following: z.string().nullable().default(null),
     heard: z.array(z.string()).default([]),
     finery: z.array(z.enum(FINERY_IDS)).default([]),
+    escort: z.array(z.number().int().min(0).max(RANKS.length - 1)).max(MOST_COMPANIONS).default([]),
+    score: score.default(noScore),
+    rivals: z.record(z.string(), score).default({}),
+    banished: z.record(z.string(), z.number().positive().max(3600)).default({}),
+    duelling: z.boolean().default(false),
   }),
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,

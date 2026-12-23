@@ -1,4 +1,5 @@
 import { FROM, type Level, levelAt } from './standing';
+import type { Raider } from './raiders';
 import type { FactionDef } from './system';
 import { areFriends, areRivals, shareBlame } from './relations';
 import type { World, WorldEvent } from './world';
@@ -89,6 +90,7 @@ export const termsAt = (world: World, station: string | undefined): { cut: numbe
 };
 
 /** True if whoever flies for this faction shoots at the pilot on sight. */
-export const isAgainst = (world: World, { faction, angry }: { faction: string | null; angry: boolean }, def = factionOf(world, faction)): boolean => {
+export const isAgainst = (world: World, { faction, angry, role }: { faction: string | null; angry: boolean; role?: Raider['role'] }, def = factionOf(world, faction)): boolean => {
+  if (role) return role === 'foe';
   return angry || !def || levelWith(world, def) === 'hostile';
 };

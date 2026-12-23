@@ -76,6 +76,8 @@ Every wormhole sits in a bubble 1000 metres across each way. Nothing can be fire
 
 Bandits can strike in any system, on trips through empty space. How often, how many and what they do to the warp drive is at the top of `src/sim/bandits.ts`. New pilots are left alone for their first few minutes.
 
+Other pilots, all flown by the computer, can be met in most systems. Hire companions at a station and you can challenge them to a duel: whoever shoots down the other's companions first wins. Turning a challenge down or leaving a duel is a retreat, and puts you back at a wormhole. The loser's companions are gone, and the loser may not come back to that system for ten minutes. Nobody can fight a duel in the first system. The rules are in `src/sim/duel.ts`, prices and strengths in `src/sim/escort.ts`, and the other pilots in `src/sim/rivals.ts`.
+
 `storms` make the star flare now and then: about `minutes` apart, lasting `seconds`. They strip the shield off every ship in the open, raiders included. A planet between you and the star keeps one off, and so does a station, a Dyson sphere or the inside of a wreck. See `src/sim/storms.ts`.
 
 `ruins` are what an ancient people left: a `temple` or a `colossus`, with standing stones round it. Wake every stone by flying close, before the first falls quiet again, and the way in opens for good. `cargo` and `credits` lie inside, `words` are cut into the wall, and a ruin can hold the `key` to a gate. See `src/sim/ruins.ts`.

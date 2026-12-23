@@ -26,3 +26,6 @@ export const STYLES: Record<Theme, Style> = {
   safari: { hull: '#b8935a', plates: '#a88c62', lamp: '#ffd98a', paint: '#6f7f3a', dust: [1, 0.94, 0.66] },
   gothic: { hull: '#77718a', plates: '#847f92', lamp: '#ffc98a', paint: '#6a2c52', dust: [0.86, 0.76, 1] },
 };
+
+/** Everybody in a duel, whatever system it is fought in. */
+export const DUEL_COLOURS = { companion: '#5fd38d', rival: '#c79bff', foe: '#ff8a3d' } as const;

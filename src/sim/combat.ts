@@ -14,6 +14,7 @@ import type { Raider } from './raiders';
 import { GUN_SHOT_OFF, KILLED, PROVOKED, factionOf, isAgainst, isOutlaw, wrong } from './factions';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
+import { tally } from './duel';
 import { insideSolid } from './solids';
 import type { World, WorldEvent } from './world';
 
@@ -196,7 +197,8 @@ const fireTorpedo = (world: World, aim: Vec3 | null, events: WorldEvent[]): void
 };
 
 export const stepShots = (world: World, dt: number, events: WorldEvent[]): void => {
-  const hostile = targets(world);
+  // Nobody can shoot their own companions, or the other pilot in a duel.
+  const hostile = targets(world).filter((t) => t.kind !== 'raider' || t.role === null || t.role === 'foe');
   world.bolts = world.bolts.filter((bolt) => {
     if (bolt.homing?.alive) {
       const speed = length(bolt.own);
@@ -289,9 +291,11 @@ export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' =>
 const hurtInDuel = (world: World, target: Raider, by: Raider, damage: number, events: WorldEvent[]): void => {
   const layer = absorb(target.defences, damage);
   events.push({ type: 'hit', layer, onPlayer: false, position: target.position, velocity: target.velocity });
-  // Being shot at takes its mind off the player.
-  target.foe = by;
-  target.mode = 'patrol';
+  // Being shot at takes its mind off the player. In a duel, companions finish what they started, and leave the other pilot alone.
+  if (!target.role || (!target.foe?.alive && by.role !== 'rival')) {
+    target.foe = by;
+    target.mode = 'patrol';
+  }
   if (target.defences.hull <= 0) destroyRaider(world, target, events, false);
 };
 
@@ -333,6 +337,11 @@ export const damageTarget = (world: World, target: Target, damage: number, event
 /** However it happened, the bounty is the player's, unless another ship did it. Nobody pays for the death of honest folk. */
 export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[], byPlayer = true): void => {
   raider.alive = false;
+  if (raider.role) {
+    if (world.duel?.rival) events.push({ type: 'duel', phase: 'down', rival: world.duel.rival, ...tally(world), ours: raider.role === 'companion' });
+    events.push({ type: 'explosion', position: raider.position, velocity: raider.velocity, size: 60 });
+    return;
+  }
   const faction = factionOf(world, raider.faction);
   const bounty = isOutlaw(faction) ? BOUNTY : 0;
   if (byPlayer) world.pilot.credits += bounty;

@@ -57,6 +57,8 @@ export class Input {
   private nextLock = false;
   private mine = false;
   private dock = false;
+  private challenge = false;
+  private decline = false;
   /** Equipment keys pressed, handed over one at a time. */
   private gear: GearId[] = [];
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
@@ -76,6 +78,10 @@ export class Input {
       else if (e.code === 'KeyC') { if (!e.repeat) this.warp = true; }
       else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
       else if (e.code === 'KeyL') { if (!e.repeat) this.dock = true; }
+      // On a button that has the focus, Enter still means that button.
+      else if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (!e.repeat) this.challenge = true; }
+      else if (e.code === 'Backspace') { if (!e.repeat) this.decline = true; }
       else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
       else if (gearFor(e.code)) { if (!e.repeat) this.gear.push(gearFor(e.code)!); }
       else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
@@ -225,12 +231,14 @@ export class Input {
       dropMine: this.mine,
       useBeam: this.held.has(BEAM_KEY),
       dock: this.dock,
+      challenge: this.challenge,
+      decline: this.decline,
       useGear: this.gear.shift() ?? null,
       autopilot: null,
       manual: this.manual,
       aim: null,
     };
-    this.cut = this.warp = this.scan = this.nextLock = this.dock = this.mine = this.manual = false;
+    this.cut = this.warp = this.scan = this.nextLock = this.dock = this.challenge = this.decline = this.mine = this.manual = false;
     this.tapped.clear();
     return controls;
   }

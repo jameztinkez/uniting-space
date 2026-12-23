@@ -18,7 +18,9 @@ import { isSealed } from '../sim/gates';
 import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
-import { RAIDER } from '../sim/raiders';
+import { ANSWER_TIME, BANISHED_FOR, MEETING_RANGE, rivalShip, tally } from '../sim/duel';
+import { strengthOfEscort } from '../sim/escort';
+import { DUEL_COLOURS } from '../render/styles';
 import { JAM_TIME } from '../sim/bandits';
 import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/salvage';
 import { isHollow, nearestDoorstep } from '../sim/shell';
@@ -62,10 +64,16 @@ const STANDING_NEWS: Record<(typeof LEVELS)[number], { better: string; worse: st
   allied: { better: 'The best prices they have, on everything.', worse: '' },
 };
 
-const hostileRange = (t: Target): number => (t.kind === 'raider' ? 8000 : t.kind === 'beast' ? (t.hunting ? 12_000 : 6000) : HOSTILE_RANGE[t.part]);
-const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? RAIDER : t.kind === 'beast' ? { shield: 0, hull: BEAST_HULL[t.species] } : STRENGTH[t.part]);
+const hostileRange = (t: Target): number => (t.kind === 'raider' ? (t.role === 'rival' ? 60_000 : 8000) : t.kind === 'beast' ? (t.hunting ? 12_000 : 6000) : HOSTILE_RANGE[t.part]);
+const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? t.build : t.kind === 'beast' ? { shield: 0, hull: BEAST_HULL[t.species] } : STRENGTH[t.part]);
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
+
+/** A length of time in words. */
+export const minutes = (seconds: number): string => {
+  const n = Math.ceil(seconds / 60);
+  return n === 1 ? 'minute' : `${n} minutes`;
+};
 
 export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.kind]);
 
@@ -247,8 +255,11 @@ export class Hud {
     switch (event.type) {
       case 'charted':
         return this.toast(event.place.name, event.place.description);
-      case 'wormhole':
-        return this.toast(event.place.name, 'The way through is closed.');
+      case 'wormhole': {
+        const to = event.place.leadsTo?.system;
+        const left = to ? this.world.pilot.banished[to] : undefined;
+        return this.toast(event.place.name, left ? `You lost a duel in ${this.nameOf(to!)}, and cannot go back for another ${minutes(left)}.` : 'The way through is closed.');
+      }
       case 'scan':
         return this.showScan(event);
       case 'comet':
@@ -387,6 +398,14 @@ export class Hud {
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
         return this.toast(event.raider.name, 'Hostile, and closing on you.');
+      case 'duel':
+        return this.showDuel(event);
+      case 'duel-refused':
+        return event.reason === 'safe' ? this.toast('', `Nobody may fight a duel in ${this.world.def.name}. It is a safe place to meet.`)
+          : event.reason === 'escort' ? this.toast('', 'You have no companions to fight for you. Hire some at any station.')
+          : this.toast('', 'There is no room for a duel here. Fly out into the open first.');
+      case 'pardoned':
+        return this.toast('', `You may go back to ${this.nameOf(event.system)} now.`);
       case 'bandits':
         return this.toast('Bandits', `${event.count === 2 ? 'Two' : 'Three'} of them, right behind you.`);
       case 'jammed':
@@ -415,7 +434,7 @@ export class Hud {
         return this.toast('Cargo doors open', 'Fly in from behind and hold N to take what you want.');
       }
       case 'player-destroyed':
-        return this.toast('Ship destroyed', 'A new one is being readied. Its cargo is lost.');
+        return this.toast('Ship destroyed', this.world.duel?.stage === 'fight' ? 'A new one is being readied. Your cargo is safe.' : 'A new one is being readied. Its cargo is lost.');
       case 'relaunched':
         return this.toast('', 'Relaunched with a fresh ship.');
       case 'hit':
@@ -471,6 +490,24 @@ export class Hud {
     this.updateStones(frame, toScreen);
     this.updateStory(frame, toScreen);
     this.updateLoose(frame, toScreen);
+  }
+
+  private nameOf(system: string): string {
+    return this.world.network.find((s) => s.id === system)?.name ?? 'that system';
+  }
+
+  private showDuel({ phase, rival, mine, theirs, ours }: Extract<WorldEvent, { type: 'duel' }>): void {
+    const left = (n: number): string => (n === 1 ? 'one companion' : `${n} companions`);
+    switch (phase) {
+      case 'met': return this.toast(rival.name, this.world.duel!.safe ? 'Another pilot, passing through. Nobody fights here.' : 'Another pilot, and not looking for trouble. You could challenge them.');
+      case 'challenged': return this.toast(`${rival.name} challenges you`, `Press Enter to fight. Backspace turns it down, which counts as a retreat, and so does no answer within ${ANSWER_TIME} seconds.`);
+      case 'begun': return this.toast('The duel is on', `Shoot down the companions of ${rival.name} before yours are gone.`);
+      case 'down': return ours ? this.toast('', `You have lost a companion. ${mine > 0 ? `${mine} left.` : 'That was the last.'}`) : this.toast('', `Companion down. ${theirs > 0 ? `${rival.name} has ${left(theirs)} left.` : 'That was the last.'}`);
+      case 'won': return this.toast('You won', `${rival.name} has to leave the system. Your companions will be ready for the next one.`);
+      case 'lost': return this.toast('You lost', `Your companions are gone, and you are banished from ${this.world.def.name} for ${minutes(BANISHED_FOR)}.`);
+      case 'retreated': return this.toast('You retreated', 'You are back at a wormhole, where nobody can fire at you.');
+      case 'fled': return this.toast(`${rival.name} turned you down`, 'Your escort was too strong for them. It counts as a retreat on their record.');
+    }
   }
 
   private showAutopilot({ status, place }: Extract<WorldEvent, { type: 'autopilot' }>): void {
@@ -551,6 +588,12 @@ export class Hud {
     const landing = canDock(this.world) ? this.world.haven : null;
     const inwards = mustFlyIn(this.world) ? this.world.haven : null;
     const below = this.world.gravitySource?.hasLand ? this.world.gravitySource : null;
+    const duel = this.duelPrompt();
+    if (duel) {
+      prompt.hidden = false;
+      write(prompt, duel);
+      return;
+    }
     prompt.hidden = !(mining.target || tractor.target || landing || inwards || below) || relaunchIn > 0;
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
@@ -567,6 +610,17 @@ export class Hud {
     if (holdSpace(hold, stats) < 1) write(prompt, 'Your hold is full');
     else if (mining.target.gas) write(prompt, mining.active ? `Gathering ${what}` : `Hold N to gather ${what}`);
     else write(prompt, mining.active ? `Mining ${what}` : `Hold N to mine ${what}`);
+  }
+
+  private duelPrompt(): string | null {
+    const { duel, pilot, ship, relaunchIn } = this.world;
+    if (!duel?.rival || relaunchIn > 0) return null;
+    const { rival } = duel;
+    const match = `their strength is ${strengthOfEscort(rival.escort)}, yours is ${strengthOfEscort(pilot.escort)}`;
+    if (duel.stage === 'challenged') return `Enter to fight ${rival.name}, Backspace to retreat (${Math.ceil(duel.left)} s): ${match}`;
+    if (duel.stage === 'fight') return 'Backspace to retreat';
+    if (duel.stage !== 'met' || duel.safe || distance(rivalShip(this.world)!.position, ship.position) > MEETING_RANGE * 1.6) return null;
+    return `Enter to challenge ${rival.name}: ${match}`;
   }
 
   private describeMode(speed: number): string {
@@ -586,6 +640,10 @@ export class Hud {
     if (breaking) return `Get clear: ${formatCountdown(breaking.left)}`;
     const waking = this.world.ruins.find((r) => r.open === 0 && awakeIn(r) > 0);
     if (waking) return `Stones ${awakeIn(waking)} of ${waking.stones.length}: ${Math.ceil(Math.min(...waking.stones.filter((s) => s > 0)))} s`;
+    if (this.world.duel?.stage === 'fight') {
+      const { mine, theirs } = tally(this.world);
+      return `Duel: ${mine} of yours, ${theirs} of theirs`;
+    }
     if (this.world.jammed > 0) return `Warp knocked out: ${Math.ceil(this.world.jammed)} s`;
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
@@ -767,10 +825,11 @@ export class Hud {
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {
     const { lock, ship, stats } = this.world;
     const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
-    const label = (t: Target): string => (lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
+    const label = (t: Target): string => (t.kind === 'raider' && t.role === 'rival' ? `${t.name}  ${formatDistance(distance(t.position, ship.position))}` : lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
     const awake = new Set(targets(this.world));
     const peaceful = (t: Target): string | null => {
       const ship = t.kind === 'raider' ? t : t.kind === 'gun' ? this.world.freighters.find((f) => f.guns.includes(t)) : undefined;
+      if (t.kind === 'raider' && t.role) return DUEL_COLOURS[t.role];
       return ship && !isAgainst(this.world, ship) ? factionOf(this.world, ship.faction)!.colour : null;
     };
     for (const [target, marker] of this.hostileMarkers) {

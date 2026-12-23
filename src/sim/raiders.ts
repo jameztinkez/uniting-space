@@ -3,7 +3,6 @@ import {
   type Quat, type Vec3, add, angleBetween, approachVec, clamp, cross, distance, fromRotationVector, identity, length, lookRotation, mul,
   normalize, normalizeQuat, rotate, scale, slerp, sub, vec,
 } from './math';
-import { isBandit } from './bandits';
 import { bubbleAt } from './bubble';
 import { isCloaked } from './gear';
 import { factionOf, isAgainst, levelWith } from './factions';
@@ -33,6 +32,12 @@ export interface Raider {
   defences: Defences;
   mode: 'patrol' | 'attack';
   alive: boolean;
+  /** Only here when called for: bandits, and everybody in a duel. It never comes back by itself. */
+  summoned: boolean;
+  /** In a duel: the pilot's own companions, the other pilot, and the companions of that one. */
+  role: 'companion' | 'rival' | 'foe' | null;
+  /** What it can take, and how hard it hits. */
+  build: { shield: number; hull: number; damage: number };
   /** Set on a bandit that has given up, and will not come back. */
   leaving: boolean;
   /** Seconds since it was destroyed. */
@@ -90,6 +95,7 @@ export const RAIDER = {
   burstPause: 1.5,
 } as const;
 
+const ORDINARY = { shield: RAIDER.shield, hull: RAIDER.hull, damage: RAIDER.laserDamage };
 const GIVE_UP_RANGE = 12_000;
 /** Above this speed a dogfight makes no sense, so raiders sit on your tail instead. */
 const CHASE_SPEED = 620;
@@ -137,6 +143,9 @@ export const createGroup = (group: { id: string; name: string; faction?: string 
       defences: { shield: 0, hull: 0, sinceHit: 0 },
       mode: 'patrol',
       alive: true,
+      summoned: false,
+      role: null,
+      build: ORDINARY,
       leaving: false,
       deadFor: 0,
       phase: i * 2.1,
@@ -162,6 +171,12 @@ const measure = (points: Vec3[]): NonNullable<Raider['route']> => {
   return { points, lengths, total: lengths.reduce((sum, n) => sum + n, 0) };
 };
 
+/** Sends a ship round these points from now on. */
+export const setRoute = (raider: Raider, points: Vec3[]): void => {
+  raider.route = measure(points);
+  raider.home = points[0]!;
+};
+
 /** Metres a second that a patrol makes along its route. */
 const PATROL_SPEED = 160;
 
@@ -180,7 +195,7 @@ const homeAt = (raider: Raider, time: number): Vec3 => {
 export const sendHome = (raider: Raider): void => {
   raider.position = raider.previousPosition = patrolPoint(raider, 0);
   raider.velocity = raider.matched = raider.drift = vec();
-  raider.defences = { shield: RAIDER.shield, hull: RAIDER.hull, sinceHit: 99 };
+  raider.defences = { shield: raider.build.shield, hull: raider.build.hull, sinceHit: 99 };
   raider.mode = 'patrol';
   raider.foe = null;
   raider.angry = false;
@@ -197,7 +212,7 @@ export const sendHome = (raider: Raider): void => {
 /** Settles the raiders after the player has been in another system for `seconds`. */
 export const returnAfterAbsence = (world: World, seconds: number): void => {
   for (const raider of world.raiders) {
-    if (isBandit(raider)) {
+    if (raider.summoned) {
       raider.alive = false;
       continue;
     }
@@ -222,7 +237,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     raider.home = homeAt(raider, world.time);
     const range = distance(raider.position, ship.position);
     if (!raider.alive) {
-      if (isBandit(raider)) continue;
+      if (raider.summoned) continue;
       raider.deadFor += dt;
       if (raider.deadFor > RETURN_AFTER && distance(raider.home, ship.position) > RETURN_RANGE) sendHome(raider);
       continue;
@@ -237,7 +252,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     }
     if (raider.mode === 'attack' && (untouchable || range > GIVE_UP_RANGE)) raider.mode = 'patrol';
     raider.foe = raider.mode === 'attack' || raider.stunnedFor > 0 ? null : chooseFoe(world, raider, range);
-    if (raider.mode === 'patrol' && !raider.leaving && range > GIVE_UP_RANGE && distance(raider.position, raider.home) > 3000) {
+    if (raider.mode === 'patrol' && !raider.summoned && range > GIVE_UP_RANGE && distance(raider.position, raider.home) > 3000) {
       sendHome(raider);
     }
     raider.searchingFor = concealed && raider.mode === 'attack' ? raider.searchingFor + dt : 0;
@@ -249,7 +264,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     }
     fly(world, raider, dt);
     if (raider.mode === 'attack' || raider.foe) shoot(world, raider, dt, events);
-    rechargeShield(raider.defences, RAIDER, dt);
+    rechargeShield(raider.defences, { ...RAIDER, shield: raider.build.shield }, dt);
   }
   if (shaken) events.push({ type: 'lock-broken' });
 };
@@ -259,6 +274,7 @@ const DUEL_RANGE = 9000;
 
 /** The nearest rival, or whoever is attacking an ally or a pilot they like. Sticks with the one it has. */
 const chooseFoe = (world: World, raider: Raider, range: number): Raider | null => {
+  if (raider.role) return chooseOpponent(world, raider);
   if (range > DUEL_RANGE) return null;
   const near = (r: Raider): number => distance(r.position, raider.position);
   if (raider.foe?.alive && near(raider.foe) < RAIDER_SIGHT * 1.5) return raider.foe;
@@ -266,8 +282,17 @@ const chooseFoe = (world: World, raider: Raider, range: number): Raider | null =
   if (!mine) return null;
   const likes = ['friendly', 'allied'].includes(levelWith(world, mine)) && !raider.angry;
   const worth = (r: Raider): boolean => r !== raider && r.alive && r.groupId !== raider.groupId && near(r) < RAIDER_SIGHT
-    && (areRivals(world, mine, factionOf(world, r.faction)) || isHurtingAlly(world, mine, r) || (likes && r.mode === 'attack' && r.faction !== raider.faction));
+    && !r.role && (areRivals(world, mine, factionOf(world, r.faction)) || isHurtingAlly(world, mine, r) || (likes && r.mode === 'attack' && r.faction !== raider.faction));
   return world.raiders.filter(worth).sort((a, b) => near(a) - near(b))[0] ?? null;
+};
+
+/** In a duel, companions go for the nearest companion of the other side. Nobody can harm the other pilot. */
+const chooseOpponent = (world: World, raider: Raider): Raider | null => {
+  if (raider.foe?.alive) return raider.foe;
+  if (world.duel?.stage !== 'fight') return null;
+  const side = raider.role === 'companion' ? 'foe' : 'companion';
+  const near = (r: Raider): number => distance(r.position, raider.position);
+  return world.raiders.filter((r) => r.alive && r.role === side).sort((a, b) => near(a) - near(b))[0] ?? null;
 };
 
 /** True for somebody shooting at the allies of a faction, unless they are friends of it too. */
@@ -402,14 +427,14 @@ const shoot = (world: World, raider: Raider, dt: number, events: WorldEvent[]): 
   const spread = (): number => (world.random() - 0.5) * 0.06;
   const position = add(raider.position, scale(forward, 8));
   world.bolts.push({
-    from: 'raider',
+    from: raider.role === 'companion' ? 'player' : 'raider',
     ...(raider.foe && { duel: { by: raider, at: raider.foe } }),
     position,
     previousPosition: position,
     carry: raider.velocity,
     own: scale(normalize(add(normalize(aim), vec(spread(), spread(), spread()))), RAIDER.laserSpeed),
     life: (RAIDER.laserRange * 1.2) / RAIDER.laserSpeed,
-    damage: RAIDER.laserDamage,
+    damage: raider.build.damage,
   });
   events.push({ type: 'shot', weapon: 'laser', from: 'raider', position });
   raider.shotsLeft -= 1;

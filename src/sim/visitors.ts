@@ -38,7 +38,7 @@ const gapTo = (point: Vec3, from: Vec3, to: Vec3): number => {
 };
 
 /** A way round some of the sights that runs into nothing, or null if none turns up. */
-const planRoute = (world: World, roll: () => number, clearOf: Vec3 | null): Vec3[] | null => {
+export const planRoute = (world: World, roll: () => number, clearOf: Vec3 | null): Vec3[] | null => {
   const still = world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'comet');
   const room = (p: Place): number => (p.kind === 'star' ? p.radius + heatReach(p.radius) : p.kind === 'hole' ? p.gravityRadius : p.radius) + CLEARANCE;
   const sights = still.filter((p) => ['station', 'planet', 'wormhole', 'field'].includes(p.kind) && !p.hidden && !p.enclosure);

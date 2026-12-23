@@ -12,14 +12,16 @@ import { type Level, TERMS, called, factionsIn, fineFor, isOutlaw, levelWith, ow
 import { areFriends, areRivals, metBy, relationLevel } from '../sim/relations';
 import type { FactionDef } from '../sim/system';
 import { homesIn } from '../sim/visitors';
+import { HIRE_PRICE, MOST_COMPANIONS, RANKS, hire, hireProblem, strengthOfEscort, train, trainPrice, trainProblem } from '../sim/escort';
+import { RETREAT_POINTS, UPSET_POINTS, WIN_POINTS, league } from '../sim/rivals';
 import { RELATION_NAMES, relationNews } from './names';
 import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow, nodesOf, objective, topicsAt } from '../sim/stories';
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
 import { h } from './dom';
 
-type Tab = 'trade' | 'people' | 'ship' | 'equipment' | 'factions';
-const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', ship: 'Ship', equipment: 'Equipment', factions: 'Factions' };
+type Tab = 'trade' | 'people' | 'ship' | 'equipment' | 'escort' | 'factions';
+const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -69,7 +71,7 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const sheets = { trade: () => this.trade(), people: () => this.people(), ship: () => this.ship(), equipment: () => this.equipment(), factions: () => this.factions() };
+    const sheets = { trade: () => this.trade(), people: () => this.people(), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
@@ -327,6 +329,34 @@ export class Station {
     return [
       h('ul', { className: 'options wide' }, mines, ...items),
       h('p', { className: 'note', textContent: 'Swapping what you own is free at any station. A bigger engine powers more at once.' }),
+    ];
+  }
+
+  private escort(): Node[] {
+    const { world } = this;
+    const { escort } = world.pilot;
+    const companions = escort.map((rank, i) => {
+      const { name, shield, hull, strength } = RANKS[rank]!;
+      const price = trainPrice(rank);
+      return this.option(`train-${i}`, `Companion ${i + 1}: ${name}`, `Shield ${shield}, hull ${hull}.`, `Strength ${strength}`, {
+        fitted: true, label: price === null ? 'Fully trained' : `Train ${credits(price)}`, problem: trainProblem(world, i), action: () => this.act('fit', train(world, i)),
+      });
+    });
+    const problem = hireProblem(world);
+    const table = league(world.pilot);
+    const head = ['', 'Pilot', 'Strength', 'Won', 'Lost', 'Retreated', 'Points'];
+    return [
+      h('p', { className: 'note', textContent: 'Companions only turn up when you duel another pilot. Shoot down theirs before they shoot down yours and you win. If you lose, your companions are gone and you have to leave the system for a while, but you keep your ship, your money and your cargo.' }),
+      h('ul', { className: 'options wide' }, ...companions,
+        this.option('hire', 'Hire a companion', `A ${RANKS[0].name.toLowerCase()}, ready to fight. You can have up to ${MOST_COMPANIONS}.`, `Your escort has a strength of ${strengthOfEscort(escort)}`, {
+          fitted: false, label: `Hire ${credits(HIRE_PRICE)}`, problem, action: () => this.act('fit', hire(world)),
+        })),
+      h('section', {}, h('h3', { textContent: 'League table' }),
+        h('table', { className: 'league' }, h('thead', {}, h('tr', {}, ...head.map((textContent) => h('th', { textContent, scope: 'col' })))),
+          h('tbody', {}, ...table.map((row, i) => h('tr', { className: row.isPlayer ? 'you' : '' },
+            h('td', { textContent: String(i + 1) }), h('th', { textContent: row.name, scope: 'row' }),
+            ...[row.strength, row.wins, row.losses, row.retreats, row.points].map((n) => h('td', { textContent: String(n) })))))),
+        h('p', { className: 'note', textContent: `A win is worth ${WIN_POINTS} points, or ${UPSET_POINTS} against a stronger escort. A retreat costs ${-RETREAT_POINTS}. The other pilots are flown by the computer.` })),
     ];
   }
 

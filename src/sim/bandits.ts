@@ -41,7 +41,7 @@ export const isBandit = (raider: Raider): boolean => raider.groupId === GROUP;
 export const addBandits = (world: World, roll: () => number, gentle = false): void => {
   if (world.def.ground) return;
   const bandits = createGroup({ id: GROUP, name: 'Bandit', count: MOST, position: vec() });
-  for (const bandit of bandits) bandit.alive = false;
+  for (const bandit of bandits) Object.assign(bandit, { alive: false, summoned: true });
   world.raiders.push(...bandits);
   world.prowl = { roll, due: 0, rest: gentle ? GRACE : 0, out: false };
 };
@@ -82,6 +82,7 @@ export const stepBandits = (world: World, dt: number, events: WorldEvent[]): voi
   }
   prowl.due -= dt;
   // One fight at a time.
+  if (world.duel?.stage === 'fight' || world.duel?.stage === 'challenged' || world.duel?.stage === 'lost') return;
   if (prowl.due > 0 || prowl.rest > 0 || world.raiders.some((r) => r.alive && (r.mode === 'attack' || isBandit(r)))) return;
   prowl.due = AGAIN;
   prowl.rest = REST;

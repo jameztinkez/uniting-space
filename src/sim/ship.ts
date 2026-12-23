@@ -162,6 +162,10 @@ export interface Controls {
   useBeam: boolean;
   /** One-shot: come in to land at the station nearby. */
   dock: boolean;
+  /** One-shot: challenge the pilot nearby, or accept their challenge. */
+  challenge: boolean;
+  /** One-shot: turn a challenge down, or run from a duel. */
+  decline: boolean;
   /** One-shot: equipment to use, or switch on and off. */
   useGear: GearId | null;
   /** One-shot: the id of a place to fly to by autopilot. The same place again turns it off. */
@@ -190,6 +194,8 @@ export const NO_CONTROLS: Readonly<Controls> = {
   dropMine: false,
   useBeam: false,
   dock: false,
+  challenge: false,
+  decline: false,
   useGear: null,
   autopilot: null,
   manual: false,
