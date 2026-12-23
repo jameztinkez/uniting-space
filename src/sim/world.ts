@@ -18,6 +18,7 @@ import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './de
 import { isSealed, stepGates, stonework } from './gates';
 import { type Storm, createStorm, stepStorm } from './storms';
 import { stepHeat, stepScorch } from './heat';
+import { shineOf } from './stars';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
@@ -139,6 +140,7 @@ export type WorldEvent =
   | { type: 'collected'; good: GoodId; count: number }
   | { type: 'mined-out' }
   | { type: 'heat' }
+  | { type: 'lamp'; on: boolean }
   | { type: 'docked'; place: Place }
   /** `got` lists what the pilot was given, in words. `task` is what to do next. */
   | { type: 'story'; phase: 'begun' | 'step' | 'over' | 'given'; name: string; task: string | null; got: string[] }
@@ -219,6 +221,8 @@ export interface World {
   fineOffered: { faction: string; at: number } | null;
   /** Seconds the player has spent in this system. */
   time: number;
+  /** How brightly the star is burning, from 0 to 1. */
+  shine: number;
   /** Time played, across all systems, when the player last left this one. */
   leftAt: number | null;
   random: () => number;
@@ -375,6 +379,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     docked: null,
     fineOffered: null,
     time: 0,
+    shine: shineOf(def.star, 0),
     leftAt: null,
     random,
     scanCooldown: 0,
@@ -463,6 +468,13 @@ const place = (
   chartRadius: radius + chartMargin,
 });
 
+/** Turns the star up or down, and says so when somebody has worked the switch. */
+const stepShine = (world: World, events: WorldEvent[]): void => {
+  const before = world.shine;
+  world.shine = shineOf(world.def.star, world.time);
+  if (world.def.star.look === 'lamp' && (before > 0.5) !== (world.shine > 0.5)) events.push({ type: 'lamp', on: world.shine > 0.5 });
+};
+
 const sun = (star: Parameters<typeof place>[1] & { radius: number }, chartMargin: number): Place => ({
   ...place('star', star, star.radius, heatReach(star.radius) + STAR_MARGIN, chartMargin),
   heatRadius: star.radius + heatReach(star.radius),
@@ -523,6 +535,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepDuel(world, controls, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
+  stepShine(world, events);
   stepHeat(world, dt, events);
   stepScorch(world, dt, events);
   stepHoles(world, dt, events);

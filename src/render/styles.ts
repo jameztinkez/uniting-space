@@ -24,6 +24,8 @@ export const STYLES: Record<Theme, Style> = {
   egyptian: { hull: '#d8b878', plates: '#cdb07c', lamp: '#ffd76a', paint: '#1f5fa8', dust: [1, 0.86, 0.55] },
   neon: { hull: '#3a3d58', plates: '#4a4d68', lamp: '#38f0ff', paint: '#d8289a', dust: [0.75, 0.7, 1] },
   safari: { hull: '#b8935a', plates: '#a88c62', lamp: '#ffd98a', paint: '#6f7f3a', dust: [1, 0.94, 0.66] },
+  machine: { hull: '#e6ebef', plates: '#d9e0e5', lamp: '#58e0ff', paint: '#2f3a45', dust: [0.8, 0.95, 1] },
+  toy: { hull: '#d8a463', plates: '#dcae70', lamp: '#fff0a0', paint: '#d8372c', dust: [1, 0.9, 0.7] },
   gothic: { hull: '#77718a', plates: '#847f92', lamp: '#ffc98a', paint: '#6a2c52', dust: [0.86, 0.76, 1] },
 };
 

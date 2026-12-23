@@ -45,6 +45,7 @@ uniform vec3 colour;
 uniform float planetRadius;
 uniform float airRadius;
 uniform float glows;
+uniform float light;
 #include<logDepthDeclaration>
 void main() {
   vec3 ray = normalize(vWorld - eye);
@@ -57,7 +58,7 @@ void main() {
   float air = passing > planetRadius ? outside * outside : inside * 0.75;
   float day = smoothstep(-0.25, 0.55, dot(normalize(vWorld - centre), sunDirection));
   day = max(day, glows);
-  gl_FragColor = vec4(colour * air * day, 1.0);
+  gl_FragColor = vec4(colour * air * day * light, 1.0);
   #include<logDepthFragment>
 }`;
 

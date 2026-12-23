@@ -14,7 +14,6 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A machine system, built by an AI for people who never came. Everything in it is artificial and found nowhere else
 - [ ] A toy system: wooden planets, a clockwork sun and a wind-up space worm
 - [ ] A living system: the whole place is one creature
 - [ ] A stolen sun: a giant machine is draining the star, and the pilot chooses whether to stop it
@@ -54,6 +53,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Welcome Home, a system built by machines for guests who never came: a sun with a switch, planets that are perfect cubes, and stations that are a different shape each time you come back
 - [x] The Pieces, a planet broken into seven, with towns in the gaps and a burning core. Broken and cube planets are in the designer too
 - [x] Armistice, a graveyard of dead warships, where two old fleets are still fighting. Fields of dead warships are in the designer too
 - [x] Last Ember, a dead sun: black rock with no light but the ship's own, tunnels to dig into, and something still warm in the middle. Dead stars are in the designer too

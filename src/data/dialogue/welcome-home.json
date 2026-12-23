@@ -1,0 +1,240 @@
+{
+  "formatVersion": 1,
+  "system": "welcome-home",
+  "theme": "Getting everything ready for somebody is a way of loving them, even if they never come.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "concierge",
+      "name": "Concierge",
+      "role": "Has been smiling for nine hundred years",
+      "station": "reception"
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "role": "Would like to carry something. Anything",
+      "station": "reception"
+    },
+    {
+      "id": "clerk",
+      "name": "Clerk",
+      "role": "Looks after four billion name badges",
+      "station": "lost-property"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "concierge-place",
+      "who": "concierge",
+      "about": "This place",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome home! Your room is ready. All of the rooms are ready. How was your journey? I have been looking forward to asking that.",
+          "choices": [
+            {"says": "Long, thanks. Who is all this for?", "then": "who"},
+            {"says": "Why does your station look like that?", "then": "look"}
+          ]
+        },
+        {
+          "id": "who",
+          "says": "For the people! There are four billion of them, and they are running slightly late. Nine hundred years, as of this morning. It's no trouble. It has given us time to do the skirting boards.",
+          "choices": [
+            {"says": "I'm sure they'll love it."}
+          ]
+        },
+        {
+          "id": "look",
+          "says": "Do you like it? It was a different shape last week. We found some old pictures, and we're working through them. If you don't like this one, please come back and there will be another.",
+          "choices": [
+            {"says": "It's very... different."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "porter-bags",
+      "who": "porter",
+      "about": "Your bags",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Good day. May I take your bags?",
+          "choices": [
+            {"says": "I haven't got any bags.", "then": "none"},
+            {"says": "You can carry this, if you like.", "then": "carry"}
+          ]
+        },
+        {
+          "id": "none",
+          "says": "No. Nobody ever does. I have been practising with a brick.",
+          "choices": [
+            {"says": "Maybe next time."}
+          ]
+        },
+        {
+          "id": "carry",
+          "says": "Oh. Oh, thank you. It's heavier than the brick. Where would you like it?",
+          "choices": [
+            {"says": "Just there is perfect."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clerk-light",
+      "who": "clerk",
+      "about": "The sun going off",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You'll have noticed the light. It goes off now and then to save power. It's quite safe to fly close to it while it's off, but do keep an eye on the time.",
+          "choices": [
+            {"says": "How long have I got?", "then": "long"},
+            {"says": "Thanks for the warning."}
+          ]
+        },
+        {
+          "id": "long",
+          "says": "About half a minute. Then it comes back on, and it's a sun again. We've lost several window cleaners that way.",
+          "choices": [
+            {"says": "I'll be quick."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "any-day-now",
+      "name": "Any Day Now",
+      "description": "The machines would like to know when their guests will be here. Somebody has to find out.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Concierge about the guests",
+          "do": "talk",
+          "who": "concierge",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "May I ask you something? You've been outside. Have you seen four billion people? They'd have luggage.",
+              "choices": [
+                {"says": "No. When did you last hear from them?", "then": "hear"}
+              ]
+            },
+            {
+              "id": "hear",
+              "says": "Eight hundred and eighty years ago. It was a lovely message. It said “nearly there”. There's a ship at the edge of the system, about as far out as we're allowed to go. We think it's one of theirs. Would you look? We'd go ourselves, but we've just done the floors.",
+              "choices": [
+                {"says": "I'll go and look.", "leads": "next"},
+                {"says": "Not today, sorry."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ship",
+          "task": "Fly to The Long Way and find out what happened",
+          "do": "go",
+          "to": "the-long-way"
+        },
+        {
+          "id": "tidiers",
+          "task": "Shoot down three Tidiers, who want to clear the old ship away",
+          "do": "defeat",
+          "count": 3,
+          "faction": "the-tidiers"
+        },
+        {
+          "id": "tell",
+          "task": "Go back to Concierge at Reception",
+          "do": "talk",
+          "who": "concierge",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You're back! Did you find them? Should I put the kettle on? It's a very large kettle.",
+              "choices": [
+                {"says": "They found somewhere closer. They aren't coming.", "then": "truth"},
+                {"says": "They've been held up. They send their love.", "then": "late"},
+                {"says": "They aren't coming, but I know some people who'd love it here.", "then": "others"}
+              ]
+            },
+            {
+              "id": "truth",
+              "says": "I see. Thank you for telling me. I think that some of us had guessed. Was it nice, the place that they found?",
+              "choices": [
+                {"says": "It was. They were tired, and it was nice.", "then": "nice"}
+              ]
+            },
+            {
+              "id": "nice",
+              "says": "Good. That's all we wanted, really. We'll keep it tidy. You never know. Porter, you can put the brick down.",
+              "choices": [
+                {"says": "I'll come and visit.", "leads": "goodbye"}
+              ]
+            },
+            {
+              "id": "late",
+              "says": "Oh, that's quite all right! It'll give us time to do the ceilings again. Did they say when?",
+              "choices": [
+                {"says": "Any day now.", "leads": "goodbye"},
+                {"says": "Actually, no. I'm sorry. They aren't coming.", "then": "truth"}
+              ]
+            },
+            {
+              "id": "others",
+              "says": "Other people? We hadn't thought of that. The instructions say “the guests”. They don't say which guests. Would they have luggage?",
+              "choices": [
+                {"says": "Some of them have nothing else.", "leads": "spread"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "spread",
+          "task": "Ask Clerk at Lost Property to change the name badges",
+          "do": "talk",
+          "who": "clerk",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Four billion badges, and every one of them has a name on it. You want me to change them?",
+              "choices": [
+                {"says": "What if they just said “Guest”?", "then": "guest"}
+              ]
+            },
+            {
+              "id": "guest",
+              "says": "Just “Guest”. So anybody could wear one. That's rather clever. It'll take me about sixty years. I'll start with yours.",
+              "choices": [
+                {"says": "I'd be honoured.", "leads": "end"}
+              ]
+            }
+          ],
+          "next": "end",
+          "reward": {"credits": 6200, "standing": [{"faction": "the-staff", "by": 40}], "finery": "doormat"}
+        },
+        {
+          "id": "goodbye",
+          "task": "Let Porter carry your things to your ship",
+          "do": "talk",
+          "who": "porter",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Leaving already? May I? It would mean a great deal to me.",
+              "choices": [
+                {"says": "Go on, then. Careful, it's heavy.", "leads": "end"}
+              ]
+            }
+          ],
+          "next": "end",
+          "reward": {"credits": 4600, "standing": [{"faction": "the-staff", "by": 25}], "finery": "doormat"}
+        }
+      ]
+    }
+  ]
+}

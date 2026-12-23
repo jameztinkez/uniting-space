@@ -260,6 +260,33 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
     w.blades([0.1, 0.1, -3.4, -7.8, 0.12], [1.6, 0.2, -5, -8.4, 0.05]);
     for (const s of [1, -1]) w.engine([s * 0.9, -0.5, -3.6], 1.1);
   },
+  /** A perfect ball inside perfect rings, as drawn by somebody who has never met a pilot. */
+  machine: (w) => {
+    w.ball([0, 0, 0], [4.4, 4.4, 4.4]);
+    w.hoop([0, 0, 0], 7.4, 0.5, w.paint.hull, true);
+    w.hoop([0, 0, 0], 6.2, 0.22);
+    w.pod([0, 0, 3.4], 3.4, 0.5, 1.1, w.paint.trim, 16);
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = [Math.cos(i * 1.571 + 0.785) * 3.7, Math.sin(i * 1.571 + 0.785) * 3.7];
+      w.pod([x, y, -1.6], 5, 0.9, 0.9, w.paint.hull, 16);
+      w.pod([x, y, 1.2], 0.5, 1.1, 1.1, w.paint.trim, 16);
+      w.engine([x, y, -4.1], 0.9);
+    }
+  },
+  /** A wooden aeroplane, two wings high, with a propeller that does nothing at all. */
+  toy: (w) => {
+    w.pod([0, 0, 0], 11, 2.4, 1.1, w.paint.hull, 12);
+    w.pod([0, 0, 5.8], 0.9, 2, 2.6, w.paint.trim, 12);
+    for (const y of [-1.1, 2.3]) w.blades([0, y, 3.4, 0.8, 0.18], [6.6, y, 3.2, 1, 0.18], y > 0 ? w.paint.trim : w.paint.hull);
+    for (const s of [1, -1]) for (const x of [2.6, 5.4]) w.pole([s * x, -1.1, 2.1], [s * x, 2.3, 2.1], 0.3);
+    w.blades([0, 0.4, -4, -5.8, 0.16], [2.7, 0.4, -4.4, -5.8, 0.16], w.paint.trim);
+    w.fin([0.4, -4, -5.8, 0.16], [2.9, -4.8, -5.9, 0.16], w.paint.trim);
+    w.ball([0, 1.5, 0], [1.2, 1.5, 1.2], w.paint.trim);
+    w.pole([0, -2, 6.6], [0, 2, 6.6], 0.4);
+    w.ball([0, 0, 6.6], [0.8, 0.8, 0.8], w.paint.trim);
+    for (const s of [1, -1]) { w.pole([s * 0.7, -1, 2.4], [s * 1.6, -2.6, 2.4], 0.26); w.pole([s * 1.4, -2.6, 2.4], [s * 1.8, -2.6, 2.4], 1.3, w.paint.trim, 14); }
+    w.engine([0, 0, -5.6], 1.2);
+  },
   /** Spires laid on their side, with pointed arches for wings. */
   gothic: (w) => {
     w.pod([0, 0, 5.6], 7, 0, 1.5, w.paint.hull, 6);

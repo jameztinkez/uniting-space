@@ -321,6 +321,10 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
   if (finery.includes('plaster')) {
     for (const turn of [0.6, -0.6]) add(box(0.7, 0.12, 2.8), trim, 0, 1.55, -2.4).rotation.y = turn;
   }
+  if (finery.includes('doormat')) {
+    add(box(3, 0.16, 1.7), trim, 0, -1.7, 3.6);
+    for (const z of [2.9, 4.3]) add(box(3.4, 0.1, 0.16), trim, 0, -1.6, z);
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);

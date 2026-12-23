@@ -169,6 +169,24 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
     ]),
     { x: 58, z: -52, wide: 9, tall: 22 + roll() * 12, top: 0.25, lean: 4, tint: [0.56, 0.32, 0.2], sides: 7 },
   ],
+  // White blocks and drums, all the same distance apart, that light up for nobody.
+  machine: () => [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => {
+    const [x, z, tall] = [i * 38, j * 38, 18 + ((i + j + 4) % 3) * 16];
+    return [
+      { x, z, wide: 11, tall, top: 1, tint: [0.86, 0.9, 0.93] as Tint, sides: (i + j) % 2 ? 16 : 4 },
+      { x, z, y: tall, wide: 11.4, tall: 1.6, top: 1, tint: [0.3, 1.7, 2.3] as Tint, sides: (i + j) % 2 ? 16 : 4 },
+    ];
+  })),
+  // A castle of coloured bricks, and skittles standing in a row.
+  toy: (roll) => {
+    const bright: Tint[] = [[0.86, 0.16, 0.12], [0.12, 0.36, 0.82], [0.95, 0.76, 0.1], [0.12, 0.6, 0.26]];
+    return [
+      ...[[-26, -26], [26, -26], [-26, 26], [26, 26]].flatMap(([x, z], i) => [0, 1, 2].map((n) => ({ x: x!, z: z!, y: n * 15, wide: 10, tall: 15, top: 1, tint: bright[(i + n) % 4]!, sides: 4 }))
+        .concat([{ x: x!, z: z!, y: 45, wide: 13, tall: 18, top: 0, tint: bright[(i + 3) % 4]!, sides: 12 }])),
+      { wide: 22, tall: 26, top: 1, tint: bright[Math.floor(roll() * 4)]!, sides: 4 },
+      ...Array.from({ length: 6 }, (_, i) => ({ x: -50 + i * 20, z: 74, wide: 4.6, tall: 17, top: 0.35, tint: i % 2 ? [0.95, 0.93, 0.88] as Tint : bright[0]!, sides: 12 })),
+    ];
+  },
   // A chapel with a tall spire and its windows lit, and what is left of an older one.
   gothic: (roll) => {
     const [stone, slate, window]: Tint[] = [[0.52, 0.49, 0.56], [0.24, 0.24, 0.33], [2.1, 1.35, 0.6]];

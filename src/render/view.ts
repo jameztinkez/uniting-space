@@ -52,6 +52,7 @@ import { RingModel } from './ring';
 import { buildSphere } from './sphere';
 import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
+import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
 import { STYLES } from './styles';
 import { Surface } from './surface';
@@ -135,7 +136,7 @@ export class View {
   /** Whatever moves by itself on a station, given the time. */
   private readonly tickers: ((time: number) => void)[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
-  private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
+  private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number; light: boolean }[] = [];
   private readonly wormholes: { material: ShaderMaterial; bubble: ShaderMaterial; place: Place }[] = [];
   /** The land and sky, on the surface of a planet. */
   private readonly land: GroundView | null;
@@ -152,6 +153,10 @@ export class View {
   private time = 0;
   /** How much of the light of the star gets here. */
   private sunlight = 1;
+  /** What shines because the star does, and how brightly when it is off. */
+  private readonly shining: { texture: BaseTexture; least: number }[] = [];
+  private shown = 1;
+  private starId = '';
 
   /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
   private size: { width: number; height: number };
@@ -196,7 +201,12 @@ export class View {
       ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.55);
       ambient.groundColor = Color3.FromHexString(this.land.look.low).scale(0.4);
     } else if (star.look === 'dead') this.buildEmber(star);
-    else this.buildStar(star, 11);
+    else {
+      this.starId = star.id;
+      this.buildStar(star, 11);
+      const turn = buildStarWorks(this.scene, star, this.anchors[0]!.node);
+      if (turn) this.tickers.push(turn);
+    }
     this.headlight = new SpotLight('headlight', Vector3.Zero(), Vector3.Forward(), 1.9, 7, this.scene);
     this.headlight.diffuse = new Color3(1, 0.95, 0.84);
     this.headlight.range = HEADLIGHT_REACH;
@@ -317,11 +327,12 @@ export class View {
     this.sun.position.copyFrom(world.sphere ? relative(world.sphere.position) : daylight);
 
     if (!world.ground) this.lightTunnels(world, position);
+    this.dim(world.shine);
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
     this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
     this.moveShip(ship, orientation, seconds, world.debris !== null || isCloaking(world));
-    const unlit = world.def.star.look === 'dead' && !world.ground;
+    const unlit = world.shine < 0.4 && !world.ground;
     this.dockLight.setEnabled(world.docked !== null || unlit);
     this.dockLight.intensity = world.docked ? 0.6 : 0.3;
     this.dockLight.includedOnlyMeshes = world.docked ? [] : this.ship.root.getChildMeshes();
@@ -387,11 +398,19 @@ export class View {
     this.scene.render();
   }
 
+  /** Turns down everything that shines because the star does. A star that is off still shows, like the glass of a bulb. */
+  private dim(shine: number): void {
+    if (shine === this.shown) return;
+    this.shown = shine;
+    for (const { texture, least } of this.shining) texture.level = least + (1 - least) * shine;
+    for (const { material, light } of this.atmospheres) material.setFloat('light', light ? shine : 0.12 + 0.88 * shine);
+  }
+
   /** Between glowing walls the light comes from all sides, and none of it from the star. */
   private lightTunnels(world: World, position: Vec3): void {
     const around = tunnelsAround(world.places, position);
     const warren = around && world.def.warrens.find((w) => w.id === around.id);
-    const dead = world.def.star.look === 'dead' && !world.sphere;
+    const shine = world.sphere ? 1 : world.shine;
     const deep = around ? clamp((around.carve.reach - length(sub(position, around.position))) / 600, 0, 1) : 0;
     const lit = warren && warren.made !== 'rock';
     const planet = around && world.def.planets.find((p) => p.id === around.id);
@@ -400,15 +419,15 @@ export class View {
       const near = planet.heart > 0 ? clamp(1.15 - length(sub(position, around.position)) / (planet.radius * 0.75), 0, 1) : 0;
       Color3.LerpToRef(SHADE, CORE_GLOW, near, this.ambient.diffuse);
       Color3.LerpToRef(UNDERSIDE, CORE_GLOW, near, this.ambient.groundColor);
-      this.sunlight = dead ? 0 : 1 - near * 0.7;
-      this.headlight.intensity = world.docked ? 0 : 0.5 * deep;
+      this.sunlight = shine * (1 - near * 0.7);
+      this.headlight.intensity = world.docked ? 0 : Math.max(0.5 * deep, 1.7 * (1 - shine));
       return;
     }
     const shade = around ? Color3.FromHexString(warren?.colour ?? world.def.star.colour).scale(lit ? 0.62 : 0.12) : SHADE;
     Color3.LerpToRef(SHADE, shade, deep, this.ambient.diffuse);
     Color3.LerpToRef(UNDERSIDE, shade, deep * 0.8, this.ambient.groundColor);
-    this.sunlight = dead ? 0 : 1 - deep;
-    this.headlight.intensity = world.docked || lit ? 0 : 1.7 * (dead ? 1 : deep);
+    this.sunlight = shine * (1 - deep);
+    this.headlight.intensity = world.docked || lit ? 0 : 1.7 * Math.max(1 - shine, deep);
   }
 
   private fitShip(world: World): void {
@@ -579,13 +598,14 @@ export class View {
     plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
     plane.material = spill;
     plane.parent = root;
+    if (star.id === this.starId) this.shining.push({ texture: surface.emissiveTexture, least: 0.1 }, { texture: halo, least: 0 });
   }
 
   private buildPlanet(planet: PlanetDef): void {
     const position = { x: planet.position[0], y: planet.position[1], z: planet.position[2] };
     const root = this.anchor(planet.id, position);
     if (planet.shape !== 'ball') {
-      const { mesh, surface } = buildCarved(this.scene, planet.id, this.painting.shapes.get(planet.id)!, planet.shape === 'broken' ? 'cinder' : 'rock', '#ffffff', this.noise);
+      const { mesh, surface } = buildCarved(this.scene, planet.id, this.painting.shapes.get(planet.id)!, planet.shape === 'broken' ? 'cinder' : planet.skin === 'panels' ? 'works' : 'rock', '#ffffff', this.noise);
       mesh.parent = root;
       this.surfaces.push(surface);
       if (planet.heart > 0) this.buildHeart(planet.id, planet.heart, '#ff7a2e', root);
@@ -596,18 +616,19 @@ export class View {
     const surface = paint(this.scene, planet.id, '#ffffff', planet.kind === 'terran' ? 0.12 : 0.02);
     surface.diffuseTexture = texture;
     surface.specularPower = 24;
-    if (planet.kind === 'lava') {
+    if (planet.kind === 'lava' && planet.skin === 'natural') {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    this.surfaces.push(new Surface(surface, planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
+    this.surfaces.push(new Surface(surface, planet.skin === 'panels' ? 'works' : planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
     const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 96 }, this.scene);
     globe.material = surface;
     globe.parent = root;
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
+    // Nobody puts air round something they have made.
     const { colour, depth } = AIR[planet.kind];
-    this.buildAir(planet.id, planet.radius, depth, colour, root, false);
+    if (planet.skin === 'natural') this.buildAir(planet.id, planet.radius, depth, colour, root, false);
     if (planet.rings) this.buildRings(planet, root);
   }
 
@@ -623,7 +644,8 @@ export class View {
     shell.material = air;
     shell.parent = root;
     const { position } = this.anchors.find((a) => a.node === root)!;
-    this.atmospheres.push({ material: air, position, airRadius });
+    air.setFloat('light', 1);
+    this.atmospheres.push({ material: air, position, airRadius, light: id === this.starId });
   }
 
   private buildRings(planet: PlanetDef, root: TransformNode): void {

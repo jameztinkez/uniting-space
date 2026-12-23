@@ -51,7 +51,7 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
   const def = systems.get(saved?.system ?? home) ?? systems.get(home);
   if (!def) throw new Error(`There is no system called ${home}`);
   const pilot = saved?.pilot ?? createPilot();
-  const current = createWorld(def, statsFor(pilot.loadout), pilot, defs);
+  const current = createWorld(rebuild(def, roll), statsFor(pilot.loadout), pilot, defs);
   if (saved) {
     current.hold = saved.hold;
     current.arms.torpedoes = Math.min(saved.torpedoes, current.stats.torpedo.capacity);
@@ -130,11 +130,36 @@ export const systemNow = (universe: Universe): SystemDef => {
   return (def.ground && universe.systems.get(def.ground.system)) ?? def;
 };
 
+/** The shapes that a station that is always being rebuilt can take. */
+const REBUILDS = ['wheel', 'hangar', 'gantry', 'refinery', 'pagoda', 'pyramid', 'lighthouse', 'cathedral', 'casino', 'lodge'] as const;
+
+/** The system as it is today: some people cannot leave their stations alone. `last` is how it was before. */
+export const rebuild = (def: SystemDef, roll: () => number, last: SystemDef = def): SystemDef => (!def.stations.some((s) => s.rebuilt) ? def : {
+  ...def,
+  stations: def.stations.map((s) => {
+    if (!s.rebuilt) return s;
+    const choices = REBUILDS.filter((d) => d !== last.stations.find((x) => x.id === s.id)?.design);
+    return { ...s, design: choices[Math.floor(roll() * choices.length)]! };
+  }),
+});
+
 const visit = (universe: Universe, def: SystemDef): World => {
   const from = universe.current;
   let to = universe.worlds.get(def.id);
+  if (to && def.stations.some((s) => s.rebuilt)) {
+    // The same place, with everything found there still on the charts, but somebody has been busy.
+    const { places, time } = to;
+    to = createWorld(rebuild(def, universe.roll, to.def), from.stats, from.pilot, [...universe.systems.values()]);
+    to.time = time;
+    for (const p of to.places) {
+      const old = places.find((x) => x.id === p.id);
+      if (old) [p.charted, p.detected] = [old.charted, old.detected];
+    }
+    addBandits(to, universe.roll);
+    addDuels(to, universe.roll, false);
+  }
   if (!to) {
-    to = createWorld(def, from.stats, from.pilot, [...universe.systems.values()]);
+    to = createWorld(rebuild(def, universe.roll), from.stats, from.pilot, [...universe.systems.values()]);
     addBandits(to, universe.roll);
     addDuels(to, universe.roll, def.id === universe.home);
     if (universe.progress) restoreFound(to, universe.progress);

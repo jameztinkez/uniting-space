@@ -12,7 +12,8 @@ export const heatAt = (world: World, point: Vec3): number => {
   for (const p of world.places) {
     if (p.kind !== 'star' || p.heatRadius === 0) continue;
     const height = distance(p.position, point) - p.radius;
-    hottest = Math.max(hottest, clamp(1 - height / (p.heatRadius - p.radius), 0, 1));
+    const shine = p.id === world.def.star.id ? world.shine : 1;
+    hottest = Math.max(hottest, clamp(1 - height / (p.heatRadius - p.radius), 0, 1) * shine);
   }
   return hottest;
 };
