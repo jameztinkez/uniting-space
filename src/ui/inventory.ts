@@ -5,6 +5,7 @@ import { type Buyer, buyersOf, notePrices } from '../sim/prices';
 import type { Trip } from '../sim/trips';
 import type { World } from '../sim/world';
 import { h, s } from './dom';
+import { onTouch } from './touch';
 
 const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -47,7 +48,7 @@ export class Inventory {
         world.pilot.gear.length === 0 ? h('p', { className: 'note', textContent: 'None yet. Stations sell it.' })
           : h('ul', { className: 'options wide' }, ...GEAR_IDS.filter((id) => world.pilot.gear.includes(id)).map((id) => {
             const fitted = world.pilot.loadout.gear.includes(id);
-            return this.row(world, id, GEAR[id].name, `Key ${gearKey(id)}, uses ${GEAR[id].power} power`, fitted, fitted ? 'Remove' : 'Fit', gearProblem(world, id), () => toggleGear(world, id));
+            return this.row(world, id, GEAR[id].name, `${onTouch() ? 'Uses' : `Key ${gearKey(id)}, uses`} ${GEAR[id].power} power`, fitted, fitted ? 'Remove' : 'Fit', gearProblem(world, id), () => toggleGear(world, id));
           })),
         h('p', { className: 'note', textContent: `The engine gives ${powerSupply(world.pilot.loadout)} power, and ${powerUse(world.pilot.loadout)} of it is in use.` })),
     ];

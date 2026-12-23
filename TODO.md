@@ -22,12 +22,23 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
+## Phones and tablets
+
+One game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper. The controls for phones are built. What is left:
+
+- [ ] Fly it on a real phone, starting with the Pixel 9, and adjust the tilting, the steering and the help with aiming until they feel right
+- [ ] Tablets: the controls spread out to fit, but nobody has tried them on one yet
+- [ ] Plainer graphics for slower tablets, if they need it. James has one that isn't very powerful to test on
+- [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
+- [ ] Game controllers, which would work on computers too
+- [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
+- [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
+- [ ] Perhaps an app for iPhone and iPad after that. Check Apple's rules about our licence first
+- [ ] Designing solar systems stays on computers to begin with
+
 ## Making money from it
 
 - [ ] Decide how it earns: a free Android version with adverts, and a paid one without. Adverts when travelling through wormholes, not on every trip, and perhaps some that players choose to watch for a reward
-- [ ] Touch controls for phones and tablets
-- [ ] Try it on real Android phones, and see how fast it runs and how readable it is
-- [ ] Package it as an Android app
 - [ ] Set up a Google Play account, a privacy policy, and asking players' consent for adverts
 - [ ] Have a lawyer read `CONTRIBUTING.md` before taking code from anyone else
 
@@ -53,6 +64,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, a switch for the lasers, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/

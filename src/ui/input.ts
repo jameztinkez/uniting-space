@@ -1,7 +1,8 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
-import { AHEAD, type Look, type MouseSettings, loadMouseSettings, lookFrom, nudge, steerFrom } from './steering';
+import { AHEAD, type Look, type MouseSettings, loadMouseSettings, lookFrom, nudge, steerFrom, thumbSteer } from './steering';
+import { Tilt } from './tilt';
 
 export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory' | 'display';
 
@@ -23,6 +24,9 @@ const canHold = (): boolean => 'requestPointerLock' in HTMLElement.prototype && 
 const middle = (): { x: number; y: number } => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
 
 /** Turns keyboard and mouse into ship controls. */
+/** A finger that lifts again this soon, in milliseconds, having moved no further than this, in pixels, was a tap. */
+const TAP = { time: 350, slip: 10 };
+
 export class Input {
   /** Where the mouse is steering, -1 to 1 on each axis with y pointing up. */
   steer = { x: 0, y: 0 };
@@ -36,6 +40,17 @@ export class Input {
   looking = false;
   /** Ignores flight input until the player starts. */
   enabled = false;
+  /** True while the pilot is using a touch screen, until they pick up a mouse or keyboard again. */
+  touch = false;
+  readonly tilt = new Tilt();
+  /** Called when the pilot taps something in the view. */
+  onTap: (x: number, y: number) => void = () => {};
+  /** The finger that steers: where it steers from, where it is, and whether it has moved enough to count. */
+  private thumb: { id: number; from: { x: number; y: number }; at: { x: number; y: number }; since: number; moved: boolean } | null = null;
+  /** A throttle picked on the slider, until it is read. */
+  private slid: number | null = null;
+  /** True while the slider is in reverse. */
+  reversing = false;
 
   /** True while the browser keeps the mouse inside the game. `pointer` is then where it would be. */
   holding = false;
@@ -68,52 +83,29 @@ export class Input {
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
   private manual = false;
 
-  constructor(private readonly surface: HTMLElement, onCommand: (command: Command) => void) {
+  constructor(private readonly surface: HTMLElement, private readonly onCommand: (command: Command) => void) {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
-      const flying = HELD.has(e.code) && !HANDS_OFF.has(e.code);
-      if (!e.repeat && (flying || e.code === 'KeyZ' || e.code === 'KeyC')) this.manual = true;
-      if (HELD.has(e.code)) {
-        this.held.add(e.code);
-        this.tapped.add(e.code);
-      }
-      else if (e.code === 'Space') { if (!e.repeat) { this.setMouseFlight(!this.mouseFlight); if (this.mouseFlight) this.hold(); else this.release(); } }
-      else if (e.code === 'KeyZ') { if (!e.repeat) this.cut = true; }
-      else if (e.code === 'KeyC') { if (!e.repeat) this.warp = true; }
-      else if (e.code === 'KeyV') { if (!e.repeat) this.scan = true; }
-      else if (e.code === 'KeyL') { if (!e.repeat) this.dock = true; }
       // On a button that has the focus, Enter still means that button.
-      else if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
-      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (!e.repeat) this.challenge = true; }
-      else if (e.code === 'Backspace') { if (!e.repeat) this.decline = true; }
-      else if (e.code === 'Digit0') { if (!e.repeat) onCommand('display'); }
-      else if (e.code === 'Digit9') { if (!e.repeat) onCommand('inventory'); }
-      else if (e.code === 'Digit1') { if (!e.repeat) this.mine = true; }
-      else if (gearFor(e.code)) { if (!e.repeat) this.gear.push(gearFor(e.code)!); }
-      else if (e.code === 'Tab') { if (!e.repeat) this.nextLock = true; }
-      else if (e.code === 'KeyT') onCommand('next-target');
-      else if (e.code === 'KeyP') {
-        // A flight key pressed after this one still wins, even within the same frame.
-        if (!e.repeat) { this.manual = false; onCommand('autopilot'); }
-      }
-      else if (e.code === 'KeyM') { if (!e.repeat) onCommand('map'); }
-      else if (e.code === 'KeyY') { if (!e.repeat) onCommand('story'); }
-      else if (e.code === 'KeyJ') { if (!e.repeat) onCommand('galaxy'); }
-      else if (e.code === 'KeyK') { if (!e.repeat) onCommand('mute'); }
-      else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
-      else if (e.code === 'KeyU') { if (!e.repeat) onCommand('full-screen'); }
-      else if (e.code === 'KeyI' || e.code === 'Pause' || e.code === 'Escape') { if (!e.repeat) onCommand('pause'); }
-      else if (e.code === 'KeyO') { if (!e.repeat) onCommand('settings'); }
-      else return;
+      if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
+      if (!this.keyDown(e.code, e.repeat)) return;
+      this.useTouch(false);
       e.preventDefault();
     });
-    window.addEventListener('keyup', (e) => this.held.delete(e.code));
+    window.addEventListener('keyup', (e) => this.keyUp(e.code));
     window.addEventListener('blur', () => {
       this.held.clear();
       this.buttons = 0;
       this.steer = { x: 0, y: 0 };
     });
+    // On a phone or tablet the touch controls are there from the start. Elsewhere they wait for a finger.
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) this.useTouch(true);
+    window.addEventListener('click', (e) => {
+      if ((e as PointerEvent).pointerType === 'touch') this.useTouch(true);
+    }, { capture: true });
     window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return this.slideThumb(e);
+      if (e.pointerType === 'mouse') this.useTouch(false);
       // Over a panel the mouse is pointing at something, not flying.
       const overView = this.holding || e.target === surface;
       // Pressing or releasing a second button while one is held reports as a move.
@@ -149,32 +141,147 @@ export class Input {
       if (!this.lettingGo && this.enabled) onCommand('pause');
       this.lettingGo = false;
     });
-    document.documentElement.addEventListener('pointerleave', () => {
-      if (this.holding) return;
+    document.documentElement.addEventListener('pointerleave', (e) => {
+      if (this.holding || e.pointerType === 'touch') return;
       this.shift = { x: 0, y: 0 };
       this.seen = null;
       this.steer = { x: 0, y: 0 };
       this.pointer = null;
     });
     surface.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return this.putThumb(e);
       const loose = !this.holding;
       this.hold();
       // Once the mouse has been let go, the first click only takes hold of the mouse again. Where that never works, it fires.
       if (loose && this.canHoldHere && this.enabled && this.mouseFlight) return;
       this.press(e.buttons);
     });
-    window.addEventListener('pointerup', () => {
+    window.addEventListener('pointerup', (e) => {
       this.buttons = 0;
+      this.liftThumb(e, true);
     });
-    window.addEventListener('pointercancel', () => {
+    window.addEventListener('pointercancel', (e) => {
       this.buttons = 0;
+      this.liftThumb(e, false);
     });
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Presses a key, or a button on the glass that stands for one. False if it means nothing here. */
+  keyDown(code: string, repeat = false): boolean {
+    if (!this.enabled) return false;
+    const flying = HELD.has(code) && !HANDS_OFF.has(code);
+    if (!repeat && (flying || code === 'KeyZ' || code === 'KeyC')) this.manual = true;
+    // The slider would otherwise still be braking.
+    if (['KeyC', 'KeyP', 'ShiftLeft'].includes(code)) this.reversing = false;
+    if (HELD.has(code)) {
+      this.held.add(code);
+      this.tapped.add(code);
+    }
+    else if (code === 'Space') { if (!repeat) { this.setMouseFlight(!this.mouseFlight); if (this.mouseFlight) this.hold(); else this.release(); } }
+    else if (code === 'KeyZ') { if (!repeat) this.cut = true; }
+    else if (code === 'KeyC') { if (!repeat) this.warp = true; }
+    else if (code === 'KeyV') { if (!repeat) this.scan = true; }
+    else if (code === 'KeyL') { if (!repeat) this.dock = true; }
+    else if (code === 'Enter' || code === 'NumpadEnter') { if (!repeat) this.challenge = true; }
+    else if (code === 'Backspace') { if (!repeat) this.decline = true; }
+    else if (code === 'Digit0') { if (!repeat) this.onCommand('display'); }
+    else if (code === 'Digit9') { if (!repeat) this.onCommand('inventory'); }
+    else if (code === 'Digit1') { if (!repeat) this.mine = true; }
+    else if (gearFor(code)) { if (!repeat) this.gear.push(gearFor(code)!); }
+    else if (code === 'Tab') { if (!repeat) this.nextLock = true; }
+    else if (code === 'KeyT') this.onCommand('next-target');
+    else if (code === 'KeyP') {
+      // A flight key pressed after this one still wins, even within the same frame.
+      if (!repeat) { this.manual = false; this.onCommand('autopilot'); }
+    }
+    else if (code === 'KeyM') { if (!repeat) this.onCommand('map'); }
+    else if (code === 'KeyY') { if (!repeat) this.onCommand('story'); }
+    else if (code === 'KeyJ') { if (!repeat) this.onCommand('galaxy'); }
+    else if (code === 'KeyK') { if (!repeat) this.onCommand('mute'); }
+    else if (code === 'KeyH') { if (!repeat) this.onCommand('help'); }
+    else if (code === 'KeyU') { if (!repeat) this.onCommand('full-screen'); }
+    else if (code === 'KeyI' || code === 'Pause' || code === 'Escape') { if (!repeat) this.onCommand('pause'); }
+    else if (code === 'KeyO') { if (!repeat) this.onCommand('settings'); }
+    else return false;
+    return true;
+  }
+
+  keyUp(code: string): void {
+    this.held.delete(code);
+  }
+
+  isDown(code: string): boolean {
+    return this.held.has(code);
+  }
+
+  /** Lets go of the lasers, for a switch that would otherwise keep them firing. */
+  ceaseFire(): void {
+    if (this.touch) this.keyUp(LASER_KEY);
+  }
+
+  /** Moves the speed slider: 0 to 1 is forward, and anything less is reverse. */
+  slideTo(at: number): void {
+    if (!this.enabled) return;
+    this.manual = true;
+    this.reversing = at < 0;
+    this.slid = Math.max(0, at);
+  }
+
+  /** Shows the touch controls, or puts them away again. */
+  useTouch(on: boolean): void {
+    if (this.touch === on) return;
+    this.touch = on;
+    document.body.classList.toggle('touch', on);
+    this.held.clear();
+    this.thumb = null;
+    this.reversing = false;
+    this.pointer = null;
+    this.steer = { x: 0, y: 0 };
+    if (!on) return;
+    this.mouseFlight = true;
+    this.release();
+  }
+
+  private putThumb(e: PointerEvent): void {
+    this.useTouch(true);
+    if (!this.enabled || this.thumb) return;
+    const at = { x: e.clientX, y: e.clientY };
+    this.thumb = { id: e.pointerId, from: at, at, since: e.timeStamp, moved: false };
+  }
+
+  private slideThumb(e: PointerEvent): void {
+    const { thumb } = this;
+    if (!thumb || thumb.id !== e.pointerId) return;
+    const last = thumb.at;
+    const at = { x: e.clientX, y: e.clientY };
+    if (!thumb.moved && Math.hypot(at.x - thumb.from.x, at.y - thumb.from.y) <= TAP.slip) return;
+    thumb.moved = true;
+    thumb.at = at;
+    if (this.looking) {
+      this.look = lookFrom(this.look, at.x - last.x, at.y - last.y, window.innerHeight, this.mouse);
+      thumb.from = at;
+      return;
+    }
+    const { from, pointer } = thumbSteer(thumb.from, at, window.innerWidth, window.innerHeight);
+    thumb.from = from;
+    this.pointer = pointer;
+    this.aimShip();
+  }
+
+  /** With no thumb on the glass, the ship flies straight on. */
+  private liftThumb(e: PointerEvent, onPurpose: boolean): void {
+    const { thumb } = this;
+    if (!thumb || thumb.id !== e.pointerId) return;
+    this.thumb = null;
+    this.pointer = null;
+    this.aimShip();
+    if (onPurpose && !thumb.moved && e.timeStamp - thumb.since < TAP.time) this.onTap(e.clientX, e.clientY);
+  }
+
   /** Asks the browser to keep the mouse in the game. It only agrees right after a click or key press. */
   hold(): void {
-    if (this.holding || !this.enabled || !this.mouseFlight || !canHold()) return;
+    if (this.holding || !this.enabled || !this.mouseFlight || this.touch || !canHold()) return;
     // Refused for a second after Escape, for instance. Steering then works as it does without.
     void Promise.resolve(this.surface.requestPointerLock()).catch(() => {});
   }
@@ -191,11 +298,14 @@ export class Input {
     if (this.looking === on) return;
     this.looking = on;
     this.look = AHEAD;
+    if (on) this.reversing = false;
     this.centre();
   }
 
   /** Puts the aiming circle back in the middle, so the ship flies straight on until the mouse moves again. */
   centre(): void {
+    // The thumb steers from where it is now, too.
+    if (this.thumb) this.thumb.from = this.thumb.at;
     if (!this.mouseFlight || !this.pointer) return;
     this.pointer = middle();
     if (!this.holding && this.seen) this.shift = { x: this.pointer.x - this.seen.x, y: this.pointer.y - this.seen.y };
@@ -215,6 +325,8 @@ export class Input {
     this.enabled = false;
     this.held.clear();
     this.tapped.clear();
+    this.thumb = null;
+    this.reversing = false;
     this.gear = [];
     this.buttons = this.clicked = 0;
     this.steer = { x: 0, y: 0 };
@@ -234,15 +346,17 @@ export class Input {
     this.clicked = 0;
     const axis = (plus: string, minus: string): number =>
       (this.held.has(plus) ? 1 : 0) - (this.held.has(minus) ? 1 : 0);
+    const slide = this.touch ? this.tilt.follow() : { x: 0, y: 0 };
     const controls: Controls = {
       yaw: clamp(this.steer.x + axis('ArrowRight', 'ArrowLeft'), -1, 1),
       pitch: clamp(this.steer.y + axis('ArrowUp', 'ArrowDown'), -1, 1),
       roll: axis('KeyE', 'KeyQ'),
-      strafeX: axis('KeyD', 'KeyA'),
-      strafeY: axis('KeyR', 'KeyF'),
+      strafeX: clamp(axis('KeyD', 'KeyA') + slide.x, -1, 1),
+      strafeY: clamp(axis('KeyR', 'KeyF') + slide.y, -1, 1),
       throttleChange: axis('KeyW', 'KeyS'),
       thruster: this.held.has('ShiftLeft') || this.held.has('ShiftRight'),
-      brake: this.held.has('KeyX'),
+      throttleTo: this.slid,
+      brake: this.held.has('KeyX') || this.reversing,
       toggleEngineCut: this.cut,
       toggleWarp: this.warp,
       scan: this.scan,
@@ -260,6 +374,7 @@ export class Input {
       aim: null,
     };
     this.cut = this.warp = this.scan = this.nextLock = this.dock = this.challenge = this.decline = this.mine = this.manual = false;
+    this.slid = null;
     this.tapped.clear();
     return controls;
   }
