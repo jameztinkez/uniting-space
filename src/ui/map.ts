@@ -11,6 +11,7 @@ import { type Place, type World, knownPlaces } from '../sim/world';
 import { h, s } from './dom';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
 import { formatDistance, labelOf, minutes } from './hud';
+import { onTouch } from './touch';
 
 /** The author of the ready-made systems. */
 const OURS = 'Uniting Space';
@@ -53,6 +54,10 @@ export class MapScreen {
   private layout: Map<string, { x: number; y: number }> | null = null;
   /** The press under way: where it was last, what it began on, and whether it has become a drag. */
   private drag: { x: number; y: number; id: string | null; moved: boolean } | null = null;
+  /** Fingers on the chart, for pinching. */
+  private readonly fingers = new Map<number, { x: number; y: number }>();
+  /** How a phone, which is too small to show the whole galaxy at once, has moved it about. */
+  private sky = { x: 0, y: 0, zoom: 1 };
 
   constructor(private readonly events: MapEvents) {
     window.addEventListener('keydown', (e) => {
@@ -107,7 +112,7 @@ export class MapScreen {
         TABS[id].name, h('kbd', { textContent: TABS[id].key }));
       return button;
     }));
-    const zoom = h('div', { className: 'zoom', hidden: tab !== 'system' },
+    const zoom = h('div', { className: 'zoom', hidden: tab !== 'system' && !onTouch() },
       h('button', { type: 'button', textContent: '+', ariaLabel: 'Zoom in', onclick: () => this.zoom(1.4) }),
       h('button', { type: 'button', textContent: '\u2212', ariaLabel: 'Zoom out', onclick: () => this.zoom(1 / 1.4) }),
       h('button', { type: 'button', textContent: 'Show all', onclick: () => this.fit() }));
@@ -137,19 +142,31 @@ export class MapScreen {
       e.preventDefault();
       if (this.tab === 'system') this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
     }, { passive: false });
+    const lift = (e: PointerEvent): void => void this.fingers.delete(e.pointerId);
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
     chart.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') this.fingers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      // A second finger makes it a pinch, which is never a tap.
+      if (this.fingers.size > 1 && this.drag) return void (this.drag.moved = true);
       const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id') ?? null;
       this.drag = { x: e.clientX, y: e.clientY, id, moved: false };
     });
     chart.addEventListener('pointermove', (e) => {
+      if (this.pinch(e)) return;
       const { drag } = this;
-      if (!drag || e.buttons === 0 || this.tab !== 'system') return;
+      if (!drag || e.buttons === 0 || (this.tab !== 'system' && !onTouch())) return;
       const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
       if (!drag.moved && Math.hypot(dx, dy) < (drag.id ? SLIP.place : SLIP.space)) return;
       if (!drag.moved) chart.setPointerCapture(e.pointerId);
       this.drag = { ...drag, x: e.clientX, y: e.clientY, moved: true };
-      this.view.x -= dx / this.view.scale;
-      this.view.z += dy / this.view.scale;
+      if (this.tab === 'system') {
+        this.view.x -= dx / this.view.scale;
+        this.view.z += dy / this.view.scale;
+      } else {
+        this.sky.x += dx;
+        this.sky.y += dy;
+      }
       this.draw();
     });
     chart.addEventListener('click', (e) => {
@@ -164,19 +181,45 @@ export class MapScreen {
     });
   }
 
+  /** Zooms by how far two fingers move apart, about the middle of them. True if that is what is happening. */
+  private pinch(e: PointerEvent): boolean {
+    if (!this.fingers.has(e.pointerId) || this.fingers.size !== 2) return false;
+    const spread = (): number => {
+      const [a, b] = [...this.fingers.values()];
+      return Math.max(20, Math.hypot(a!.x - b!.x, a!.y - b!.y));
+    };
+    const before = spread();
+    const { left, top } = this.chart.getBoundingClientRect();
+    this.fingers.set(e.pointerId, { x: e.clientX - left, y: e.clientY - top });
+    const [a, b] = [...this.fingers.values()];
+    this.zoom(spread() / before, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
+    return true;
+  }
+
   private size(): { width: number; height: number } {
     return { width: this.chart.clientWidth || 900, height: this.chart.clientHeight || 700 };
   }
 
   /** Shows every known place at once. */
   private fit(): void {
+    this.sky = { x: 0, y: 0, zoom: 1 };
     this.view = viewOfAll([{ position: this.world.ship.position, radius: 0 }, ...knownPlaces(this.world)], this.size());
     this.fitted = this.view.scale;
     this.draw();
   }
 
   private zoom(by: number, x?: number, y?: number): void {
-    if (this.tab !== 'system') return;
+    if (this.tab !== 'system') {
+      if (!onTouch()) return;
+      const { width, height } = this.size();
+      const { sky } = this;
+      const zoom = Math.min(8, Math.max(1, sky.zoom * by));
+      // Whatever is under the fingers stays there.
+      const [fx, fy] = [(x ?? width / 2) - width / 2, (y ?? height / 2) - height / 2];
+      const grow = zoom / sky.zoom;
+      this.sky = { zoom, x: fx - (fx - sky.x) * grow, y: fy - (fy - sky.y) * grow };
+      return this.draw();
+    }
     this.view = zoomView(this.view, by, this.fitted * 0.6, this.fitted * MOST_ZOOM, x, y);
     this.draw();
   }
@@ -304,10 +347,12 @@ export class MapScreen {
     const spots = systems.map(({ def }) => this.layout!.get(def.id)!);
     const [xs, ys] = [spots.map((p) => p.x), spots.map((p) => p.y)];
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const scale = Math.min((width - 260) / Math.max(0.01, right - left), (height - 220) / Math.max(0.01, bottom - top), 300);
+    const { sky } = this;
+    const edge = onTouch() ? { x: 120, y: 70 } : { x: 260, y: 220 };
+    const scale = Math.min((width - edge.x) / Math.max(0.01, right - left), (height - edge.y) / Math.max(0.01, bottom - top), 300) * sky.zoom;
     const at = (id: string): [number, number] => {
       const p = this.layout!.get(id)!;
-      return [width / 2 + (p.x - (left + right) / 2) * scale, height / 2 + (p.y - (top + bottom) / 2) * scale];
+      return [width / 2 + sky.x + (p.x - (left + right) / 2) * scale, height / 2 + sky.y + (p.y - (top + bottom) / 2) * scale];
     };
     const line = (from: string, to: string, name: string): SVGElement => {
       const [[x1, y1], [x2, y2]] = [at(from), at(to)];
@@ -368,7 +413,7 @@ export class MapScreen {
       ...(def.author === OURS ? [] : [text(`Made by ${def.author}.`, 'fact')]),
       ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
-      ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: scan with V as you fly.', 'fact'));
+      ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: ' + (onTouch() ? 'scan as you fly.' : 'scan with V as you fly.'), 'fact'));
     if (isBanished(universe, def.id)) {
       return h('div', { className: 'details' }, ...head, text(`You lost a duel here, and cannot come back for another ${minutes(universe.current.pilot.banished[def.id]!)}.`, 'fact'));
     }
@@ -378,7 +423,7 @@ export class MapScreen {
     }
     const nearest = this.nearestDoor();
     return h('div', { className: 'details' }, ...head,
-      text(nearest ? 'Course set. Any wormhole will take you here.' : 'Course set, but you have not found a wormhole in this system yet. Scan for one with V as you fly.', 'fact'),
+      text(nearest ? 'Course set. Any wormhole will take you here.' : 'Course set, but you have not found a wormhole in this system yet. ' + (onTouch() ? 'Scan for one as you fly.' : 'Scan for one with V as you fly.'), 'fact'),
       h('div', { className: 'actions' },
         nearest ? this.action(`Fly to ${labelOf(nearest)}`, 'course', () => this.events.onFly(nearest)) : null,
         this.action('Clear course', 'clear', () => this.setCourse(null), null, true)));

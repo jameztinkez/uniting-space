@@ -148,6 +148,8 @@ export interface Controls {
   strafeX: number;
   strafeY: number;
   throttleChange: number;
+  /** One-shot: a throttle to go straight to, 0 to 1. */
+  throttleTo?: number | null;
   thruster: boolean;
   brake: boolean;
   /** One-shot actions: true for a single step only. */
@@ -343,7 +345,7 @@ const updateDrive = (
 
   if (ship.drive !== 'normal') ship.throttle = 1;
   else if (controls.brake) ship.throttle = 0;
-  else ship.throttle = clamp(ship.throttle + controls.throttleChange * THROTTLE_RATE * dt, 0, 1);
+  else ship.throttle = clamp((controls.throttleTo ?? ship.throttle) + controls.throttleChange * THROTTLE_RATE * dt, 0, 1);
 };
 
 const updateThruster = (ship: ShipState, controls: Controls, stats: ShipStats, dt: number): void => {

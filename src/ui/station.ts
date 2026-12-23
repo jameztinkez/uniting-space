@@ -19,6 +19,7 @@ import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
 import type { Trip } from '../sim/trips';
+import { onTouch, withoutKeys } from './touch';
 import { h } from './dom';
 import { Inventory } from './inventory';
 
@@ -165,7 +166,7 @@ export class Station {
     const elsewhere = where && where.id !== (world.def.ground?.system ?? world.def.id) ? `In ${where.name}.` : null;
     return h('li', { className: following ? 'fitted' : '' },
       h('div', {}, h('strong', { textContent: tale.def.name, title: tale.def.description }), h('p', { textContent: now.task }),
-        h('p', { className: 'detail', textContent: [now.progress && `${now.progress}.`, elsewhere].filter(Boolean).join(' ') })),
+        h('p', { className: 'detail', textContent: [now.progress && `${withoutKeys(now.progress)}.`, elsewhere].filter(Boolean).join(' ') })),
       this.button(following ? 'Stop following' : 'Follow', `follow-${tale.key}`, () => {
         follow(world, following ? null : tale);
         this.act('story', true);
@@ -335,13 +336,13 @@ export class Station {
   private equipment(): Node[] {
     const { pilot, arms, stats } = this.world;
     const noMines = arms.mines >= stats.mineCapacity ? 'The rack is full' : pilot.credits < MINE_PRICE ? 'Not enough credits' : null;
-    const mines = this.option('mines', 'Mines', 'Dropped behind you. They go off when a raider comes close.', `Key 1, ${arms.mines} of ${stats.mineCapacity} aboard`, {
+    const mines = this.option('mines', 'Mines', 'Dropped behind you. They go off when a raider comes close.', `${onTouch() ? '' : 'Key 1, '}${arms.mines} of ${stats.mineCapacity} aboard`, {
       fitted: false, label: `Buy ${credits(MINE_PRICE)}`, problem: noMines, action: () => this.act('fit', buyMine(this.world)),
     });
     const items = GEAR_IDS.map((id: GearId) => {
       const gear = GEAR[id];
       const fitted = pilot.loadout.gear.includes(id);
-      return this.option(id, gear.name, gear.note, `Key ${gearKey(id)}, uses ${gear.power} power`, {
+      return this.option(id, gear.name, gear.note, `${onTouch() ? 'Uses' : `Key ${gearKey(id)}, uses`} ${gear.power} power`, {
         fitted, label: fitted ? 'Remove' : pilot.gear.includes(id) ? 'Fit' : `Buy ${credits(gearPrice(this.world, id))}`,
         problem: gearProblem(this.world, id), action: () => this.act('fit', toggleGear(this.world, id)),
       }, id === 'turret' && fitted ? this.colour('turret', 'Turret') : null);

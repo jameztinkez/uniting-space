@@ -391,3 +391,124 @@ body.paused .toast { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { #breath { animation: none; } .toast { animation-timing-function: step-end; } }
 .chart .fortress { fill: #6b2f28; stroke: #e0402c; stroke-width: 1.5; }
 .chart .fortress.unknown { fill: #3a3d49; stroke: #7d8194; }
+
+/* Touch screens. `body.touch` is set while the pilot is using one, so none of this changes anything for a mouse. */
+#touch, #sideways { display: none; }
+body:not(.touch) .by-touch, body.touch :is(.by-mouse, kbd) { display: none !important; }
+body.touch { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#space, #touch button, #lever { touch-action: none; }
+body.touch #touch {
+  --edge-l: max(12px, env(safe-area-inset-left)); --edge-r: max(12px, env(safe-area-inset-right)); --edge-b: max(12px, env(safe-area-inset-bottom)); --edge-t: max(10px, env(safe-area-inset-top));
+  --round: clamp(50px, calc((100dvh - 112px) / 4), 76px);
+  display: block; position: absolute; inset: 0; font-weight: 600;
+}
+#touch button { pointer-events: auto; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; line-height: 1.05; text-shadow: inherit; }
+#touch .top { position: absolute; left: var(--edge-l); top: var(--edge-t); display: flex; gap: 6px; }
+#touch .top button { min-width: 54px; height: 44px; padding: 0 10px; border-radius: 6px; }
+#touch .top button:active, #touch #goal:active, #touch .round:active { background-color: rgb(236 231 220 / 0.32); }
+#touch #goal { position: absolute; right: var(--edge-r); top: var(--edge-t); max-width: 200px; height: 44px; padding: 0 12px; border-radius: 6px; display: grid; align-content: center; justify-items: end; gap: 3px; font-size: 0.85rem; }
+#goal span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-weight: 400; font-variant-numeric: tabular-nums; }
+#goal b { font-weight: 600; color: var(--amber); }
+#touch .round {
+  width: var(--round); height: var(--round); padding: 4px; border-radius: 50%; border-color: rgb(236 231 220 / 0.45); font-size: 0.9rem;
+  background-image: linear-gradient(to top, rgb(236 231 220 / 0.2) var(--full, 0%), transparent var(--full, 0%));
+}
+#touch .round.spent { opacity: 0.5; }
+#touch .round.lit { border-color: var(--amber); background-color: var(--amber); color: #14100a; text-shadow: none; }
+#touch #next-enemy.lit { border-color: var(--red); background-color: var(--panel); color: var(--red); }
+#touch .right { position: absolute; right: var(--edge-r); bottom: var(--edge-b); display: grid; gap: 8px; }
+#lever { pointer-events: auto; position: absolute; left: var(--edge-l); bottom: var(--edge-b); width: 52px; height: min(calc(100dvh - 78px), 380px); border-radius: 26px; background: var(--panel); }
+#lever::before { content: ''; position: absolute; left: 24px; top: 16px; bottom: 16px; width: 4px; border-radius: 2px; background: linear-gradient(to top, rgb(143 180 255 / 0.7) 18%, rgb(236 231 220 / 0.3) 18%); }
+#lever i { position: absolute; left: 10px; right: 10px; bottom: 20%; height: 2px; background: var(--ink); }
+#knob { position: absolute; left: 4px; width: 44px; height: 44px; margin-bottom: -22px; display: grid; place-items: center; border-radius: 50%; background: var(--amber); color: #14100a; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: none; }
+#lever.back #knob { background: var(--blue); }
+#fire { position: absolute; left: calc(var(--edge-l) + 64px); bottom: var(--edge-b); }
+#touch #fire { width: calc(var(--round) * 1.25); height: calc(var(--round) * 1.25); font-size: 1.05rem; }
+#boost { position: absolute; left: calc(var(--edge-l) + 70px); bottom: calc(var(--edge-b) + var(--round) * 1.25 + 10px); }
+#drag-hint { position: absolute; right: calc(var(--edge-r) + var(--round) + 26px); bottom: 22%; padding: 34px 18px; border: 2px dashed rgb(236 231 220 / 0.5); border-radius: 60px; font-weight: 400; }
+
+/* What stays of the display: a story and warnings under the menu, gauges at the top, and what to do now at the bottom. */
+body.touch :is(.contacts, .hint) { display: none; }
+body.touch .where { top: calc(max(10px, env(safe-area-inset-top)) + 48px); left: calc(max(12px, env(safe-area-inset-left)) + 62px); max-width: 200px; padding: 0; background: none; font-size: 0.85rem; }
+body.touch .where > :is(h2, #chart-count, #credits, #hold-count, #hold) { display: none; }
+body.touch #story { margin-top: 4px; padding: 0; border: 0; line-height: 1.2; }
+body.touch .bottom { display: contents; }
+body.touch .flight { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; width: min(330px, calc(100vw - 420px)); transform: translateX(-50%); padding: 5px 10px; gap: 0 10px; grid-template-columns: repeat(3, 1fr); }
+body.touch .flight .side { display: contents; }
+body.touch .gauge { display: none; grid-template-columns: 1fr; gap: 2px; margin: 0; font-size: 0.75rem; line-height: 1.1; }
+body.touch .gauge:is(.shield, .hull, .power) { display: grid; }
+body.touch .flight .middle { grid-column: 1 / -1; order: 1; }
+body.touch .speed { display: none; }
+body.touch #mode { margin-top: 3px; font-size: 0.85rem; min-height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.touch #gadgets { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: calc(max(12px, env(safe-area-inset-left)) + 178px); right: calc(max(12px, env(safe-area-inset-right)) + 96px); }
+body.touch #gadgets { flex-wrap: nowrap; align-items: stretch; gap: 6px; }
+body.touch #gadgets li { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 58px; min-height: 48px; box-sizing: border-box; padding: 4px 7px 7px; border: 1px solid var(--line); font-size: 0.8rem; line-height: 1.15; text-align: center; white-space: normal; pointer-events: auto; touch-action: none; }
+body.touch #gadgets li b { margin: 0; }
+body.touch #gadgets li:active { background: rgb(236 231 220 / 0.32); }
+/* It has a button of its own. */
+body.touch #gadgets li[data-gadget='torpedoes'] { display: none; }
+body.touch #prompt { position: absolute; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--gear-height, 48px) + 8px); left: 50%; transform: translateX(-50%); font-size: 0.95rem; }
+body.touch #prompt.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; width: max-content; max-width: calc(100vw - 380px); padding: 0; background: none; white-space: normal; text-align: center; }
+#prompt.buttons span { flex-basis: 100%; }
+#prompt.buttons span:empty { display: none; }
+#prompt.buttons button { pointer-events: auto; touch-action: none; min-height: 44px; padding: 6px 18px; border: 0; border-radius: 6px; background: var(--amber); color: #14100a; font: inherit; font-weight: 600; }
+#prompt.buttons button + button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+body.touch #toasts { top: calc(max(10px, env(safe-area-inset-top)) + 62px); width: min(400px, calc(100vw - 420px)); font-size: 0.9rem; }
+body.touch .toast { padding: 5px 20px; }
+body.touch .toast strong { font-size: 1.15rem; }
+body.touch #toasts .toast:nth-last-child(n + 3) { display: none; }
+
+/* The menu, and the panels that open from it. */
+body.touch #paused { grid-template-columns: repeat(2, 240px); gap: 10px; }
+body.touch #paused h2, body.touch #paused #continue { grid-column: 1 / -1; }
+body.touch #paused h2 { font-size: 2rem; margin: 0; }
+body.touch #paused button { min-width: 0; min-height: 48px; padding: 6px 16px; font-size: 1.15rem; }
+body.touch.paused #hud:has(.panel:not([hidden])) { z-index: 2; }
+body.touch .panel { position: fixed; inset: 0; width: auto; max-height: none; padding: 16px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); background: #0b0e19; border-radius: 0; text-shadow: none; }
+body.touch .panel > :not(.done) { width: 100%; max-width: 620px; margin-inline: auto; }
+body.touch #settings .full-screen { display: block; margin: 8px 0 0 max(0px, (100% - 620px) / 2); }
+.panel .done { position: sticky; top: 0; float: right; }
+body.touch .panel button { min-height: 44px; padding: 6px 20px; }
+body.touch #hud .panel .done { border: 0; border-radius: 4px; background: var(--amber); color: #14100a; font: inherit; font-weight: 600; margin: 0; }
+body.touch #settings input[type='range'] { height: 34px; }
+body.touch #settings .check input { width: 26px; height: 26px; }
+
+/* Screens to read and tap. They scroll as a whole, so that a short screen has room for what is on them. */
+body.touch :is(#station, #inventory) { width: 100%; display: block; overflow-y: auto; padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+body.touch :is(#station, #inventory) > * + * { margin-top: 10px; }
+body.touch :is(#station, #inventory) > header { padding-top: 12px; }
+body.touch :is(#station, #inventory) h2 { font-size: 1.6rem; }
+body.touch :is(#station, #inventory) .leave { position: fixed; z-index: 1; top: 10px; right: max(20px, env(safe-area-inset-right)); }
+body.touch :is(#station, #inventory) > header > div { padding-right: 110px; }
+body.touch :is(#station, #inventory) .tabs { overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 1; padding-right: 110px; background: #0a0d17; }
+body.touch :is(#station, #inventory) .sheet { margin-right: 0; padding-right: 0; overflow: visible; }
+body.touch :is(#station, #inventory) :is(button, .options li) { min-height: 42px; }
+body.touch :is(#station, #inventory) .options button[title]::after { content: attr(title); display: block; font-size: 0.8rem; white-space: normal; }
+body.touch :is(#station, #inventory) .badge { font-size: 0.75rem; }
+body.touch #map header { padding: 6px max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+body.touch #map .tabs button { padding: 8px 16px; font-size: 1.1rem; }
+body.touch #map .close { margin-bottom: 6px; min-height: 40px; }
+body.touch #map button { min-height: 40px; }
+@media (min-width: 801px) { body.touch #map .body { grid-template-columns: 1fr 290px; } }
+body.touch #map .side { overflow-y: auto; padding-right: env(safe-area-inset-right); }
+body.touch #map ul { flex: none; }
+body.touch #map .details { padding: 12px 16px; }
+body.touch #map .details p { margin-top: 6px; }
+body.touch #map .details h3 { font-size: 1.3rem; }
+body.touch #map .zoom { bottom: max(12px, env(safe-area-inset-bottom)); right: 12px; }
+body.touch #map .zoom button { min-width: 44px; background: rgb(9 11 20 / 0.8); }
+
+body.touch #title { overflow-y: auto; justify-content: safe center; padding: 16px max(8vw, env(safe-area-inset-right)) 16px max(8vw, env(safe-area-inset-left)); }
+body.touch #title h1 { font-size: clamp(2.6rem, 14vh, 6rem); }
+body.touch #title p { margin: 8px 0 16px; font-size: 1.1rem; max-width: 40ch; }
+body.touch #title .actions { grid-auto-flow: column; }
+body.touch #title .actions button { padding: 12px 28px; }
+body.touch :is(#restart, #design, #others, #saved-games, #source) { margin-top: 8px; min-height: 36px; padding: 6px 0; }
+body.touch #title #credit { position: static; margin: 10px 0 0; }
+/* A phone is too small for designing solar systems. */
+@media (max-height: 500px) { body.touch #design { display: none; } }
+body.touch :is(#repos, #saves) button { min-height: 44px; }
+
+/* Too narrow to fly like this. */
+body.touch.upright #sideways { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 40px; background: #070912; font-size: 1.6rem; text-align: center; }
+@media (max-height: 380px) { body.touch #touch .right .round { font-size: 0.8rem; } }
