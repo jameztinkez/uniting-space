@@ -20,6 +20,7 @@ export const LISTS = {
   comets: { one: 'Comet', many: 'Comets', most: 3 },
   holes: { one: 'Black hole', many: 'Black holes', most: 2 },
   spheres: { one: 'Dyson sphere', many: 'Dyson spheres', most: 2 },
+  warrens: { one: 'Ball of tunnels', many: 'Balls of tunnels', most: 2 },
   rings: { one: 'Robot ring', many: 'Robot rings', most: 6 },
   derelicts: { one: 'Wreck', many: 'Wrecks', most: 3, ground: 2 },
   ruins: { one: 'Ancient ruin', many: 'Ancient ruins', most: 3, ground: 2 },
@@ -197,6 +198,7 @@ const MAKE: Record<ListName, (draft: SystemDef, common: { id: string; name: stri
   holes: (_, x) => ({ ...x, radius: 900 }),
   spheres: (_, x) => ({ ...x, radius: 13_000, colour: '#8d8a86', doors: [{ towards: [0, 0, 1], radius: 2200 }, { towards: [0, 0, -1], radius: 1800 }],
     core: { id: `${x.id.slice(0, 34)}-core`, name: 'Inner light', radius: 2200, colour: '#ffd9a0' } }),
+  warrens: (_, x) => ({ ...x, radius: 8000, made: 'rock', colour: '#7d6f63', tunnels: [{ path: [[0, 0, -8100], [0, 0, -2000], [0, 0, 2000], [0, 0, 8100]], bore: 700 }, { path: [[0, 0, -600], [0, 0, 600]], bore: 1600 }] }),
   rings: (_, x) => ({ ...x, mood: 'friendly', towards: [1, 0, 0] }),
   derelicts: (_, x) => ({ ...x, log: 'We should have turned back at the last light.' }),
   ruins: (_, x) => ({ ...x, design: 'temple', words: 'WE WERE HERE, AND IT WAS GOOD.' }),
@@ -257,7 +259,7 @@ const spotsFrom = function* (draft: SystemDef, list: ListName, ground: boolean, 
 };
 
 /** How much of the chart a new thing takes up, for those that take up a good deal. */
-const WIDTHS: Partial<Record<ListName, number>> = { planets: 5000, fields: 4000, clouds: 5000, holes: 8100, spheres: 13_000, freighters: 11_500, birds: 6500, fortresses: 6000 };
+const WIDTHS: Partial<Record<ListName, number>> = { planets: 5000, fields: 4000, clouds: 5000, holes: 8100, spheres: 13_000, warrens: 8000, freighters: 11_500, birds: 6500, fortresses: 6000 };
 
 /** Whether a spot has nothing else on the chart close to it, at any height. */
 const roomAround = (draft: SystemDef, ground: string | null, list: ListName): ((spot: Point) => boolean) => {

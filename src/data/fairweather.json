@@ -187,6 +187,13 @@
       "name": "The Weather Door",
       "description": "It opens and closes with the weather. At the moment it is closed.",
       "position": [88000, 4000, -40000]
+    },
+    {
+      "id": "tangled-door",
+      "name": "The Tangled Door",
+      "description": "The clouds round it have been pulled into long threads.",
+      "position": [-30000, -9000, 88000],
+      "leadsTo": { "system": "the-tangle", "wormhole": "soft-door" }
     }
   ],
   "clouds": [

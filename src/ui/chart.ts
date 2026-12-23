@@ -1,6 +1,6 @@
 import { orbitSamples } from '../sim/comets';
 import { isSealed } from '../sim/gates';
-import { type Vec3, clamp, normalize } from '../sim/math';
+import { type Vec3, add, clamp, normalize } from '../sim/math';
 import { type PlanetDef, toVec } from '../sim/system';
 import type { Place, World } from '../sim/world';
 import { type Child, s } from './dom';
@@ -102,6 +102,13 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       const r = Math.max(size, 9);
       const colour = def.clouds.find((x) => x.id === p.id)?.colour ?? UNCHARTED;
       return { clear: r, nodes: [1, 0.72, 0.42].map((part) => s('circle', { cx: x, cy: y, r: r * part, fill: colour, opacity: 0.2 })) };
+    }
+    case 'warren': {
+      const r = Math.max(size, 9);
+      const warren = def.warrens.find((x) => x.id === p.id)!;
+      const lines = warren.tunnels.map(({ path }) => s('polyline', {
+        points: path.map((o) => onChart(view, add(p.position, toVec(o))).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: known ? warren.colour : UNCHARTED, opacity: 0.55 }), ...(known ? lines : [])] };
     }
     case 'sphere': {
       const r = Math.max(size, 8);

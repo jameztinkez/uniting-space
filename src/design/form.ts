@@ -52,7 +52,7 @@ const WORDS: Record<string, Words> = {
   furthest: ['Furthest from the star', 'How long its orbit is.'], minutes: 'Minutes to go round', startsAt: 'Where on its way it starts', tail: 'Length of tail', tilt: 'Which way is up',
   leaning: ['Leaning', 'Degrees to one side.'], credits: 'Credits', log: ['Last thing in the log', 'Pilots read it when they get to the bridge.'],
   'derelicts.credits': 'Credits in the safe', 'ruins.credits': 'Worth of what is inside', bounty: 'Bounty for destroying it', words: ['Words on the wall', 'Cut there a very long time ago.'],
-  look: 'Looks like', gives: ['What is in it', 'Pilots get it once.'], key: ['Key', 'Opens an ancient gate.'], bird: 'Name of the bird', field: 'Lives in', doors: ['Doors', 'Round holes in the shell.'], core: ['Small star inside', 'It lights the inside, and burns.'],
+  made: ['Made of', 'Plasma burns whoever touches it.'], tunnels: ['Tunnels', 'Points are measured from the middle. One that reaches the surface is a way in.'], path: ['Path', 'Tunnels that share a point join up there.'], bore: ['Width', 'From the middle to the wall. Make one wide for a room.'], look: 'Looks like', gives: ['What is in it', 'Pilots get it once.'], key: ['Key', 'Opens an ancient gate.'], bird: 'Name of the bird', field: 'Lives in', doors: ['Doors', 'Round holes in the shell.'], core: ['Small star inside', 'It lights the inside, and burns.'],
   theme: ['Theme', 'Sets how ships, stations and planets look.'], 'factions.theme': ['Theme', 'Their ships and stations keep this look wherever they go.'], glow: 'Second colour',
   home: ['This is their home', 'Their ships travel from here to other systems.'], ships: ['Name for one of their ships', 'Used when they are travelling.'],
   friends: ['Gets on with', 'They help each other.'], relations: 'Changes what factions think of each other', with: 'And',
@@ -120,7 +120,7 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
 };
 
 const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
-const ONE: Record<string, string> = { doors: 'door', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', relations: 'pair', route: 'point' };
+const ONE: Record<string, string> = { doors: 'door', tunnels: 'tunnel', path: 'point', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', relations: 'pair', route: 'point' };
 
 const wordsFor = (key: string, trail: string[]): { label: string; note?: string } => {
   const words = WORDS[`${trail.at(-1)}.${key}`] ?? WORDS[key] ?? titled(key);
