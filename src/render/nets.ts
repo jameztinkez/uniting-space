@@ -6,6 +6,8 @@ export interface Shape {
   positions: Float32Array<ArrayBuffer>;
   normals: Float32Array<ArrayBuffer>;
   indices: Uint32Array<ArrayBuffer>;
+  /** Four numbers a corner: its colour, and how much of the fire below shows in the cracks there. */
+  colours?: Float32Array<ArrayBuffer>;
 }
 
 /** Cells along each side of a block. Whole blocks with no wall in them are passed over. */
@@ -89,4 +91,4 @@ export const meshOf = (carve: Carve, cell: number): Shape => {
 };
 
 /** Fine enough to show the narrowest tunnel as round, without filling the graphics card. */
-export const cellFor = ({ reach, tunnels }: Carve): number => Math.max(reach / 62, Math.min(reach / 45, ...tunnels.map((t) => t.bore / 2.4)));
+export const cellFor = ({ reach, tunnels, skin }: Carve): number => skin ? reach / 60 : Math.max(reach / 62, Math.min(reach / 45, ...tunnels.map((t) => t.bore / 2.4)));

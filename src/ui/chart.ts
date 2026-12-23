@@ -1,7 +1,7 @@
 import { orbitSamples } from '../sim/comets';
 import { isSealed } from '../sim/gates';
 import { type Vec3, add, clamp, normalize } from '../sim/math';
-import { type PlanetDef, type SystemDef, toVec } from '../sim/system';
+import { type PlanetDef, toVec } from '../sim/system';
 import type { Place, World } from '../sim/world';
 import { type Child, s } from './dom';
 
@@ -57,9 +57,9 @@ export const zoomView = (view: View, by: number, least: number, most: number, x 
 };
 
 /** Draws one place, and says how much room it takes. */
-/** The tunnels through something, seen from above. */
-const burrows = (view: View, { position }: Place, tunnels: SystemDef['star']['tunnels']): Child[] => tunnels.map(({ path }) => s('polyline', {
-  points: path.map((o) => onChart(view, add(position, toVec(o))).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+/** The ways through something, seen from above. */
+const burrows = (view: View, { position, carve }: Place): Child[] => (carve?.tunnels ?? []).map(({ path }) => s('polyline', {
+  points: path.map((o) => onChart(view, add(position, o)).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 
 export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[]; clear: number } => {
   const [x, y] = onChart(view, p.position);
@@ -70,7 +70,7 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
     case 'star': {
       const r = Math.max(size, 6);
       if (p.id === def.star.id && def.star.look === 'dead') {
-        return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: '#2a2628', stroke: def.star.colour, 'stroke-width': 1.5 }), ...(known ? burrows(view, p, def.star.tunnels) : [])] };
+        return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: '#2a2628', stroke: def.star.colour, 'stroke-width': 1.5 }), ...(known ? burrows(view, p) : [])] };
       }
       const colour = p.id === def.star.id ? def.star.colour : def.spheres.find((x) => x.core?.id === p.id)?.core?.colour ?? '#ffffff';
       return { clear: r, nodes: [
@@ -84,8 +84,11 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       const [sx, sy] = onChart(view, toVec(def.star.position));
       const lean = (Math.atan2(sy - y, sx - x) * 180) / Math.PI;
       return { clear: planet.rings ? r * 1.9 : r, nodes: [
-        s('circle', { cx: x, cy: y, r, fill: known ? PLANET_COLOURS[planet.kind] : UNCHARTED }),
-        s('circle', { cx: 0, cy: 0, r: r + 0.4, fill: 'url(#night)', transform: `translate(${x} ${y}) rotate(${lean})` }),
+        planet.shape === 'cube' && known
+          ? s('rect', { x: x - r * 0.58, y: y - r * 0.58, width: r * 1.16, height: r * 1.16, fill: PLANET_COLOURS[planet.kind] })
+          : s('circle', { cx: x, cy: y, r, fill: known ? PLANET_COLOURS[planet.kind] : UNCHARTED }),
+        planet.shape === 'cube' ? null : s('circle', { cx: 0, cy: 0, r: r + 0.4, fill: 'url(#night)', transform: `translate(${x} ${y}) rotate(${lean})` }),
+        ...(known ? burrows(view, p) : []),
         planet.rings ? s('ellipse', { cx: x, cy: y, rx: r * 1.8, ry: r * 0.5, class: 'outline', transform: `rotate(-18 ${x} ${y})` }) : null] };
     }
     case 'station':
@@ -113,7 +116,7 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
     case 'warren': {
       const r = Math.max(size, 9);
       const warren = def.warrens.find((x) => x.id === p.id)!;
-      return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: known ? warren.colour : UNCHARTED, opacity: 0.55 }), ...(known ? burrows(view, p, warren.tunnels) : [])] };
+      return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: known ? warren.colour : UNCHARTED, opacity: 0.55 }), ...(known ? burrows(view, p) : [])] };
     }
     case 'sphere': {
       const r = Math.max(size, 8);

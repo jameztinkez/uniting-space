@@ -70,6 +70,7 @@ const FLECK_SPEED = 260;
 /** The light that reaches everything, from the stars. */
 const SHADE = new Color3(0.09, 0.1, 0.15);
 const UNDERSIDE = new Color3(0.05, 0.05, 0.09);
+const CORE_GLOW = new Color3(0.62, 0.3, 0.14);
 /** How far the ship's own light carries. */
 const HEADLIGHT_REACH = 9000;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
@@ -393,6 +394,16 @@ export class View {
     const dead = world.def.star.look === 'dead' && !world.sphere;
     const deep = around ? clamp((around.carve.reach - length(sub(position, around.position))) / 600, 0, 1) : 0;
     const lit = warren && warren.made !== 'rock';
+    const planet = around && world.def.planets.find((p) => p.id === around.id);
+    if (planet) {
+      // Between the pieces of a broken world, the core lights everything from below.
+      const near = planet.heart > 0 ? clamp(1.15 - length(sub(position, around.position)) / (planet.radius * 0.75), 0, 1) : 0;
+      Color3.LerpToRef(SHADE, CORE_GLOW, near, this.ambient.diffuse);
+      Color3.LerpToRef(UNDERSIDE, CORE_GLOW, near, this.ambient.groundColor);
+      this.sunlight = dead ? 0 : 1 - near * 0.7;
+      this.headlight.intensity = world.docked ? 0 : 0.5 * deep;
+      return;
+    }
     const shade = around ? Color3.FromHexString(warren?.colour ?? world.def.star.colour).scale(lit ? 0.62 : 0.12) : SHADE;
     Color3.LerpToRef(SHADE, shade, deep, this.ambient.diffuse);
     Color3.LerpToRef(UNDERSIDE, shade, deep * 0.8, this.ambient.groundColor);
@@ -516,13 +527,16 @@ export class View {
     const { mesh, surface } = buildCarved(this.scene, star.id, this.painting.shapes.get(star.id)!, 'cinder', '#4a4340', this.noise);
     mesh.parent = root;
     this.surfaces.push(surface);
-    if (star.heart === 0) return;
-    // The rock is drawn a little inside this, so all that shows is the fire.
-    const heart = CreateSphere('heart', { diameter: star.heart * 2.06, segments: 32 }, this.scene);
-    const fire = paint(this.scene, 'heart', star.colour, 0);
+    if (star.heart > 0) this.buildHeart(star.id, star.heart, star.colour, root);
+  }
+
+  /** The burning middle of something. The rock is drawn a little inside this, so all that shows is the fire. */
+  private buildHeart(id: string, radius: number, colour: string, root: TransformNode): void {
+    const heart = CreateSphere(`${id}-heart`, { diameter: radius * 2.06, segments: 48 }, this.scene);
+    const fire = paint(this.scene, `${id}-heart`, colour, 0);
     fire.disableLighting = true;
-    fire.emissiveColor = Color3.FromHexString(star.colour);
-    this.surfaces.push(new Surface(fire, 'blaze', this.noise));
+    fire.emissiveColor = Color3.FromHexString(colour);
+    this.surfaces.push(new Surface(fire, 'core', this.noise));
     heart.material = fire;
     heart.parent = root;
   }
@@ -570,6 +584,14 @@ export class View {
   private buildPlanet(planet: PlanetDef): void {
     const position = { x: planet.position[0], y: planet.position[1], z: planet.position[2] };
     const root = this.anchor(planet.id, position);
+    if (planet.shape !== 'ball') {
+      const { mesh, surface } = buildCarved(this.scene, planet.id, this.painting.shapes.get(planet.id)!, planet.shape === 'broken' ? 'cinder' : 'rock', '#ffffff', this.noise);
+      mesh.parent = root;
+      this.surfaces.push(surface);
+      if (planet.heart > 0) this.buildHeart(planet.id, planet.heart, '#ff7a2e', root);
+      if (planet.rings) this.buildRings(planet, root);
+      return;
+    }
     const texture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
     const surface = paint(this.scene, planet.id, '#ffffff', planet.kind === 'terran' ? 0.12 : 0.02);
     surface.diffuseTexture = texture;

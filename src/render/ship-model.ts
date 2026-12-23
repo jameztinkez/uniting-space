@@ -318,6 +318,9 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     add(tube(0.9, 0.6, 0.16, 12), trim, 2.1, 1.7, 2.7);
     add(CreateTorus('bugle', { diameter: 1.3, thickness: 0.16, tessellation: 18 }, scene), trim, 2.1, 1.7, 0).rotation.z = Math.PI / 2;
   }
+  if (finery.includes('plaster')) {
+    for (const turn of [0.6, -0.6]) add(box(0.7, 0.12, 2.8), trim, 0, 1.55, -2.4).rotation.y = turn;
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);

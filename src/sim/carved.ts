@@ -1,4 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
+import { broken, cube } from './shapes';
 import type { PlanetDef, StarDef, SystemDef, WarrenDef } from './system';
 import type { Place, World } from './world';
 
@@ -19,6 +20,10 @@ export interface Carve {
   tunnels: Tunnel[];
   /** How big a ball there is in the very middle, with room to fly round it. */
   heart?: number;
+  /** Which parts of it burn, where that is not all of it. */
+  hot?: (offset: Vec3) => boolean;
+  /** For planets: which way round the globe a point on the surface is, or null where the rock underneath shows. */
+  skin?: (offset: Vec3) => Vec3 | null;
 }
 
 export interface Tunnel {
@@ -84,7 +89,8 @@ const dug = (tunnels: WarrenDef['tunnels']): Tunnel[] => tunnels.map(({ path, bo
 
 const shapeOf = (def: Diggable): Carve | null => {
   if ('made' in def) return tunnelled(def.radius, dug(def.tunnels), def.made === 'plasma');
-  if ('look' in def && def.look === 'dead') return tunnelled(def.radius, dug(def.tunnels), false, def.heart);
+  if ('shape' in def) return def.shape === 'cube' ? cube(def.radius) : def.shape === 'broken' ? broken(def.radius, def.heart, def.seed) : null;
+  if (def.look === 'dead') return tunnelled(def.radius, dug(def.tunnels), false, def.heart);
   return null;
 };
 
@@ -249,7 +255,8 @@ export const wayThroughTunnels = (world: World, { id, position: target }: Pick<P
     const [here, there] = [sub(from, position), sub(target, position)];
     const network = networkOf(carve);
     // Skimming over the outside is not being in a tunnel, however close it is.
-    const amIn = length(here) < carve.reach + 200 && network.legs.some(({ a, b, bore }) => nearestOn(here, a.at, b.at).off < bore);
+    // The gaps in a broken world are wider than the ways through them, though.
+    const amIn = (carve.skin !== undefined && length(here) < carve.reach * 0.97) || length(here) < carve.reach + 200 && network.legs.some(({ a, b, bore }) => nearestOn(here, a.at, b.at).off < bore);
     const isIn = length(there) < carve.reach;
     if (!amIn && !isIn) continue;
     if (network.mouths.length === 0) continue;

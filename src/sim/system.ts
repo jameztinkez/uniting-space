@@ -300,6 +300,10 @@ export const planetSchema = z.strictObject({
   kind: z.enum(['terran', 'desert', 'ice', 'lava', 'cloud', 'gas']),
   radius: z.number().min(500).max(30_000),
   seed,
+  /** For cubes and broken planets, `radius` is how far the furthest part is from the middle. Nobody can land on them. */
+  shape: z.enum(['ball', 'cube', 'broken']).default('ball'),
+  /** For a broken planet: how big its core is. It burns whoever touches it. */
+  heart: z.number().min(0).max(5000).default(0),
   rings: z.boolean().default(false),
   /** Set for planets with a surface to fly over. Gas planets have none. */
   land: land.optional(),
@@ -427,7 +431,7 @@ export const problemsWith = (def: SystemDef): string[] => {
   const problems = findLayoutProblems(def);
   for (const planet of def.planets) {
     if (!planet.land) continue;
-    if (!canLand(planet)) problems.push(`${planet.id}: nobody can land on a gas planet`);
+    if (!canLand(planet)) problems.push(`${planet.id}: nobody can land on ${planet.shape === 'ball' ? 'a gas planet' : 'a planet that is not round'}`);
     else problems.push(...findLayoutProblems(surfaceOf(def, planet)).map((problem) => `on ${planet.id}: ${problem}`));
   }
   return [...problems, ...storyProblems(def.id, def, namesIn(def))];
@@ -460,6 +464,10 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
 /** What does not fit in one place: open space, or the surface of one planet. */
 export const findLayoutProblems = (def: SystemDef): string[] => {
   const problems: string[] = [];
+  for (const p of def.planets) {
+    if (p.heart > 0 && p.shape !== 'broken') problems.push(`${p.id}: only a broken planet has its core showing`);
+    if (p.heart > p.radius * 0.24) problems.push(`${p.id}: the core is too big for it`);
+  }
   const caves = carvingsIn(def).map(({ def: { id, position }, carve }) => ({ id, position: toVec(position), carve }));
   if (def.star.look !== 'dead' && (def.star.tunnels.length > 0 || def.star.heart > 0)) problems.push(`${def.star.id}: only a dead star can have tunnels or a heart`);
   /** What a point is inside of, and how much room there is round it. */
