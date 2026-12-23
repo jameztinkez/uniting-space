@@ -8,7 +8,7 @@ import { type World, createWorld, stepWorld } from '../src/sim/world';
 import { pickAt } from '../src/ui/pick';
 import { MOUSE_DEFAULTS, steerFrom, thumbSteer } from '../src/ui/steering';
 import { Tilt, slideFrom, upFrom } from '../src/ui/tilt';
-import { heightOf, speedAt } from '../src/ui/touch';
+import { heightOf, speedAt, tapSpeed } from '../src/ui/touch';
 
 const load = (): World => createWorld(parseSystem(firstLight), STARTER_SHIP);
 
@@ -78,6 +78,12 @@ describe('the speed slider', () => {
   it('shows a speed where the thumb would have to be for it', () => {
     for (const speed of [0, 0.25, 0.5, 1]) expect(speedAt(heightOf(speed, false))).toBeCloseTo(speed);
     expect(speedAt(heightOf(0, true))).toBe(-1);
+  });
+
+  it('stops with a tap, and carries on with another', () => {
+    expect(tapSpeed(0.7, 0.7)).toBe(0);
+    expect(tapSpeed(0, 0.7)).toBe(0.7);
+    expect(tapSpeed(-1, 0.7)).toBe(0);
   });
 
   it('sets the throttle at once', () => {

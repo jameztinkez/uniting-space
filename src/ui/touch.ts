@@ -8,6 +8,11 @@ const FORWARD = 0.8;
 /** A thumb this close to the stop line means stop. */
 const NOTCH = 0.05;
 
+/** A thumb that moves less than this many pixels on the slider is tapping it. */
+const TAP = 8;
+/** How fast to go when the slider is tapped before the ship has been anywhere. */
+const CRUISE = 0.5;
+
 /** What a place on the slider means, from 0 at the bottom to 1 at the top: 0 to 1 is forward, and -1 is reverse. */
 export const speedAt = (height: number): number => {
   const line = 1 - FORWARD;
@@ -17,6 +22,9 @@ export const speedAt = (height: number): number => {
 
 /** Where on the slider a speed belongs. */
 export const heightOf = (throttle: number, reversing: boolean): number => (reversing ? (1 - FORWARD) / 2 : 1 - FORWARD + (throttle === 0 ? 0 : NOTCH + throttle * (FORWARD - NOTCH * 2)));
+
+/** What a tap on the slider does, with speeds as `speedAt` gives them: stop, or carry on at the last speed. */
+export const tapSpeed = (now: number, last: number): number => (now === 0 ? last : 0);
 
 /** True while the pilot is using a touch screen. */
 export const onTouch = (): boolean => document.body.classList.contains('touch');
@@ -32,6 +40,12 @@ export class TouchControls {
   keepFiring = false;
   /** Which key each finger is holding down. */
   private readonly fingers = new Map<number, string>();
+  /** Where the thumb came down on the slider, and whether it has moved enough to be dragging it. */
+  private grip: { y: number; drags: boolean } | null = null;
+  /** How fast the ship is set to go, and the last speed that was not a stop. */
+  private speed = 0;
+  private lastSpeed = CRUISE;
+  private warping = false;
   private readonly lever = el('lever');
   private readonly knob = el('knob');
   private readonly goal = el('goal');
@@ -56,12 +70,21 @@ export class TouchControls {
       input.slideTo(speedAt(1 - (e.clientY - top) / height));
     };
     this.lever.addEventListener('pointerdown', (e) => {
+      if (this.grip) return;
       this.lever.setPointerCapture(e.pointerId);
-      slide(e);
+      this.grip = { y: e.clientY, drags: false };
     });
     this.lever.addEventListener('pointermove', (e) => {
-      if (this.lever.hasPointerCapture(e.pointerId)) slide(e);
+      const { grip } = this;
+      if (!grip || !this.lever.hasPointerCapture(e.pointerId)) return;
+      grip.drags ||= Math.abs(e.clientY - grip.y) >= TAP;
+      if (grip.drags) slide(e);
     });
+    this.lever.addEventListener('pointerup', (e) => {
+      if (this.grip && !this.grip.drags && this.lever.hasPointerCapture(e.pointerId)) this.tapLever();
+    });
+    // This comes after a lift, and also when the browser takes the finger away.
+    this.lever.addEventListener('lostpointercapture', () => (this.grip = null));
     // Whatever the ship says sits just above the equipment, however tall that is.
     const gear = el('gadgets');
     new ResizeObserver(() => document.body.style.setProperty('--gear-height', `${gear.offsetHeight}px`)).observe(gear);
@@ -79,6 +102,16 @@ export class TouchControls {
     if (this.input.touch && this.keepFiring) this.input.keyUp('KeyG');
   }
 
+  private tapLever(): void {
+    const { input } = this;
+    // Stopping at warp means coming out of it.
+    if (this.warping) {
+      input.keyDown('KeyC');
+      input.keyUp('KeyC');
+    }
+    input.slideTo(this.warping ? 0 : tapSpeed(this.speed, this.lastSpeed));
+  }
+
   private press(code: string, finger: number): void {
     if (this.input.keyDown(code)) this.fingers.set(finger, code);
   }
@@ -88,6 +121,10 @@ export class TouchControls {
     const { input } = this;
     if (!input.touch) return;
     const { ship, stats, arms } = world;
+    this.speed = input.reversing ? -1 : ship.throttle;
+    this.warping = ship.drive !== 'normal';
+    // Neither the autopilot's speeds nor those a thumb passes through on the way to a stop are ones to go back to.
+    if (this.speed !== 0 && !this.warping && !world.autopilot && !this.grip) this.lastSpeed = this.speed;
     this.knob.style.bottom = `${heightOf(ship.throttle, input.reversing) * 100}%`;
     this.lever.classList.toggle('back', input.reversing);
     write(this.knob, Math.round(length(ship.velocity)).toLocaleString('en-GB'));
