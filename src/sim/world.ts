@@ -19,7 +19,7 @@ import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './de
 import { isSealed, stepGates, stonework } from './gates';
 import { type Storm, createStorm, stepStorm } from './storms';
 import { stepHeat, stepScorch } from './heat';
-import { BEAT, shineOf } from './stars';
+import { BEAT, type Tap, shineOf, sizeStar, stepTap, tapOf } from './stars';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
@@ -183,6 +183,8 @@ export type WorldEvent =
   /** `bounty` is what the pilot was paid. Null if somebody else did it. */
   | { type: 'raider-destroyed'; raider: Raider; bounty: number | null }
   | { type: 'gun-destroyed'; gun: Gun; left: number }
+  /** A star that is being drained has started to change size. */
+  | { type: 'tap'; growing: boolean }
   /** A living star has just beaten. */
   | { type: 'heartbeat' }
   | { type: 'train'; place: Place; phase: 'noticed' | 'parcel' }
@@ -227,6 +229,9 @@ export interface World {
   time: number;
   /** How brightly the star is burning, from 0 to 1. */
   shine: number;
+  /** For a star that is being drained: how much of it is left, and what it is on its way to. */
+  tap: Tap | null;
+  tapTo: number;
   /** Time played, across all systems, when the player last left this one. */
   leftAt: number | null;
   random: () => number;
@@ -365,6 +370,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     p.cloud = around.id;
     if (p.hidden) p.chartRadius = p.radius + SIGHT_IN_CLOUD;
   }
+  const tap = def.ground ? null : tapOf(def, pilot.stories);
+  if (tap) sizeStar(places[0]!, def.star.radius * tap.left, STAR_MARGIN);
   return {
     def,
     stats,
@@ -386,6 +393,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     fineOffered: null,
     time: 0,
     shine: shineOf(def.star, 0),
+    tap,
+    tapTo: tap?.left ?? 1,
     leftAt: null,
     random,
     scanCooldown: 0,
@@ -480,7 +489,8 @@ const stepShine = (world: World, dt: number, events: WorldEvent[]): void => {
   const { look } = world.def.star;
   if (look === 'pulse' && !world.ground && Math.floor(world.time / BEAT) !== Math.floor((world.time - dt) / BEAT)) events.push({ type: 'heartbeat' });
   const before = world.shine;
-  world.shine = shineOf(world.def.star, world.time);
+  stepTap(world, dt, STAR_MARGIN, events);
+  world.shine = shineOf(world.def.star, world.time) * (world.tap ? 0.25 + 0.75 * world.tap.left : 1);
   if (look === 'lamp' && (before > 0.5) !== (world.shine > 0.5)) events.push({ type: 'lamp', on: world.shine > 0.5 });
 };
 

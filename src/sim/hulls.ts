@@ -420,11 +420,23 @@ const toybox: Hull = {
   berth: vec(0, -42, 50),
 };
 
+/** A machine that drinks from a star. It hangs over its funnel, and ships land on the deck at the front. */
+const siphon: Hull = {
+  blocks: [
+    box(0, -215, 0, 380, 50, 380), box(0, -165, 0, 270, 50, 270), box(0, -115, 0, 170, 50, 170), box(0, -80, 0, 100, 40, 100),
+    box(0, 150, 0, 84, 70, 84), box(0, 215, 0, 30, 70, 30),
+    ...[-1, 1].flatMap((s) => [box(s * 150, 20, 0, 130, 34, 34), box(s * 226, 20, 0, 40, 190, 74), box(s * 60, 20, -150, 34, 30, 120), box(s * 60, 20, -224, 74, 150, 40)]),
+    box(0, -6, 176, 150, 14, 160), box(0, 20, 96, 60, 40, 30),
+  ],
+  balls: [{ at: vec(0, 20, 0), radius: 104 }],
+  berth: vec(0, 28, 190),
+};
+
 /** What a train is made of, as far as ships are concerned: the engine is much the same size as its trucks. */
 export const TRUCK: Hull = { blocks: [box(0, 4, 0, 100, 128, 224)], balls: [], berth: null };
 
 /** One for each theme, for a faction to be proud of. */
-export const LANDMARKS = ['crystal', 'furnace', 'balloon', 'tree', 'pagoda', 'pyramid', 'forum', 'township', 'lighthouse', 'sphinx', 'casino', 'lodge', 'cathedral', 'toybox'] as const;
+export const LANDMARKS = ['crystal', 'furnace', 'balloon', 'tree', 'pagoda', 'pyramid', 'forum', 'township', 'lighthouse', 'sphinx', 'casino', 'lodge', 'cathedral', 'toybox', 'siphon'] as const;
 export type Landmark = (typeof LANDMARKS)[number];
 export const isLandmark = (design: StationDesign): design is Landmark => (LANDMARKS as readonly string[]).includes(design);
 
@@ -432,9 +444,9 @@ export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city',
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
 /** The wheel spins, so ships are simply kept away from it. */
-export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port, crystal, furnace, balloon, tree, pagoda, pyramid, forum, township, lighthouse, sphinx, casino, lodge, cathedral, toybox };
+export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port, crystal, furnace, balloon, tree, pagoda, pyramid, forum, township, lighthouse, sphinx, casino, lodge, cathedral, toybox, siphon };
 /** How far each station reaches from its middle. */
-export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540, crystal: 312, furnace: 285, balloon: 235, tree: 285, pagoda: 326, pyramid: 374, forum: 374, township: 306, lighthouse: 300, sphinx: 345, casino: 300, lodge: 262, cathedral: 334, toybox: 264 };
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540, crystal: 312, furnace: 285, balloon: 235, tree: 285, pagoda: 326, pyramid: 374, forum: 374, township: 306, lighthouse: 300, sphinx: 345, casino: 300, lodge: 262, cathedral: 334, toybox: 264, siphon: 362 };
 
 /** Something with a hull, somewhere in space. */
 export interface Solid {

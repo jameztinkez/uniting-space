@@ -449,6 +449,8 @@ export class Hud {
         if (event.phase === 'dark') return this.toast(`${name} has gone dark`, 'Its eyes are all gone. It will need time to grow more.');
         return this.toast(name, 'It is firing at you. Shoot out its six eyes, or dive through the middle where it cannot see.');
       }
+      case 'tap':
+        return this.toast('', event.growing ? `${this.world.def.star.name} is growing back. Look at it now.` : `${this.world.def.star.name} is getting smaller.`);
       case 'train':
         return event.phase === 'noticed' ? this.toast('', `The driver of ${labelOf(event.place)} has seen you. Keep up with it for a few seconds.`)
           : this.toast('', 'The driver waves, and throws you a parcel.');

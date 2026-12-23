@@ -1,0 +1,228 @@
+{
+  "formatVersion": 1,
+  "id": "half-light",
+  "name": "Half Light",
+  "author": "Uniting Space",
+  "description": "There used to be more of this star. Somebody has put a straw in it.",
+  "sky": {
+    "colour": "#4a5a7a",
+    "glow": "#8a6a3a",
+    "seed": 31
+  },
+  "spawn": {
+    "position": [-56000, 6000, -40000],
+    "facing": "marigold"
+  },
+  "star": {
+    "id": "marigold",
+    "name": "Marigold",
+    "description": "A big, warm, yellow star, and a popular one. It is losing its fire through a hole in the top.",
+    "position": [0, 0, 0],
+    "radius": 12000,
+    "colour": "#ffc24a",
+    "tap": {
+      "to": "the-long-straw",
+      "story": "daylight-robbery",
+      "shares": [
+        {
+          "step": "foreman",
+          "left": 0.86
+        },
+        {
+          "step": "moths",
+          "left": 0.72
+        },
+        {
+          "step": "decide",
+          "left": 0.58
+        },
+        {
+          "step": "shut",
+          "left": 1,
+          "runs": false
+        },
+        {
+          "step": "share",
+          "left": 0.8
+        },
+        {
+          "step": "finish",
+          "left": 0.3,
+          "runs": false
+        }
+      ]
+    }
+  },
+  "factions": [
+    {
+      "id": "daylighters",
+      "name": "The Daylighters",
+      "description": "They grow most of the wheat in this part of the galaxy. They get up early, and they notice when the sun is late.",
+      "colour": "#f2c84b",
+      "theme": "forest",
+      "starts": 10,
+      "home": true,
+      "ships": "Daylighter",
+      "rivals": ["the-moths"]
+    },
+    {
+      "id": "cinder-hands",
+      "name": "The Cinder Hands",
+      "description": "Miners from Last Ember, where the star went out. They have never had a sun of their own, and they work this machine as if it were made of glass.",
+      "colour": "#ffb347",
+      "theme": "frontier",
+      "starts": 10,
+      "rivals": ["the-moths"]
+    },
+    {
+      "id": "the-moths",
+      "name": "The Moths",
+      "description": "Nobody invited them. They go where the light is, and they would like all of it.",
+      "colour": "#b9a7d8",
+      "theme": "gothic",
+      "starts": -75,
+      "home": true,
+      "ships": "Moth",
+      "rivals": ["daylighters"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "breadbasket",
+      "name": "Breadbasket",
+      "description": "Wheat from one side to the other. This year it is coming up short.",
+      "position": [-46000, -1500, 34000],
+      "kind": "terran",
+      "radius": 8500,
+      "seed": 44,
+      "land": {
+        "description": "Wheat fields and hedges, all the way to the sea. The light is a bit thin.",
+        "wet": 0.35,
+        "rugged": 0.3,
+        "rows": true
+      }
+    },
+    {
+      "id": "first-frost",
+      "name": "First Frost",
+      "description": "It was a beach until last spring.",
+      "position": [70000, 2000, -34000],
+      "kind": "ice",
+      "radius": 6500,
+      "seed": 12
+    },
+    {
+      "id": "big-harvest",
+      "name": "Big Harvest",
+      "description": "A gas giant the colour of toast. The farmers skim it for hydrogen.",
+      "position": [44000, -6000, 88000],
+      "kind": "gas",
+      "radius": 17000,
+      "seed": 63,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-long-straw",
+      "name": "The Long Straw",
+      "description": "It drinks a star from the top, and puts what it gets into bottles. Do not fly underneath it.",
+      "position": [0, 23000, 0],
+      "faction": "cinder-hands",
+      "design": "siphon",
+      "turned": 160,
+      "sells": ["helium", "hydrogen", "electronics"],
+      "wants": ["machinery", "titanium", "food"]
+    },
+    {
+      "id": "early-riser",
+      "name": "Early Riser",
+      "description": "A market, a mill and a very loud cockerel.",
+      "position": [-52000, 5000, 12000],
+      "faction": "daylighters",
+      "design": "tree",
+      "turned": 100,
+      "sells": ["food", "water"],
+      "wants": ["machinery", "electronics", "medicine"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-chaff",
+      "name": "The Chaff",
+      "description": "Dry, brown and everywhere, just like the real thing.",
+      "position": [40000, -3000, -70000],
+      "radius": 5000,
+      "count": 340,
+      "rockSize": [12, 120],
+      "yields": ["iron", "silicates", "titanium"],
+      "colour": "#a88a54",
+      "seed": 19
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "back-door",
+      "name": "The Back Door",
+      "description": "It smells faintly of toothpaste.",
+      "position": [-90000, 2000, -26000],
+      "leadsTo": {"system": "the-sleeper", "wormhole": "the-other-end"}
+    },
+    {
+      "id": "delivery-hatch",
+      "name": "The Delivery Hatch",
+      "description": "The machine came through here, in nine thousand pieces.",
+      "position": [88000, 0, 30000],
+      "leadsTo": {"system": "the-foundry", "wormhole": "blank-door"}
+    }
+  ],
+  "raiders": [
+    {
+      "id": "moths-one",
+      "name": "Moth",
+      "faction": "the-moths",
+      "position": [24000, 14000, -30000],
+      "count": 3
+    },
+    {
+      "id": "moths-two",
+      "name": "Moth",
+      "faction": "the-moths",
+      "position": [-30000, 12000, 60000],
+      "count": 3
+    },
+    {
+      "id": "moths-three",
+      "name": "Moth",
+      "faction": "the-moths",
+      "position": [66000, 8000, 50000],
+      "count": 2
+    },
+    {
+      "id": "daylight-watch",
+      "name": "Daylighter",
+      "faction": "daylighters",
+      "position": [-50000, 16000, -8000],
+      "count": 2,
+      "route": [[-50000, 16000, -8000], [-30000, 18000, -44000], [-62000, 17000, -30000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "the-first-bottle",
+      "name": "The First Bottle",
+      "description": "A jar of daylight, with a label on it: “For Nan. Open somewhere dark.”",
+      "position": [-20000, 34000, -30000],
+      "look": "pod",
+      "gives": {"credits": 2600}
+    },
+    {
+      "id": "scarecrow",
+      "name": "A Scarecrow",
+      "description": "It keeps birds off a field that is forty kilometres away. There are no birds, so it must be working.",
+      "position": [-80000, -12000, 60000],
+      "look": "statue",
+      "gives": {"credits": 1800, "goods": {"good": "food", "count": 6}}
+    }
+  ]
+}

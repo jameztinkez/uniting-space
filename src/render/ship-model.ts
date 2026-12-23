@@ -333,6 +333,11 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     const tooth = CreateCylinder('tooth', { height: 2.6, diameterTop: 0.05, diameterBottom: 1.1, tessellation: 14 }, scene);
     add(tooth, trim, 0, -0.9, 7.2).rotation.x = Math.PI * 0.62;
   }
+  if (finery.includes('jar-of-daylight')) {
+    const jar = glow(scene, 'ship-daylight', '#ffd670');
+    add(CreateSphere('light', { diameter: 1, segments: 12 }, scene), jar, 0, 1.9, -1.6);
+    for (const y of [1.25, 2.55]) add(CreateCylinder('lid', { height: 0.22, diameter: 0.9, tessellation: 16 }, scene), trim, 0, y, -1.6);
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);

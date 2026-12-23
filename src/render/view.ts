@@ -56,7 +56,8 @@ import { buildSphere } from './sphere';
 import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
 import { TrainModel } from './train';
-import { beatAt } from '../sim/stars';
+import { type Tap, beatAt } from '../sim/stars';
+import { StreamModel } from './stream';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
 import { STYLES } from './styles';
@@ -166,6 +167,7 @@ export class View {
   private shown = 1;
   private starId = '';
   private starBody: Mesh | null = null;
+  private stream: StreamModel | null = null;
 
   /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
   private size: { width: number; height: number };
@@ -215,6 +217,11 @@ export class View {
       this.buildStar(star, 11);
       const turn = buildStarWorks(this.scene, star, this.anchors[0]!.node);
       if (turn) this.tickers.push(turn);
+      const end = star.tap && world.places.find((p) => p.id === star.tap!.to);
+      if (end) {
+        this.stream = new StreamModel(this.scene, toVec(star.position), end.position, star.radius, star.colour);
+        this.anchors.push({ node: this.stream.root, position: toVec(star.position) });
+      }
     }
     this.headlight = new SpotLight('headlight', Vector3.Zero(), Vector3.Forward(), 1.9, 7, this.scene);
     this.headlight.diffuse = new Color3(1, 0.95, 0.84);
@@ -339,6 +346,7 @@ export class View {
 
     if (!world.ground) this.lightTunnels(world, position);
     this.dim(world.shine);
+    if (world.tap) this.sizeStar(world, world.tap, seconds);
     if (world.def.star.look === 'pulse' && !world.ground && !this.calm) this.starBody?.scaling.setAll(1 + 0.05 * beatAt(world.time));
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
@@ -408,6 +416,17 @@ export class View {
     for (const machine of this.machines) machine.draw(frame, this.time);
     this.combat.draw(frame, seconds);
     this.scene.render();
+  }
+
+  /** A star that is being drained is as big as what is left of it. */
+  private sizeStar({ def: { star } }: World, { left, runs }: Tap, seconds: number): void {
+    this.anchors[0]!.node.scaling.setAll(left);
+    for (const air of this.atmospheres) if (air.light) {
+      air.airRadius = star.radius * left * 1.1;
+      air.material.setFloat('planetRadius', star.radius * left);
+      air.material.setFloat('airRadius', air.airRadius);
+    }
+    this.stream?.draw(this.calm ? 0 : this.time, seconds, left, runs);
   }
 
   /** Turns down everything that shines because the star does. A star that is off still shows, like the glass of a bulb. */

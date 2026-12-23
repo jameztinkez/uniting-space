@@ -239,7 +239,8 @@
       "id": "blank-door",
       "name": "The Blank Door",
       "description": "Finished, polished and stamped, with the space for the destination left empty.",
-      "position": [-90000, 0, 90000]
+      "position": [-90000, 0, 90000],
+      "leadsTo": { "system": "half-light", "wormhole": "delivery-hatch" }
     }
   ],
   "raiders": [

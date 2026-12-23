@@ -137,6 +137,8 @@ export class Sound {
         return this.play('refused');
       case 'ring':
         return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
+      case 'tap':
+        return this.play(event.growing ? 'wormholeExit' : 'wormholeEnter');
       case 'train':
         return this.play(event.phase === 'parcel' ? 'discovery' : 'whistle');
       case 'freighter':
