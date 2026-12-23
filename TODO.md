@@ -28,6 +28,8 @@ Players never fight each other directly. Each has an escort of companion ships, 
 The rules are built, against computer pilots. What is left is meeting real people:
 
 - [ ] A small online service, so that players in the same system can meet and challenge each other
+- [ ] Protect the people playing: nobody ever sees another player's IP address. Browsers only talk to our service, never straight to each other, so no direct WebRTC links
+- [ ] Still to decide: where the service runs, and how players talk (ready-made phrases to begin with, or free typing with blocking and reporting)
 - [ ] Perhaps: challenge the saved escort of a player who is not online
 - [ ] A league table shared by everybody
 - [ ] Companions must only ever be bought with money earned in the game
