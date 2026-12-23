@@ -54,11 +54,11 @@
       "position": [52000, 2000, 34000],
       "kind": "terran",
       "radius": 8500,
-      "seed": 2112,
+      "seed": 88,
       "land": {
         "description": "Flat, bright water, and small islands with neat white houses. Every one of them has a very clean window.",
-        "wet": 0.55,
-        "rugged": 0.5
+        "wet": 0.6,
+        "rugged": 0.45
       }
     },
     {
