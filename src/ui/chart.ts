@@ -31,7 +31,7 @@ export interface Label {
 }
 
 const PLANET_COLOURS: Record<PlanetDef['kind'], string> = {
-  terran: '#5aa7d6', lava: '#d9663c', desert: '#d6a765', gas: '#cdaa84', ice: '#c3e2ef',
+  terran: '#5aa7d6', lava: '#d9663c', desert: '#d6a765', gas: '#cdaa84', ice: '#c3e2ef', cloud: '#f0d9e2',
 };
 const UNCHARTED = '#7d8194';
 const LETTER = 7.4;

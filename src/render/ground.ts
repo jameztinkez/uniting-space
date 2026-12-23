@@ -9,11 +9,12 @@ import { Scene } from '@babylonjs/core/scene';
 import type { Ground, GroundDef, GroundKind } from '../sim/ground';
 import type { Vec3 } from '../sim/math';
 import { PLOT, damp } from '../sim/scenery';
+import type { Theme } from '../sim/themes';
 import { domeMaterial, landMaterial } from './land-shaders';
 
 interface Look {
   shore: string; low: string; high: string; cliff: string; peak: string; peakAt: number;
-  deep: string; shallow: string; sea: 0 | 1 | 2;
+  deep: string; shallow: string; sea: 0 | 1 | 2 | 3;
   zenith: string; horizon: string; sun: string; clouds: string; cover: number;
   /** One over the distance at which the haze gets thick, in metres. */
   haze: number;
@@ -35,6 +36,10 @@ const LOOKS: Record<GroundKind, Look> = {
   lava: {
     shore: '#40241c', low: '#332a28', high: '#443833', cliff: '#1f1a1a', peak: '#6a5a50', peakAt: 900, deep: '#000000', shallow: '#000000', sea: 2,
     zenith: '#2a1418', horizon: '#a8481f', sun: '#ffb27a', clouds: '#5a3630', cover: 0.62, haze: 1 / 20_000,
+  },
+  cloud: {
+    shore: '#cfc6c0', low: '#7f9a68', high: '#a6b07e', cliff: '#9a8a88', peak: '#f6f1f0', peakAt: 1100, deep: '#e6dbe6', shallow: '#ffffff', sea: 3,
+    zenith: '#5a8fd6', horizon: '#f3dbe0', sun: '#fff0dc', clouds: '#fff6f6', cover: 0.4, haze: 1 / 26_000,
   },
 };
 
@@ -230,15 +235,24 @@ export class GroundView {
 
   /** Trees, spires and boulders, in the same places however far away they are seen from. */
   private plant(level: number, ix: number, iz: number, into: Shapes): void {
-    const { kind, rows } = this.ground.def;
+    const { kind, rows, theme } = this.ground.def;
     const many = 2 ** level;
     const [left, near] = [ix * TILE * many, iz * TILE * many];
     for (let part = 0; part < many * many; part++) {
       for (const p of this.ground.scenery(ix * many + (part % many), iz * many + Math.floor(part / many))) {
         const foot: Point = [p.foot.x - left, p.foot.y, p.foot.z - near];
-        if (p.tree) {
+        if (p.tint) {
+          const { tint, sides = SIDES, steps = 1 } = p;
+          // Each step is a block as wide as the slope is half way up it.
+          for (let i = 0; i < steps; i++) {
+            const at: Point = [foot[0], foot[1] + (p.tall * i) / steps, foot[2]];
+            const wide = p.wide * (1 + (p.top - 1) * (steps > 1 ? i / (steps - 1) : 0));
+            const light = steps > 1 ? 0.88 + (i % 2) * 0.16 : 1;
+            cone(into, at, wide, p.tall / steps, [tint[0] * light, tint[1] * light, tint[2] * light], steps > 1 ? 0.95 : p.top, p.lean, sides);
+          }
+        } else if (p.tree) {
           const shade = 0.75 + p.shade * 0.45;
-          const leaf: Point = rows ? [0.3 * shade, 0.42 * shade, 0.16 * shade] : [0.13 * shade, 0.27 * shade, 0.13 * shade];
+          const leaf = LEAF[rows ? 'rows' : theme ?? 'wild']!.map((n) => n * shade) as Point;
           cone(into, foot, p.wide, p.tall * 0.72, leaf);
           cone(into, [foot[0], foot[1] + p.tall * 0.38, foot[2]], p.tall * 0.21, p.tall * 0.62, leaf);
         } else cone(into, foot, p.wide, p.tall, ROCK[kind], p.top, p.lean);
@@ -249,7 +263,14 @@ export class GroundView {
 
 type Point = [number, number, number];
 
-const ROCK: Record<GroundDef['kind'], Point> = { terran: [0.5, 0.5, 0.5], desert: [0.6, 0.34, 0.2], ice: [0.62, 0.83, 0.93], lava: [0.17, 0.14, 0.14] };
+const ROCK: Record<GroundDef['kind'], Point> = { terran: [0.5, 0.5, 0.5], desert: [0.6, 0.34, 0.2], ice: [0.62, 0.83, 0.93], lava: [0.17, 0.14, 0.14], cloud: [0.6, 0.56, 0.56] };
+
+const WILD: Point = [0.13, 0.27, 0.13];
+/** The colour of the trees. There is blossom where the monks live. */
+const LEAF: Record<Theme | 'rows' | 'wild', Point> = {
+  rows: [0.3, 0.42, 0.16], wild: WILD, forest: [0.14, 0.34, 0.12], ice: [0.4, 0.52, 0.52], fire: [0.36, 0.24, 0.12], cloud: [0.56, 0.6, 0.4],
+  buddhist: [1.2, 0.5, 0.68], maya: [0.1, 0.36, 0.14], roman: [0.12, 0.25, 0.15],
+};
 
 interface Shapes {
   positions: number[];
@@ -262,17 +283,20 @@ interface Shapes {
 const SIDES = 5;
 
 /** A cone with its point cut off at `top` times its width, leaning over by `lean` metres. */
-const cone = ({ positions, normals, colours, lies, indices }: Shapes, [x, y, z]: Point, wide: number, tall: number, colour: Point, top = 0, lean = 0): void => {
+const cone = ({ positions, normals, colours, lies, indices }: Shapes, [x, y, z]: Point, wide: number, tall: number, colour: Point, top = 0, lean = 0, sides = SIDES): void => {
   const first = positions.length / 3;
-  for (let i = 0; i < SIDES; i++) {
-    const [cos, sin] = [Math.cos((i / SIDES) * Math.PI * 2), Math.sin((i / SIDES) * Math.PI * 2)];
+  // Square things stand square, and are as wide as they are said to be across the flat.
+  if (sides === 4) wide *= Math.SQRT2;
+  for (let i = 0; i < sides; i++) {
+    const angle = ((i + (sides === 4 ? 0.5 : 0)) / sides) * Math.PI * 2;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     positions.push(x + cos * wide, y, z + sin * wide, x + cos * wide * top + lean, y + tall, z + sin * wide * top + lean * 0.4);
     for (let end = 0; end < 2; end++) {
       normals.push(cos * 0.86, 0.5, sin * 0.86);
       colours.push(...colour, 1);
       lies.push(100, 0.5);
     }
-    const [a, b] = [first + i * 2, first + ((i + 1) % SIDES) * 2];
+    const [a, b] = [first + i * 2, first + ((i + 1) % sides) * 2];
     indices.push(a, a + 1, b + 1, a, b + 1, b);
   }
   if (top === 0) return;
@@ -280,6 +304,6 @@ const cone = ({ positions, normals, colours, lies, indices }: Shapes, [x, y, z]:
   normals.push(0, 1, 0);
   colours.push(...colour, 1);
   lies.push(100, 0.5);
-  const middle = first + SIDES * 2;
-  for (let i = 0; i < SIDES; i++) indices.push(middle, first + ((i + 1) % SIDES) * 2 + 1, first + i * 2 + 1);
+  const middle = first + sides * 2;
+  for (let i = 0; i < sides; i++) indices.push(middle, first + ((i + 1) % sides) * 2 + 1, first + i * 2 + 1);
 };

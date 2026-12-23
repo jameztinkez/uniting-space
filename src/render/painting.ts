@@ -122,6 +122,13 @@ const gas = (seed: number): Paint => {
   };
 };
 
+const CLOUDS: [number, Rgb][] = [
+  [0.25, [112, 96, 128]],
+  [0.42, [166, 142, 160]],
+  [0.56, [196, 178, 184]],
+  [0.68, [214, 202, 200]],
+  [0.74, [104, 118, 78]],
+];
 const DESERT: [number, Rgb][] = [
   [0.25, [92, 50, 34]],
   [0.45, [168, 100, 60]],
@@ -141,6 +148,7 @@ const paintPlanet = (planet: PlanetDef): Pixels => {
     desert: () => rocky(planet.seed, DESERT, 2.4),
     ice: () => rocky(planet.seed, ICE, 3),
     lava: () => lava(planet.seed),
+    cloud: () => rocky(planet.seed, CLOUDS, 3.2),
     gas: () => gas(planet.seed),
   };
   return paintSphere(1024, paints[planet.kind]());
@@ -156,15 +164,16 @@ const paintStar = (colour: string): Pixels => {
 };
 
 /** Faint drifts of colour behind the stars. */
-const paintNebula = (colour: string, seed: number): Pixels => {
+const paintNebula = ({ colour, glow: second, seed }: SystemDef['sky']): Pixels => {
   const base = hexToRgb(colour);
+  const other: Rgb = second ? hexToRgb(second) : [150, 84, 70];
   const noise = createNoise(seed);
   return paintSphere(1024, (x, y, z) => {
     const bend = layered(noise, 3, x * 1.5 + 9, y * 1.5 + 9, z * 1.5 + 9) * 2.2;
     const cloud = layered(noise, 5, x * 1.7 + bend + 20, y * 2.6 + 20, z * 1.7 + bend + 20);
     const glow = smooth(0.46, 0.8, cloud);
     const warm = noise(x + 50, y + 50, z + 50);
-    const tint = mix(base, [150, 84, 70], smooth(0.45, 0.8, warm));
+    const tint = mix(base, other, second ? smooth(0.36, 0.64, warm) : smooth(0.45, 0.8, warm));
     return mix([4, 5, 10], tint, glow * 0.62);
   });
 };
@@ -181,6 +190,6 @@ export interface SystemPainting {
 /** Takes most of a second, so the game runs it on a background thread. See `painter.ts`. */
 export const paintSystem = (def: SystemDef): SystemPainting => ({
   stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s.colour)])),
-  nebula: paintNebula(def.sky.colour, def.sky.seed),
+  nebula: paintNebula(def.sky),
   planets: new Map(def.planets.map((p) => [p.id, paintPlanet(p)])),
 });

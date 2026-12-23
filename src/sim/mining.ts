@@ -26,6 +26,7 @@ const PLANET_YIELDS: Record<PlanetDef['kind'], readonly GoodId[]> = {
   desert: ['iron', 'silicates', 'titanium'],
   ice: ['water', 'helium'],
   lava: ['titanium', 'crystals'],
+  cloud: ['water', 'hydrogen', 'helium'],
   gas: ['hydrogen', 'helium'],
 };
 

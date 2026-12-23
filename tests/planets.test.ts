@@ -92,7 +92,8 @@ describe('trees and rocks', () => {
   it.each(lands)('stand on $name, out of the sea, and the same every time', ({ ground }) => {
     const props = standing(ground);
     expect(props.length).toBeGreaterThan(50);
-    for (const p of props) expect(p.foot.y).toBeCloseTo(ground.height(p.foot.x, p.foot.z) - 3, 6);
+    // Whatever people built has parts that stand on each other.
+    for (const p of props.filter((x) => !x.tint)) expect(p.foot.y).toBeCloseTo(ground.height(p.foot.x, p.foot.z) - 3, 6);
     expect(Math.min(...props.map((p) => p.foot.y))).toBeGreaterThan(0);
     expect(Math.max(...props.map((p) => p.tall))).toBeLessThan(125);
     expect(createGround(ground.def).scenery(1, 2)).toEqual(ground.scenery(1, 2));

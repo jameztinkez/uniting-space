@@ -62,7 +62,7 @@ uniform vec3 shallow;
 uniform float peakAt;
 uniform float time;
 uniform float haze;
-// 0 for water, 1 for ice and 2 for molten rock.
+// 0 for water, 1 for ice, 2 for molten rock and 3 for a sea of cloud.
 uniform float sea;
 // Where the ship is, wrapped round every 204.8 km so that small steps are not lost.
 uniform vec2 shift;
@@ -108,6 +108,13 @@ void main() {
       c = mix(c, shore, smoothstep(0.9, 1.0, crack) * near * 0.6);
       n = vec3(0.0, 1.0, 0.0);
       shine = pow(max(dot(reflect(ray, n), sunDirection), 0.0), 50.0) * 0.5;
+    } else if (sea > 2.5) {
+      // Billows, rolling slowly. The light on them comes from which way they slope.
+      vec2 p = (vWorld.xz + shift) / 900.0;
+      float puff = noise(vec3(p, time * 0.02)) * 0.6 + noise(vec3(p * 2.7 + 9.0, time * 0.03)) * 0.28 + noise(vec3(p * 7.0, time * 0.05)) * 0.12;
+      float lean = noise(vec3(p + sunDirection.xz * 0.3, time * 0.02)) * 0.6 + noise(vec3(p * 2.7 + 9.0 + sunDirection.xz * 0.5, time * 0.03)) * 0.28 + 0.06;
+      c = mix(deep, shallow, clamp(0.5 + (puff - lean) * 2.4, 0.0, 1.0)) * (0.72 + 0.34 * puff);
+      n = vec3(0.0, 1.0, 0.0);
     } else {
       // Plates of dark crust, with the glow showing through the cracks between them.
       vec2 p = (vWorld.xz + shift) / 320.0;
@@ -129,7 +136,7 @@ void main() {
     c = mix(c, peak, smoothstep(peakAt, peakAt + 260.0, level + grain * 160.0) * (1.0 - smoothstep(0.35, 0.62, steep)));
     c *= 0.94 + grain * 0.5;
     c = mix(c, vTint.rgb * (0.9 + fine * close * 0.4), step(0.5, vTint.a));
-    if (sea > 1.5) glow = vec3(0.9, 0.25, 0.04) * smoothstep(22.0, 0.0, height) * 0.7 * step(vTint.a, 0.5);
+    if (sea > 1.5 && sea < 2.5) glow = vec3(0.9, 0.25, 0.04) * smoothstep(22.0, 0.0, height) * 0.7 * step(vTint.a, 0.5);
   }
   if (shade > 0.0) {
     float light = max(dot(n, sunDirection), 0.0);

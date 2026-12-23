@@ -33,20 +33,27 @@ const startsIn = (network: SystemDef[]): Map<string, number> => {
   return known;
 };
 
-type Someone = Pick<FactionDef, 'id'>;
+const isOutlaw = (f: FactionDef): boolean => levelAt(f.starts) === 'hostile';
 
-export const relationBetween = (world: World, a: Someone, b: Someone): number => {
+export const relationBetween = (world: World, a: FactionDef, b: FactionDef): number => {
   const pair = pairOf(a.id, b.id);
-  return world.pilot.relations[pair] ?? startsIn(world.network).get(pair) ?? 0;
+  // Honest folk have no time for outlaws, wherever they come from.
+  return world.pilot.relations[pair] ?? startsIn(world.network).get(pair) ?? (isOutlaw(a) !== isOutlaw(b) ? AT_WAR : 0);
 };
 
-export const relationLevel = (world: World, a: Someone, b: Someone): Level => levelAt(relationBetween(world, a, b));
+export const relationLevel = (world: World, a: FactionDef, b: FactionDef): Level => levelAt(relationBetween(world, a, b));
 
 export const areRivals = (world: World, a: FactionDef | null, b: FactionDef | null): boolean =>
   Boolean(a && b && a.id !== b.id && relationLevel(world, a, b) === 'hostile');
 
 export const areFriends = (world: World, a: FactionDef | null, b: FactionDef | null): boolean =>
   Boolean(a && b && a.id !== b.id && ['friendly', 'allied'].includes(relationLevel(world, a, b)));
+
+/** Every faction the pilot has come across. */
+export const metBy = (world: World): FactionDef[] => {
+  const all = new Map(world.network.flatMap((s) => s.factions).map((f) => [f.id, f]));
+  return world.pilot.met.flatMap((id) => all.get(id) ?? []);
+};
 
 /** Changes what two factions think of each other. This lasts, in every system. */
 export const changeRelation = (world: World, a: FactionDef, b: FactionDef, by: number, events: WorldEvent[]): void => {

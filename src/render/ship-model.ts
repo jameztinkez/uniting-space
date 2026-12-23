@@ -282,6 +282,27 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       add(CreateSphere('star', { segments: 4, diameter: 0.16 + (i % 3) * 0.09 }, scene), trim, Math.cos(angle) * 3.4, 0.4 + Math.sin(angle) * 2.6, z);
     }
   }
+  if (finery.includes('balloon')) {
+    add(CreateSphere('balloon', { segments: 10, diameter: 2.6 }, scene), trim, 0, 5.4, -9.6).scaling.y = 1.2;
+    const string = add(CreateCylinder('string', { height: 5, diameter: 0.05, tessellation: 4 }, scene), trim, 0, 2.6, -8.2);
+    string.rotation.x = -0.62;
+  }
+  if (finery.includes('flags')) {
+    for (let i = 0; i < 11; i++) {
+      const along = i / 10;
+      add(box(0.04, 0.5, 0.42), trim, 0, 2.5 - Math.sin(along * Math.PI) * 0.55, 1 - along * 8);
+    }
+    for (const z of [1.4, -7.4]) add(CreateCylinder('mast', { height: 2, diameter: 0.07, tessellation: 5 }, scene), trim, 0, 1.8, z);
+  }
+  if (finery.includes('crest')) {
+    for (let i = -3; i <= 3; i++) {
+      const lean = i * 0.3;
+      const long = 3.2 - Math.abs(i) * 0.3;
+      const plume = add(CreateSphere('plume', { segments: 5, diameter: 1 }, scene), trim, Math.sin(lean) * (long / 2 + 0.5), 0.9 + Math.cos(lean) * (long / 2 + 0.2), -1.6);
+      plume.scaling.set(0.42, long, 0.1);
+      plume.rotation.z = -lean;
+    }
+  }
   if (finery.includes('halo')) add(CreateTorus('halo', { diameter: 3.6, thickness: 0.09, tessellation: 40 }, scene), trim, 0, 2.1, 0.6).rotation.x = Math.PI / 2 - 0.25;
 
   // Some of these may be on no mesh at all, so they are not found through the ship.

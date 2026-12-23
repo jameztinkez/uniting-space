@@ -20,14 +20,14 @@ export const surfaceId = (system: string, planet: string): string => `${system}/
  * The surface of a planet, dressed as a small system of its own, so that everything that works in space works there
  * too. In a system file the second number of a position on a planet is the height above the ground.
  */
-export const surfaceOf = (system: Pick<SystemDef, 'id' | 'star' | 'sky' | 'factions' | 'people' | 'conversations'>, planet: PlanetDef): SystemDef => {
+export const surfaceOf = (system: Pick<SystemDef, 'id' | 'theme' | 'star' | 'sky' | 'factions' | 'people' | 'conversations'>, planet: PlanetDef): SystemDef => {
   if (!canLand(planet)) throw new Error(`Nobody can land on ${planet.id}`);
   const { land } = planet;
   const flat = (radius: number) => ({ position: [x, y, z] }: { position: Spot }) => (y < 300 ? [{ x, z, radius }] : []);
   const turn = (planet.seed % 360) * (Math.PI / 180);
   const sun: Spot = [Math.sin(turn) * 0.82, 0.46, Math.cos(turn) * 0.82];
   const def: GroundDef = {
-    system: system.id, planet: planet.id, kind: planet.kind, seed: planet.seed, wet: land.wet, rugged: land.rugged, rows: land.rows, sun,
+    system: system.id, planet: planet.id, kind: planet.kind, seed: planet.seed, theme: system.theme, wet: land.wet, rugged: land.rugged, rows: land.rows, sun,
     pads: [
       ...land.stations.flatMap((s) => flat(STATION_REACH[s.design] + 60)(s)), ...land.derelicts.flatMap(flat(DERELICT_REACH)),
       // Ruins are placed by their middles, which are a long way up.
@@ -47,6 +47,7 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'star' | 'sky' | 'facti
     name: planet.name,
     description: land.description || planet.description,
     star: { ...system.star, position: [sun[0] * SUN_RANGE, sun[1] * SUN_RANGE, sun[2] * SUN_RANGE] },
+    theme: system.theme,
     sky: system.sky,
     factions: system.factions,
     people: system.people,

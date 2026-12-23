@@ -267,7 +267,7 @@ const land = z.strictObject({
 
 export const planetSchema = z.strictObject({
   ...common,
-  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
+  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'cloud', 'gas']),
   radius: z.number().min(500).max(30_000),
   seed,
   rings: z.boolean().default(false),
@@ -631,8 +631,7 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     for (const f of def.factions) {
       const known = factions.get(f.id);
       if (known && (known.name !== f.name || known.colour !== f.colour || known.starts !== f.starts)) problems.push(`${def.id}: ${f.id} is not the same there as in another system`);
-      if (known?.home && f.home) problems.push(`${def.id}: ${f.id} already has a home in another system`);
-      factions.set(f.id, known?.home ? known : f);
+      factions.set(f.id, f);
     }
   }
   for (const def of systems) {

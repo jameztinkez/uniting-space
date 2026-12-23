@@ -4,7 +4,8 @@
   "name": "The Foundry",
   "author": "Uniting Space",
   "description": "If it has rivets in it, it was made here. The sky has been orange for two hundred years.",
-  "sky": { "colour": "#8a4418", "seed": 1889 },
+  "theme": "fire",
+  "sky": { "colour": "#8a4418", "glow": "#b8301c", "seed": 1889 },
   "spawn": {
     "position": [38000, 3000, -41500],
     "facing": "works-number-one"
@@ -25,6 +26,9 @@
       "description": "Eight hours of work, eight hours of rest, and eight hours of meetings.",
       "colour": "#ff9d4d",
       "starts": 0,
+      "theme": "fire",
+      "home": true,
+      "ships": "Foundry Union",
       "rivals": ["undercutters"]
     },
     {
@@ -32,7 +36,10 @@
       "name": "The Undercutters",
       "description": "The same goods for half the price. Do not ask which half.",
       "colour": "#b26bff",
-      "starts": -60
+      "starts": -60,
+      "theme": "fire",
+      "home": true,
+      "ships": "Undercutter"
     }
   ],
   "planets": [
@@ -163,7 +170,7 @@
       "description": "Everything made here is counted here. They have been one bolt short since the beginning.",
       "position": [-45000, 5000, 12000],
       "faction": "foundry-union",
-      "design": "gantry",
+      "design": "furnace",
       "turned": 100,
       "sells": ["machinery", "electronics"],
       "wants": ["scrap", "alloys", "food"]

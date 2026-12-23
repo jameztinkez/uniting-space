@@ -1,0 +1,276 @@
+{
+  "formatVersion": 1,
+  "id": "lotus-rise",
+  "name": "Lotus Rise",
+  "author": "Uniting Space",
+  "description": "A peaceful system looked after by Buddhist monks and nuns. Visitors are welcome, whatever they believe.",
+  "theme": "buddhist",
+  "sky": { "colour": "#a8562c", "glow": "#4c5fae", "seed": 548 },
+  "spawn": {
+    "position": [30500, 3000, -41000],
+    "facing": "lotus-monastery"
+  },
+  "star": {
+    "id": "first-lamp",
+    "name": "First Lamp",
+    "description": "A steady golden star. The monastery rings a bell each time a new day begins under it.",
+    "position": [0, 0, 0],
+    "radius": 10500,
+    "colour": "#ffd88a"
+  },
+  "factions": [
+    {
+      "id": "lotus-order",
+      "name": "The Lotus Order",
+      "description": "Monks, nuns and volunteers. They teach, feed travellers and help people settle arguments.",
+      "colour": "#ffb347",
+      "starts": 20,
+      "theme": "buddhist",
+      "home": true,
+      "ships": "Pilgrim",
+      "rivals": ["bell-thieves"],
+      "abroad": [
+        { "faction": "warm-hands", "feeling": 65 }, { "faction": "growers", "feeling": 45 }, { "faction": "lamp-keepers", "feeling": 50 },
+        { "faction": "house-amaranth", "feeling": 15 }, { "faction": "house-verdigris", "feeling": 15 }, { "faction": "sky-watchers", "feeling": 45 }
+      ]
+    },
+    {
+      "id": "bell-thieves",
+      "name": "The Bell Thieves",
+      "description": "They steal from temples and sell to collectors. Bells are heavy, but they fetch a good price.",
+      "colour": "#8f7bff",
+      "starts": -60,
+      "theme": "buddhist",
+      "home": true,
+      "ships": "Bell Thief"
+    }
+  ],
+  "planets": [
+    {
+      "id": "bodhi",
+      "name": "Bodhi",
+      "description": "A green planet covered in blossom. Pilgrims walk all the way round it, which takes about four years.",
+      "position": [49000, 1000, -57000],
+      "kind": "terran",
+      "radius": 8800,
+      "seed": 1080,
+      "land": {
+        "description": "White domes, bright flags and pink trees as far as you can see.",
+        "wet": 0.35,
+        "rugged": 0.6,
+        "stations": [
+          {
+            "id": "blossom-town",
+            "name": "Blossom Town",
+            "description": "A busy market town below the monastery gardens. The noodles are excellent.",
+            "position": [0, 0, 0],
+            "faction": "lotus-order",
+            "design": "port",
+            "turned": 180,
+            "sells": ["food", "medicine"],
+            "wants": ["machinery", "electronics"]
+          },
+          {
+            "id": "hill-temple",
+            "name": "The Hill Temple",
+            "description": "The oldest building in the system. New monks come here to study, and to sweep the steps.",
+            "position": [-5200, 0, 8200],
+            "faction": "lotus-order",
+            "design": "port",
+            "turned": 160,
+            "sells": ["medicine"],
+            "wants": ["food", "water"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "long-road",
+      "name": "The Long Road",
+      "description": "A dry planet with one road across it. There is a rest house every twenty miles.",
+      "position": [-58000, -2000, 34000],
+      "kind": "desert",
+      "radius": 6600,
+      "seed": 330,
+      "land": {
+        "description": "Red hills, a dusty road and a line of flags to show the way.",
+        "wet": 0,
+        "rugged": 0.6,
+        "raiders": [
+          {
+            "id": "road-robbers",
+            "name": "Bell Thief",
+            "faction": "bell-thieves",
+            "position": [7500, 800, 8000],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-heavy-load",
+            "name": "The Heavy Load",
+            "description": "A Bell Thief ship that took too many bells and fell out of the sky.",
+            "position": [-5000, 190, 4500],
+            "turned": 60,
+            "leaning": 16,
+            "cargo": ["alloys", "relics", "machinery"],
+            "credits": 1900,
+            "log": "The pilot said we could carry nine bells. We loaded twelve. We are now a building."
+          }
+        ]
+      }
+    },
+    {
+      "id": "snow-lantern",
+      "name": "Snow Lantern",
+      "description": "A small ice planet. A few hermits live here and enjoy the quiet.",
+      "position": [-36000, 4000, -72000],
+      "kind": "ice",
+      "radius": 4200,
+      "seed": 88
+    },
+    {
+      "id": "karuna",
+      "name": "Karuna",
+      "description": "A golden gas giant. Its name means compassion.",
+      "position": [62000, -4000, 64000],
+      "kind": "gas",
+      "radius": 16500,
+      "seed": 262,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "lotus-monastery",
+      "name": "Lotus Monastery",
+      "description": "Home of the Lotus Order. The golden wheel behind it has eight spokes and can be seen for miles.",
+      "position": [27000, 3500, -45500],
+      "faction": "lotus-order",
+      "design": "pagoda",
+      "turned": 38,
+      "sells": ["medicine", "food"],
+      "wants": ["electronics", "helium", "machinery"]
+    },
+    {
+      "id": "the-tea-house",
+      "name": "The Tea House",
+      "description": "Run by a retired smuggler who makes very good tea and asks no questions.",
+      "position": [-44000, 2000, -30000],
+      "design": "wheel",
+      "sells": ["food", "water"],
+      "wants": ["relics", "silicates", "medicine"]
+    },
+    {
+      "id": "pilgrims-rest",
+      "name": "Pilgrim's Rest",
+      "description": "A free place to sleep for anyone passing through. You only have to wash your own bowl.",
+      "position": [38000, 1000, 40000],
+      "faction": "lotus-order",
+      "design": "gantry",
+      "turned": 45,
+      "sells": ["water", "silicates"],
+      "wants": ["food", "medicine", "hydrogen"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-stepping-stones",
+      "name": "The Stepping Stones",
+      "description": "Pilgrims have painted a few of the rocks. The rest are fair game for miners.",
+      "position": [-10000, 2000, 58000],
+      "radius": 4800,
+      "count": 420,
+      "rockSize": [14, 120],
+      "yields": ["silicates", "crystals", "iron"],
+      "colour": "#b08a64",
+      "seed": 108
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "pilgrims-door",
+      "name": "The Pilgrims' Door",
+      "description": "Leads to Lantern Reach. Most pilgrims arrive this way.",
+      "position": [88000, 2000, -18000],
+      "leadsTo": { "system": "lantern-reach", "wormhole": "unlit-door" }
+    },
+    {
+      "id": "star-door",
+      "name": "The Star Door",
+      "description": "Leads to The Long Count. The monks and the Sky Watchers like to compare calendars.",
+      "position": [-90000, 5000, -6000],
+      "leadsTo": { "system": "long-count", "wormhole": "monks-door" }
+    },
+    {
+      "id": "open-hand",
+      "name": "The Open Hand",
+      "description": "It is not connected to anything yet. The monks say it will be ready when it is ready.",
+      "position": [4000, 0, 98000]
+    }
+  ],
+  "clouds": [
+    {
+      "id": "incense",
+      "name": "Incense",
+      "description": "Thin golden gas that smells faintly of sandalwood, even through the hull.",
+      "position": [-8000, 7000, -60000],
+      "radius": 5800,
+      "colour": "#e8b060",
+      "seed": 12
+    }
+  ],
+  "raiders": [
+    {
+      "id": "quiet-hands",
+      "name": "Bell Thief",
+      "faction": "bell-thieves",
+      "position": [-62000, 3000, 4000],
+      "count": 2
+    },
+    {
+      "id": "night-ringers",
+      "name": "Bell Thief",
+      "faction": "bell-thieves",
+      "position": [-20000, 3000, 70000],
+      "count": 3
+    },
+    {
+      "id": "pilgrims",
+      "name": "Pilgrim",
+      "faction": "lotus-order",
+      "position": [40000, 17000, -20000],
+      "count": 3,
+      "route": [
+        [40000, 17000, -20000],
+        [34000, 18000, 22000],
+        [6000, 21000, 24000],
+        [2000, 21000, -28000]
+      ]
+    }
+  ],
+  "freighters": [
+    {
+      "id": "the-alms-ship",
+      "name": "The Alms Ship",
+      "description": "It takes food and medicine to anyone who needs them. The turrets came with the ship.",
+      "faction": "lotus-order",
+      "route": [
+        [-20000, 15000, -30000],
+        [-40000, 16000, 6000],
+        [-20000, 17000, 34000]
+      ],
+      "cargo": ["food", "medicine", "water"]
+    }
+  ],
+  "rings": [
+    {
+      "id": "the-prayer-wheel",
+      "name": "The Prayer Wheel",
+      "description": "A robot ring that turns all day. Fly through it for good luck. It also shoots pirates.",
+      "position": [8000, 4000, -47000],
+      "mood": "friendly",
+      "towards": [1, 0, -0.1]
+    }
+  ]
+}

@@ -24,6 +24,9 @@
       "description": "They run the race. They have a rule for everything, and a flag for every rule.",
       "colour": "#ffe45c",
       "starts": 0,
+      "home": true,
+      "ships": "Steward",
+      "abroad": [{ "faction": "concord-league", "feeling": 15 }],
       "rivals": ["spoilers"]
     },
     {
@@ -31,7 +34,9 @@
       "name": "The Spoilers",
       "description": "They cannot win, so they see to it that nobody does.",
       "colour": "#ff4f7b",
-      "starts": -60
+      "starts": -60,
+      "home": true,
+      "ships": "Spoiler"
     }
   ],
   "planets": [

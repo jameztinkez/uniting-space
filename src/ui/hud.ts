@@ -23,6 +23,7 @@ import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/sa
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import { write } from './dom';
+import { relationNews } from './names';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
 
@@ -355,6 +356,8 @@ export class Hud {
         return this.toast(`${event.faction.name} will not forget that`, 'Everyone in that group is after you now.');
       case 'standing':
         return this.toast(`${event.faction.name}: ${event.level}`, STANDING_NEWS[event.level][event.better ? 'better' : 'worse']);
+      case 'relation':
+        return this.toast(relationNews(event), event.better ? 'They get on better than they did.' : 'They get on worse than they did.');
       case 'unwelcome':
         return this.toast(`${event.faction.name} will not have you aboard`, this.world.pilot.credits >= event.fine
           ? `Press L again to pay a fine of ${credits(event.fine)} and come in.`

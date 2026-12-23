@@ -7,9 +7,9 @@
   "sky": { "colour": "#1f7a78", "seed": 317 },
   "spawn": { "position": [-88900, 4700, 23700], "facing": "lantern-station" },
   "factions": [
-    { "id": "lamp-keepers", "name": "Lamp Keepers", "description": "They light the way for everyone, and remember who said thank you.", "colour": "#ffd98a", "starts": 5, "rivals": ["toll-keepers"] },
-    { "id": "mere-traders", "name": "Mere Traders", "description": "Island people. They will sell you anything but the island.", "colour": "#6fdcc8", "starts": 0, "rivals": ["toll-keepers"] },
-    { "id": "toll-keepers", "name": "Toll Keepers", "description": "There is a charge for using this road. There is a charge for asking about it.", "colour": "#ff5a3c", "starts": -60 }
+    { "id": "lamp-keepers", "name": "Lamp Keepers", "description": "They light the way for everyone, and remember who said thank you.", "colour": "#ffd98a", "starts": 5, "home": true, "ships": "Lamp Keeper", "rivals": ["toll-keepers"] },
+    { "id": "mere-traders", "name": "Mere Traders", "description": "Island people. They will sell you anything but the island.", "colour": "#6fdcc8", "starts": 0, "home": true, "ships": "Mere Trader", "abroad": [{ "faction": "growers", "feeling": 25 }, { "faction": "foundry-union", "feeling": 15 }], "rivals": ["toll-keepers"] },
+    { "id": "toll-keepers", "name": "Toll Keepers", "description": "There is a charge for using this road. There is a charge for asking about it.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Toll Keeper" }
   ],
   "star": {
     "id": "vigil",
@@ -208,8 +208,9 @@
     {
       "id": "unlit-door",
       "name": "The Unlit Door",
-      "description": "The only thing in the Reach without a lantern. The keepers say it is saving itself.",
-      "position": [84000, 0, 80000]
+      "description": "The only thing in the Reach without a lantern. Pilgrims on the way to Lotus Rise carry their own.",
+      "position": [84000, 0, 80000],
+      "leadsTo": { "system": "lotus-rise", "wormhole": "pilgrims-door" }
     }
   ],
   "clouds": [

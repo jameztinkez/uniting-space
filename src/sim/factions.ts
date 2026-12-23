@@ -17,7 +17,7 @@ const TRADE_LIMIT = 45;
 const [POINT_PRICE, OUTLAW_PRICE] = [40, 160];
 
 /** Its name as it reads in the middle of a sentence. */
-export const called = ({ name }: FactionDef): string => (/^The /.test(name) ? name.replace('The', 'the') : `the ${name}`);
+export const called = ({ name }: FactionDef): string => (/^The /.test(name) ? name.replace('The', 'the') : /^House /.test(name) ? name : `the ${name}`);
 
 export const factionOf = (world: World, id: string | null | undefined): FactionDef | null => factionsIn(world).find((f) => f.id === id) ?? null;
 

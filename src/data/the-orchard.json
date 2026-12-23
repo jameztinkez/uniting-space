@@ -4,7 +4,8 @@
   "name": "The Orchard",
   "author": "Uniting Space",
   "description": "Four generations of farmers, and more apples than anybody has ever counted.",
-  "sky": { "colour": "#4f7a45", "seed": 204 },
+  "theme": "forest",
+  "sky": { "colour": "#4f7a45", "glow": "#8a7a2e", "seed": 204 },
   "spawn": {
     "position": [-52500, 3300, -31500],
     "facing": "the-packing-house"
@@ -24,6 +25,10 @@
       "description": "They feed half the network, and will not let you leave until you have eaten something.",
       "colour": "#9fdc6a",
       "starts": 15,
+      "theme": "forest",
+      "home": true,
+      "ships": "Grower",
+      "abroad": [{ "faction": "foundry-union", "feeling": -25 }],
       "rivals": ["wasps"]
     },
     {
@@ -31,7 +36,10 @@
       "name": "The Wasps",
       "description": "They turn up at the end of every summer, wherever there is something sweet.",
       "colour": "#ffcf3a",
-      "starts": -60
+      "starts": -60,
+      "theme": "forest",
+      "home": true,
+      "ships": "Wasp"
     }
   ],
   "planets": [
@@ -187,7 +195,8 @@
       "description": "Where they grow new kinds of tree. They grow new kinds of medicine as well, mostly by accident.",
       "position": [46000, -1200, 31000],
       "faction": "growers",
-      "design": "wheel",
+      "design": "tree",
+      "turned": 230,
       "sells": ["medicine", "food"],
       "wants": ["silicates", "electronics", "water"]
     }
@@ -224,8 +233,9 @@
     {
       "id": "side-gate",
       "name": "The Side Gate",
-      "description": "Left on the latch for neighbours nobody has met yet.",
-      "position": [96000, 0, 60000]
+      "description": "The balloon crews from Fairweather come through here to buy apples.",
+      "position": [96000, 0, 60000],
+      "leadsTo": { "system": "fairweather", "wormhole": "orchard-door" }
     }
   ],
   "clouds": [

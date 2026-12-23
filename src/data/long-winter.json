@@ -4,7 +4,8 @@
   "name": "Long Winter",
   "author": "Uniting Space",
   "description": "A white star the size of a small moon, and the people who keep each other warm beside it.",
-  "sky": { "colour": "#5f86a8", "seed": 1816 },
+  "theme": "ice",
+  "sky": { "colour": "#5f86a8", "glow": "#7fb8a8", "seed": 1816 },
   "spawn": {
     "position": [-31000, 2500, 23500],
     "facing": "warm-hands"
@@ -25,6 +26,10 @@
       "description": "Doctors, mostly. They will mend anybody, and then tell them off.",
       "colour": "#ff9a8f",
       "starts": 20,
+      "theme": "ice",
+      "home": true,
+      "ships": "House Call",
+      "abroad": [{ "faction": "growers", "feeling": 40 }, { "faction": "wardens", "feeling": 25 }],
       "rivals": ["frostbitten"]
     },
     {
@@ -32,7 +37,10 @@
       "name": "The Frostbitten",
       "description": "They were turned away from somewhere warm once, and have not forgotten.",
       "colour": "#6fb7ff",
-      "starts": -60
+      "starts": -60,
+      "theme": "ice",
+      "home": true,
+      "ships": "Frostbitten"
     }
   ],
   "planets": [
@@ -135,7 +143,8 @@
       "description": "A hospital with a station round it. Visiting hours are always.",
       "position": [-26000, 3000, 27000],
       "faction": "warm-hands",
-      "design": "wheel",
+      "design": "crystal",
+      "turned": 40,
       "sells": ["medicine", "food"],
       "wants": ["hydrogen", "helium", "electronics", "water"]
     },

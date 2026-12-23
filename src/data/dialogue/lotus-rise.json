@@ -1,0 +1,280 @@
+{
+  "formatVersion": 1,
+  "system": "lotus-rise",
+  "theme": "What you do when somebody has done you wrong.",
+  "author": "Claude",
+  "people": [
+    { "id": "tenzin", "name": "Abbot Tenzin", "role": "Leads the Lotus Order", "station": "lotus-monastery" },
+    { "id": "grant", "name": "Osei Grant", "role": "Retired smuggler, makes the tea", "station": "the-tea-house" },
+    { "id": "suda", "name": "Suda", "role": "Staying in the free beds", "station": "pilgrims-rest" },
+    { "id": "linh", "name": "Sister Linh", "role": "Teaches at the school", "station": "blossom-town" }
+  ],
+  "conversations": [
+    {
+      "id": "tenzin-visit",
+      "who": "tenzin",
+      "about": "Visiting the monastery",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome. You can dock here whatever you believe, and lunch is at eleven. Is there anything you'd like to ask?",
+          "choices": [{"says": "What does the wheel mean?", "then": "wheel"}, {"says": "Do monks fly warships?", "then": "ships"}, {"says": "No, thank you."}]
+        },
+        {
+          "id": "wheel",
+          "says": "It stands for the Buddha's teaching. The eight spokes are eight good habits, such as speaking honestly and not harming others. They're simple to learn and take most of a lifetime to practise.",
+          "choices": [{"says": "Which one do you find hardest?", "then": "hardest"}, {"says": "Thank you for explaining."}]
+        },
+        {
+          "id": "hardest",
+          "says": "Patience. I've been waiting for a new kettle since March, and I think about it far more than I should.",
+          "choices": [{"says": "I hope it comes soon."}]
+        },
+        {
+          "id": "ships",
+          "says": "They fly escorts, to protect pilgrims from thieves. They fire only when someone attacks. We argue about it every year, and I think it's good that we do.",
+          "choices": [{"says": "That makes sense."}]
+        }
+      ]
+    },
+    {
+      "id": "grant-tea",
+      "who": "grant",
+      "about": "Life as a smuggler",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Green tea or black? And before you ask, yes, I used to be a smuggler. Everybody asks.",
+          "choices": [{"says": "Why did you stop?", "then": "stop"}, {"says": "Any advice for a pilot?", "then": "advice"}, {"says": "Black, please."}]
+        },
+        {
+          "id": "stop",
+          "says": "I crashed near the monastery with a hold full of stolen goods. They fixed my leg, fixed my ship and never asked what was in the boxes. I felt so bad about it that I gave everything back.",
+          "choices": [{"says": "Everything?", "then": "all"}, {"says": "Good for you."}]
+        },
+        {
+          "id": "all",
+          "says": "Nearly everything. I kept the teapot. I did tell them about it later, and they said it was a very nice teapot.",
+          "choices": [{"says": "It is a nice teapot."}]
+        },
+        {
+          "id": "advice",
+          "says": "Buy medicine where it's cheap and sell it where it's needed. It's good money and you'll sleep well. And if you're in trouble, fly through the Prayer Wheel. It doesn't like pirates.",
+          "choices": [{"says": "Thanks, Osei."}]
+        }
+      ]
+    },
+    {
+      "id": "suda-beds",
+      "who": "suda",
+      "about": "Pilgrim's Rest",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You have to wash your own bowl here. That's the only rule. I keep waiting for somebody to tell me the other rules, but there aren't any.",
+          "choices": [{"says": "Are you a pilgrim?", "then": "pilgrim"}, {"says": "It sounds like a nice place."}]
+        },
+        {
+          "id": "pilgrim",
+          "says": "No. I'm not sure what I am at the moment. I'm staying until I work it out.",
+          "choices": [{"says": "Good luck."}]
+        }
+      ]
+    },
+    {
+      "id": "linh-school",
+      "who": "linh",
+      "about": "The school",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hello! Mind the paint, we've been making flags. I have thirty children and only twenty-eight chairs, so two of them are always monkeys.",
+          "choices": [
+            { "says": "What do the colours mean?", "then": "colours" },
+            { "says": "What are you teaching today?", "then": "today" },
+            { "says": "I'll let you get on." }
+          ]
+        },
+        {
+          "id": "colours",
+          "says": "Blue for the sky, white for the air, red for fire, green for water and yellow for the earth. We hang them up high so that the wind carries good wishes to everybody.",
+          "choices": [{"says": "Even to pirates?", "then": "pirates"}, {"says": "They look lovely."}]
+        },
+        {
+          "id": "pirates",
+          "says": "Especially to pirates. They need them more than most people do.",
+          "choices": [{"says": "I can't argue with that."}]
+        },
+        {
+          "id": "today",
+          "says": "How to say sorry properly. You say what you did, you don't make excuses, and you try to put it right. The children find it easier than the grown-ups.",
+          "choices": [{"says": "I believe you."}]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-quiet-bell",
+      "name": "The Quiet Bell",
+      "description": "A bell has been stolen from the Hill Temple. The abbot wants it back without anyone getting hurt over it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Abbot Tenzin about the missing bell",
+          "do": "talk",
+          "who": "tenzin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Somebody has stolen the bell from the Hill Temple. It's four hundred years old, and the children in Blossom Town start school when they hear it. Now nobody arrives on time, including Sister Linh.",
+              "choices": [{"says": "Do you know who took it?", "then": "who"}, {"says": "I'm sorry, I can't help."}]
+            },
+            {
+              "id": "who",
+              "says": "The Bell Thieves, I suppose. But the person who took it left the temple very tidy and locked the door behind them. That doesn't sound like them. I'd like to know who it was, and why they did it.",
+              "choices": [{"says": "I'll find out.", "then": "start-at"}, {"says": "What will you do to them?", "then": "punish"}]
+            },
+            {
+              "id": "punish",
+              "says": "Nothing. I'd like the bell back, and I'd like to help them if I can. That's all.",
+              "choices": [{"says": "All right, I'll find out.", "then": "start-at"}, {"says": "Then you don't need me."}]
+            },
+            {
+              "id": "start-at",
+              "says": "Thank you. Start with Osei Grant at the Tea House. He knows everyone who buys and sells things they shouldn't.",
+              "choices": [{"says": "I'll go and talk to him.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "grant",
+          "task": "Ask Osei Grant at the Tea House who took the bell",
+          "do": "talk",
+          "who": "grant",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The temple bell? Yes, I saw it. A young woman tried to sell it to me on Tuesday. I told her I don't do that any more, and she burst into tears.",
+              "choices": [{"says": "What was her name?", "then": "name"}]
+            },
+            {
+              "id": "name",
+              "says": "Suda. She isn't a real thief. Real thieves haggle. I gave her some soup and told her about the free beds at Pilgrim's Rest. I expect she's still there.",
+              "choices": [{"says": "Did she still have the bell?", "then": "bell"}, {"says": "Thanks, Osei.", "leads": "next"}]
+            },
+            {
+              "id": "bell",
+              "says": "No, some of the Bell Thieves were waiting outside for her. They took it. Go easy on her, will you?",
+              "choices": [{"says": "I will.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "suda",
+          "task": "Find Suda at Pilgrim's Rest",
+          "do": "talk",
+          "who": "suda",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You're here about the bell, aren't you? I knew somebody would come.",
+              "choices": [{"says": "Why did you take it?", "then": "why"}]
+            },
+            {
+              "id": "why",
+              "says": "My brother owes the Bell Thieves money. They said they'd let him go if I brought them the bell. So I did it, and they took the bell and laughed at me. They've still got him working on their ships.",
+              "choices": [{"says": "Where is the bell now?", "then": "where"}, {"says": "You should have asked for help.", "then": "help"}]
+            },
+            {
+              "id": "help",
+              "says": "I know that now. I didn't know anybody who would have said yes.",
+              "choices": [{"says": "Where is the bell now?", "then": "where"}]
+            },
+            {
+              "id": "where",
+              "says": "With the ones who fly near the Stepping Stones. If you beat them, they'll drop it. My brother is on the supply ship, not the fighters, so you won't hurt him.",
+              "choices": [{"says": "I'll get the bell and your brother back.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "thieves",
+          "task": "Beat the 3 Bell Thieves near the Stepping Stones",
+          "reward": { "credits": 700 },
+          "do": "defeat",
+          "group": "night-ringers",
+          "count": 3
+        },
+        {
+          "id": "return",
+          "task": "Take the bell back to Abbot Tenzin",
+          "do": "talk",
+          "who": "tenzin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I heard it ring when they unloaded your ship. Thank you. Did you find out who took it?",
+              "choices": [
+                { "says": "A young woman called Suda. She was trying to save her brother.", "then": "truth" },
+                { "says": "Yes, but I'd rather not say who.", "then": "secret" }
+              ]
+            },
+            {
+              "id": "secret",
+              "says": "That's kind of you. But she wrote to me this morning and told me everything herself. She even sent money for the lock.",
+              "choices": [{"says": "What will happen to her?", "then": "offer"}]
+            },
+            {
+              "id": "truth",
+              "says": "Thank you for telling me. She wrote to me this morning and said the same thing. It can't have been an easy letter to write.",
+              "choices": [{"says": "What will happen to her?", "then": "offer"}]
+            },
+            {
+              "id": "offer",
+              "says": "The temple needs somebody to ring the bell every morning. She already knows how heavy it is. Would you tell her the job is hers, and that there's a room for her brother too?",
+              "choices": [{"says": "I'd love to tell her that.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "news",
+          "task": "Tell Suda about the abbot's offer",
+          "reward": {
+            "finery": "flags",
+            "credits": 2000,
+            "standing": [{"faction": "lotus-order", "by": 14}, {"faction": "bell-thieves", "by": 10}],
+            "relations": [{"faction": "lotus-order", "with": "bell-thieves", "by": 25}]
+          },
+          "do": "talk",
+          "who": "suda",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "My brother got here an hour ago! He's asleep. He hasn't slept properly for a year. Was the abbot very angry?",
+              "choices": [{"says": "No. You've been offered a job.", "then": "job"}]
+            },
+            {
+              "id": "job",
+              "says": "Ringing the bell? The same bell? But I stole it.",
+              "choices": [
+                { "says": "That's why they're sure you can lift it.", "then": "laugh" },
+                { "says": "They know, and they want you anyway.", "then": "laugh" }
+              ]
+            },
+            {
+              "id": "laugh",
+              "says": "I don't know what to say. Yes. Please tell them yes. My brother says some of the other crews want to leave the thieves as well, now they've seen that someone will take them in.",
+              "choices": [{"says": "That's good news for everyone.", "then": "gift"}]
+            },
+            {
+              "id": "gift",
+              "says": "The children made these for you. They're a bit wonky, because two of them are monkeys. Sister Linh said you'd understand.",
+              "choices": [{"says": "I do. Tell them thank you.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

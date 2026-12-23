@@ -18,7 +18,8 @@ import { targets } from '../sim/combat';
 import { carriedBy } from '../sim/comets';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
-import { type ShipModel, buildCrate, buildMine, buildRaider, glow, raiderPaint } from './models';
+import { buildRaider } from './fleet';
+import { type RaiderPaint, type ShipModel, buildCrate, buildMine, glow, raiderPaint } from './models';
 
 const MAX_BOLTS = 240;
 const MAX_TORPEDOES = 12;
@@ -98,15 +99,13 @@ export class CombatView {
   private time = 0;
 
   constructor(scene: Scene, world: World) {
-    const colours = new Map<string | null, ReturnType<typeof raiderPaint>>();
-    const paintFor = (faction: string | null): ReturnType<typeof raiderPaint> => {
-      const def = factionOf(world, faction);
-      const colour = isOutlaw(def) ? null : def!.colour;
-      if (!colours.has(colour)) colours.set(colour, raiderPaint(scene, colour));
-      return colours.get(colour)!;
-    };
+    const colours = new Map<string | null, RaiderPaint>();
     for (const raider of world.raiders) {
-      const model = buildRaider(scene, raider.id, paintFor(raider.faction));
+      const def = factionOf(world, raider.faction);
+      const colour = isOutlaw(def) ? null : def!.colour;
+      const theme = def?.theme;
+      if (!colours.has(colour)) colours.set(colour, raiderPaint(scene, colour, theme));
+      const model = buildRaider(scene, raider.id, colours.get(colour)!, theme);
       model.root.rotationQuaternion = Quaternion.Identity();
       this.raiders.set(raider.id, model);
     }

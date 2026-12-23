@@ -345,7 +345,9 @@ export class MapScreen {
         text(way ? `${way.door.name} in ${way.door.system} leads here. Fly through it to see what is on the other side.` : 'Nobody knows the way.'));
     }
     const { charted, total } = chartedIn(universe, def);
-    const head = [h('h3', { textContent: def.name }), text(`${charted} of ${total} places charted`, 'kind'), text(def.description)];
+    const homes = def.factions.filter((f) => f.home).map(called);
+    const head = [h('h3', { textContent: def.name }), text(`${charted} of ${total} places charted`, 'kind'), text(def.description),
+      ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
       ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: scan with V as you fly.', 'fact'));
     if (universe.bound !== def.id) {
