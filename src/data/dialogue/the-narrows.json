@@ -1,13 +1,13 @@
 {
   "formatVersion": 1,
   "system": "the-narrows",
-  "theme": "Coming second.",
+  "theme": "You can enjoy a race without winning it.",
   "author": "Claude",
   "people": [
-    { "id": "vesna", "name": "Vesna Ruhl", "role": "Chief Steward. Has a flag for this", "station": "the-paddock" },
-    { "id": "tam", "name": "Tam Okafor", "role": "Finished second, eleven times", "station": "the-paddock" },
-    { "id": "dimmock", "name": "Mrs Dimmock", "role": "Takes the bets, and never smiles", "station": "long-odds" },
-    { "id": "jory", "name": "Jory", "role": "Has had the same seat for forty years", "station": "front-row" }
+    { "id": "vesna", "name": "Vesna Ruhl", "role": "In charge of the race, and of its 406 rules", "station": "the-paddock" },
+    { "id": "tam", "name": "Tam Okafor", "role": "Racing pilot. Has come second eleven times", "station": "the-paddock" },
+    { "id": "dimmock", "name": "Mrs Dimmock", "role": "Takes bets on everything", "station": "long-odds" },
+    { "id": "jory", "name": "Jory", "role": "A race fan. Has had the same seat for forty years", "station": "front-row" }
   ],
   "conversations": [
     {
@@ -17,117 +17,82 @@
       "nodes": [
         {
           "id": "start",
-          "says": "There are four hundred and six rules. Rule one is no shooting. Rule two is a list of people who thought that rule one was a joke.",
-          "choices": [
-            { "says": "What is the course?", "then": "course" },
-            { "says": "I will not shoot." }
-          ]
+          "says": "Welcome to the race! There are four hundred and six rules. The first one is no shooting. You wouldn't believe how often I have to explain that one.",
+          "choices": [{"says": "What's the route?", "then": "course"}, {"says": "I won't shoot anybody."}]
         },
         {
           "id": "course",
-          "says": "Through First Bell, round the star to the Hairpin, and home by Last Bell. The black holes are not on the course. People keep putting them on the course.",
-          "choices": [
-            { "says": "Why would they do that?", "then": "why" },
-            { "says": "Simple enough." }
-          ]
+          "says": "Start at First Bell, go round the star to The Hairpin, then come home through Last Bell. The two black holes aren't part of the route, so please stay away from them. Nobody ever does.",
+          "choices": [{"says": "Why would anyone fly near a black hole?", "then": "why"}, {"says": "That sounds simple enough."}]
         },
         {
           "id": "why",
-          "says": "Because if you go by one with the engine off, it throws you, and you pass everybody. And if you leave the engine on, it keeps you. Rule three is about that. It is a very short rule.",
-          "choices": [
-            { "says": "What does it say?", "then": "says" },
-            { "says": "I can guess." }
-          ]
+          "says": "Because it makes you faster. If you go past one with your engine off, it throws you forward and you overtake everybody. But if you get too close, you don't come out again. There's a rule about it.",
+          "choices": [{"says": "What does the rule say?", "then": "says"}, {"says": "I can guess."}]
         },
         {
           "id": "says",
-          "says": "Do not.",
-          "choices": [
-            { "says": "Understood." }
-          ]
+          "says": "It says, don't. It's the shortest rule we have, and the one that people break the most.",
+          "choices": [{"says": "Understood."}]
         }
       ]
     },
     {
       "id": "tam-second",
       "who": "tam",
-      "about": "Second place",
+      "about": "Coming second",
       "nodes": [
         {
           "id": "start",
-          "says": "Eleven times. I have eleven of these. They are quite nice, look. They put a little ship on it. The winner's one has a big ship on it.",
-          "choices": [
-            { "says": "Does it bother you?", "then": "bother" },
-            { "says": "They are very nice." }
-          ]
+          "says": "I've finished second eleven times, and I've got eleven little cups to prove it. They're quite nice, actually. The winner's cup is the same, but bigger.",
+          "choices": [{"says": "Doesn't it bother you?", "then": "bother"}, {"says": "They're very nice cups."}]
         },
         {
           "id": "bother",
-          "says": "It did, until about the seventh. Then I noticed that I was always the one who saw the finish. The winner never does. They have their back to it.",
-          "choices": [
-            { "says": "What does it look like?", "then": "look" },
-            { "says": "That is a good way to see it." }
-          ]
+          "says": "It used to. Then I noticed something. The winner never sees who comes in behind them. I always get to see the winner's face, and it's lovely. One of them cried so much that he drove into the car park wall.",
+          "choices": [{"says": "I'd still want to win.", "then": "look"}, {"says": "That's a good way to look at it."}]
         },
         {
           "id": "look",
-          "says": "Like somebody you know, having the best day of their life. Eleven times, I have had that. Do you want to know the trick for the ring?",
-          "choices": [
-            { "says": "Tell me.", "then": "trick" },
-            { "says": "Let me find it out." }
-          ]
+          "says": "I did too, for a long time. You'll be good at this, you know. Would you like a tip for flying through the rings?",
+          "choices": [{"says": "Yes, please.", "then": "trick"}, {"says": "I'd rather work it out myself."}]
         },
         {
           "id": "trick",
-          "says": "Look at where you are going to be, not at the edge. Works for rings. Works for most things.",
-          "choices": [
-            { "says": "Thank you, Tam." }
-          ]
+          "says": "Look at the middle of the ring, not at the edge. You always fly towards the thing that you're looking at. I hit a lot of edges before I worked that out.",
+          "choices": [{"says": "Thank you, Tam."}]
         }
       ]
     },
     {
       "id": "dimmock-odds",
       "who": "dimmock",
-      "about": "Odds",
+      "about": "Betting",
       "nodes": [
         {
           "id": "start",
           "says": "Nine to one.",
-          "choices": [
-            { "says": "On what?", "then": "what" },
-            { "says": "I do not gamble.", "then": "dont" }
-          ]
+          "choices": [{"says": "Nine to one on what?", "then": "what"}, {"says": "Sorry, I don't gamble.", "then": "dont"}]
         },
         {
           "id": "what",
-          "says": "That you would ask that. I have just won a sandwich.",
-          "choices": [
-            { "says": "What else can I bet on?", "then": "else" },
-            { "says": "Well played." }
-          ]
+          "says": "On you asking me that. Jory said that you wouldn't, so he owes me a sandwich now.",
+          "choices": [{"says": "What else can I bet on?", "then": "else"}, {"says": "Well played."}]
         },
         {
           "id": "dont",
-          "says": "You fly a ship with one engine between two black holes. But by all means, look down on a sandwich.",
-          "choices": [
-            { "says": "That is fair.", "then": "else" }
-          ]
+          "says": "You fly between two black holes for fun, and you don't gamble? All right, dear.",
+          "choices": [{"says": "That's a fair point.", "then": "else"}]
         },
         {
           "id": "else",
-          "says": "Whether the Spoilers will turn up. They always do. They go for whoever is in front, so do not be in front, or be a long way in front. I would not know which. I only take the bets.",
-          "choices": [
-            { "says": "What are the odds on me?", "then": "me" },
-            { "says": "Good advice." }
-          ]
+          "says": "I'd bet on the Spoilers turning up. They're a gang who attack the race because they can't win it. They always go for whoever is in front. So don't be in front, or be so far in front that they can't catch you.",
+          "choices": [{"says": "What are my chances of winning?", "then": "me"}, {"says": "That's good advice."}]
         },
         {
           "id": "me",
-          "says": "Ask me when you have left. It is bad manners to say it to your face.",
-          "choices": [
-            { "says": "I see." }
-          ]
+          "says": "I'll tell you when you've gone. I don't like to upset people before a race.",
+          "choices": [{"says": "I see."}]
         }
       ]
     },
@@ -138,34 +103,23 @@
       "nodes": [
         {
           "id": "start",
-          "says": "You are in my light. That is all right. I have seen this bit.",
-          "choices": [
-            { "says": "How long have you been coming?", "then": "long" },
-            { "says": "Sorry." }
-          ]
+          "says": "Hello. You're standing in front of my view, but it's all right. They're only cleaning the track.",
+          "choices": [{"says": "How long have you been coming here?", "then": "long"}, {"says": "Sorry! I'll move."}]
         },
         {
           "id": "long",
-          "says": "Forty years, this seat. My wife had that one. We never agreed about who was going to win. She liked whoever was last.",
-          "choices": [
-            { "says": "Why last?", "then": "why" },
-            { "says": "Shall I sit there?", "then": "sit" }
-          ]
+          "says": "Forty years, always in this seat. My wife sat in that one. We never agreed on who should win. She always cheered for whoever was last.",
+          "choices": [{"says": "Why did she cheer for the last one?", "then": "why"}, {"says": "Is anybody sitting there now?", "then": "sit"}]
         },
         {
           "id": "why",
-          "says": "She said that the front looks after itself. She used to stand up and shout for the one at the back until they were all the way home. They could not hear. I said so. She said, you never know.",
-          "choices": [
-            { "says": "Shall I sit there?", "then": "sit" },
-            { "says": "I think they heard." }
-          ]
+          "says": "She said that the winner had plenty of people cheering already. So she'd stand up and shout for the slowest ship until it was all the way home. I told her that they couldn't hear her. She said, you never know, they might.",
+          "choices": [{"says": "Is anybody sitting there now?", "then": "sit"}, {"says": "I bet they did hear her."}]
         },
         {
           "id": "sit",
-          "says": "You are the first one who has asked. Go on. You have to shout, mind. That is the rule of that seat.",
-          "choices": [
-            { "says": "Then I will shout." }
-          ]
+          "says": "No, not since she died. You're the first person who's ever asked. Please, sit down. But if you sit there, you have to shout for the one at the back. That's the rule.",
+          "choices": [{"says": "Then I'll shout as loudly as I can."}]
         }
       ]
     }
@@ -173,100 +127,74 @@
   "stories": [
     {
       "id": "the-back-of-the-race",
-      "name": "The Back of the Race",
-      "description": "Tam Okafor has one race left. Tam does not want to win it.",
+      "name": "The Last Race",
+      "description": "Tam Okafor is going to retire after one more race, and wants somebody to fly it with.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Tam Okafor is planning",
+          "task": "Ask Tam Okafor about the last race",
           "do": "talk",
           "who": "tam",
           "nodes": [
             {
               "id": "start",
-              "says": "I am stopping, after the next one. My hands shake. It is not nerves, I had the doctors look. So I would like to do it properly, and I need somebody who can fly.",
+              "says": "I'm retiring. My hands have started to shake, and it isn't safe any more. But I'd like to do one last race, and I want to do it with somebody I like. Would you fly it with me?",
               "choices": [
-                { "says": "You want to win one.", "then": "win" },
+                { "says": "So you want to win one at last?", "then": "win" },
                 { "says": "What would I have to do?", "then": "what" },
-                { "says": "I am not a racer." }
+                { "says": "I'm not a racing pilot. Sorry." }
               ]
             },
             {
               "id": "win",
-              "says": "No. That is the funny thing. I have thought about it a good deal, and I would like to come last.",
-              "choices": [
-                { "says": "Last?", "then": "last" }
-              ]
+              "says": "No, I've thought about it a lot, and I don't. This time I want to come last.",
+              "choices": [{"says": "Last? Why?", "then": "last"}]
             },
             {
               "id": "what",
-              "says": "Fly the course with me. Through the bells, all the way round, as the old racers did it, before there was a clock.",
-              "choices": [
-                { "says": "And win?", "then": "win" }
-              ]
+              "says": "Just fly the route with me. Start at First Bell, go round to The Hairpin, and come home through Last Bell. It's only the two of us, so there's no hurry.",
+              "choices": [{"says": "And you want to win?", "then": "win"}]
             },
             {
               "id": "last",
-              "says": "There is a ship called Second Place, down on Pit Stop. That was my brother. He took the inside line because I was ahead of him, for once. I have been coming second ever since. I would like to go round slowly, and look at it.",
-              "choices": [
-                { "says": "I will fly with you.", "leads": "next" },
-                { "says": "I need to think about that." }
-              ]
+              "says": "I want to come last, because of my brother. He was a racer too, and his ship was called Second Place. He crashed on Pit Stop, trying to overtake me. I've flown past that spot in every race since then, and I've never once been able to stop. This time I'd like to go slowly, and stop there with you.",
+              "choices": [{"says": "I'd be honoured to fly with you.", "leads": "next"}, {"says": "I need to think about it."}]
             }
           ]
         },
         { "id": "bell", "task": "Fly to First Bell", "do": "go", "to": "first-bell" },
-        { "id": "hairpin", "task": "Fly on to the Hairpin", "do": "go", "to": "the-hairpin" },
+        { "id": "hairpin", "task": "Fly on to The Hairpin", "do": "go", "to": "the-hairpin" },
         {
           "id": "spoil",
-          "task": "The Spoilers have come to spoil it. Shoot down 3 of them",
+          "task": "The Spoilers are attacking the race. Shoot down 3 of them",
           "do": "defeat",
           "count": 3,
           "faction": "spoilers",
-          "reward": {
-            "credits": 1300,
-            "standing": [
-              { "faction": "stewards", "by": 6 }
-            ]
-          }
+          "reward": { "credits": 1300, "standing": [{"faction": "stewards", "by": 6}] }
         },
         { "id": "brother", "task": "Find Second Place, down on Pit Stop", "do": "go", "to": "second-place" },
-        { "id": "last", "task": "Bring it home through Last Bell", "do": "go", "to": "last-bell" },
+        { "id": "last", "task": "Finish the race at Last Bell", "do": "go", "to": "last-bell" },
         {
           "id": "end",
           "task": "Find Tam Okafor at The Paddock",
-          "reward": {
-            "finery": "halo",
-            "credits": 2200,
-            "standing": [
-              { "faction": "stewards", "by": 16 }
-            ]
-          },
+          "reward": { "finery": "halo", "credits": 2200, "standing": [{"faction": "stewards", "by": 16}] },
           "do": "talk",
           "who": "tam",
           "nodes": [
             {
               "id": "start",
-              "says": "Did you hear it? At the end? I had my radio off. I always have my radio off. And I would swear that somebody was shouting.",
-              "choices": [
-                { "says": "Somebody at the front row, I think.", "then": "row" },
-                { "says": "I heard it too.", "then": "row" }
-              ]
+              "says": "We did it! Did you hear anything at the end? I always have my radio off when I race. But I could swear that somebody was shouting my name.",
+              "choices": [{"says": "That was Jory, in the front row.", "then": "row"}, {"says": "I heard it too.", "then": "row"}]
             },
             {
               "id": "row",
-              "says": "For the back of the race. Well. How about that. The Stewards say that they cannot give me a cup, because there were only two of us, and we both came last. So they have given it to you.",
-              "choices": [
-                { "says": "We could share it.", "then": "share" },
-                { "says": "It was a good race.", "leads": "end" }
-              ]
+              "says": "He was cheering for me? After all these years, I finally know what that feels like. Oh, and the Stewards have a problem. They can't decide who won, because we both came last. So they'd like you to have the prize.",
+              "choices": [{"says": "We should share it.", "then": "share"}, {"says": "It was a great race, Tam.", "leads": "end"}]
             },
             {
               "id": "share",
-              "says": "No. I have eleven. The ring sent this, too. It has never sent anybody anything. I think that it liked being gone through slowly.",
-              "choices": [
-                { "says": "Thank you, Tam.", "leads": "end" }
-              ]
+              "says": "No, you keep it. I've got enough cups. It's a halo for your ship. It came from the ring at The Hairpin, which has never given anybody anything before. Vesna thinks it liked having visitors who weren't in a hurry.",
+              "choices": [{"says": "Thank you, Tam. Enjoy your retirement.", "leads": "end"}]
             }
           ]
         }

@@ -11,8 +11,7 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-- [ ] Rewrite every story and conversation in direct, simple, natural English with a touch of personality. Brief, and never more than a minute to read before the pilot can answer
-- [ ] Teach the dialogue tool the same style, so new stories come out that way too
+Nothing at the moment.
 
 ## Later
 
@@ -67,4 +66,5 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] Quicker buttons and lists when the mouse is free, and no more missed clicks on the map
 - [x] Themed solar systems: ice, fire, clouds, forest, Buddhist, Maya and Roman, each with its own stations, ships, skies and buildings. Three of them are new systems, which makes thirteen
 - [x] Every faction has a home system, and its ships visit other systems as enemies, neutrals or friends
+- [x] Every story and conversation rewritten in direct, simple, natural English, and the dialogue tool told to write the same way
 - [x] Changing how factions get on: carry peace offers, spread rumours, finish stories, and be careful who you shoot

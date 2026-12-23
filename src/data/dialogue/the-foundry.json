@@ -1,185 +1,137 @@
 {
   "formatVersion": 1,
   "system": "the-foundry",
-  "theme": "Work, and what it is for.",
+  "theme": "People who take pride in their work.",
   "author": "Claude",
   "people": [
-    { "id": "bet", "name": "Bet Harrow", "role": "Shop steward, floor nine hundred and four", "station": "works-number-one" },
-    { "id": "lorcan", "name": "Lorcan Pyke", "role": "Counts bolts. Is one short", "station": "the-tally-office" },
-    { "id": "sunny", "name": "Sunny Adair", "role": "Goes in between breaths", "station": "bellows-intake" },
-    { "id": "moss", "name": "Moss", "role": "Pours iron. Seldom speaks", "station": "cold-corner" }
+    { "id": "bet", "name": "Bet Harrow", "role": "Runs the union, and most of the meetings", "station": "works-number-one" },
+    { "id": "lorcan", "name": "Lorcan Pyke", "role": "Has counted every bolt ever made here", "station": "the-tally-office" },
+    { "id": "sunny", "name": "Sunny Adair", "role": "Repairs the gas pumps when the planet lets them", "station": "bellows-intake" },
+    { "id": "moss", "name": "Moss", "role": "Pours iron. A person of few words", "station": "cold-corner" }
   ],
   "conversations": [
     {
       "id": "bet-meeting",
       "who": "bet",
-      "about": "A meeting about meetings",
+      "about": "Too many meetings",
       "nodes": [
         {
           "id": "start",
-          "says": "You are not in the union. It is all right, nobody is perfect. We have a meeting now, about whether there are too many meetings.",
-          "choices": [
-            { "says": "Are there?", "then": "are" },
-            { "says": "I will not keep you." }
-          ]
+          "says": "You've come at a good time. We're about to have a meeting to decide whether we have too many meetings.",
+          "choices": [{"says": "Do you have too many?", "then": "are"}, {"says": "I won't keep you, then."}]
         },
         {
           "id": "are",
-          "says": "That is what the last three were about. It is very close. Tea helps, and there is no tea unless it is a meeting, so you see the problem.",
-          "choices": [
-            { "says": "You could just have tea.", "then": "tea" },
-            { "says": "I do see." }
-          ]
+          "says": "Well, the last three meetings were about that as well, so probably. The trouble is that we only get free tea when there's a meeting. So nobody ever votes against them.",
+          "choices": [{"says": "Couldn't you just have the tea?", "then": "tea"}, {"says": "I see the problem."}]
         },
         {
           "id": "tea",
-          "says": "I am going to put that forward. I shall say it was a comrade from outside. They will want a meeting about it.",
-          "choices": [
-            { "says": "Good luck." }
-          ]
+          "says": "Just the tea? With no meeting? That's a brilliant idea. I'll suggest it today, and I'll say that it came from you. They'll want to have a meeting about it.",
+          "choices": [{"says": "Good luck."}]
         }
       ]
     },
     {
       "id": "bet-under",
       "who": "bet",
-      "about": "The Undercutters",
+      "about": "Cheap copies",
       "nodes": [
         {
           "id": "start",
-          "says": "See this bolt? Ours. See this one? Theirs. Go on, squeeze it.",
-          "choices": [
-            { "says": "It bent.", "then": "bent" },
-            { "says": "I would rather not." }
-          ]
+          "says": "I want to show you something. Here are two bolts. This one is ours, and this one was made by the Undercutters. Squeeze theirs.",
+          "choices": [{"says": "It bent!", "then": "bent"}, {"says": "I'd rather not."}]
         },
         {
           "id": "bent",
-          "says": "Now think of it holding a door shut, with you on the inside. That is what half the price means. If you see one of their haulers out past the clinker, I would not be sad if it lost its turrets.",
-          "choices": [
-            { "says": "What does it carry?", "then": "carry" },
-            { "says": "I will think about it." }
-          ]
+          "says": "And people build ships with those! They steal our designs, and they make everything out of rubbish. If you ever see their cargo ship and feel like shooting its turrets off, I won't be upset.",
+          "choices": [{"says": "What does it carry?", "then": "carry"}, {"says": "I'll think about it."}]
         },
         {
           "id": "carry",
-          "says": "Machinery and electronics. All ours, with the numbers filed off. Finders keepers, as far as floor nine hundred and four is concerned.",
-          "choices": [
-            { "says": "Noted." }
-          ]
+          "says": "Machinery and electronics, and most of it was stolen from us. If you get into the hold, you can keep whatever you find. I'd just like it not to be theirs any more.",
+          "choices": [{"says": "Good to know."}]
         }
       ]
     },
     {
       "id": "lorcan-bolt",
       "who": "lorcan",
-      "about": "One bolt",
+      "about": "Counting bolts",
       "nodes": [
         {
           "id": "start",
-          "says": "Nine hundred million, four hundred and twelve thousand, and six. Do not say a number. Please. Whatever you say next, do not let it be a number.",
-          "choices": [
-            { "says": "Hello.", "then": "hello" },
-            { "says": "Seven.", "then": "seven" }
-          ]
+          "says": "Nine hundred million, four hundred and twelve thousand, and six. Please don't say any numbers! I'm in the middle of counting.",
+          "choices": [{"says": "Hello.", "then": "hello"}, {"says": "Seven.", "then": "seven"}]
         },
         {
           "id": "hello",
-          "says": "Thank you. Thank you. You have no idea. There. Written down. We are one bolt short, you see. We always have been. Since the first day.",
-          "choices": [
-            { "says": "Does it matter?", "then": "matter" },
-            { "says": "I hope you find it." }
-          ]
+          "says": "Thank you. There, I've written it down, so we can talk now. I'm counting every bolt that has ever been made here. The books say that there's one missing, and I'm going to find out where it went.",
+          "choices": [{"says": "Does one bolt really matter?", "then": "matter"}, {"says": "I hope you find it."}]
         },
         {
           "id": "seven",
-          "says": "That is the cruellest thing anybody has said to me this week, and I sit next to accounts.",
-          "choices": [
-            { "says": "I am so sorry.", "then": "hello" }
-          ]
+          "says": "Six... seven... no... Oh, that was cruel. Do you know how long that took me? You're worse than the people in accounts.",
+          "choices": [{"says": "I'm really sorry.", "then": "hello"}]
         },
         {
           "id": "matter",
-          "says": "Somewhere there is a thing with a bolt missing, and it has been holding for two hundred years on the other three. I would like to thank it. And then I would like it to have its bolt.",
-          "choices": [
-            { "says": "You are a good man, Lorcan." }
-          ]
+          "says": "It does to me. Somebody made that bolt, and did it properly, and then it just disappeared. My friends tell me to forget it. But I'd sleep better if I knew.",
+          "choices": [{"says": "You're good at your job, Lorcan."}]
         }
       ]
     },
     {
       "id": "sunny-breath",
       "who": "sunny",
-      "about": "Breathing in",
+      "about": "The planet that breathes",
       "nodes": [
         {
           "id": "start",
-          "says": "Listen. There. That is it breathing out. We have about nineteen hours. I was going to have a bath.",
-          "choices": [
-            { "says": "What happens when it breathes in?", "then": "in" },
-            { "says": "Enjoy your bath." }
-          ]
+          "says": "Can you hear that? That's the planet breathing out. It'll do that for about nineteen hours, and then it'll breathe in again. I might have time for a bath.",
+          "choices": [{"says": "What happens when it breathes in?", "then": "in"}, {"says": "Enjoy your bath."}]
         },
         {
           "id": "in",
-          "says": "Everything not tied down goes to visit it. We lost a piano. I know, I know, who has a piano. We did. We were very happy.",
-          "choices": [
-            { "says": "Did it ever come back?", "then": "back" },
-            { "says": "I will tie my ship down." }
-          ]
+          "says": "It sucks in anything that isn't tied down. We've lost chairs, tools and a piano. It was a nice piano, too. We used to have a sing-song on Fridays.",
+          "choices": [{"says": "Did you ever get the piano back?", "then": "back"}, {"says": "I'll make sure my ship is tied down."}]
         },
         {
           "id": "back",
-          "says": "One note. About a year later, at night, from a long way down. We all heard it. Nobody has said anything about it since.",
-          "choices": [
-            { "says": "Which note?", "then": "which" },
-            { "says": "I believe you." }
-          ]
+          "says": "No. But one night, about a year later, we heard somebody playing it. It was coming from deep down inside the planet. Nobody here likes to talk about it.",
+          "choices": [{"says": "What were they playing?", "then": "which"}, {"says": "I believe you."}]
         },
         {
           "id": "which",
-          "says": "I could hum it. But then you would have it as well.",
-          "choices": [
-            { "says": "Best not." }
-          ]
+          "says": "One of the songs that we used to sing on Fridays. And they were playing it better than we ever did, which hurt a bit.",
+          "choices": [{"says": "I think I'd better go."}]
         }
       ]
     },
     {
       "id": "moss-iron",
       "who": "moss",
-      "about": "Iron",
+      "about": "Making a bell",
       "nodes": [
         {
           "id": "start",
-          "says": "Hot.",
-          "choices": [
-            { "says": "It is, rather.", "then": "rather" },
-            { "says": "What are you making?", "then": "making" }
-          ]
+          "says": "Hello. Mind your feet. That's hot.",
+          "choices": [{"says": "It certainly is!", "then": "rather"}, {"says": "What are you making?", "then": "making"}]
         },
         {
           "id": "rather",
-          "says": "Colder over there.",
-          "choices": [
-            { "says": "What are you making?", "then": "making" },
-            { "says": "Thank you, Moss." }
-          ]
+          "says": "It's cooler over there, if you want to sit down.",
+          "choices": [{"says": "What are you making?", "then": "making"}, {"says": "Thank you, Moss."}]
         },
         {
           "id": "making",
-          "says": "Bell.",
-          "choices": [
-            { "says": "Who is it for?", "then": "who" },
-            { "says": "It is beautiful." }
-          ]
+          "says": "A bell.",
+          "choices": [{"says": "Who is it for?", "then": "who"}, {"says": "It's beautiful."}]
         },
         {
           "id": "who",
-          "says": "Nobody asked for it. Seemed like there should be one.",
-          "choices": [
-            { "says": "There should." }
-          ]
+          "says": "Nobody. We make bolts all day, every day. I wanted to make something that sounds nice.",
+          "choices": [{"says": "I can't wait to hear it."}]
         }
       ]
     }
@@ -188,37 +140,28 @@
     {
       "id": "the-missing-bolt",
       "name": "The Missing Bolt",
-      "description": "The Foundry has been one bolt short since the day it opened. Lorcan Pyke thinks that he has found out where it went.",
+      "description": "Lorcan Pyke is one bolt short, and he thinks he knows where it went.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Lorcan Pyke has found",
+          "task": "Ask Lorcan Pyke about the missing bolt",
           "do": "talk",
           "who": "lorcan",
           "nodes": [
             {
               "id": "start",
-              "says": "I have it. I have it. Not the bolt. The day. Look, the first shift, the very first page. They made four thousand bolts and counted four thousand. And then there is a line in pencil, and it says, less one.",
-              "choices": [
-                { "says": "Less one for what?", "then": "what" },
-                { "says": "Perhaps somebody dropped it.", "then": "dropped" }
-              ]
+              "says": "I've got something! I went back to the very first page of the books, from the first day we opened. They made four thousand bolts that day. Then somebody has written underneath, in pencil, less one.",
+              "choices": [{"says": "What happened to that one?", "then": "what"}, {"says": "Maybe somebody dropped it.", "then": "dropped"}]
             },
             {
               "id": "dropped",
-              "says": "That is what everybody says. But you do not write down a bolt that you dropped. You write down a bolt that you gave.",
-              "choices": [
-                { "says": "Gave to whom?", "then": "what" },
-                { "says": "I must be going." }
-              ]
+              "says": "I thought of that. But people drop bolts all the time, and nobody writes it down. I think somebody took this one on purpose, and wanted people to know.",
+              "choices": [{"says": "What else does it say?", "then": "what"}, {"says": "Sorry, I have to go."}]
             },
             {
               "id": "what",
-              "says": "It only says, Batch Nine. That was a ship. The strongest that was ever made here, and it was never seen again. It is down on Quench somewhere. Would you look? I would go, but I am in the middle of a number.",
-              "choices": [
-                { "says": "I will look.", "leads": "next" },
-                { "says": "Not just now." }
-              ]
+              "says": "It says Batch Nine, and that's all. Batch Nine was a ship that they made here, and it disappeared. People say that it's down on Quench, under the steam. Could you go and look at it for me? I'd go, but I'd lose count.",
+              "choices": [{"says": "I'll go and look.", "leads": "next"}, {"says": "Not right now."}]
             }
           ]
         },
@@ -231,32 +174,23 @@
           "nodes": [
             {
               "id": "start",
-              "says": "Tell me slowly. I want to write it down.",
-              "choices": [
-                { "says": "It was cast in one piece. There is no door.", "then": "door" }
-              ]
+              "says": "You found it! Tell me everything. I'll write it down.",
+              "choices": [{"says": "It's all one piece of metal. They forgot to make a door.", "then": "door"}]
             },
             {
               "id": "door",
-              "says": "No door. Then the crew were never in it. Then where did they go? Wait. Wait. They would have been on the floor when it was poured. All of them. They would have seen that there was no way in, and somebody would have had to say so to the owners.",
-              "choices": [
-                { "says": "And the owners were not pleased.", "then": "owners" }
-              ]
+              "says": "No door? So the owners made a ship that nobody could get out of. And if the workers had been inside when they poured the metal... They must have seen that it wasn't safe, and refused to get in.",
+              "choices": [{"says": "I don't think the owners liked that.", "then": "owners"}]
             },
             {
               "id": "owners",
-              "says": "They walked out. That was the first strike. That was the union. There is a bolt in the picture, over the platform in the hall, in a little frame. I have walked under it every day for thirty years. I thought it was art.",
-              "choices": [
-                { "says": "Then you know where it is.", "then": "know" }
-              ]
+              "says": "No, they didn't! That was the day of the first strike. Everyone walked out together, and that's how the union began. And I've just remembered something. There's a bolt in a frame on the wall of the union hall. I've walked past it every day for thirty years!",
+              "choices": [{"says": "Then that's your missing bolt.", "then": "know"}]
             },
             {
               "id": "know",
-              "says": "Bet Harrow has the key to that frame. And the Undercutters have wanted that hall for years. If they hear that I have been asking, they will come for it. Would you see to them first?",
-              "choices": [
-                { "says": "Leave them to me.", "leads": "next" },
-                { "says": "I will just go and see Bet.", "leads": "bet" }
-              ]
+              "says": "It must be! Bet Harrow has the key to the frame, so we need to ask her. But the Undercutters hate the union, and they've been hanging about near the hall. I'd feel safer if somebody chased them off first.",
+              "choices": [{"says": "I'll chase them off.", "leads": "next"}, {"says": "I'll just go and talk to Bet.", "leads": "bet"}]
             }
           ]
         },
@@ -266,48 +200,29 @@
           "do": "defeat",
           "count": 4,
           "faction": "undercutters",
-          "reward": {
-            "credits": 1400,
-            "standing": [
-              { "faction": "foundry-union", "by": 6 }
-            ]
-          }
+          "reward": { "credits": 1400, "standing": [{"faction": "foundry-union", "by": 6}] }
         },
         {
           "id": "bet",
           "task": "Ask Bet Harrow about the bolt in the hall",
-          "reward": {
-            "finery": "figurehead",
-            "credits": 1800,
-            "standing": [
-              { "faction": "foundry-union", "by": 16 }
-            ]
-          },
+          "reward": { "finery": "figurehead", "credits": 1800, "standing": [{"faction": "foundry-union", "by": 16}] },
           "do": "talk",
           "who": "bet",
           "nodes": [
             {
               "id": "start",
-              "says": "He wants to count it. Two hundred years, and somebody finally wants to count it. You know that if I give it back, the numbers come out even, and he has nothing to do.",
-              "choices": [
-                { "says": "He would like to thank it.", "then": "thank" },
-                { "says": "Then keep it.", "then": "keep" }
-              ]
+              "says": "So Lorcan has worked it out! Yes, that's the missing bolt. The workers took it on the day of the first strike, to remember it by. I've always known. I just didn't have the heart to tell him, because he loves looking for it.",
+              "choices": [{"says": "He only wants to know that it's safe.", "then": "thank"}, {"says": "Then maybe he shouldn't have it.", "then": "keep"}]
             },
             {
               "id": "thank",
-              "says": "Oh, for goodness' sake. Now I have something in my eye. Here is what we will do. It stays on the wall, and he comes to see it, every payday. And in the book he can write, not missing. On loan.",
-              "choices": [
-                { "says": "I will tell him.", "leads": "end" },
-                { "says": "That is a good answer.", "leads": "end" }
-              ]
+              "says": "Then he can come and see it any time he likes. It'll stay on our wall, because it belongs to everybody. And he can write in his book that it isn't missing. We've just borrowed it.",
+              "choices": [{"says": "I'll tell him.", "leads": "end"}, {"says": "He'll like that.", "leads": "end"}]
             },
             {
               "id": "keep",
-              "says": "That is what I would have said at your age. No. He has been one short his whole life. He can come and hold it whenever he likes, and he can write down that it was only ever lent.",
-              "choices": [
-                { "says": "That is kind.", "leads": "end" }
-              ]
+              "says": "No, he's earned it. He's the only person who ever cared enough to look. I'll take it down on Friday, and he can hold it. Then it goes back on the wall, and he can write in his book that we borrowed it.",
+              "choices": [{"says": "That's kind of you, Bet.", "leads": "end"}]
             }
           ]
         }

@@ -1,147 +1,111 @@
 {
   "formatVersion": 1,
   "system": "the-hush",
-  "theme": "Questions that are better than their answers.",
+  "theme": "Trying to work out who was here before us.",
   "author": "Claude",
   "people": [
-    { "id": "quill", "name": "Professor Anselm Quill", "role": "Head of Dig Site Nine, on most days", "station": "dig-site-nine" },
+    { "id": "quill", "name": "Professor Anselm Quill", "role": "In charge of Dig Site Nine, most of the time", "station": "dig-site-nine" },
     { "id": "bea", "name": "Bea Okonkwo", "role": "Does the actual digging", "station": "dig-site-nine" },
-    { "id": "tamsin", "name": "Tamsin Reed", "role": "Head rowkeeper. Has forgotten why", "station": "rowkeepers-rest" }
+    { "id": "tamsin", "name": "Tamsin Reed", "role": "Looks after eleven million trees", "station": "rowkeepers-rest" }
   ],
   "conversations": [
     {
       "id": "quill-theory",
       "who": "quill",
-      "about": "Theory number thirty-one",
+      "about": "Who built the pyramids?",
       "nodes": [
         {
           "id": "start",
-          "says": "Ah! A fresh mind. Quickly, before you learn anything. Why would somebody build two pyramids, point to point, and then leave?",
+          "says": "Ah, somebody new! You're just the person I need. There are two giant pyramids out there, joined at the bottom and floating in space. Why do you think somebody built them?",
           "choices": [
-            { "says": "To see if they could?", "then": "could" },
+            { "says": "To show that they could?", "then": "could" },
             { "says": "To mark a place?", "then": "mark" },
             { "says": "I have no idea.", "then": "none" }
           ]
         },
         {
           "id": "could",
-          "says": "Theory four. It has three supporters, and they are not speaking to each other.",
-          "choices": [
-            { "says": "What do you think?", "then": "think" },
-            { "says": "I will leave you to it." }
-          ]
+          "says": "That's theory number four. Three of my colleagues believe it. Sadly, they've stopped speaking to each other, so it hasn't got very far.",
+          "choices": [{"says": "What do you think?", "then": "think"}, {"says": "I'll leave you to it."}]
         },
         {
           "id": "mark",
-          "says": "Theory eleven! We rather like eleven. But mark it for whom?",
-          "choices": [
-            { "says": "What do you think?", "then": "think" },
-            { "says": "For whoever came next." }
-          ]
+          "says": "That's theory number eleven, and it's one of the better ones. But who would they be marking it for?",
+          "choices": [{"says": "What do you think?", "then": "think"}, {"says": "Maybe for whoever came next."}]
         },
         {
           "id": "none",
-          "says": "That is theory thirty-one. I believe it is the front runner.",
-          "choices": [
-            { "says": "What do you think?", "then": "think" },
-            { "says": "Glad to help." }
-          ]
+          "says": "That's theory number thirty-one. It's by far the most popular. Nobody has ever proved it wrong.",
+          "choices": [{"says": "What do you think?", "then": "think"}, {"says": "Glad I could help."}]
         },
         {
           "id": "think",
-          "says": "I think it opens. I think the stones round it are a doorbell, and it wants all of them rung before the first has stopped. I am not allowed to say so, because site six tried it.",
-          "choices": [
-            { "says": "What happened to site six?", "then": "six" },
-            { "says": "Interesting." }
-          ]
+          "says": "I think there's a way in. There are stones floating round it that light up if you go near them. I believe that if you light all of them, quickly, one after another, it will open. I'm not allowed to try it, because of what happened at dig site six.",
+          "choices": [{"says": "What happened at site six?", "then": "six"}, {"says": "That's interesting. Thanks."}]
         },
         {
           "id": "six",
-          "says": "We do not discuss sites one to eight.",
-          "choices": [
-            { "says": "Of course not." }
-          ]
+          "says": "It opened. Then it closed again, and nobody had written down who was inside. They all got out, but we don't talk about it at parties.",
+          "choices": [{"says": "I see."}]
         }
       ]
     },
     {
       "id": "bea-worm",
       "who": "bea",
-      "about": "What not to do",
+      "about": "The giant worm",
       "nodes": [
         {
           "id": "start",
-          "says": "You have flown through The Pavement? No? Good. Do not.",
-          "choices": [
-            { "says": "Why not?", "then": "why" },
-            { "says": "I was not planning to." }
-          ]
+          "says": "Before you go anywhere, have you flown through the asteroid field here? The one we call The Pavement? Because you really shouldn't.",
+          "choices": [{"says": "Why not?", "then": "why"}, {"says": "I wasn't planning to."}]
         },
         {
           "id": "why",
-          "says": "It hears engines. It is about as long as this station and it hears engines. We lost a digger, a shed and a very good kettle.",
-          "choices": [
-            { "says": "How do you get past it?", "then": "past" },
-            { "says": "I am sorry about the kettle." }
-          ]
+          "says": "There's a giant worm in it. It's blind, but it can hear engines, and it eats ships. It has eaten a digger, a shed and my favourite kettle.",
+          "choices": [{"says": "How do I get past it?", "then": "past"}, {"says": "I'm sorry about your kettle."}]
         },
         {
           "id": "past",
-          "says": "Cut your engine and drift. To a worm, a quiet ship is just another stone. And if it does get you, shoot. It has never been shot from that side before.",
-          "choices": [
-            { "says": "You have thought about this.", "then": "kettle" }
-          ]
+          "says": "Turn your engine off and drift. If it can't hear you, it'll leave you alone. If it does swallow you, start shooting. It's soft on the inside, and it'll spit you out.",
+          "choices": [{"says": "You've really thought about this.", "then": "kettle"}]
         },
         {
           "id": "kettle",
-          "says": "I want my kettle back.",
-          "choices": [
-            { "says": "If I see it, it is yours." }
-          ]
+          "says": "I've had a lot of time to think. I can't make tea any more.",
+          "choices": [{"says": "If I find your kettle, I'll bring it back."}]
         }
       ]
     },
     {
       "id": "tamsin-trees",
       "who": "tamsin",
-      "about": "Watering",
+      "about": "Watering the trees",
       "nodes": [
         {
           "id": "start",
-          "says": "You will have to talk while I walk. The rows do not water themselves. Well. We have never dared to find out.",
-          "choices": [
-            { "says": "Who planted them?", "then": "who" },
-            { "says": "How many are there?", "then": "many" }
-          ]
+          "says": "Hello! Do you mind if we walk while we talk? I have a lot of trees to water before dinner.",
+          "choices": [{"says": "Who planted them all?", "then": "who"}, {"says": "How many trees are there?", "then": "many"}]
         },
         {
           "id": "who",
-          "says": "Nobody knows. We came to study that. I had a grant. I had a very good question written on a card, and then one evening a tree looked thirsty.",
-          "choices": [
-            { "says": "And that was that.", "then": "that" },
-            { "says": "What was the question?", "then": "question" }
-          ]
+          "says": "Nobody knows. They were already here, in perfect rows, when we arrived. I came to study them for a year. Then one day a tree looked thirsty, so I watered it.",
+          "choices": [{"says": "And you never stopped?", "then": "that"}, {"says": "What were you meant to be studying?", "then": "question"}]
         },
         {
           "id": "many",
-          "says": "I lost count at eleven million. I started again. I find I am less upset about it each time.",
-          "choices": [
-            { "says": "Do you ever leave?", "then": "that" }
-          ]
+          "says": "About eleven million. I tried to count them once, but I sneezed and lost my place.",
+          "choices": [{"says": "Don't you ever go home?", "then": "that"}]
         },
         {
           "id": "that",
-          "says": "I went home once. I stood in a wood where the trees had come up anyhow, and I had to sit down.",
-          "choices": [
-            { "says": "I had better let you work." }
-          ]
+          "says": "I went home once, for a week. All I could think about was the trees. So now I live here, and I write to my mother on Sundays. She thinks I'm very strange, but she did ask for some seeds.",
+          "choices": [{"says": "I should let you get on."}]
         },
         {
           "id": "question",
-          "says": "I use the card to scrape the mud off my boots. I am sure it was a good one.",
-          "choices": [
-            { "says": "I am sure it was." }
-          ]
+          "says": "How the trees stay in such straight lines. I still don't know. I've been too busy looking after them to find out.",
+          "choices": [{"says": "That's as good a reason as any."}]
         }
       ]
     }
@@ -150,68 +114,54 @@
     {
       "id": "one-star-too-many",
       "name": "One Star Too Many",
-      "description": "The people who left The Hush counted the stars, and did not like the total. Professor Quill would like it checked.",
+      "description": "Professor Quill has found some very old writing about a star that shouldn't have been there.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Professor Quill has worked out",
+          "task": "Ask Professor Quill about the old writing",
           "do": "talk",
           "who": "quill",
           "nodes": [
             {
               "id": "start",
-              "says": "You have a ship, and you are not a scholar. Those are exactly the two things I need. I have read the wall. Part of it. The part that is not on fire.",
-              "choices": [
-                { "says": "What does it say?", "then": "say" },
-                { "says": "I will come back." }
-              ]
+              "says": "You have a ship, and you're not busy arguing with anybody. You're exactly who I need! I've managed to read some of the writing that the people who built this place left behind.",
+              "choices": [{"says": "What does it say?", "then": "say"}, {"says": "I'll come back later."}]
             },
             {
               "id": "say",
-              "says": "That they counted the stars and found one too many. Now, I do not know how many stars you think there are. But I should like to know how anybody could be surprised by one.",
-              "choices": [
-                { "says": "Which one was it?", "then": "which" }
-              ]
+              "says": "They were counting the stars one night, and they found a new one. It worried them so much that they all left home to go and look at it. I want to know which star it was.",
+              "choices": [{"says": "How can we find out?", "then": "which"}]
             },
             {
               "id": "which",
-              "says": "Exactly! I think it is written down, in three places, so that nobody could read it by accident. The Long Answer. The Patient One. And a house at the end of the rows, on Last Garden.",
-              "choices": [
-                { "says": "I will go and look.", "leads": "next" },
-                { "says": "That sounds like a lot of flying." }
-              ]
+              "says": "I think the answer was written down in three different places. One part is on The Long Answer, one is on The Patient One, and the last is at an old house on the planet Last Garden. Could you go and photograph all three?",
+              "choices": [{"says": "I'll go and look.", "leads": "next"}, {"says": "That sounds like a lot of flying."}]
             }
           ]
         },
-        { "id": "answer", "task": "Look at The Long Answer", "do": "go", "to": "the-long-answer" },
-        { "id": "patient", "task": "Look at The Patient One", "do": "go", "to": "the-patient-one" },
+        { "id": "answer", "task": "Fly to The Long Answer", "do": "go", "to": "the-long-answer" },
+        { "id": "patient", "task": "Fly to The Patient One", "do": "go", "to": "the-patient-one" },
         { "id": "garden", "task": "Find the Gardener's House, down on Last Garden", "do": "go", "to": "the-gardener" },
         {
           "id": "report",
-          "task": "Take what you have seen to Professor Quill",
+          "task": "Show Professor Quill what you found",
           "do": "talk",
           "who": "quill",
           "nodes": [
             {
               "id": "start",
-              "says": "Give it here. Yes. Yes. Oh, that is not a sum at all. Those are directions. Look. The extra star is not up there. It is a lamp.",
-              "choices": [
-                { "says": "A lamp?", "then": "lamp" }
-              ]
+              "says": "Let me see the pictures. Yes... yes... oh! These aren't sums at all. They're directions! They tell you how to get to the new star. And it isn't a star. It's a lamp.",
+              "choices": [{"says": "A lamp? Who lit it?", "then": "lamp"}]
             },
             {
               "id": "lamp",
-              "says": "Somebody lit a light where there had not been one, and these people saw it, and it was sixty thousand years too early. They went to ask it why. There is only one lamp that I know of beside a wormhole.",
-              "choices": [
-                { "says": "Lantern Station.", "then": "lantern" }
-              ]
+              "says": "I don't know, and nor did they. They saw a light where nobody should have been, and they wanted to find out who had lit it. That was sixty thousand years ago. I only know of one lamp in that direction, and it's next to a wormhole.",
+              "choices": [{"says": "Lantern Station.", "then": "lantern"}]
             },
             {
               "id": "lantern",
-              "says": "Go and ask the keeper how old it is. Be tactful. I am told it is a hundred and twelve years old, and I am also told that nobody has ever checked.",
-              "choices": [
-                { "says": "I will ask.", "leads": "next" }
-              ]
+              "says": "Exactly. Could you go and ask the keeper how old their lamp is? They say it's a hundred and twelve years old. I think it's a lot older than that.",
+              "choices": [{"says": "I'll go and ask.", "leads": "next"}]
             }
           ]
         },
@@ -223,62 +173,45 @@
           "nodes": [
             {
               "id": "start",
-              "says": "How old is it? A hundred and twelve years. It says so on the plate. Why do you look like that?",
-              "choices": [
-                { "says": "Can I see the plate?", "then": "plate" }
-              ]
+              "says": "The lamp? It's a hundred and twelve years old. It says so on the brass plate, look. I polish it every week. Why do you ask?",
+              "choices": [{"says": "Can I read the plate?", "then": "plate"}]
             },
             {
               "id": "plate",
-              "says": "There. Hm. I have polished that every week of my life. It says a hundred and twelve years since it was found. It was already lit. It was already lit when we got here.",
+              "says": "Of course. It says, found a hundred and twelve years ago... Wait a minute. Found! It doesn't say built. All these years I've been polishing that word, and I never thought about it. It was already lit when we got here.",
               "choices": [
-                { "says": "Somebody was keeping it for you.", "then": "keeping" },
-                { "says": "Some people came to ask it why.", "then": "keeping" }
+                { "says": "Somebody else was looking after it before you.", "then": "keeping" },
+                { "says": "Some people came a very long way to see it.", "then": "keeping" }
               ]
             },
             {
               "id": "keeping",
-              "says": "Then I am not the first keeper. I am not even the tenth. You do not know how much better that makes me feel. There is a thing under the lamp that has always pointed the same way. I think you had better show it to your professor.",
-              "choices": [
-                { "says": "I will take care of it.", "leads": "next" }
-              ]
+              "says": "So there were other keepers, long before us. Do you know, I'm really happy about that. There's an odd machine under the lamp that always points the same way. We never knew what it was for. Take it to your professor. It might help.",
+              "choices": [{"says": "Thank you. I'll look after it.", "leads": "next"}]
             }
           ]
         },
         {
           "id": "end",
-          "task": "Take it to Professor Quill",
-          "reward": {
-            "part": "engine-lodestar",
-            "credits": 2500,
-            "standing": [
-              { "faction": "the-scholars", "by": 20 }
-            ]
-          },
+          "task": "Take the machine to Professor Quill",
+          "reward": { "part": "engine-lodestar", "credits": 2500, "standing": [{"faction": "the-scholars", "by": 20}] },
           "do": "talk",
           "who": "quill",
           "nodes": [
             {
               "id": "start",
-              "says": "Under the lamp. Pointing. Of course. They did not leave it behind. They left it running, so that somebody could follow. It is an engine, my friend. It is a very old, very patient engine.",
-              "choices": [
-                { "says": "Where does it point?", "then": "where" },
-                { "says": "Do you want to follow it?", "then": "follow" }
-              ]
+              "says": "This was under the lamp? Oh, this is wonderful! It's an engine, and it's still running after sixty thousand years. They left it there so that anybody who found it could follow them.",
+              "choices": [{"says": "Where does it want to go?", "then": "where"}, {"says": "Do you want to follow it?", "then": "follow"}]
             },
             {
               "id": "where",
-              "says": "Out. Past all the doors. I could calculate it, but I find I do not want to. I have thirty theories to apologise to.",
-              "choices": [
-                { "says": "Then I will go and see.", "leads": "end" }
-              ]
+              "says": "A long way from here. I could work out exactly where, but I think you should go and see for yourself. I'll fit it to your ship. I just need to tell thirty people that their theories are wrong, and I'm looking forward to it.",
+              "choices": [{"says": "Then I'll go and find out.", "leads": "end"}]
             },
             {
               "id": "follow",
-              "says": "With my knees? No. You go. Write to me. Tell me it was theory thirty-one.",
-              "choices": [
-                { "says": "I will write.", "leads": "end" }
-              ]
+              "says": "I'd love to, but my knees won't let me. You go. I'll fit it to your ship for you. Promise that you'll write and tell me what you find.",
+              "choices": [{"says": "I promise.", "leads": "end"}]
             }
           ]
         }
@@ -286,53 +219,39 @@
     },
     {
       "id": "strict-about-visitors",
-      "name": "Strict About Visitors",
-      "description": "The Verger shoots at everybody. Tamsin Reed thinks it is only doing its job.",
+      "name": "The Ring That Shoots",
+      "description": "A robot ring shoots at everyone who flies past, except for Tamsin Reed and the other gardeners.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Tamsin Reed has noticed",
+          "task": "Ask Tamsin Reed about the robot ring",
           "do": "talk",
           "who": "tamsin",
           "nodes": [
             {
               "id": "start",
-              "says": "The big ring, the one that fires on people. It has never once fired on us. Forty years of rowkeepers going past with watering cans, and not a shot.",
-              "choices": [
-                { "says": "Why not?", "then": "why" },
-                { "says": "Lucky you." }
-              ]
+              "says": "Have you seen the big robot ring, The Verger? It shoots at everyone who goes near it. But it has never shot at us, not once in forty years. I think I've worked out why.",
+              "choices": [{"says": "Why is that?", "then": "why"}, {"says": "Lucky you."}]
             },
             {
               "id": "why",
-              "says": "I think it can tell who is looking after something and who is taking something. The Night Shift take things. They are digging up the roots now. They sell them as antiques. They are trees.",
-              "choices": [
-                { "says": "I will talk to them.", "then": "talk" },
-                { "says": "That is not my concern." }
-              ]
+              "says": "I think it's a guard. It leaves us alone because we look after the trees, and it shoots at people who come here to steal. A gang called the Night Shift are digging up our trees and selling them, and it can't stop them all.",
+              "choices": [{"says": "I could talk to them.", "then": "talk"}, {"says": "That's not my problem, sorry."}]
             },
             {
               "id": "talk",
-              "says": "Please do. With whatever you usually talk with. Five of them ought to carry the message.",
-              "choices": [
-                { "says": "They will hear it.", "leads": "next" },
-                { "says": "On reflection, no." }
-              ]
+              "says": "We've tried that, and they shot at us. I think you'll have to chase them away. If they lost five ships, they might decide that trees aren't worth the trouble.",
+              "choices": [{"says": "I'll do it.", "leads": "next"}, {"says": "Actually, I'd rather not."}]
             }
           ]
         },
         {
           "id": "shift",
-          "task": "Shoot down 5 ships of The Night Shift",
+          "task": "Shoot down 5 ships of the Night Shift",
           "do": "defeat",
           "count": 5,
           "faction": "night-shift",
-          "reward": {
-            "credits": 1600,
-            "standing": [
-              { "faction": "the-scholars", "by": 6 }
-            ]
-          }
+          "reward": { "credits": 1600, "standing": [{"faction": "the-scholars", "by": 6}] }
         },
         {
           "id": "pump",
@@ -346,37 +265,24 @@
         {
           "id": "end",
           "task": "Talk to Tamsin Reed at Rowkeeper's Rest",
-          "reward": {
-            "part": "shield-verger",
-            "finery": "runes",
-            "standing": [
-              { "faction": "the-scholars", "by": 12 }
-            ]
-          },
+          "reward": { "part": "shield-verger", "finery": "runes", "standing": [{"faction": "the-scholars", "by": 12}] },
           "do": "talk",
           "who": "tamsin",
           "nodes": [
             {
               "id": "start",
-              "says": "The water is running. Listen to that. And something came for you while you were away. It drifted in along the third row, very slowly, and stopped at the gate.",
-              "choices": [
-                { "says": "What is it?", "then": "what" }
-              ]
+              "says": "The pumps are working again, and the trees look better already. And something amazing happened while you were away. A machine floated in from space and stopped right outside our gate. I think it's for you.",
+              "choices": [{"says": "What is it?", "then": "what"}]
             },
             {
               "id": "what",
-              "says": "It has the same marks as the ring. I think it is a spare. I think you have been let in.",
-              "choices": [
-                { "says": "Do I have to water anything?", "then": "water" },
-                { "says": "I am honoured.", "leads": "end" }
-              ]
+              "says": "It's a shield, and it has the same markings as The Verger. I think it saw what you did for the trees, and this is how it says thank you. The scholars are very jealous.",
+              "choices": [{"says": "Does this mean I have to water the trees now?", "then": "water"}, {"says": "I'm honoured.", "leads": "end"}]
             },
             {
               "id": "water",
-              "says": "Everybody asks that, the first time.",
-              "choices": [
-                { "says": "I will take a can.", "leads": "end" }
-              ]
+              "says": "Only if you want to! But be careful. That's how it started with me.",
+              "choices": [{"says": "Go on, then. Pass me a watering can.", "leads": "end"}]
             }
           ]
         }

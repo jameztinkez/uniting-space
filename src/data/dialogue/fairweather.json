@@ -4,15 +4,15 @@
   "theme": "A letter that should have been delivered years ago.",
   "author": "Claude",
   "people": [
-    { "id": "odile", "name": "Odile Marsh", "role": "Postmaster of Fairweather", "station": "the-mooring" },
+    { "id": "posy", "name": "Posy Marlow", "role": "Postmaster of Fairweather", "station": "the-mooring" },
     { "id": "wren", "name": "Captain Wren Hale", "role": "Says he is on holiday", "station": "cloud-nine" },
     { "id": "bea", "name": "Bea Hale", "role": "Retired balloon maker", "station": "top-landing" },
     { "id": "jun", "name": "Jun Park", "role": "Runs the tea balloon", "station": "the-tea-balloon" }
   ],
   "conversations": [
     {
-      "id": "odile-post",
-      "who": "odile",
+      "id": "posy-post",
+      "who": "posy",
       "about": "Working for the post",
       "nodes": [
         {
@@ -120,13 +120,13 @@
     {
       "id": "lost-post",
       "name": "Lost Post",
-      "description": "Pirates have stolen a bag of post, and Odile Marsh wants it back.",
+      "description": "Pirates have stolen a bag of post, and Posy Marlow wants it back.",
       "steps": [
         {
           "id": "offer",
-          "task": "Ask Odile Marsh about the stolen post",
+          "task": "Ask Posy Marlow about the stolen post",
           "do": "talk",
-          "who": "odile",
+          "who": "posy",
           "nodes": [
             {
               "id": "start",
@@ -159,9 +159,9 @@
         },
         {
           "id": "letter",
-          "task": "Take the post bag back to Odile Marsh",
+          "task": "Take the post bag back to Posy Marlow",
           "do": "talk",
-          "who": "odile",
+          "who": "posy",
           "nodes": [
             {
               "id": "start",
@@ -242,14 +242,14 @@
             },
             {
               "id": "home",
-              "says": "Then you tell Odile Marsh that I made half the balloons she's using. If she won't let my boy visit his mother, I'll come up there and let the air out of them myself.",
+              "says": "Then you tell Posy Marlow that I made half the balloons she's using. If she won't let my boy visit his mother, I'll come up there and let the air out of them myself.",
               "choices": [{"says": "I'll tell her exactly that.", "leads": "next"}]
             }
           ]
         },
         {
           "id": "truce",
-          "task": "Ask Odile Marsh to let Wren Hale come home",
+          "task": "Ask Posy Marlow to let Wren Hale come home",
           "reward": {
             "finery": "balloon",
             "credits": 2200,
@@ -257,7 +257,7 @@
             "relations": [{"faction": "aeronauts", "with": "squall", "by": 35}]
           },
           "do": "talk",
-          "who": "odile",
+          "who": "posy",
           "nodes": [
             {
               "id": "start",
