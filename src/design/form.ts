@@ -70,7 +70,7 @@ const HIDDEN = new Set(['tap', 'id', 'formatVersion', 'leadsTo', 'abroad', 'stat
 const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 
 const NAMES: Record<string, string> = {
-  burning: 'Burning', dead: 'Dead', pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
+  burning: 'Burning', dead: 'Dead', burst: 'Blowing up, and stopped half way', pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
   crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
   township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', toybox: 'Toy box', siphon: 'Siphon, with a funnel underneath', wild: 'Alive', windup: 'Tin, with a key', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic', machine: 'Machines', toy: 'Toys', living: 'Living thing', pulse: 'Beating like a heart', teeth: 'Teeth, in two rows', flesh: 'Flesh', eye: 'An eye that watches pilots', lamp: 'A lamp that switches off now and then', clockwork: 'Clockwork', natural: 'Natural', panels: 'Metal panels', wood: 'Painted wood', ball: 'Ball', cube: 'Cube', broken: 'Broken in pieces',

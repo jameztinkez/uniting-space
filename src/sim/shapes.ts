@@ -29,6 +29,39 @@ const roundMax = (a: number, b: number, over: number): number => {
   return Math.max(a, b) + (near > 0 ? (near * near) / (over * 4) : 0);
 };
 
+/**
+ * The ways between things that all point away from the middle: in from outside where three of them meet, down to `round`
+ * metres from the middle, and from the foot of each of those to the next.
+ */
+const gapsBetween = (middles: Vec3[], free: (o: Vec3) => number, round: number, radius: number): Tunnel[] => {
+  const count = middles.length;
+  const meetings: { way: Vec3; of: number[] }[] = [];
+  for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) for (let k = j + 1; k < count; k++) {
+    const [a, b, c] = [middles[i]!, middles[j]!, middles[k]!];
+    const across = normalize(cross(sub(b, a), sub(c, a)));
+    for (const way of [across, scale(across, -1)]) {
+      const near = dot(way, a);
+      if (middles.every((m) => dot(way, m) <= near + 1e-6)) meetings.push({ way, of: [i, j, k] });
+    }
+  }
+  /** The narrowest it gets along a line, to each side. */
+  const width = (from: Vec3, to: Vec3): number => Math.min(...Array.from({ length: 24 }, (_, i) => free(add(from, scale(sub(to, from), i / 23)))));
+  const tunnels: Tunnel[] = [];
+  const open = meetings.filter(({ way }) => {
+    const path = [scale(way, round), scale(way, radius + 40)];
+    const bore = width(path[0]!, path[1]!) * 0.9;
+    if (bore > 250) tunnels.push({ path, bore });
+    return bore > 250;
+  });
+  open.forEach((a, i) => open.slice(i + 1).forEach((b) => {
+    if (a.of.filter((x) => b.of.includes(x)).length < 2) return;
+    const path = [0, 0.25, 0.5, 0.75, 1].map((t) => scale(normalize(add(scale(a.way, 1 - t), scale(b.way, t))), round));
+    const bore = Math.min(...path.slice(1).map((p, n) => width(path[n]!, p))) * 0.9;
+    if (bore > 120) tunnels.push({ path, bore });
+  }));
+  return tunnels;
+};
+
 /** How worn the edges of the pieces are. Any sharper, and they would be drawn like a saw. */
 const EDGE = 520;
 const PIECES = 7;
@@ -73,33 +106,7 @@ export const broken = (radius: number, heart: number, seed: number): Carve => {
     return heart > 0 ? Math.min(least, range - heart) : least;
   };
 
-  // Where three pieces meet.
-  const meetings: { way: Vec3; of: number[] }[] = [];
-  for (let i = 0; i < PIECES; i++) for (let j = i + 1; j < PIECES; j++) for (let k = j + 1; k < PIECES; k++) {
-    const [a, b, c] = [pieces[i]!.middle, pieces[j]!.middle, pieces[k]!.middle];
-    const across = normalize(cross(sub(b, a), sub(c, a)));
-    for (const way of [across, scale(across, -1)]) {
-      const near = dot(way, a);
-      if (pieces.every((p) => dot(way, p.middle) <= near + 1e-6)) meetings.push({ way, of: [i, j, k] });
-    }
-  }
-  /** The narrowest it gets along a line, to each side. */
-  const width = (from: Vec3, to: Vec3): number => Math.min(...Array.from({ length: 24 }, (_, i) => free(add(from, scale(sub(to, from), i / 23)))));
-  const tunnels: Tunnel[] = [];
-  const round = (heart + cavity) / 2;
-  const open = meetings.filter(({ way }) => {
-    const path = [scale(way, round), scale(way, radius + 40)];
-    const bore = width(path[0]!, path[1]!) * 0.9;
-    if (bore > 250) tunnels.push({ path, bore });
-    return bore > 250;
-  });
-  // And round the core from each of those to the next.
-  open.forEach((a, i) => open.slice(i + 1).forEach((b) => {
-    if (a.of.filter((x) => b.of.includes(x)).length < 2) return;
-    const path = [0, 0.25, 0.5, 0.75, 1].map((t) => scale(normalize(add(scale(a.way, 1 - t), scale(b.way, t))), round));
-    const bore = Math.min(...path.slice(1).map((p, n) => width(path[n]!, p))) * 0.9;
-    if (bore > 120) tunnels.push({ path, bore });
-  }));
+  const tunnels = gapsBetween(pieces.map((p) => p.middle), free, (heart + cavity) / 2, radius);
   return {
     reach: radius, burns: false, tunnels, free,
     hot: heart > 0 ? (o) => length(o) < heart + 60 : undefined,
@@ -112,4 +119,49 @@ export const broken = (radius: number, heart: number, seed: number): Carve => {
       return best.over > -150 ? normalize(best.at) : null;
     },
   };
+};
+
+/** How many clouds of fire an explosion throws out, and how softly the parts of one run into each other. */
+const PLUMES = 17;
+
+/** A star in the middle of blowing up: clouds of fire on narrow stalks, all pointing away from a white-hot core. */
+export const burst = (radius: number, heart: number): Carve => {
+  const roll = createRng(Math.round(radius + heart));
+  const soft = radius * 0.045;
+  const plumes = Array.from({ length: PLUMES }, (_, i) => {
+    const y = 1 - ((i + 0.5) / PLUMES) * 2;
+    const [ring, turn] = [Math.sqrt(1 - y * y), i * 2.4];
+    const middle = normalize(vec(Math.cos(turn) * ring + (roll() - 0.5) * 0.2, y + (roll() - 0.5) * 0.2, Math.sin(turn) * ring + (roll() - 0.5) * 0.2));
+    const size = 0.86 + roll() * 0.14;
+    // A stalk that widens into a head.
+    const balls = ([[0.33, 0.06], [0.4, 0.1], [0.49, 0.165], [0.59, 0.235], [0.69, 0.29]] as const).map(([far, wide]) => ({ at: scale(middle, radius * far * size), wide: radius * wide * size }));
+    // Smaller clouds boiling out of the head.
+    for (let n = 0; n < 6; n++) {
+      const side = normalize(cross(middle, vec(roll() - 0.5, roll() - 0.5, roll() - 0.5)));
+      const out = radius * size * (0.13 + roll() * 0.09);
+      balls.push({ at: add(scale(middle, radius * size * (0.74 + roll() * 0.08)), scale(side, out)), wide: radius * size * (0.12 + roll() * 0.04) });
+    }
+    // One ball round the lot, so that most of them can be passed over at once.
+    const centre = scale(middle, radius * size * 0.62);
+    return { middle, balls, centre, bound: Math.max(...balls.map((b) => length(sub(b.at, centre)) + b.wide)) + soft };
+  });
+  const free = (o: Vec3): number => {
+    const range = length(o);
+    const bumps = (Math.sin(o.x / 420) * Math.sin(o.y / 380 + 1) + Math.sin(o.z / 450 + 2) * Math.sin((o.x + o.y) / 510)) * 70;
+    let least = Infinity;
+    for (const { balls, centre, bound } of plumes) {
+      const [cx, cy, cz] = [o.x - centre.x, o.y - centre.y, o.z - centre.z];
+      if (Math.sqrt(cx * cx + cy * cy + cz * cz) - bound > least) continue;
+      let off = Infinity;
+      for (let i = 0; i < balls.length; i++) {
+        const { at, wide } = balls[i]!;
+        const [x, y, z] = [o.x - at.x, o.y - at.y, o.z - at.z];
+        const here = Math.sqrt(x * x + y * y + z * z) - wide;
+        off = off === Infinity ? here : -roundMax(-off, -here, soft);
+      }
+      if (off < least) least = off;
+    }
+    return Math.min(least + bumps, range - heart);
+  };
+  return { reach: radius, burns: true, open: true, free, tunnels: gapsBetween(plumes.map((p) => p.middle), free, radius * 0.24, radius), heart };
 };

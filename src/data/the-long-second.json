@@ -1,0 +1,183 @@
+{
+  "formatVersion": 1,
+  "id": "the-long-second",
+  "name": "The Long Second",
+  "author": "Uniting Space",
+  "description": "The star here blew up eighty-four years ago, and it has not finished yet. Somebody stopped it half way.",
+  "theme": "harbour",
+  "sky": {
+    "colour": "#3a3560",
+    "glow": "#c0602a",
+    "seed": 84
+  },
+  "spawn": {
+    "position": [52000, 9000, -52000],
+    "facing": "old-faithful"
+  },
+  "star": {
+    "id": "old-faithful",
+    "name": "Old Faithful",
+    "description": "It was very reliable, right up to the moment when it was not. The fire stands still, and it still burns if you touch it.",
+    "position": [0, 0, 0],
+    "radius": 18000,
+    "colour": "#ff7a2c",
+    "look": "burst",
+    "heart": 1800
+  },
+  "factions": [
+    {
+      "id": "the-evacuees",
+      "name": "The Evacuees",
+      "description": "They had one minute to leave, and it has lasted for eighty-four years. They have stayed close by, because it seemed rude not to.",
+      "colour": "#ffb86b",
+      "theme": "harbour",
+      "starts": 15,
+      "home": true,
+      "ships": "Evacuee",
+      "rivals": ["the-encore"]
+    },
+    {
+      "id": "the-encore",
+      "name": "The Encore",
+      "description": "They paid to see an explosion, and they would like to see the rest of it.",
+      "colour": "#e8432e",
+      "theme": "gothic",
+      "starts": -70,
+      "home": true,
+      "ships": "Heckler",
+      "rivals": ["the-evacuees"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "packed-lunch",
+      "name": "Packed Lunch",
+      "description": "Everybody left in a hurry. The kettles are still on, and none of them has boiled.",
+      "position": [-44000, -4000, -30000],
+      "kind": "terran",
+      "radius": 8000,
+      "seed": 841,
+      "land": {
+        "description": "A town in the middle of an ordinary morning. The doors are open, and the washing is out.",
+        "wet": 0.45,
+        "rugged": 0.35
+      }
+    },
+    {
+      "id": "sunny-side",
+      "name": "Sunny Side",
+      "description": "One half is burnt black. The other half still has snow on it.",
+      "position": [26000, 3000, 58000],
+      "kind": "lava",
+      "radius": 7000,
+      "seed": 19
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-grandstand",
+      "name": "The Grandstand",
+      "description": "Four thousand people live here, and every window faces the same way.",
+      "position": [36000, 5000, -16000],
+      "faction": "the-evacuees",
+      "design": "township",
+      "turned": 294,
+      "sells": ["food", "medicine", "relics"],
+      "wants": ["iron", "machinery", "water"]
+    },
+    {
+      "id": "the-pause",
+      "name": "The Pause",
+      "description": "A laboratory in the very middle of the explosion. It is eleven minutes past nine in here, and it has been for some time.",
+      "position": [2971, 2198, 174],
+      "faction": "the-evacuees",
+      "design": "crystal",
+      "sells": ["electronics", "crystals"],
+      "wants": ["food", "iron"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-first-bits",
+      "name": "The First Bits",
+      "description": "These got a head start on the rest of it. They have not gone any further since.",
+      "position": [-6000, -3000, -46000],
+      "radius": 5600,
+      "count": 380,
+      "rockSize": [12, 130],
+      "yields": ["iron", "titanium", "relics"],
+      "colour": "#8a5a48",
+      "seed": 911
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "one-moment",
+      "name": "One Moment",
+      "description": "The way back to Lotus Rise. The monks who sit by it have not looked up yet.",
+      "position": [86000, 2000, -30000],
+      "leadsTo": {"system": "lotus-rise", "wormhole": "open-hand"}
+    },
+    {
+      "id": "any-minute-now",
+      "name": "Any Minute Now",
+      "description": "It should open soon. That is what they said last year.",
+      "position": [-86000, 5000, 26000]
+    },
+    {
+      "id": "late-arrivals",
+      "name": "Late Arrivals",
+      "description": "For anybody who missed the start.",
+      "position": [10000, -6000, -96000]
+    }
+  ],
+  "raiders": [
+    {
+      "id": "encore-one",
+      "name": "Heckler",
+      "faction": "the-encore",
+      "position": [6480, -4518, 4311],
+      "count": 2
+    },
+    {
+      "id": "encore-two",
+      "name": "Heckler",
+      "faction": "the-encore",
+      "position": [-3708, 7803, -2520],
+      "count": 2
+    },
+    {
+      "id": "encore-three",
+      "name": "Heckler",
+      "faction": "the-encore",
+      "position": [-30000, 9000, 24000],
+      "count": 3
+    },
+    {
+      "id": "stewards-on-duty",
+      "name": "Evacuee",
+      "faction": "the-evacuees",
+      "position": [42000, 9000, -24000],
+      "count": 2,
+      "route": [[42000, 9000, -24000], [60000, 8000, 8000], [56000, 6000, -36000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "nine-eleven-post",
+      "name": "The Morning Post",
+      "description": "A bag of letters that were due at a quarter past nine. They are not late yet.",
+      "position": [-24000, 22000, 10000],
+      "look": "pod",
+      "gives": {"credits": 2400}
+    },
+    {
+      "id": "a-dropped-stitch",
+      "name": "Somebody’s Knitting",
+      "description": "It is nine feet long. Whoever was waiting has been waiting for a while.",
+      "position": [64000, -16000, 40000],
+      "look": "chest",
+      "gives": {"credits": 1900, "goods": {"good": "medicine", "count": 4}}
+    }
+  ]
+}

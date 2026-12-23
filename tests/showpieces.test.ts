@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { carveOf, mouthsOf } from '../src/sim/carved';
+import { carveOf, isReachable, mouthsOf } from '../src/sim/carved';
 import { add, distance, dot, length, normalize, rotate, scale, sub, vec } from '../src/sim/math';
 import { insideSolid } from '../src/sim/solids';
 import { TRAIN_SPEED, carsOf } from '../src/sim/trains';
 import { cube, cubeHalf } from '../src/sim/shapes';
 import { heatAt } from '../src/sim/heat';
 import { LAMP, shineOf, tapOf } from '../src/sim/stars';
+import { SLIP, slipAt, swellAt } from '../src/sim/slip';
 import { createUniverse, jump, rebuild } from '../src/sim/travel';
 import { HULK_STEP, ROCK_VARIANTS, type World } from '../src/sim/world';
 import { load, placeOf, step, systems } from './routes';
@@ -240,5 +241,64 @@ describe('a star that is being drained', () => {
     expect(heatAt(world, add(between, vec(2000, 0, 0)))).toBe(0);
     world.tap!.runs = false;
     expect(heatAt(world, between)).toBe(0);
+  });
+});
+
+describe('a star that was stopped while it blew up', () => {
+  const def = named('the-long-second');
+  const star = (world: World) => world.places.find((p) => p.id === def.star.id)!;
+
+  it('has gaps all through it, wide enough to fly', () => {
+    const carve = carveOf(def.star)!;
+    const mouths = mouthsOf(carve);
+    expect(mouths.length).toBeGreaterThan(12);
+    expect(Math.min(...carve.tunnels.map((t) => t.bore))).toBeGreaterThan(250);
+    expect(isReachable(carve, vec(...def.stations.find((s) => s.id === 'the-pause')!.position))).toBe(true);
+  });
+
+  it('gives a warning, moves for a few seconds, and moves back the next time', () => {
+    const world = load(def);
+    const still = star(world).carve!.reach;
+    const seen: { at: number; phase: string }[] = [];
+    let last = still;
+    let fastest = 0;
+    for (let i = 0; i < 60 * SLIP.every * 2; i++) {
+      for (const e of step(world)) if (e.type === 'slip') seen.push({ at: Math.round(world.time), phase: e.phase });
+      const { reach } = star(world).carve!;
+      if (slipAt(world.time) === null) expect([1, 1 + SLIP.swell]).toContain(world.swell);
+      fastest = Math.max(fastest, Math.abs(reach - last) * 60);
+      last = reach;
+    }
+    const start = SLIP.every - SLIP.lasts;
+    expect(seen).toEqual([0, SLIP.every].flatMap((t) => [{ at: t + start - SLIP.warning, phase: 'soon' }, { at: t + start, phase: 'now' }]));
+    expect(swellAt(SLIP.every + 1)).toBeCloseTo(1 + SLIP.swell);
+    expect(star(world).carve!.reach).toBeCloseTo(still, 3);
+    // Slow enough for a ship to get out of the way.
+    expect(fastest).toBeLessThan(400);
+  });
+
+  it('never moves its walls on to anybody who lives or flies there', () => {
+    const carve = carveOf(def.star)!;
+    for (const by of [1, 1 + SLIP.swell]) {
+      for (const at of [...def.stations, ...def.raiders].map((x) => vec(...x.position))) expect(carve.free(scale(at, 1 / by)) * by).toBeGreaterThan(420);
+    }
+  });
+
+  it('pushes a ship along, and burns it, but never swallows it', () => {
+    const world = load(def);
+    const carve = carveOf(def.star)!;
+    // Just outside the top of a cloud, when time is about to slip.
+    const way = normalize(vec(0.1, 1, 0.1));
+    let far = 21_000;
+    while (carve.free(scale(way, far)) > 60) far -= 10;
+    world.ship.position = scale(way, far);
+    world.time = SLIP.every - SLIP.lasts - 0.1;
+    let burnt = false;
+    for (let i = 0; i < 60 * 5; i++) {
+      burnt = step(world).some((e) => e.type === 'scorched') || burnt;
+      if (world.relaunchIn > 0) break;
+      expect(star(world).carve!.free(world.ship.position)).toBeGreaterThan(0);
+    }
+    expect(burnt).toBe(true);
   });
 });

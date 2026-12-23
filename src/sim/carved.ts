@@ -1,5 +1,5 @@
 import { type Vec3, add, distance, dot, length, normalize, scale, sub, vec } from './math';
-import { broken, cube } from './shapes';
+import { broken, burst, cube } from './shapes';
 import type { PlanetDef, StarDef, SystemDef, WarrenDef } from './system';
 import type { Place, World } from './world';
 
@@ -22,6 +22,8 @@ export interface Carve {
   heart?: number;
   /** Which parts of it burn, where that is not all of it. */
   hot?: (offset: Vec3) => boolean;
+  /** The ways through are only the widest parts of gaps that run all through it. */
+  open?: boolean;
   /** For planets: which way round the globe a point on the surface is, or null where the rock underneath shows. */
   skin?: (offset: Vec3) => Vec3 | null;
 }
@@ -90,6 +92,7 @@ const dug = (tunnels: WarrenDef['tunnels']): Tunnel[] => tunnels.map(({ path, bo
 const shapeOf = (def: Diggable): Carve | null => {
   if ('made' in def) return tunnelled(def.radius, dug(def.tunnels), def.made === 'plasma');
   if ('shape' in def) return def.shape === 'cube' ? cube(def.radius) : def.shape === 'broken' ? broken(def.radius, def.heart, def.seed) : null;
+  if (def.look === 'burst') return burst(def.radius, def.heart);
   if (def.look === 'dead') return tunnelled(def.radius, dug(def.tunnels), false, def.heart);
   return null;
 };
@@ -145,10 +148,10 @@ interface Crossing { index: number; at: Vec3; ways: { to: Crossing; bore: number
 /** `far` is how long the shortest way is from each crossing to each other one, and `via` is where to go first. */
 interface Network { legs: { a: Crossing; b: Crossing; bore: number }[]; mouths: Crossing[]; far: number[][]; via: (Crossing | null)[][] }
 
-const networks = new WeakMap<Carve, Network>();
+const networks = new WeakMap<Tunnel[], Network>();
 /** Joins the tunnels up wherever they share a point. Those that end at the surface are the ways in. */
 const networkOf = (carve: Carve): Network => {
-  const known = networks.get(carve);
+  const known = networks.get(carve.tunnels);
   if (known) return known;
   const crossings: Crossing[] = [];
   const crossingAt = (at: Vec3): Crossing => {
@@ -175,7 +178,7 @@ const networkOf = (carve: Carve): Network => {
     via[i]![j] = via[i]![k]!;
   }
   const made = { legs, far, via, mouths: crossings.filter((c) => length(c.at) > carve.reach - 1) };
-  networks.set(carve, made);
+  networks.set(carve.tunnels, made);
   return made;
 };
 
@@ -259,7 +262,7 @@ export const wayThroughTunnels = (world: World, { id, position: target }: Pick<P
     const network = networkOf(carve);
     // Skimming over the outside is not being in a tunnel, however close it is.
     // The gaps in a broken world are wider than the ways through them, though.
-    const amIn = (carve.skin !== undefined && length(here) < carve.reach * 0.97) || length(here) < carve.reach + 200 && network.legs.some(({ a, b, bore }) => nearestOn(here, a.at, b.at).off < bore);
+    const amIn = ((carve.skin !== undefined || carve.open) && length(here) < carve.reach * 0.97) || length(here) < carve.reach + 200 && network.legs.some(({ a, b, bore }) => nearestOn(here, a.at, b.at).off < bore);
     const isIn = length(there) < carve.reach;
     if (!amIn && !isIn) continue;
     if (network.mouths.length === 0) continue;
