@@ -283,9 +283,9 @@ export class Station {
         ...compare('Turning', (stats.yawRate * 180) / Math.PI, (STARTER_SHIP.yawRate * 180) / Math.PI, '°/s'),
         ...compare('Shield', stats.shield, STARTER_SHIP.shield),
         ...compare('Laser damage', stats.laser.damage, STARTER_SHIP.laser.damage)),
+      ...this.shapes(),
       h('section', {}, h('h3', {}, 'Hull', this.colour('hull', 'Hull'))),
       ...SLOTS.map((slot) => this.slot(slot)),
-      ...this.shapes(),
       ...this.finery(),
     ];
   }
