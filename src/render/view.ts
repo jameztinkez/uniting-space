@@ -64,6 +64,7 @@ import { calmOf } from '../sim/stories';
 import { slipAt } from '../sim/slip';
 import { MirrorModel } from './mirror';
 import { LotusModel } from './lotus';
+import { AHEAD, type Look } from '../ui/steering';
 import { StreamModel } from './stream';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
@@ -74,6 +75,11 @@ import { noiseTexture, ringTexture, sphereTexture } from './textures';
 const NORMAL_FOV = 0.95;
 const WARP_FOV = 1.4;
 const CAMERA_LAG = 0.16;
+/** How closely the view follows the mouse while looking around, and how it swings back behind the ship. */
+const LOOK_LAG = 0.07;
+const LOOK_BACK = 0.22;
+/** The same angle, between half a turn left and half a turn right. */
+const wrap = (angle: number): number => angle - Math.round(angle / (Math.PI * 2)) * Math.PI * 2;
 /** Below this width the station's screen covers the view. This and its size match the stylesheet. */
 const DOCK_NARROW = 1000;
 /** How fast a solar storm seems to blow past. */
@@ -180,6 +186,8 @@ export class View {
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private cameraOrientation: Quat;
   private lastPosition: Vec3;
+  /** Where the pilot is looking, following the mouse closely but smoothly. */
+  private looking: Look = AHEAD;
   private bank = 0;
   private dockAngle = 2.5;
   private thrust = 0;
@@ -377,7 +385,8 @@ export class View {
     }
   }
 
-  render(frame: Frame, seconds: number): void {
+  /** `look` is where the pilot is looking from the ship while the autopilot flies. */
+  render(frame: Frame, seconds: number, look: Look = AHEAD): void {
     this.size = this.measure();
     const { position, orientation, world } = frame;
     const { ship } = world;
@@ -411,7 +420,7 @@ export class View {
     this.dockLight.intensity = world.docked ? 0.6 : 0.3;
     this.dockLight.includedOnlyMeshes = world.docked ? [] : this.ship.root.getChildMeshes();
     if (world.docked) this.circleShip(orientation, seconds);
-    else this.moveCamera(ship, orientation, seconds);
+    else this.moveCamera(ship, orientation, seconds, look);
 
     const { x: qx, y: qy, z: qz, w: qw } = this.ship.root.rotationQuaternion!;
     for (const mirror of this.mirrors) mirror.update(position, { x: qx, y: qy, z: qz, w: qw }, this.camera.position, world.pilot.loadout, world.relaunchIn <= 0);
@@ -604,9 +613,16 @@ export class View {
     this.ship.setThrust(this.thrust, Math.sin(this.time * 47) * Math.sin(this.time * 31));
   }
 
-  private moveCamera(ship: ShipState, orientation: Quat, seconds: number): void {
+  private moveCamera(ship: ShipState, orientation: Quat, seconds: number, look: Look): void {
     this.cameraOrientation = slerp(orientation, this.cameraOrientation, Math.exp(-seconds / CAMERA_LAG));
-    const q = this.cameraOrientation;
+    // The short way round, for when the view swings back to the front.
+    const lag = look === AHEAD ? LOOK_BACK : LOOK_LAG;
+    this.looking = {
+      yaw: approach(look.yaw + wrap(this.looking.yaw - look.yaw), look.yaw, lag, seconds),
+      pitch: approach(this.looking.pitch, look.pitch, lag, seconds),
+    };
+    const turned = mul(this.cameraOrientation, fromRotationVector(vec(0, this.looking.yaw, 0)));
+    const q = mul(turned, fromRotationVector(vec(-this.looking.pitch, 0, 0)));
     const rotation = this.camera.rotationQuaternion!;
     rotation.set(q.x, q.y, q.z, q.w);
 

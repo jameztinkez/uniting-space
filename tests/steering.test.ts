@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { savedNumber } from '../src/storage';
-import { MOUSE_DEFAULTS, type MouseSettings, nudge, steerFrom } from '../src/ui/steering';
+import { AHEAD, MOUSE_DEFAULTS, type MouseSettings, lookFrom, nudge, steerFrom } from '../src/ui/steering';
 
 const [WIDTH, HEIGHT] = [1600, 1000];
 /** Steering with the mouse this many pixels right of and above the centre. */
@@ -46,4 +46,28 @@ it('keeps a held mouse on the view, however far it is pushed', () => {
   expect(at).toEqual({ x: WIDTH, y: HEIGHT });
   // It comes straight back, rather than having to undo all that first.
   expect(nudge(at, -100, 0, WIDTH, HEIGHT).x).toBe(WIDTH - 100);
+});
+
+describe('looking around on autopilot', () => {
+  const look = (dx: number, dy: number, settings: Partial<MouseSettings> = {}, from = AHEAD) => lookFrom(from, dx, dy, HEIGHT, { ...MOUSE_DEFAULTS, ...settings });
+
+  it('turns the way the mouse moves', () => {
+    expect(look(100, 0).yaw).toBeGreaterThan(0);
+    expect(look(-100, 0).yaw).toBeLessThan(0);
+    expect(look(0, -100).pitch).toBeGreaterThan(0);
+    expect(look(0, 100).pitch).toBeLessThan(0);
+  });
+
+  it('goes all the way round, but never over the top', () => {
+    let at = AHEAD;
+    for (let i = 0; i < 60; i++) at = look(100, -100, {}, at);
+    expect(at.yaw).toBeGreaterThan(Math.PI * 2);
+    expect(at.pitch).toBeGreaterThan(1.3);
+    expect(at.pitch).toBeLessThan(Math.PI / 2);
+  });
+
+  it('follows the mouse settings', () => {
+    expect(look(100, 0, { sensitivity: 2 }).yaw).toBeCloseTo(look(100, 0).yaw * 2);
+    expect(look(0, 100, { invertY: true }).pitch).toBeCloseTo(-look(0, 100).pitch);
+  });
 });
