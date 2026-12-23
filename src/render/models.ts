@@ -94,6 +94,8 @@ export interface ShipModel {
 
 export interface RaiderPaint {
   hull: StandardMaterial;
+  /** The second colour of the theme, for ships that have patches. */
+  patch: StandardMaterial;
   trim: StandardMaterial;
   flame: StandardMaterial;
 }
@@ -102,13 +104,15 @@ export interface RaiderPaint {
 export const raiderPaint = (scene: Scene, colour: string | null = null, theme?: Theme): RaiderPaint => {
   const hullPaint = paint(scene, 'raider-hull', !colour ? '#5b4f55' : theme ? STYLES[theme].hull : '#a8adb4', 0.2);
   // A little of its own light, so raiders stay readable on the dark side of a planet.
-  hullPaint.emissiveColor = new Color3(0.05, 0.03, 0.035);
+  hullPaint.emissiveColor = theme === 'cats' ? new Color3(0.26, 0.26, 0.27) : new Color3(0.05, 0.03, 0.035);
   const trim = glow(scene, 'raider-trim', colour ?? '#e0402c');
   const flame = glow(scene, 'raider-flame', colour ?? '#ff5a3c');
   flame.alphaMode = Constants.ALPHA_ADD;
   flame.alpha = 0.6;
-  for (const m of [hullPaint, trim, flame]) m.backFaceCulling = false;
-  return { hull: hullPaint, trim, flame };
+  const patch = paint(scene, 'raider-patch', theme ? STYLES[theme].paint : '#3a3236', 0.2);
+  patch.emissiveColor = new Color3(0.03, 0.03, 0.034);
+  for (const m of [hullPaint, patch, trim, flame]) m.backFaceCulling = false;
+  return { hull: hullPaint, patch, trim, flame };
 };
 
 export const buildStation = (scene: Scene, name: string, theme?: Theme): TransformNode => {

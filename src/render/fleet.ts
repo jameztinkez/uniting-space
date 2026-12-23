@@ -54,10 +54,10 @@ class Shipwright {
   }
 
   /** A pole from one point to another. */
-  pole(from: Point, to: Point, thick: number, of = this.paint.hull, sides = 6): void {
+  pole(from: Point, to: Point, thick: number, of = this.paint.hull, sides = 6, tip = thick): void {
     const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const long = Math.hypot(dx, dy, dz);
-    const mesh = CreateCylinder('pole', { height: long, diameter: thick, tessellation: sides }, this.scene);
+    const mesh = CreateCylinder('pole', { height: long, diameterBottom: thick, diameterTop: tip, tessellation: sides }, this.scene);
     mesh.rotation.set(Math.atan2(dz, dy), 0, -Math.asin(dx / long));
     mesh.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
     this.add(of, mesh);
@@ -322,20 +322,27 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
   },
   /** A cat with its ears back and its tail up, which is how you know. */
   cats: (w) => {
-    w.ball([0, 0.3, 3.4], [4, 3.5, 3.6]);
-    w.ball([0, 0, -1], [3.4, 3, 7.4]);
+    const { hull: white, patch: black, trim } = w.paint;
+    w.ball([0, 0.4, 3.6], [4, 3.5, 3.4], black);
+    w.ball([0, -0.45, 4.75], [2.2, 1.5, 1.5], white);
+    w.ball([0, -0.1, 5.5], [0.5, 0.36, 0.3], trim);
+    w.ball([0, 0.1, -1.2], [3.2, 2.9, 7.6], black);
+    w.ball([0, -0.55, -0.6], [2.7, 2.2, 6.4], white);
     for (const s of [1, -1]) {
-      w.pole([s * 1.15, 1.5, 3.2], [s * 1.75, 3.2, 2.6], 1.1, w.paint.hull, 3);
-      w.ball([s * 0.85, 0.75, 4.9], [0.75, 0.6, 0.5], w.paint.trim);
-      for (const up of [-0.35, 0, 0.35]) w.pole([s * 0.7, -0.35, 4.9], [s * 3.3, -0.3 + up * 1.6, 5.2], 0.07, w.paint.trim);
+      w.pole([s * 1.2, 1.5, 3.3], [s * 1.75, 3.5, 3], 1.7, black, 14, 0);
+      w.pole([s * 1.2, 1.55, 3.62], [s * 1.66, 3.05, 3.3], 1, trim, 14, 0);
+      w.ball([s * 0.85, 0.85, 4.95], [0.85, 0.75, 0.5], trim);
+      w.ball([s * 0.85, 0.85, 5.18], [0.2, 0.62, 0.16], black);
+      for (const up of [-1, 0, 1]) w.pole([s * 0.8, -0.4, 5.1], [s * 3, -0.3 + up * 0.5, 4.8], 0.07, white, 4);
       // Paws out in front, with a gun in each.
-      w.pole([s * 1.3, -1.2, 1.4], [s * 1.6, -1.5, 5.6], 0.9, w.paint.hull, 10);
-      w.ball([s * 1.6, -1.5, 5.7], [1.2, 1, 1.4]);
-      w.ball([s * 1.7, -0.9, -3.2], [1.7, 2.2, 3]);
-      w.engine([s * 1.6, -0.9, -4.8], 0.85);
+      w.pole([s * 1.3, -1.1, 0.6], [s * 1.6, -1.6, 5.4], 0.95, black, 10);
+      w.ball([s * 1.6, -1.6, 5.6], [1.25, 1.05, 1.5], white);
+      w.ball([s * 1.6, -0.7, -3.4], [1.7, 2.2, 3.2], black);
+      w.engine([s * 1.6, -0.8, -4.9], 0.85);
     }
-    const tail: Point[] = [[0, 0.5, -4.4], [0, 1.4, -6], [0, 3, -6.8], [0, 4.6, -6.5], [0, 5.6, -5.6]];
-    for (let i = 0; i < 4; i++) w.pole(tail[i]!, tail[i + 1]!, 0.7 - i * 0.08, i === 3 ? w.paint.trim : w.paint.hull, 10);
+    const tail: Point[] = [[0, 0.5, -4.6], [0, 1.4, -6.2], [0, 3, -7], [0, 4.6, -6.7], [0, 5.6, -5.8]];
+    for (let i = 0; i < 4; i++) w.pole(tail[i]!, tail[i + 1]!, 0.75 - i * 0.05, i === 3 ? white : black, 10);
+    for (let i = 1; i < 5; i++) w.ball(tail[i]!, [0.72, 0.72, 0.72], i > 2 ? white : black);
   },
   /** Spires laid on their side, with pointed arches for wings. */
   gothic: (w) => {

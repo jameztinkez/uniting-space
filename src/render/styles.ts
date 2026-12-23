@@ -28,7 +28,7 @@ export const STYLES: Record<Theme, Style> = {
   toy: { hull: '#d8a463', plates: '#dcae70', lamp: '#fff0a0', paint: '#d8372c', dust: [1, 0.9, 0.7] },
   living: { hull: '#efe2dc', plates: '#c98a80', lamp: '#ffb0a0', paint: '#a8324a', dust: [1, 0.7, 0.66] },
   football: { hull: '#eef0ec', plates: '#d8dcd6', lamp: '#fff6d8', paint: '#2f8a45', dust: [0.8, 1, 0.8] },
-  cats: { hull: '#f4f4f2', plates: '#e6e6e4', lamp: '#ffffff', paint: '#1a1a1e', dust: [0.9, 0.9, 0.9] },
+  cats: { hull: '#c4c4c6', plates: '#e6e6e4', lamp: '#ffffff', paint: '#1a1a1e', dust: [0.9, 0.9, 0.9] },
   gothic: { hull: '#77718a', plates: '#847f92', lamp: '#ffc98a', paint: '#6a2c52', dust: [0.86, 0.76, 1] },
 };
 
