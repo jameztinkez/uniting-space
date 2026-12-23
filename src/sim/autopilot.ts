@@ -185,7 +185,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const zones = world.places.filter((p) => p !== place && distance(p.position, ship.position) < p.gravityRadius);
   const wayOut = Math.max(0, ...zones.map((p) => p.gravityRadius - distance(p.position, ship.position)));
   // Leaving a cloud to warp makes no sense when the plasma around the target would end the warp again.
-  const sharedCloud = zones.some((p) => p.kind === 'cloud' && p.id === place.cloud);
+  const sharedCloud = zones.some((p) => p.kind === 'cloud' && p.id === destination.cloud);
   // Chasing something that is running away takes longer.
   const cruise = Math.max(CRUISE_ESTIMATE / 4, CRUISE_ESTIMATE - dot(sub(destination.velocity, carriedBy(world)), direct));
   // At the mouth of a gap with the target further in, turning back to warp round would never end.

@@ -12,7 +12,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { approach, lerp, lookRotation, normalize, sub } from '../sim/math';
 import { WORM, type Worm } from '../sim/worms';
 import type { Frame } from './frame';
-import { type Point, block, paint } from './models';
+import { type Point, block, glow, paint } from './models';
 import { Kit } from './station';
 import { Surface } from './surface';
 
@@ -36,16 +36,17 @@ export class WormModel {
   constructor(private readonly scene: Scene, private readonly worm: Worm, noise: BaseTexture) {
     const name = worm.id;
     const tin = worm.def.look === 'windup';
-    const hide = paint(scene, `${name}-hide`, tin ? '#2f9a4c' : '#7d5a48', tin ? 0.6 : 0.2);
+    const eel = worm.def.look === 'eel';
+    const hide = paint(scene, `${name}-hide`, tin ? '#2f9a4c' : eel ? '#23495c' : '#7d5a48', tin ? 0.6 : 0.2);
     hide.emissiveColor = hide.diffuseColor.scale(tin ? 0.2 : 0.14);
     hide.backFaceCulling = false;
-    const bone = paint(scene, `${name}-bone`, tin ? '#f0bc2c' : '#a8987a', tin ? 0.5 : 0.15);
+    const bone = paint(scene, `${name}-bone`, tin ? '#f0bc2c' : eel ? '#8fd6d0' : '#a8987a', tin ? 0.5 : 0.15);
     bone.emissiveColor = bone.diffuseColor.scale(tin ? 0.2 : 0.12);
     this.flesh = paint(scene, `${name}-flesh`, '#8a2a18', 0.3);
     this.flesh.backFaceCulling = false;
     const rib = paint(scene, `${name}-rib`, '#4a120a', 0.5);
     rib.emissiveColor = Color3.FromHexString('#2a0a06');
-    this.surfaces = tin ? [] : [new Surface(hide, 'rock', noise)];
+    this.surfaces = tin || eel ? [] : [new Surface(hide, 'rock', noise)];
 
     const first = new TransformNode(`${name}-link`, scene);
     const kit = new Kit(scene, first);
@@ -94,6 +95,29 @@ export class WormModel {
         kit.add(bone, loop);
       }
       kit.finish();
+    }
+    if (eel) {
+      // The light is all that anybody sees of it, until it is too late.
+      const lamp = glow(scene, `${name}-lamp`, '#ffe9a0');
+      const spots = glow(scene, `${name}-spots`, '#58f0d8');
+      const stalk = CreateCylinder('stalk', { height: 190, diameterTop: 6, diameterBottom: 16, tessellation: 10 }, scene);
+      stalk.material = hide;
+      stalk.parent = first;
+      stalk.position.set(0, 165, 66);
+      stalk.rotation.x = 0.75;
+      const bulb = CreateSphere('bulb', { diameter: 46, segments: 14 }, scene);
+      bulb.material = lamp;
+      bulb.parent = first;
+      bulb.position.set(0, 236, 134);
+      this.links.forEach((link, i) => {
+        if (i % 2) return;
+        for (const side of [1, -1]) {
+          const spot = CreateSphere('spot', { diameter: 15, segments: 6 }, scene);
+          spot.material = spots;
+          spot.parent = link;
+          spot.position.set(side * (WORM.thick - 2), 12, 0);
+        }
+      });
     }
     // Only the head has jaws, and rings of teeth down its throat.
     const throat = new Kit(scene, first);

@@ -26,10 +26,11 @@ const run = (world: World, seconds: number): WorldEvent[] => {
 
 describe('hidden objects', () => {
   it('are in every system, a fair way from everything on the map', () => {
+    // A sea is big enough to hide something in.
     for (const def of systems) {
       expect(def.secrets.length, def.name).toBeGreaterThan(0);
       const world = createWorld(def, STARTER_SHIP);
-      for (const s of def.secrets) for (const p of world.places) if (!p.carve) expect(distance(toVec(s.position), p.position) - p.radius, `${s.id} and ${p.id}`).toBeGreaterThan(p.kind === 'freighter' ? 2000 : 3000);
+      for (const s of def.secrets) for (const p of world.places) if (!p.carve && !p.water) expect(distance(toVec(s.position), p.position) - p.radius, `${s.id} and ${p.id}`).toBeGreaterThan(p.kind === 'freighter' ? 2000 : 3000);
     }
   });
 

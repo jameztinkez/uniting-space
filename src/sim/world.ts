@@ -49,6 +49,7 @@ import { canLand } from './surface';
 import type { Beast } from './beasts';
 import { type Bird, NEST_HULL, NEST_REACH, createBirds, hoard, stepBirds } from './birds';
 import { type Worm, createWorms, stepWorms } from './worms';
+import { dragThrough, inWater, stepSeas } from './seas';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
@@ -84,7 +85,9 @@ export interface Place {
   chartRadius: number;
   /** A ship closer than this to a star burns. Zero for everything else. */
   heatRadius: number;
-  /** Id of the plasma cloud around it, if any. */
+  /** For a cloud that is made of water. */
+  water: boolean;
+  /** Id of the plasma cloud or water around it, if any. */
   cloud: string | null;
   /** Its exact shape, for places a ship can fly around closely or into. */
   hull: Hull | null;
@@ -189,6 +192,7 @@ export type WorldEvent =
   /** Reflections that have been seen for what they are. */
   | { type: 'image'; places: Place[]; ships: number }
   | { type: 'shatter'; position: Vec3; velocity: Vec3 }
+  | { type: 'whale-song'; position: Vec3; velocity: Vec3; first: boolean }
   /** Time is about to get away for a few seconds, or has just started to. */
   | { type: 'slip'; phase: 'soon' | 'now' }
   /** A star that is being drained has started to change size. */
@@ -213,7 +217,9 @@ export interface World {
   insideWormhole: Place | null;
   /** The sealed gate the pilot has been turned away from, until they leave. */
   refusedBy: Place | null;
-  /** The plasma cloud the player is hiding in. */
+  /** True once a whale has been heard. */
+  metWhale: boolean;
+  /** The plasma cloud the player is hiding in, or the water. */
   cloud: Place | null;
   /** The wormhole whose bubble the player is safe in. */
   bubble: Place | null;
@@ -347,7 +353,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       : place('field', f, f.radius, 1200, 2000))),
     ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null, ...stonework(def, w, pilot) })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
-    ...def.clouds.map((c) => place('cloud', c, c.radius, 0, 1500)),
+    ...def.clouds.map((c) => ({ ...place('cloud', c, c.radius, 0, 1500), water: c.made === 'water' })),
     // Rings hold no gravity, so ships can pass through them in warp.
     ...def.rings.map((r) => ({
       ...place('ring', r, RING_REACH, 0, 4000), gravityRadius: 0, hull: RING_HULL, orientation: lookRotation(vec(...r.towards)),
@@ -400,6 +406,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     insideWormhole: null,
     refusedBy: null,
     cloud: null,
+    metWhale: false,
     bubble: null,
     debris: null,
     sphere: null,
@@ -498,6 +505,7 @@ const place = (
   shell: null,
   carve: null,
   enclosure: null,
+  water: false,
   image: null,
   hasLand: false,
   heatRadius: 0,
@@ -569,6 +577,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepFortresses(world, dt, events);
   stepRuins(world, dt, events);
   stepBirds(world, dt, events);
+  stepSeas(world, dt, events);
   stepWorms(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
@@ -632,12 +641,13 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   updateAutopilot(world, pilot, events);
   const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : steeringDuring(world, pilot), dt, events);
   const warping = ship.drive !== 'normal';
-  for (const event of stepShip(ship, controls, world.ground ? inAir(world.stats) : world.stats, (world.gravitySource !== null || world.jammed > 0) && !world.ground, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
+  for (const event of stepShip(ship, controls, world.ground ? inAir(world.stats) : world.cloud?.water ? inWater(world.stats) : world.stats, (world.gravitySource !== null || world.jammed > 0) && !world.ground, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
   // Knocked out of warp with nothing in the way, there is no reason to slow right down.
   if (world.jammed > 0 && warping && ship.drive === 'normal' && !world.gravitySource) ship.throttle = 1;
   stepSwing(world, dt);
+  dragThrough(world, dt);
   if (ship.drive !== 'warp') softenApproach(world, ship);
   softenRings(world, ship);
   softenBores(world, ship);

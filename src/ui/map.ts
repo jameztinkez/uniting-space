@@ -262,7 +262,7 @@ export class MapScreen {
     }
     return h('div', { className: 'details' },
       h('h3', { textContent: labelOf(p) }),
-      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.image && !p.charted ? p.image.kind : p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
+      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.water ? 'Water, with no planet' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.image && !p.charted ? p.image.kind : p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),

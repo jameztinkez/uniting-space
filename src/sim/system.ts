@@ -11,6 +11,7 @@ import { canLand, surfaceOf } from './surface';
 import { conversation, person, readRef, story, storyProblems } from './story-file';
 import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
 import { THEMES } from './themes';
+import { WHALE_SPEED, whaleAt } from './seas';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -22,6 +23,8 @@ export const FORMAT_VERSION = 1;
 
 /** Furthest anything may be from the centre. */
 export const MAX_EXTENT = 250_000;
+const MOST_PLASMA = 9000;
+const MOST_WATER = 26_000;
 
 const coordinate = z.number().min(-MAX_EXTENT).max(MAX_EXTENT);
 export const position = z.tuple([coordinate, coordinate, coordinate]);
@@ -154,7 +157,16 @@ const field = z.strictObject({
  * Glowing gas to hide in: raiders lose track of anyone inside, the warp drive will not run and nobody sees far.
  * Anything may sit inside one. Something hidden there can only be found by searching the cloud itself.
  */
-const cloud = z.strictObject({ ...common, radius: z.number().min(1000).max(9000), colour, seed });
+const cloud = z.strictObject({
+  ...common,
+  /** Water is a sea with no planet under it. It can be far bigger than plasma, and it slows ships down. */
+  made: z.enum(['plasma', 'water']).default('plasma'),
+  radius: z.number().min(1000).max(MOST_WATER),
+  colour,
+  seed,
+  /** Only in water. They harm nobody. */
+  whales: z.int().min(0).max(6).default(0),
+});
 
 const wormhole = z.strictObject({
   ...common,
@@ -331,8 +343,8 @@ const worm = z.strictObject({
   id: common.id,
   name: common.name,
   field: common.id,
-  /** A wild one is all teeth. The other is made of tin, and somebody has to wind it up. */
-  look: z.enum(['wild', 'windup']).default('wild'),
+  /** A wild one is all teeth. One is made of tin, and somebody has to wind it up. An eel lives under water, and carries a light. */
+  look: z.enum(['wild', 'windup', 'eel']).default('wild'),
   cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
   credits: z.int().min(0).max(10_000).default(3000),
 });
@@ -373,7 +385,7 @@ export const planetSchema = z.strictObject({
 /** Something that never shows on a map, a scan or the contact list. Pilots only pick up its signal, stronger the closer they are. */
 const secret = z.strictObject({
   ...common,
-  look: z.enum(['pod', 'chest', 'statue', 'buoy']).default('pod'),
+  look: z.enum(['pod', 'chest', 'statue', 'buoy', 'duck']).default('pod'),
   gives: z.strictObject({
     credits: z.int().min(0).max(10_000).optional(),
     goods: z.strictObject({ good: z.enum(GOOD_IDS), count: z.int().min(1).max(20) }).optional(),
@@ -576,6 +588,13 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
   ];
   for (const i of def.images) if (!reflected(def, i)) problems.push(`${i.id}: only the star, a planet or a station that is not a whole city can be reflected, and only if it is an ordinary one`);
   for (const m of def.mirrors) if (Math.hypot(...m.towards) < 1e-6) problems.push(`${m.id}: it has to face some way`);
+  for (const c of def.clouds) {
+    if (c.made === 'plasma' && c.radius > MOST_PLASMA) problems.push(`${c.id}: only water can be more than ${MOST_PLASMA} m in radius`);
+    if (c.made === 'plasma' && c.whales > 0) problems.push(`${c.id}: whales need water`);
+    // Each whale goes round and round, so anything on its way would be hit in the end.
+    const inTheWay = [...solids, ...def.fields].filter((s) => Array.from({ length: c.whales * 60 }, (_, n) => whaleAt(c, n % c.whales, (Math.floor(n / c.whales) / 60) * ((2 * Math.PI * c.radius) / WHALE_SPEED))).some((at) => distance(at, toVec(s.position)) < s.radius + 700));
+    problems.push(...inTheWay.map((s) => `${s.id}: in the way of the whales in ${c.id}`));
+  }
   const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));
   const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders, ...def.spheres, ...cores];
   problems.push(...def.spheres.flatMap((s) => sphereProblems(def, s, solids)));

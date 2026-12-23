@@ -83,7 +83,7 @@ export const minutes = (seconds: number): string => {
 const shuffled = (p: Place): number =>
   Object.keys(UNCHARTED).indexOf(p.image?.kind ?? p.kind) + ([...p.id].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7) % 997) / 1000;
 
-export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.image?.kind ?? p.kind]);
+export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.water ? 'Uncharted water' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.image?.kind ?? p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
   if (s.kind === 'key') return s.name;
@@ -349,6 +349,7 @@ export class Hud {
         return;
       }
       case 'cloud':
+        if (event.place.water) return event.inside ? this.toast('Under water', 'Everything is slower down here. Nothing out in space can see you.') : this.toast('', 'You are out of the water, and dripping.');
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
       case 'sphere':
@@ -461,6 +462,8 @@ export class Hud {
       }
       case 'shatter':
         return;
+      case 'whale-song':
+        return event.first ? this.toast('That was a whale', 'There are whales down here. They are very big, and they mean no harm.') : undefined;
       case 'slip':
         if (event.phase === 'soon') this.toast('Time is slipping', 'The fire is about to move. Keep away from the walls for a few seconds.');
         return;
@@ -493,6 +496,10 @@ export class Hud {
           return;
         }
         const plasma = event.gravitySource?.kind === 'cloud';
+        if (event.gravitySource?.water) {
+          if (event.event === 'warp-blocked') this.toast('', 'The warp drive will not run under water. Swim up first.');
+          return;
+        }
         if (event.event === 'warp-blocked') this.toast('', plasma ? 'The warp drive will not run in plasma. Fly clear first.' : `Too close to ${source} to warp. Fly clear first.`);
         // The autopilot meant to stop there.
         if (event.event === 'warp-interrupted' && !this.world.autopilot) this.toast('', `${plasma ? 'The plasma stopped your warp drive' : `Pulled out of warp by ${source}`}. Cut the engine first to coast through.`);
@@ -712,14 +719,14 @@ export class Hud {
     if (this.world.bubble && ship.drive === 'normal') return 'Safe bubble, no weapons';
     if (raisedShield(this.world) && ship.drive === 'normal') return 'Shield up, weapons blocked';
     if (phase === 'engaging') return 'Cloaking: no thrust or weapons';
-    if (cloud) return 'Hidden in plasma, no warp';
+    if (cloud) return cloud.water ? 'Under water, no warp' : 'Hidden in plasma, no warp';
     if (phase === 'active' && ship.drive === 'normal') return 'Cloaked';
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
     if (ship.drive === 'warp') {
       const ahead = gravityAhead(this.world, GRAVITY_WARNING);
       if (!ahead) return 'Warp, weapons offline';
       if (ahead.debris) return 'Debris ahead';
-      return ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
+      return ahead.water ? 'Water ahead' : ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
     }
     if (this.world.ride) return 'Riding the comet';
     const out = wayOut(this.world);

@@ -41,6 +41,7 @@ export class Sound {
   settings: SoundSettings = loadSettings();
   private kit: Kit | null = null;
   private master: GainNode | null = null;
+  private deep: BiquadFilterNode | null = null;
   private loops: Loops | null = null;
   /** Everything continuous passes through here, so it can dip under combat. */
   private background: GainNode | null = null;
@@ -50,7 +51,11 @@ export class Sound {
   start(): void {
     if (this.kit) return;
     const ctx = new AudioContext({ latencyHint: 'interactive' });
-    const { input, master } = buildOutput(ctx, ctx.destination);
+    this.deep = ctx.createBiquadFilter();
+    this.deep.type = 'lowpass';
+    this.deep.frequency.value = 20_000;
+    this.deep.connect(ctx.destination);
+    const { input, master } = buildOutput(ctx, this.deep);
     this.master = master;
     this.kit = { ctx, out: input, noise: createNoiseBuffer(ctx) };
     this.background = ctx.createGain();
@@ -88,6 +93,8 @@ export class Sound {
   update(world: World): void {
     if (!this.kit || !this.loops) return;
     this.loops.set(loopLevels(world));
+    // Under water, everything sounds a long way off.
+    this.deep?.frequency.setTargetAtTime(world.cloud?.water ? 950 : 20_000, this.kit!.ctx.currentTime, 0.12);
     const { defences, stats } = world;
     const inTrouble =
       world.relaunchIn <= 0 && defences.hull < stats.hull * HULL_ALARM_BELOW && defences.sinceHit < HULL_ALARM_FOR;
@@ -139,6 +146,10 @@ export class Sound {
         return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
       case 'image':
         return this.play('discovery');
+      case 'cloud':
+        return event.place.water ? this.play('splash') : undefined;
+      case 'whale-song':
+        return this.playAt('whale', world, event.position, 2600);
       case 'shatter':
         return this.playAt('shieldDown', world, event.position, HEARD_FROM.explosion);
       case 'slip':

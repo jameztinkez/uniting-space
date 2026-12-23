@@ -213,6 +213,13 @@
       "description": "The only thing in the Reach without a lantern. Pilgrims on the way to Lotus Rise carry their own.",
       "position": [84000, 0, 80000],
       "leadsTo": { "system": "lotus-rise", "wormhole": "pilgrims-door" }
+    },
+    {
+      "id": "puddle-door",
+      "name": "The Puddle Door",
+      "description": "There is always a small pool of water in front of it. Nobody has ever seen where it comes from.",
+      "position": [-40000, -9000, -112000],
+      "leadsTo": { "system": "the-deep-end", "wormhole": "the-plughole" }
     }
   ],
   "clouds": [

@@ -16,7 +16,7 @@ export const LISTS = {
   stations: { one: 'Station', many: 'Stations', most: 16, ground: 4 },
   wormholes: { one: 'Wormhole', many: 'Wormholes', most: 8 },
   fields: { one: 'Asteroid field', many: 'Asteroid fields', most: 8 },
-  clouds: { one: 'Plasma cloud', many: 'Plasma clouds', most: 6 },
+  clouds: { one: 'Cloud or sea', many: 'Clouds and seas', most: 6 },
   comets: { one: 'Comet', many: 'Comets', most: 3 },
   holes: { one: 'Black hole', many: 'Black holes', most: 2 },
   spheres: { one: 'Dyson sphere', many: 'Dyson spheres', most: 2 },
