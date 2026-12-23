@@ -104,6 +104,15 @@ const driven = (kit: Kit, drive: number, level: number): Kit => {
 /** Slight pitch changes keep repeated shots from sounding like a machine. */
 const vary = (): number => 0.96 + Math.random() * 0.08;
 
+/** Notes above the first of the scale, and how long each lasts. All of them from the five of one old evening tune. */
+const SA = 293.7;
+const TUNES: [note: number, long: number][][] = [
+  [[0, 0.7], [2, 0.35], [4, 1.5], [2, 0.4], [4, 0.4], [7, 2.2]],
+  [[12, 1.6], [9, 0.4], [7, 0.4], [9, 0.8], [7, 0.4], [4, 1.9]],
+  [[4, 0.4], [7, 0.4], [9, 0.8], [12, 1.8], [14, 0.4], [12, 2.1]],
+  [[7, 1.1], [4, 0.4], [2, 0.4], [4, 0.7], [2, 0.4], [0, 2.4]],
+  [[9, 0.9], [7, 0.3], [9, 0.3], [12, 1.2], [9, 0.5], [7, 0.5], [4, 0.5], [2, 0.5], [0, 2]],
+];
 export const EFFECTS = {
   laser: (kit, at) => {
     const v = vary();
@@ -273,6 +282,52 @@ export const EFFECTS = {
     rush(kit, at, 'bandpass', 240, 5200, { attack: 0.05, decay: 1.5, peak: 0.85 }, 0.7);
   },
   /** Fills the length of a wormhole tunnel, rising all the way. */
+  /** Somebody a long way off, playing a bamboo flute. A few notes at a time, never quite the same. */
+  flute: (kit, at) => {
+    const tune = TUNES[Math.floor(Math.random() * TUNES.length)]!;
+    const { ctx, out } = kit;
+    const [voice, reed, breath, level, wobble, depth] = [ctx.createOscillator(), ctx.createOscillator(), ctx.createBufferSource(), ctx.createGain(), ctx.createOscillator(), ctx.createGain()];
+    const [soft, air, airLevel, reedLevel] = [ctx.createBiquadFilter(), ctx.createBiquadFilter(), ctx.createGain(), ctx.createGain()];
+    voice.type = 'sine';
+    reed.type = 'triangle';
+    reedLevel.gain.value = 0.22;
+    soft.type = 'lowpass';
+    soft.frequency.value = 1900;
+    breath.buffer = kit.noise;
+    breath.loop = true;
+    air.type = 'bandpass';
+    air.Q.value = 1.6;
+    airLevel.gain.value = 0.05;
+    wobble.frequency.value = 5.1;
+    depth.gain.value = 0;
+    level.gain.setValueAtTime(0.0001, at);
+    let from = at;
+    tune.forEach(([note, long], i) => {
+      const pitch = SA * 2 ** (note / 12);
+      for (const [param, times] of [[voice.frequency, 1], [reed.frequency, 1], [air.frequency, 2]] as const) {
+        // Fingers slide off the holes, so every note leans into the next.
+        if (i === 0) param.setValueAtTime(pitch * 0.94 * times, from);
+        param.setTargetAtTime(pitch * times, from, i === 0 ? 0.07 : 0.05);
+      }
+      level.gain.setTargetAtTime(0.055, from, 0.09);
+      level.gain.setTargetAtTime(0.034, from + long * 0.6, 0.2);
+      // The wobble only comes in on the long ones.
+      depth.gain.setTargetAtTime(long > 0.9 ? pitch * 0.007 : 0, from + long * 0.35, 0.25);
+      from += long;
+    });
+    level.gain.setTargetAtTime(0.0001, from - 0.15, 0.3);
+    wobble.connect(depth);
+    depth.connect(voice.frequency);
+    depth.connect(reed.frequency);
+    voice.connect(soft);
+    reed.connect(reedLevel).connect(soft);
+    breath.connect(air).connect(airLevel).connect(level);
+    soft.connect(level).connect(out);
+    for (const source of [voice, reed, breath, wobble]) {
+      source.start(at);
+      source.stop(from + 2);
+    }
+  },
   /** Lub, dub. */
   heartbeat: (kit, at) => {
     for (const [after, note, peak] of [[0, 62, 0.85], [0.36, 78, 0.6]] as const) {

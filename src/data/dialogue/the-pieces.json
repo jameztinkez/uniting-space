@@ -239,6 +239,125 @@
           "reward": {"credits": 4300, "standing": [{"faction": "the-borough", "by": 25}], "finery": "plaster"}
         }
       ]
+    },
+    {
+      "id": "do-not-pull",
+      "name": "Do Not Pull",
+      "description": "Everybody goes quiet when Gerald comes into a room. He thinks that he knows why.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Gerald at New Middle",
+          "do": "talk",
+          "who": "gerald",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You might as well know. It was me. I pulled it. They all know, and nobody’s ever said so. They just go quiet when I come in, and somebody passes me a biscuit.",
+              "choices": [
+                {"says": "Were you trying to break it?", "then": "break"}
+              ]
+            },
+            {
+              "id": "break",
+              "says": "No! I thought that it was for the lights. But I broke a planet. You can’t say sorry for a planet. I’ve tried to work out how you’d start. So I sit here, where I can’t touch anything.",
+              "choices": [
+                {"says": "For how long?", "then": "long"}
+              ]
+            },
+            {
+              "id": "long",
+              "says": "Until it feels better, I suppose. It’s been twenty years, and it hasn’t started yet. I do wish that somebody would shout at me. Then it’d be over.",
+              "choices": [
+                {"says": "I’m going to talk to Councillor Plum.", "leads": "next"},
+                {"says": "Has anybody told you that they’re angry?", "then": "angry"}
+              ]
+            },
+            {
+              "id": "angry",
+              "says": "No. That’s how I know that it’s really bad.",
+              "choices": [
+                {"says": "I’m going to talk to Councillor Plum.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "plum",
+          "task": "Talk to Councillor Plum about Gerald",
+          "do": "talk",
+          "who": "councillor-plum",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Gerald? Yes. Well. We all know who it was. The council took a vote. We decided that nobody would ever mention it. It was meant to be kind.",
+              "choices": [
+                {"says": "He thinks that you’re all furious.", "then": "furious"}
+              ]
+            },
+            {
+              "id": "furious",
+              "says": "Furious? With Gerald? Oh, good grief. For twenty years? We thought that he didn’t want to talk about it!",
+              "choices": [
+                {"says": "Who put the sign up?", "then": "sign"}
+              ]
+            },
+            {
+              "id": "sign",
+              "says": "I beg your pardon?",
+              "choices": [
+                {"says": "It said “do not pull”. It didn’t say why.", "then": "why"}
+              ]
+            },
+            {
+              "id": "why",
+              "says": "... It was me. I painted it. It was meant to say, “Do not pull, or the planet will come apart.” I ran out of paint, and I thought, I’ll finish it on Thursday. I’ve never told a soul. I’ve been waiting for twenty years for somebody to ask. Would you fetch me some scrap wood? I’ve got something to put right.",
+              "choices": [
+                {"says": "I’ll bring some scrap.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scrap",
+          "task": "Take 4 scrap to Councillor Plum",
+          "do": "bring",
+          "who": "councillor-plum",
+          "good": "scrap",
+          "count": 4
+        },
+        {
+          "id": "gerald",
+          "task": "Go and see Gerald",
+          "do": "talk",
+          "who": "gerald",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "She came and sat down next to me. Plum did. She told me about the paint. I’ve never seen anybody look so relieved. I said, “It was only a sign.” She said, “It was only a lever.”",
+              "choices": [
+                {"says": "What happened then?", "then": "then"}
+              ]
+            },
+            {
+              "id": "then",
+              "says": "We laughed. We laughed until somebody came to see what was wrong. Then I said that I was sorry, and I said it to everybody, one at a time. It took all week. Do you know what most of them said? They said that they’d nearly pulled it too.",
+              "choices": [
+                {"says": "Do you feel better?", "then": "better"}
+              ]
+            },
+            {
+              "id": "better",
+              "says": "I do. It’s still true. I did break it. But I’m not only the person who broke it. I’m quite good at hanging doors, as well. I’d forgotten. We’ve put up a new sign, and it’s two metres long. It’s got all of the why on it. This is for you. And have a biscuit. They’re just biscuits now.",
+              "choices": [
+                {"says": "I’ll have two.", "leads": "end"},
+                {"says": "Go and hang some doors, Gerald.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "the-borough", "by": 15}]}
+        }
+      ]
     }
   ]
 }

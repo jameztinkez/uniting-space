@@ -201,6 +201,104 @@
           ]
         }
       ]
+    },
+    {
+      "id": "not-yet",
+      "name": "Not Yet",
+      "description": "There’s a barrel in Mabel’s cellar, and everybody wants to know if it’s ready.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Mabel at First Press",
+          "do": "talk",
+          "who": "mabel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Mind the beam. Now, I’ve got a barrel in the cellar that my dad put down on the day that I was born. The label says “not yet”. Hettie wants it for the harvest supper on Saturday, and I don’t know how you’re supposed to tell.",
+              "choices": [
+                {"says": "Can’t you taste it?", "then": "taste"},
+                {"says": "What if you wait too long?", "then": "taste"}
+              ]
+            },
+            {
+              "id": "taste",
+              "says": "If I open it too soon, I’ve spoiled it, and that’s sixty years gone. I go down there every day and stare at it. It’s giving me a bad neck. Ask Ossian, would you? He’s good with things that won’t be hurried.",
+              "choices": [
+                {"says": "I’ll ask him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ossian",
+          "task": "Ask Ossian at Graft how you know when something is ready",
+          "do": "talk",
+          "who": "ossian",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Ah. I used to pull my seedlings up, to see how the roots were getting on. Every single day. I couldn’t work out why they kept dying.",
+              "choices": [
+                {"says": "What did you do?", "then": "did"}
+              ]
+            },
+            {
+              "id": "did",
+              "says": "I said sorry, and then I sat on my hands for a month. It was the hardest thing that I’ve ever done. You can water a tree. You can’t do the growing for it. Tell Mabel to stop looking at the barrel. And you, go and be still above Windfall for a bit. It’ll be good practice.",
+              "choices": [
+                {"says": "Practice for what?", "then": "what"},
+                {"says": "All right.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "what",
+              "says": "You’d be surprised. Nearly everything.",
+              "choices": [
+                {"says": "All right.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wait",
+          "task": "Be still above Windfall, and don’t hurry it",
+          "do": "still",
+          "to": "windfall",
+          "seconds": 20
+        },
+        {
+          "id": "mabel",
+          "task": "Go back to Mabel",
+          "do": "talk",
+          "who": "mabel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I had a thimbleful this morning. It isn’t ready. It wants another year.",
+              "choices": [
+                {"says": "Oh, no. Are you cross?", "then": "cross"}
+              ]
+            },
+            {
+              "id": "cross",
+              "says": "Do you know, I’m not? I was halfway up the stairs when I realised that I was smiling. I like having it down there. I tell it about my day. If it was ready, it’d be gone by Sunday.",
+              "choices": [
+                {"says": "What will Hettie do for the supper?", "then": "supper"}
+              ]
+            },
+            {
+              "id": "supper",
+              "says": "They’ll have tea, and nobody will notice. I’ve changed the label, though. It says “nearly”. Here, have some of last year’s. That one was ready ages ago, and nobody had asked it.",
+              "choices": [
+                {"says": "To next year.", "leads": "end"},
+                {"says": "To nearly.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2000, "standing": [{"faction": "growers", "by": 15}], "goods": {"good": "food", "count": 4}}
+        }
+      ]
     }
   ]
 }

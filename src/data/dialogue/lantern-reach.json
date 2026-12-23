@@ -356,6 +356,132 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the-holiday-list",
+      "name": "The Holiday List",
+      "description": "Dov has been waiting four years for a holiday. June has done the sums, and they don’t add up.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to June at Lantern Station",
+          "do": "talk",
+          "who": "june",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You get about. Here’s one for you. There’s a waiting list for holidays at Dun Skimworks, and Dov’s been on it for four years. I’ve counted the names. It should take two.",
+              "choices": [
+                {"says": "So somebody’s cheating him?", "then": "cheat"},
+                {"says": "Have you asked him?", "then": "asked"}
+              ]
+            },
+            {
+              "id": "asked",
+              "says": "I did. He went red, and then he talked about hydrogen for ten minutes.",
+              "choices": [
+                {"says": "So somebody’s cheating him?", "then": "cheat"}
+              ]
+            },
+            {
+              "id": "cheat",
+              "says": "Either that, or he can’t count, and I know that he can count. Would you go and see him? I’d go myself, but I’d miss a ship.",
+              "choices": [
+                {"says": "I’ll have a word.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dov",
+          "task": "Ask Dov at Dun Skimworks about the list",
+          "do": "talk",
+          "who": "dov",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "June sent you? That woman counts everything. The list’s fine. Everything’s fine. How’s your hydrogen?",
+              "choices": [
+                {"says": "You should have been twice by now.", "then": "twice"}
+              ]
+            },
+            {
+              "id": "twice",
+              "says": "Three times. I keep getting to the top, and then there’s always somebody. Priya’s dad was ill. Old Han had never met his grandson. What was I going to do, send them a postcard?",
+              "choices": [
+                {"says": "Do they know that you gave them your place?", "then": "know"}
+              ]
+            },
+            {
+              "id": "know",
+              "says": "No, and don’t you tell them. They’d feel that they owed me something, and it’d get heavy. It’s only nice while it’s light. Here, if you want to help, go and have a look at Saltmere for me. Tell June what colour the sea is today. I like to know.",
+              "choices": [
+                {"says": "I’ll go and look.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "look",
+          "task": "Fly to Saltmere and look at the sea",
+          "do": "go",
+          "to": "saltmere"
+        },
+        {
+          "id": "june",
+          "task": "Tell June what you found out",
+          "do": "talk",
+          "who": "june",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Blue-green, with a bit of silver. I’ll pass it on. Well? Who’s cheating him?",
+              "choices": [
+                {"says": "Nobody. He’s giving his place away.", "then": "gives"},
+                {"says": "He asked me not to say.", "then": "gives"}
+              ]
+            },
+            {
+              "id": "gives",
+              "says": "I thought so. I had a feeling round about the second year. And nobody’s supposed to thank him, I suppose? Fine. I won’t. But I’ve just found a mistake in that list. There’s a ticket at the very top that can’t be given to anybody else.",
+              "choices": [
+                {"says": "In your handwriting?", "then": "hand"}
+              ]
+            },
+            {
+              "id": "hand",
+              "says": "I’ve no idea what you mean. Would you take it to him? I’d post it, but he’d only give it to the postman.",
+              "choices": [
+                {"says": "I’ll put it in his hand.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ticket",
+          "task": "Give Dov his ticket",
+          "do": "talk",
+          "who": "dov",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "What’s this? “Dov. One beach. Cannot be swapped, lent or given away.” There’s a fish drawn in the corner.",
+              "choices": [
+                {"says": "I think that’s a ship.", "then": "ship"}
+              ]
+            },
+            {
+              "id": "ship",
+              "says": "Somebody’s been looking out for me, and they never said a word. That’s a funny feeling. So that’s what it’s like! No wonder Priya cried. I’m going on Thursday. I’m going to put my feet in it.",
+              "choices": [
+                {"says": "Send June a postcard.", "leads": "end"},
+                {"says": "Enjoy it. You’ve earned it three times.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2200, "standing": [{"faction": "lamp-keepers", "by": 15}]}
+        }
+      ]
     }
   ]
 }

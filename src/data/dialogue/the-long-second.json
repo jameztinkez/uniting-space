@@ -203,6 +203,110 @@
           "reward": {"credits": 6200, "standing": [{"faction": "the-evacuees", "by": 35}], "finery": "stopped-clock"}
         }
       ]
+    },
+    {
+      "id": "eighty-four-cakes",
+      "name": "Eighty-Four Cakes",
+      "description": "Posy’s mum missed eighty-four birthdays. She’s trying to have all of them this week.",
+      "needs": {"after": "hold-that-thought"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Posy at The Grandstand",
+          "do": "talk",
+          "who": "posy-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You’ve got to help me. It’s Mum. She’s worked out that she missed eighty-four birthdays, and she’s trying to catch up. We’ve had nineteen since Monday. I’m ninety-one. I can’t eat any more cake.",
+              "choices": [
+                {"says": "That’s very sweet of her.", "then": "sweet"}
+              ]
+            },
+            {
+              "id": "sweet",
+              "says": "It is, and I could scream. She’s up at six, icing. She’s got a list. She says sorry every time that she passes me. I don’t want her to make it up to me. I want her to sit down.",
+              "choices": [
+                {"says": "Have you told her?", "then": "told"}
+              ]
+            },
+            {
+              "id": "told",
+              "says": "I tried, and she went off to get the candles. Would you ask Mr Tuttle if she’s used her seat? I bought her one, next to mine, in the front row. I don’t think that she’s been in it once.",
+              "choices": [
+                {"says": "I’ll ask him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tuttle",
+          "task": "Ask Mr Tuttle about the empty seat",
+          "do": "talk",
+          "who": "mr-tuttle",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Seat two, front row? Not once. She came to look at it on Tuesday, and she wiped it down, and then she remembered something about marzipan.",
+              "choices": [
+                {"says": "She thinks that she’s running out of time.", "then": "time"}
+              ]
+            },
+            {
+              "id": "time",
+              "says": "She’s the only person I’ve ever met who had a whole second to herself for eighty-four years. I’ve been selling tickets to it for sixty of them, and I’ll tell you something. I’d never looked up. I was always doing the change. Then the other week the machine broke, and I looked.",
+              "choices": [
+                {"says": "What did you see?", "then": "see"}
+              ]
+            },
+            {
+              "id": "see",
+              "says": "Everybody’s faces, all lit up on one side. Same as every day, I expect. I’d been standing with my back to it. You don’t need more time, in my experience. You need to turn round. Do me a favour. Go and stop out there, by Packed Lunch, where they can both see you. And do nothing. Do it slowly.",
+              "choices": [
+                {"says": "I’m getting good at that.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nothing",
+          "task": "Be still beside Packed Lunch, where they can see you",
+          "do": "still",
+          "to": "packed-lunch",
+          "seconds": 20
+        },
+        {
+          "id": "posy",
+          "task": "Go back to Posy",
+          "do": "talk",
+          "who": "posy-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "We saw you! She came past with a tray, and she looked out, and she said, “What’s that pilot doing?” I said, “Nothing, Mum.” She said, “What, just sitting there?” And I said, “Yes. Do you want to?”",
+              "choices": [
+                {"says": "What did she say?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "She put the tray down. She sat in her seat. She said, “I haven’t got a present for you.” I said, “Mum. Shh.” And she took hold of my hand, and we watched the light for an hour. She didn’t say sorry once.",
+              "choices": [
+                {"says": "Was that a birthday?", "then": "birthday"}
+              ]
+            },
+            {
+              "id": "birthday",
+              "says": "It was the best one that I’ve ever had. You can’t get the eighty-four back, dear. She knows that. But we’ve got today, and I think we’ve got tomorrow, and there’s a great deal of cake. Please take some money, and please, please take some cake.",
+              "choices": [
+                {"says": "I’ll take two slices.", "leads": "end"},
+                {"says": "Happy birthday, Posy.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "the-evacuees", "by": 15}], "goods": {"good": "food", "count": 5}}
+        }
+      ]
     }
   ]
 }

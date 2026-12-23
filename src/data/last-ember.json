@@ -153,6 +153,13 @@
       "name": "The Coal Hole",
       "description": "It has been swept out, in case anybody wants to use it.",
       "position": [-88000, 2000, 20000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, -14000, -94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-last-ember" }
     }
   ],
   "derelicts": [

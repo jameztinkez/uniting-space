@@ -235,6 +235,134 @@
           "reward": {"credits": 4200, "standing": [{"faction": "threadkeepers", "by": 25}], "finery": "lamps"}
         }
       ]
+    },
+    {
+      "id": "the-small-box",
+      "name": "The Small Box on the Form",
+      "description": "Pim used to fly with the Moths, and would like to join the people who find lost pilots. There’s a form.",
+      "needs": {"after": "the-red-string"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Pim at The Spool",
+          "do": "talk",
+          "who": "pim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve got a form. It’s to join the Threadkeepers. Name, I can do. Ship, I can do. Then there’s a box that says, “Anything that we should know?” It’s a very small box.",
+              "choices": [
+                {"says": "Does Nell know that you were a Moth?", "then": "moth"}
+              ]
+            },
+            {
+              "id": "moth",
+              "says": "Everybody knows. That’s different from me writing it down. I robbed people who were lost, when I was lost myself. If somebody like me came to join, I’d say no.",
+              "choices": [
+                {"says": "That was a long time ago.", "then": "long"},
+                {"says": "What do you do now?", "then": "long"}
+              ]
+            },
+            {
+              "id": "long",
+              "says": "I sit in here and mend lamps, and I listen to the radio. When somebody’s calling, I know every turning in there. I know just where they are. And I don’t say anything, in case somebody asks me how I know. Would you ask Nell? Don’t say that it’s for me.",
+              "choices": [
+                {"says": "She’ll guess.", "leads": "next"},
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nell",
+          "task": "Ask Nell at Loose End who can join",
+          "do": "talk",
+          "who": "nell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Who wants to know? Is it Pim? It’s Pim.",
+              "choices": [
+                {"says": "I’m not supposed to say.", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "I’ve been waiting two years for that form. Do you know who works here? Marguerite flew into a wall. Old Bas ran off with somebody’s cargo. I went in after Davey without a map, and they had to come and fetch me out, crying. There’s nobody here who hasn’t been lost. It’s how we know the way.",
+              "choices": [
+                {"says": "And what Pim did?", "then": "did"}
+              ]
+            },
+            {
+              "id": "did",
+              "says": "It happened, and Pim can’t undo it. I’m not going to say that it doesn’t count. But that’s where you’ve been. It isn’t where you are. I had a call this morning, from somebody stuck by the oldest room, and none of us can find it. Tell Pim that.",
+              "choices": [
+                {"says": "I’ll go right now.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pim",
+          "task": "Tell Pim about the lost pilot",
+          "do": "talk",
+          "who": "pim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "By the oldest room? With a green light on the left? That’s Fifth Turning. Tell them to go down, not up. Everybody goes up. No. Wait. Give me the radio. Hello? Can you hear me? My name’s Pim. I’ve been lost right where you are. I’m going to talk you out.",
+              "choices": [
+                {"says": "You’re doing it, Pim.", "then": "doing"}
+              ]
+            },
+            {
+              "id": "doing",
+              "says": "Left. Good. Slowly. That’s it. You’re all right. Can you see the string? ... They’re out. They’re out! They’re crying. I’m crying. Is that allowed?",
+              "choices": [
+                {"says": "I think it’s in the job description.", "then": "form"}
+              ]
+            },
+            {
+              "id": "form",
+              "says": "I’ve filled in the box. I wrote, “I know what it’s like.” It fitted. Will you take it to Nell for me?",
+              "choices": [
+                {"says": "I’d be glad to.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "form",
+          "task": "Take the form to Nell",
+          "do": "talk",
+          "who": "nell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "“I know what it’s like.” Well, that’s the best one we’ve ever had. Mine said “good with paperwork”, and that was a lie.",
+              "choices": [
+                {"says": "So is Pim in?", "then": "in"}
+              ]
+            },
+            {
+              "id": "in",
+              "says": "Pim was in from the moment that they picked up that radio. I’ll put the name on the board tonight. It’s going right under Davey’s. He’d have liked that. He always did say that you should keep a bowl back for whoever turns up last. This is for you.",
+              "choices": [
+                {"says": "He sounds like a good man.", "leads": "end"},
+                {"says": "Everybody gets lost.", "then": "every"}
+              ]
+            },
+            {
+              "id": "every",
+              "says": "And somebody ought to come and look for them. You’ve got it. Do you want a form?",
+              "choices": [
+                {"says": "I’ll think about it.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "threadkeepers", "by": 15}]}
+        }
+      ]
     }
   ]
 }

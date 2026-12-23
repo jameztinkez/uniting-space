@@ -130,6 +130,13 @@
       "name": "No, After You",
       "description": "Nobody has ever got through this one first.",
       "position": [94000, 3000, 16000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [41500, 20000, -89000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-second-glance" }
     }
   ],
   "raiders": [

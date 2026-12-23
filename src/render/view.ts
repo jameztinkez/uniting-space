@@ -60,8 +60,10 @@ import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
 import { TrainModel } from './train';
 import { type Tap, beatAt, isBeating } from '../sim/stars';
+import { calmOf } from '../sim/stories';
 import { slipAt } from '../sim/slip';
 import { MirrorModel } from './mirror';
+import { LotusModel } from './lotus';
 import { StreamModel } from './stream';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
@@ -194,6 +196,7 @@ export class View {
   private readonly mirrors: MirrorModel[] = [];
   private readonly pictures = new Map<Pixels, Texture>();
   private stream: StreamModel | null = null;
+  private lotus: LotusModel | null = null;
   /** The fire of a star that was stopped while it blew up. It only flows while time slips. */
   private burst: { root: TransformNode; surfaces: Surface[]; time: number } | null = null;
 
@@ -246,6 +249,10 @@ export class View {
       this.buildStar(star, 11);
       const turn = buildStarWorks(this.scene, star, this.anchors[0]!.node);
       if (turn) this.tickers.push(turn);
+      if (star.look === 'lotus') {
+        const starOf = (id: string | undefined): string => world.network.find((s) => s.id === id)?.star.colour ?? star.colour;
+        this.lotus = new LotusModel(this.scene, star.radius, world.def.wormholes.map((w) => ({ to: sub(toVec(w.position), toVec(star.position)), colour: starOf(w.leadsTo?.system) })), this.anchors[0]!.node);
+      }
       const end = star.tap && world.places.find((p) => p.id === star.tap!.to);
       if (end) {
         this.stream = new StreamModel(this.scene, toVec(star.position), end.position, star.radius, star.colour);
@@ -385,6 +392,7 @@ export class View {
     this.dim(world.shine);
     this.fadeImages(seconds);
     if (world.tap) this.sizeStar(world, world.tap, seconds);
+    this.lotus?.draw(this.calm ? 0 : world.time, seconds, calmOf(world), this.camera.position);
     if (this.burst) {
       this.burst.root.scaling.setAll(world.swell);
       if (slipAt(world.time) !== null) this.burst.time += seconds * 5;
@@ -763,7 +771,7 @@ export class View {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    const isAwake = planet.skin === 'eye' || planet.skin === 'cat' || planet.skin === 'lion' || planet.skin === 'knee';
+    const isAwake = planet.skin === 'eye' || planet.skin === 'cat' || planet.skin === 'lion' || planet.skin === 'knee' || planet.skin === 'peacock';
     if (isAwake) {
       surface.specularColor = new Color3(0.4, 0.4, 0.4);
       surface.specularPower = 90;
@@ -787,7 +795,7 @@ export class View {
 
     // Nobody puts air round something they have made.
     const { colour, depth } = AIR[planet.kind];
-    if (planet.skin === 'natural') this.buildAir(planet.id, planet.radius, depth, colour, root, false);
+    if (planet.skin === 'natural' || planet.skin === 'peacock') this.buildAir(planet.id, planet.radius, depth, colour, root, false);
     if (planet.rings) this.buildRings(planet, root);
   }
 

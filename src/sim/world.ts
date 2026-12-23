@@ -28,7 +28,7 @@ import type { Glut } from './market';
 import type { GearId } from './parts';
 import { type Level, levelWith, ownerOf } from './factions';
 import { type Pilot, createPilot } from './pilot';
-import { type Tale, stepStories, talesOf } from './stories';
+import { STILL_SPEED, type Tale, stepStories, talesOf } from './stories';
 import { type Mine, stepMineRack, stepMines } from './mines';
 import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } from './salvage';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
@@ -260,6 +260,8 @@ export interface World {
   network: SystemDef[];
   /** Every story there is to be part of. */
   tales: Tale[];
+  /** Seconds the player has kept still for. */
+  stillness: number;
   gear: Gear;
   glut: Glut;
   hold: Hold;
@@ -430,6 +432,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     pilot,
     network,
     tales: talesOf(network),
+    stillness: 0,
     gear: createGear(),
     scorchedFor: 0,
     glut: new Map(),
@@ -594,6 +597,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   updateLock(world, controls.nextLock);
   if (controls.nextLock) beginSwing(world);
   stepSecrets(world, dt, events);
+  world.stillness = world.relaunchIn <= 0 && length(world.ship.velocity) < STILL_SPEED ? world.stillness + dt : 0;
   stepStories(world, events);
   return events;
 };

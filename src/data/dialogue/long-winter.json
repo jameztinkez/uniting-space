@@ -227,6 +227,133 @@
           ]
         }
       ]
+    },
+    {
+      "id": "one-chair",
+      "name": "One Chair",
+      "description": "Wim got better six years ago. He’s worked out why he’s still in bed.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Wim at Warm Hands",
+          "do": "talk",
+          "who": "wim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve worked something out, and I don’t like it much. I know why I’m still here. I’m not ill. If I go home, there’s nobody there. I’ve got a very nice flat, and it’s got one chair in it.",
+              "choices": [
+                {"says": "Does anybody know?", "then": "know"},
+                {"says": "That sounds lonely.", "then": "lonely"}
+              ]
+            },
+            {
+              "id": "lonely",
+              "says": "That’s the word. I looked it up, to see if you could catch it. You can. It’s going round.",
+              "choices": [
+                {"says": "Does anybody know?", "then": "know"}
+              ]
+            },
+            {
+              "id": "know",
+              "says": "I haven’t said. It’s silly, isn’t it? There are people in here with real things wrong with them. You won’t tell Noor?",
+              "choices": [
+                {"says": "It isn’t silly. I think she’d want to know.", "then": "noor"}
+              ]
+            },
+            {
+              "id": "noor",
+              "says": "Go on, then. You tell her. I’ll be under the blanket.",
+              "choices": [
+                {"says": "I’ll be gentle.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "noor",
+          "task": "Talk to Noor about Wim",
+          "do": "talk",
+          "who": "noor",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Wim? Of course I know that he’s better. I moved him next to the window four years ago, so that he’d have something to look at. You can be poorly with other things.",
+              "choices": [
+                {"says": "Why didn’t you say anything?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "What would I say? “You’re well, go home and be by yourself”? I don’t have a pill for it. The only thing that works is other people, and we don’t stock them. Now, Piet at Kettle knits for half the planet. He knows everybody. Try him.",
+              "choices": [
+                {"says": "I’ll go and see Piet.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "piet",
+          "task": "Ask Piet at Kettle if he can help",
+          "do": "talk",
+          "who": "piet",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "One chair? One? What does he do when somebody comes round?",
+              "choices": [
+                {"says": "Nobody comes round.", "then": "nobody"}
+              ]
+            },
+            {
+              "id": "nobody",
+              "says": "Well, that’s no good. I’ve got a spare room and eleven cousins, and not one of them has ever sat quietly and listened to a story. Does he like noise?",
+              "choices": [
+                {"says": "He’s got a book that he’s never finished.", "then": "book"},
+                {"says": "He could learn to.", "then": "book"}
+              ]
+            },
+            {
+              "id": "book",
+              "says": "Then he can read it to the cousins. Tell him that there’s soup on Sundays, and that he’d be doing me a favour. That part’s true. And tell him that I’ve already done him a scarf.",
+              "choices": [
+                {"says": "I’ll tell him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wim",
+          "task": "Tell Wim about Piet",
+          "do": "talk",
+          "who": "wim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "A room? With people in it? And they want me to read to them? What if they don’t like me?",
+              "choices": [
+                {"says": "What if they do?", "then": "do"}
+              ]
+            },
+            {
+              "id": "do",
+              "says": "I hadn’t planned for that. I went on Sunday, just to see. There were so many of them that I had to sit on the floor. There were fourteen chairs, and I sat on the floor, and it was the best evening I’ve had in six years.",
+              "choices": [
+                {"says": "Did you finish the book?", "then": "book"}
+              ]
+            },
+            {
+              "id": "book",
+              "says": "No! A new cousin came in at chapter nine, and she wanted the beginning. I don’t think that I’m ever going to find out how it ends. Take this, would you? It’s for my bed. Somebody ill can have it now.",
+              "choices": [
+                {"says": "Goodbye, Wim. Read slowly.", "leads": "end"},
+                {"says": "See you on a Sunday.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2500, "standing": [{"faction": "warm-hands", "by": 15}]}
+        }
+      ]
     }
   ]
 }

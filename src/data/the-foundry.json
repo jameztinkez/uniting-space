@@ -241,6 +241,13 @@
       "description": "Finished, polished and stamped, with the space for the destination left empty.",
       "position": [-90000, 0, 90000],
       "leadsTo": { "system": "half-light", "wormhole": "delivery-hatch" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-69500, 20000, -69500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-foundry" }
     }
   ],
   "raiders": [

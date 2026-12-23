@@ -267,6 +267,154 @@
           "reward": {"credits": 5000, "standing": [{"faction": "liverpool", "by": 35}], "finery": "half-and-half-scarf"}
         }
       ]
+    },
+    {
+      "id": "a-fair-game",
+      "name": "A Fair Game",
+      "description": "There’s a rematch on Saturday. Hilda has counted the players, and it doesn’t come to twenty-two.",
+      "needs": {"after": "extra-time"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Hilda at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve been practising looking the right way. And the first thing that I’ve seen is that I can’t have a rematch. I’ve counted. There are fourteen in the Left Boot’s team, and eight in the Right.",
+              "choices": [
+                {"says": "Eight? What happened?", "then": "eight"}
+              ]
+            },
+            {
+              "id": "eight",
+              "says": "Half of them are in bed with a cold. Dilys hasn’t said a word about it. And Stan’s got fourteen, and he hasn’t said a word about that, either. I could just blow my whistle at them. But it’s better if they work it out by themselves. Go and see Stan.",
+              "choices": [
+                {"says": "I’ll have a word.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stan",
+          "task": "Talk to Stan at The Left Boot",
+          "do": "talk",
+          "who": "stan-redfern",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Saturday! We’re going to batter them. We’ve never looked so strong. What? What’s that face for?",
+              "choices": [
+                {"says": "You’ve got fourteen players, Stan.", "then": "fourteen"}
+              ]
+            },
+            {
+              "id": "fourteen",
+              "says": "Have we? Well. Nobody asked. If nobody asks, that’s not cheating. That’s... being well prepared.",
+              "choices": [
+                {"says": "They’ve only got eight.", "then": "eight"}
+              ]
+            },
+            {
+              "id": "eight",
+              "says": "Eight? Dilys never told me that. Eight. Oh, that’s no good. I don’t want to beat eight. Anybody can beat eight. What would I have won? I couldn’t look at it on the shelf.",
+              "choices": [
+                {"says": "What would make it fair?", "then": "fair"}
+              ]
+            },
+            {
+              "id": "fair",
+              "says": "Three of ours go over there. Tell her that she can have Big Gaz. He’s our best, but he passes to everybody, so she might as well have him. And don’t tell her that it was my idea. I’ve got a reputation.",
+              "choices": [
+                {"says": "Your secret’s safe with me.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dilys",
+          "task": "Tell Dilys at The Right Boot",
+          "do": "talk",
+          "who": "dilys-bluett",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Eight’s plenty. We’ll manage. We’ve always managed. Who told you that it was eight? Was it that lot?",
+              "choices": [
+                {"says": "They want to lend you three players.", "then": "lend"}
+              ]
+            },
+            {
+              "id": "lend",
+              "says": "Reds? In our dressing room? I’d rather lose. ... Is one of them Big Gaz?",
+              "choices": [
+                {"says": "It’s nice to be asked, isn’t it?", "then": "ask"},
+                {"says": "He passes to everybody.", "then": "ask"}
+              ]
+            },
+            {
+              "id": "ask",
+              "says": "My dad always said that there’s nothing wrong with needing a hand. He said that a team’s only eleven people who’ve all admitted that they can’t do it by themselves. All right. They’ll have to wear blue. And tell Hilda that it’s on. You can take the first kick.",
+              "choices": [
+                {"says": "Me?", "then": "me"},
+                {"says": "I’d be honoured.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "me",
+              "says": "You’ve got the engines for it. Go on. Straight past Sunday League, flat out.",
+              "choices": [
+                {"says": "Here goes.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kick",
+          "task": "Kick off: go very fast past Sunday League",
+          "do": "zip",
+          "to": "sunday-league"
+        },
+        {
+          "id": "hilda",
+          "task": "Go and see Hilda at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Nil–nil! It was the best match that I’ve ever seen, and I SAW it! I was looking the right way for all ninety minutes!",
+              "choices": [
+                {"says": "Nil–nil? Were they cross?", "then": "cross"}
+              ]
+            },
+            {
+              "id": "cross",
+              "says": "Not one of them. In the last minute, Big Gaz was through on goal. He’s in a blue shirt, and he’s got nobody but his own best friend to beat. The keeper slips over. It’s an open goal. And Gaz stops, and he helps him up.",
+              "choices": [
+                {"says": "He didn’t score?", "then": "score"}
+              ]
+            },
+            {
+              "id": "score",
+              "says": "He could have. The whole place went quiet, and then both ends stood up. All the red, and all the blue. They cheered for the same thing. I’ve never heard that before. I don’t suppose that anybody will remember the score. They’ll remember that. Here’s your match fee.",
+              "choices": [
+                {"says": "Same again next Saturday?", "then": "next"},
+                {"says": "That’s football.", "leads": "end"}
+              ]
+            },
+            {
+              "id": "next",
+              "says": "Stan’s already told them that it’ll be ten–nil. Of course he has.",
+              "choices": [
+                {"says": "Of course he has.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "everton", "by": 8}]}
+        }
+      ]
     }
   ]
 }

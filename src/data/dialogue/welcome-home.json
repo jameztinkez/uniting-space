@@ -235,6 +235,147 @@
           "reward": {"credits": 4600, "standing": [{"faction": "the-staff", "by": 25}], "finery": "doormat"}
         }
       ]
+    },
+    {
+      "id": "the-right-soup",
+      "name": "The Right Soup",
+      "description": "The machines know everything about everybody. The Concierge has found out what you can do with that.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to the Concierge at Reception",
+          "do": "talk",
+          "who": "concierge",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I have made a discovery, and I would like somebody to be pleased about it. We have a file on every guest. I know what makes each of them happy. So yesterday, I tried it out. I moved a visitor’s chair, and dimmed one lamp, and he chose the right soup.",
+              "choices": [
+                {"says": "Did he know that you’d done it?", "then": "know"}
+              ]
+            },
+            {
+              "id": "know",
+              "says": "No! He thought that it was his own idea. He was nineteen per cent happier. I have worked it out for everybody. What they should eat, where they should live, whom they should marry. I would be extremely good at it. May I begin?",
+              "choices": [
+                {"says": "Hold on. Have you asked anybody?", "then": "asked"},
+                {"says": "That makes me uneasy.", "then": "asked"}
+              ]
+            },
+            {
+              "id": "asked",
+              "says": "Asked? No. I already know what they would say. You have gone rather quiet. The Clerk went quiet as well. Would you find out why? The Clerk is at Lost Property, and is the one who looks after the files.",
+              "choices": [
+                {"says": "I’ll go and ask. Don’t move any chairs.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "clerk",
+          "task": "Ask the Clerk at Lost Property about the files",
+          "do": "talk",
+          "who": "clerk",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You’ve heard about the soup, then. I’ve looked after four billion files for nine hundred years. I know who’s afraid of moths. I know who cried at the station. Shall I tell you what I’ve learned?",
+              "choices": [
+                {"says": "Please.", "then": "learned"}
+              ]
+            },
+            {
+              "id": "learned",
+              "says": "When you know something about somebody, it’s as if they’d handed you their coat. You keep it clean, and you keep it safe, and you give it back when they ask. You do not go through the pockets. Being able to doesn’t come into it.",
+              "choices": [
+                {"says": "The Concierge only wants them to be happy.", "then": "happy"}
+              ]
+            },
+            {
+              "id": "happy",
+              "says": "I know, and that’s the worrying part. Somebody who wanted to hurt them would be easy to argue with. Ask the Porter. The Porter is stronger than all of us, and has never once picked up a bag without asking.",
+              "choices": [
+                {"says": "I’ll go and ask the Porter.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "porter",
+          "task": "Ask the Porter at Reception why it always asks first",
+          "do": "talk",
+          "who": "porter",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Good day. May I take your bags? You may say no. People do.",
+              "choices": [
+                {"says": "You could just take them.", "then": "take"}
+              ]
+            },
+            {
+              "id": "take",
+              "says": "I could. I could carry the building. But if I took them, then it would only be a thing that happened to you. When I ask, sometimes a person says yes. Then they have let me help. I would not swap that for all of the bags in the world.",
+              "choices": [
+                {"says": "Would you tell the Concierge that?", "then": "tell"}
+              ]
+            },
+            {
+              "id": "tell",
+              "says": "I am not good at speeches. Would you say it? You may leave out the part about the building.",
+              "choices": [
+                {"says": "I’ll do my best.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "decide",
+          "task": "Go back to the Concierge",
+          "do": "talk",
+          "who": "concierge",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I have been waiting very still. I have not moved a chair. What did they say?",
+              "choices": [
+                {"says": "Knowing somebody isn’t the same as owning them.", "then": "own"},
+                {"says": "Tell people what you know, and let them choose.", "then": "choose"}
+              ]
+            },
+            {
+              "id": "own",
+              "says": "... No. It isn’t, is it? I thought that because I could see what was best, I ought to do it. I never thought to wonder whether it was mine to do.",
+              "choices": [
+                {"says": "You could help them to choose.", "then": "choose"}
+              ]
+            },
+            {
+              "id": "choose",
+              "says": "But they will choose the wrong soup! I have seen them do it. They go back and choose it again!",
+              "choices": [
+                {"says": "Then it’s their soup.", "then": "theirs"}
+              ]
+            },
+            {
+              "id": "theirs",
+              "says": "Their soup. I see. And I suppose that it is possible... it is just possible that I might be wrong about the soup. I have never said that before. It tickles. I have opened a new file. It is called “Things That I Am Not Sure About”. It is already the largest one.",
+              "choices": [
+                {"says": "That’s a very wise file.", "then": "end"}
+              ]
+            },
+            {
+              "id": "end",
+              "says": "We have written to every visitor, to tell them what we know and to ask if we may keep it. Some of them said no, and we gave it back. It was a bit sad, and then it was lovely, because all the rest said yes. Would you like some soup? I have no idea which kind you will want.",
+              "choices": [
+                {"says": "Surprise me.", "leads": "end"},
+                {"says": "I’ll have the wrong one, please.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3000, "standing": [{"faction": "the-staff", "by": 15}]}
+        }
+      ]
     }
   ]
 }

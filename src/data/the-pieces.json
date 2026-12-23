@@ -144,6 +144,13 @@
       "name": "The Gap in the Wall",
       "description": "There was a wall here once, with a gap in it. The wall has gone, and the gap is still here.",
       "position": [-20000, 3000, -100000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-63000, -14000, 75000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-pieces" }
     }
   ],
   "derelicts": [

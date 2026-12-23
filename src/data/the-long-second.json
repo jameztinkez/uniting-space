@@ -130,6 +130,13 @@
       "name": "Late Arrivals",
       "description": "For anybody who missed the start.",
       "position": [10000, -6000, -96000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-41500, -14000, 89000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-long-second" }
     }
   ],
   "raiders": [

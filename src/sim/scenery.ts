@@ -205,6 +205,19 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
     ];
   },
   // Flat rocks to lie on, a tree to lie under, and a stone lion on a block.
+  // A small temple with a curved tower, lamps along the way to it, and heaps of marigolds.
+  hindu: (roll) => {
+    const [stone, gold, saffron]: Tint[] = [[0.86, 0.7, 0.5], [1.15, 0.78, 0.22], [1.1, 0.52, 0.1]];
+    return [
+      { wide: 44, tall: 5, top: 0.96, tint: stone!, sides: 4 }, { y: 5, wide: 26, tall: 15, top: 0.96, tint: stone!, sides: 4 },
+      ...[0, 1, 2, 3].map((i) => ({ y: 20 + i * 8, wide: 25 - i * 3.6 - i * i * 0.7, tall: 9, top: 0.8 - i * 0.05, tint: stone!, sides: 12 })),
+      { y: 51, wide: 11, tall: 5, top: 0.7, tint: gold!, sides: 12 }, { y: 55, wide: 4, tall: 12 + roll() * 4, top: 0, tint: gold!, sides: 8 },
+      ...[0, 1, 2].flatMap((i) => [-1, 1].flatMap((s) => [
+        { x: s * 15, z: 36 + i * 20, wide: 2, tall: 13, top: 0.7, tint: stone!, sides: 8 }, { x: s * 15, z: 36 + i * 20, y: 13, wide: 4, tall: 4, top: 0.2, tint: [2.2, 1.5, 0.5] as Tint, sides: 8 },
+      ])),
+      ...[[-32, 8], [31, -12], [-26, -28]].map(([x, z]) => ({ x: x!, z: z!, wide: 11, tall: 5 + roll() * 3, top: 0.25, tint: saffron!, sides: 9 })),
+    ];
+  },
   lions: (roll) => {
     const [rock, gold, mane]: Tint[] = [[0.66, 0.46, 0.28], [0.8, 0.58, 0.26], [0.45, 0.24, 0.1]];
     return [

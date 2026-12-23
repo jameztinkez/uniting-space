@@ -181,6 +181,13 @@
       "name": "The Skylight",
       "description": "Somebody cut a window here, for the view. It does not open on to anything yet.",
       "position": [-30000, -4000, -92000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-94500, 20000, 25500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-half-light" }
     }
   ],
   "raiders": [

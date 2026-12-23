@@ -287,6 +287,104 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the-gap-in-the-row",
+      "name": "The Gap in the Row",
+      "description": "Eleven million trees in perfect rows, and Tamsin has found the one place where there isn’t one.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Tamsin at Rowkeepers’ Rest",
+          "do": "talk",
+          "who": "tamsin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve found a gap. Eleven million trees, and there’s one place where there ought to be one, and there isn’t. I’ve got a seedling for it. It’s about as tall as your boot.",
+              "choices": [
+                {"says": "How long will it take to grow?", "then": "long"}
+              ]
+            },
+            {
+              "id": "long",
+              "says": "About four hundred years, before anybody could sit under it.",
+              "choices": [
+                {"says": "You won’t be here to see it.", "then": "see"},
+                {"says": "Is it worth it, then?", "then": "see"}
+              ]
+            },
+            {
+              "id": "see",
+              "says": "No, I won’t. But I had my lunch under a tree today, and whoever planted that one knew that they’d never sit there either. They did it anyway. I think it’s my turn. It’ll want a lot of water to start with. Could you bring me some?",
+              "choices": [
+                {"says": "I’ll fetch some water.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "task": "Take 6 water to Tamsin",
+          "do": "bring",
+          "who": "tamsin",
+          "good": "water",
+          "count": 6
+        },
+        {
+          "id": "listen",
+          "task": "Be still above Last Garden, and listen to the trees",
+          "do": "still",
+          "to": "last-garden",
+          "seconds": 15
+        },
+        {
+          "id": "done",
+          "task": "Go back to Tamsin",
+          "do": "talk",
+          "who": "tamsin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It’s in! It looks ridiculous. It’s this tiny thing in a row of giants. Professor Quill came to look, and he asked me what we’ll get out of it.",
+              "choices": [
+                {"says": "What did you say?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "I said that we’ve already had it. We’ve had the shade off all the others. I’m going to put a little sign next to it, for whoever comes along in four hundred years. What should it say?",
+              "choices": [
+                {"says": "“Sit down. You look tired.”", "then": "sit"},
+                {"says": "“You’re welcome.”", "then": "welcome"},
+                {"says": "“Your turn.”", "then": "turn"}
+              ]
+            },
+            {
+              "id": "sit",
+              "says": "Oh, that’s perfect. I’ll put that. I won’t ever meet them, and I already like them.",
+              "choices": [
+                {"says": "So do I.", "leads": "end"}
+              ]
+            },
+            {
+              "id": "welcome",
+              "says": "Ha! They’ll want to know who it’s from. They can wonder. It’s good for people.",
+              "choices": [
+                {"says": "It never did us any harm.", "leads": "end"}
+              ]
+            },
+            {
+              "id": "turn",
+              "says": "Yes. That’s all it needs, isn’t it? I’ll carve it deep, so that it lasts.",
+              "choices": [
+                {"says": "Four hundred years, at least.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2400, "standing": [{"faction": "the-scholars", "by": 15}]}
+        }
+      ]
     }
   ]
 }

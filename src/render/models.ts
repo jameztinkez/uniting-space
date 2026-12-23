@@ -104,13 +104,13 @@ export interface RaiderPaint {
 export const raiderPaint = (scene: Scene, colour: string | null = null, theme?: Theme): RaiderPaint => {
   const hullPaint = paint(scene, 'raider-hull', !colour ? '#5b4f55' : theme ? STYLES[theme].hull : '#a8adb4', 0.2);
   // A little of its own light, so raiders stay readable on the dark side of a planet.
-  hullPaint.emissiveColor = theme === 'cats' ? new Color3(0.26, 0.26, 0.27) : theme === 'lions' ? new Color3(0.3, 0.21, 0.09) : new Color3(0.05, 0.03, 0.035);
+  hullPaint.emissiveColor = theme === 'cats' ? new Color3(0.26, 0.26, 0.27) : theme === 'lions' ? new Color3(0.3, 0.21, 0.09) : theme === 'hindu' ? new Color3(0.03, 0.16, 0.2) : new Color3(0.05, 0.03, 0.035);
   const trim = glow(scene, 'raider-trim', colour ?? '#e0402c');
   const flame = glow(scene, 'raider-flame', colour ?? '#ff5a3c');
   flame.alphaMode = Constants.ALPHA_ADD;
   flame.alpha = 0.6;
   const patch = paint(scene, 'raider-patch', theme ? STYLES[theme].paint : '#3a3236', 0.2);
-  patch.emissiveColor = theme === 'lions' ? new Color3(0.17, 0.08, 0.03) : new Color3(0.03, 0.03, 0.034);
+  patch.emissiveColor = theme === 'lions' ? new Color3(0.17, 0.08, 0.03) : theme === 'hindu' ? new Color3(0.2, 0.1, 0.02) : new Color3(0.03, 0.03, 0.034);
   for (const m of [hullPaint, patch, trim, flame]) m.backFaceCulling = false;
   return { hull: hullPaint, patch, trim, flame };
 };

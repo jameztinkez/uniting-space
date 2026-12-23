@@ -240,6 +240,13 @@
       "description": "Both sides have agreed not to argue about it, which took nine years.",
       "position": [-96300, 0, -85200],
       "leadsTo": { "system": "armistice", "wormhole": "truce-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-17000, 20000, 96500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-quarrel" }
     }
   ],
   "raiders": [

@@ -8,7 +8,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { ACACIAS, BUTTRESSES, COLUMNS, BRICKS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, STATION_HULLS, STUDS, TIERS, TOWN } from '../sim/hulls';
+import { ACACIAS, BUTTRESSES, COLUMNS, BRICKS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, SPIRES, STATION_HULLS, STUDS, TIERS, TOWN } from '../sim/hulls';
 import { glow, paint } from './models';
 import { Kit } from './station';
 import { Surface, type SurfaceKind } from './surface';
@@ -822,6 +822,119 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
       m.post(snore, [x, y, z], { top: size * 0.2, bottom: size * 0.2, tall: size * 1.35, sides: 8, turn: [0, 0, -Math.PI / 4] });
     }
     for (const s of SIDES) for (let i = 0; i < 4; i++) m.ball(lamp, [s * 36, -80, 96 + i * 22], 6, [1, 1, 1], 8);
+  },
+  /** Curved towers with gold tops, on a lotus. A light goes round the lamps, and a wheel turns over the tallest tower. */
+  mandir: (m) => {
+    const [stone, warm, gold, saffron] = [m.stuff('stone', '#ead2ae', 'stone', 0.3), m.stuff('warm', '#d9a673', 'stone', 0.3), m.stuff('gold', '#f0b53c', null, 0.5), m.stuff('saffron', '#ee8420', null, 0.4)];
+    const [pink, blue, lamp, door] = [m.stuff('pink', '#f08fb0', null, 0.42), m.stuff('blue', '#1c7fa6', null, 0.4), m.lamp('lamp', '#ffd489'), m.lamp('door', '#ffb648')];
+    m.box(stone, [0, -112, -40], [330, 28, 380]);
+    m.box(warm, [0, -88, -70], [280, 22, 280]);
+    m.box(gold, [0, -99, -40], [334, 4, 384]);
+    m.box(gold, [0, -78, -70], [284, 3, 284]);
+    // Petals underneath, in two rows.
+    m.ball(stone, [0, -140, -40], 230, [1, 0.42, 1.14], 20);
+    for (const [of, many, out, y, size] of [[pink, 18, 150, -134, 78], [saffron, 14, 116, -152, 70]] as const) for (let i = 0; i < many; i++) {
+      const turn = ((i + 0.5) / many) * Math.PI * 2;
+      m.ball(of, [Math.sin(turn) * out, y, -40 + Math.cos(turn) * out * 1.14], size, [0.66, 0.4, 0.66], 10);
+    }
+    for (const { x, z, wide, tall } of SPIRES) {
+      const foot = -77;
+      const low = tall * 0.26;
+      m.box(stone, [x, foot + low / 2, z], [wide, low, wide]);
+      m.box(gold, [x, foot + low, z], [wide + 5, 4, wide + 5]);
+      // The curve of the tower: steep at first, and then in to the neck.
+      const steps = 11;
+      const at = (t: number): number => wide * (1 - 0.72 * t ** 2.1);
+      for (let i = 0; i < steps; i++) {
+        const [y, high] = [foot + low + ((i + 0.5) / steps) * tall * 0.58, (tall * 0.58) / steps];
+        m.post(i % 2 ? warm : stone, [x, y, z], { top: at((i + 1) / steps) * 1.08, bottom: at(i / steps) * 1.14, tall: high + 0.4, sides: 12 });
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) m.box(i % 3 === 1 ? gold : stone, [x + dx * at((i + 0.5) / steps) * 0.55, y, z + dz * at((i + 0.5) / steps) * 0.55], [wide * 0.16, high * 0.8, wide * 0.16]);
+      }
+      const neck = foot + tall * 0.84;
+      m.ball(blue, [x, neck + 4, z], wide * 0.46, [1, 0.36, 1], 16);
+      m.ball(gold, [x, neck + tall * 0.06, z], wide * 0.24, [1, 1, 1], 14);
+      m.ball(gold, [x, neck + tall * 0.115, z], wide * 0.14, [1, 1, 1], 12);
+      m.post(gold, [x, neck + tall * 0.2, z], { top: 0.6, bottom: wide * 0.07, tall: tall * 0.13, sides: 10 });
+      // Doors and windows with a light inside.
+      m.box(door, [x, foot + low * 0.46, z + wide / 2 + 0.8], [wide * 0.3, low * 0.7, 1]);
+      for (const s of SIDES) m.box(door, [x + s * (wide / 2 + 0.8), foot + low * 0.5, z], [1, low * 0.44, wide * 0.3]);
+    }
+    // Flags at the top, and the steps down to where ships land.
+    for (const { x, z, tall } of SPIRES.slice(0, 4)) m.post(saffron, [x + 13, -77 + tall * 1.12, z], { top: 0, bottom: 16, tall: 26, sides: 3, turn: [0, 0, -Math.PI / 2] });
+    for (let i = 0; i < 5; i++) m.box(i % 2 ? warm : stone, [0, -82 - i * 4, 76 + i * 8], [150 + i * 10, 5, 10]);
+    for (const s of SIDES) for (let i = 0; i < 6; i++) {
+      m.post(stone, [s * 104, -88, 18 + i * 25], { top: 5, bottom: 8, tall: 22, sides: 8 });
+      m.ball(lamp, [s * 104, -73, 18 + i * 25], 9, [1, 1.4, 1], 8);
+      // Marigolds on a string, from one lamp to the next.
+      if (i < 5) for (let n = 1; n < 6; n++) m.ball(n % 2 ? saffron : gold, [s * 104, -78 - Math.sin((n / 6) * Math.PI) * 7, 18 + (i + n / 6) * 25], 5, [1, 1, 1], 6);
+    }
+    const lights = m.turning([0, -98, -40], 'y', 0.12);
+    const flame = lights.lamp('flame', '#ffe2a4');
+    for (let i = 0; i < 28; i++) lights.ball(flame, [Math.sin((i / 28) * Math.PI * 2) * 214, 0, Math.cos((i / 28) * Math.PI * 2) * 214], 6, [1, 1.5, 1], 6);
+    const wheel = m.turning([0, 214, -90], 'z', 0.35);
+    const spokes = wheel.lamp('spokes', '#ffd670');
+    wheel.hoop(spokes, [0, 0, 0], 46, 2.2, true);
+    wheel.hoop(spokes, [0, 0, 0], 14, 2, true);
+    for (let i = 0; i < 6; i++) wheel.post(spokes, [0, 0, 0], { top: 1.2, bottom: 1.2, tall: 45, sides: 6, turn: [0, 0, (i * Math.PI) / 6] });
+  },
+  /** Everything is here but the driver. People leave flowers on the empty seat. */
+  chariot: (m) => {
+    const [gold, red, white, mane] = [m.stuff('gold', '#e8ab38', null, 0.42), m.stuff('red', '#a3262c', null, 0.32), m.stuff('white', '#f6f2ea', null, 0.42), m.stuff('mane', '#d9d2c4', null, 0.4)];
+    const [saffron, blue, dark, lamp] = [m.stuff('saffron', '#f08a22', null, 0.42), m.stuff('blue', '#1d7ea8', null, 0.4), m.stuff('dark', '#2a2320', null, 0.2), m.lamp('lamp', '#ffd489')];
+    m.box(red, [0, -58, -96], [190, 24, 208]);
+    m.box(gold, [0, -45, -96], [194, 4, 212]);
+    m.box(red, [0, -30, 2], [186, 56, 10]);
+    m.box(gold, [0, -1, 2], [194, 6, 14]);
+    for (let i = -3; i <= 3; i++) m.ball(gold, [i * 26, -30, 8], 17, [1, 1, 0.4], 12);
+    m.post(gold, [0, -92, 60], { top: 10, bottom: 13, tall: 330, sides: 10, turn: [Math.PI / 2, 0, 0] });
+    m.post(gold, [0, -84, 176], { top: 8, bottom: 8, tall: 290, sides: 10, turn: [0, 0, Math.PI / 2] });
+    // The seat, with flowers on it.
+    m.box(blue, [0, -36, -22], [48, 18, 28]);
+    for (let i = 0; i < 13; i++) m.ball(i % 3 ? saffron : i % 2 ? white : gold, [Math.sin(i * 2.4) * Math.sqrt(i) * 5.6, -25 + (13 - i) * 0.4, -22 + Math.cos(i * 2.4) * Math.sqrt(i) * 3], 9, [1, 0.8, 1], 7);
+    // A canopy on two poles, and a flag.
+    for (const s of SIDES) m.post(gold, [s * 82, 40, -176], { top: 6, bottom: 8, tall: 180, sides: 10 });
+    m.post(red, [0, 140, -160], { top: 60, bottom: 190, tall: 34, sides: 12 });
+    m.post(gold, [0, 122, -160], { top: 194, bottom: 194, tall: 4, sides: 12 });
+    m.ball(gold, [0, 162, -160], 20);
+    m.post(gold, [0, 196, -160], { top: 2, bottom: 4, tall: 60, sides: 8 });
+    m.post(saffron, [20, 212, -160], { top: 0, bottom: 34, tall: 42, sides: 3, turn: [0, 0, -Math.PI / 2] });
+    for (let i = 0; i < 16; i++) m.ball(lamp, [Math.sin((i / 16) * Math.PI * 2) * 94, 114, -160 + Math.cos((i / 16) * Math.PI * 2) * 94], 7, [1, 1.3, 1], 6);
+    // Two wheels as tall as a house, with eight spokes each.
+    for (const s of SIDES) {
+      const wheel = m.turning([s * 104, -62, -100], 'x', 0.06);
+      const [rim, spoke] = [wheel.stuff('rim', '#e8ab38', null, 0.42), wheel.stuff('spoke', '#a3262c', null, 0.34)];
+      wheel.post(rim, [0, 0, 0], { top: 34, bottom: 34, tall: 22, sides: 16, turn: [0, 0, Math.PI / 2] });
+      for (let i = 0; i < 40; i++) {
+        const turn = (i / 40) * Math.PI * 2;
+        wheel.ball(rim, [0, Math.sin(turn) * 80, Math.cos(turn) * 80], 17, [0.8, 1, 1], 7);
+      }
+      for (let i = 0; i < 4; i++) wheel.post(spoke, [0, 0, 0], { top: 7, bottom: 7, tall: 156, sides: 8, turn: [(i * Math.PI) / 4, 0, 0] });
+    }
+    // Four horses. The two in the middle are a stride ahead.
+    [-117, -39, 39, 117].forEach((x, i) => {
+      const z = 150 + (i === 1 || i === 2 ? 34 : 0);
+      m.ball(white, [x, -38, z], 58, [0.8, 0.94, 2.1], 18);
+      m.ball(white, [x, -36, z + 40], 52, [0.86, 1.06, 0.9], 14);
+      m.ball(white, [x, -34, z - 40], 54, [0.88, 1, 0.94], 14);
+      m.post(white, [x, 8, z + 66], { top: 21, bottom: 38, tall: 82, sides: 14, turn: [0.5, 0, 0] });
+      m.post(white, [x, 42, z + 102], { top: 13, bottom: 25, tall: 56, sides: 12, turn: [1.9, 0, 0] });
+      for (const s of SIDES) {
+        m.post(white, [x + s * 6, 62, z + 86], { top: 0, bottom: 8, tall: 16, sides: 8 });
+        m.ball(dark, [x + s * 9.5, 46, z + 96], 5, [0.6, 1, 1], 6);
+        // Front legs up, back legs stretched out behind.
+        const lead = s * (i % 2 ? 1 : -1) * 9;
+        m.post(white, [x + s * 12, -70, z + 52 + lead], { top: 13, bottom: 10, tall: 52, sides: 8, turn: [-0.85, 0, 0] });
+        m.post(white, [x + s * 12, -102, z + 58 + lead], { top: 10, bottom: 8, tall: 40, sides: 8, turn: [0.6, 0, 0] });
+        m.post(white, [x + s * 12, -70, z - 56 + lead], { top: 16, bottom: 10, tall: 56, sides: 8, turn: [0.7, 0, 0] });
+        m.post(white, [x + s * 12, -104, z - 80 + lead], { top: 10, bottom: 8, tall: 42, sides: 8, turn: [0.9, 0, 0] });
+      }
+      for (let n = 0; n < 8; n++) m.ball(mane, [x, 52 - n * 10, z + 74 - n * 5.6], 17, [0.5, 1.1, 1.1], 7);
+      for (let n = 0; n < 6; n++) m.ball(mane, [x, -26 - n * n * 1.6, z - 66 - n * 9], 17 - n, [0.7, 1, 1.3], 7);
+      // Harness: a gold collar, a saffron cloth and a plume.
+      m.post(gold, [x, -20, z + 46], { top: 50, bottom: 50, tall: 5, sides: 16, turn: [0.9, 0, 0] });
+      m.ball(saffron, [x, -28, z - 4], 57, [0.86, 0.88, 0.94], 14);
+      m.ball(saffron, [x, 74, z + 84], 11, [0.7, 1.8, 0.7], 8);
+    });
   },
   /** Letter bricks and a jack-in-the-box, on a rug. */
   toybox: (m) => {

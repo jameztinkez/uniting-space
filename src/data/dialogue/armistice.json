@@ -286,6 +286,133 @@
           }
         }
       ]
+    },
+    {
+      "id": "one-list",
+      "name": "One List",
+      "description": "Wren has two lists of names, one Blue and one Red, and has never known which should go first.",
+      "needs": {"after": "the-same-shelf"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Wren at Half Mast",
+          "do": "talk",
+          "who": "wren",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve finished. I’ve got every name off every ship. The trouble is that I’ve got two lists. There’s a Blue one and a Red one. We’re putting up a wall, and I don’t know which should go first.",
+              "choices": [
+                {"says": "Does it matter?", "then": "matter"},
+                {"says": "Ask the two of them.", "then": "matter"}
+              ]
+            },
+            {
+              "id": "matter",
+              "says": "It would have mattered to them. I thought about asking SEXTANT. It ran the Blue fleet. It knew all of them. But it’s only just found out that the war’s over, and I didn’t like to. You’ve got a way with it.",
+              "choices": [
+                {"says": "I’ll ask.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sextant",
+          "task": "Ask SEXTANT about the names",
+          "do": "talk",
+          "who": "sextant",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "GOOD MORNING. I HAVE NO ORDERS TODAY. IT IS VERY PLEASANT. WHAT IS THAT PAPER?",
+              "choices": [
+                {"says": "The names of everybody on your side.", "then": "names"}
+              ]
+            },
+            {
+              "id": "names",
+              "says": "I KNOW THEM ALL. I SENT THEM. FOUR THOUSAND, ONE HUNDRED AND TWELVE. I SAY THEM AT NIGHT, VERY QUIETLY. LAST NIGHT I HEARD SOMETHING ODD. BRASS WAS SAYING THEM TOO. BUT THEY WERE THE WRONG NAMES.",
+              "choices": [
+                {"says": "They were the Red names.", "then": "red"}
+              ]
+            },
+            {
+              "id": "red",
+              "says": "I SEE. I HAD NOT THOUGHT THAT THERE WOULD BE ANOTHER LIST. THAT IS A STRANGE THING NOT TO HAVE THOUGHT OF. PLEASE ASK BRASS HOW MANY.",
+              "choices": [
+                {"says": "I will.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "brass",
+          "task": "Ask BRASS how many names it has",
+          "do": "talk",
+          "who": "brass",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "FOUR THOUSAND, ONE HUNDRED AND TWELVE. I HEARD YOU ASK. IT IS A SMALL SHELF.",
+              "choices": [
+                {"says": "It’s the same number.", "then": "same"}
+              ]
+            },
+            {
+              "id": "same",
+              "says": "YES. THERE IS A GUNNER CALLED HARRY BELL ON MINE. HE WAS NINETEEN. HE KEPT A MOUSE. SEXTANT TELLS ME THAT THERE IS A GUNNER CALLED HARRY BELL ON THE OTHER LIST. HE WAS ALSO NINETEEN.",
+              "choices": [
+                {"says": "Did he keep a mouse?", "then": "mouse"}
+              ]
+            },
+            {
+              "id": "mouse",
+              "says": "HE WAS AFRAID OF MICE. I THINK THAT THEY WOULD HAVE GOT ON. WE HAVE DISCUSSED IT. WE WOULD LIKE THERE TO BE ONE LIST. ALPHABETICAL. NO COLOURS. BUT FIRST, PLEASE GO TO THE UNSINKABLE, AND BE QUIET THERE FOR US. WE CANNOT GO OURSELVES.",
+              "choices": [
+                {"says": "I’ll do it for both of you.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "silence",
+          "task": "Be still beside the Unsinkable, for both of them",
+          "do": "still",
+          "to": "the-unsinkable",
+          "seconds": 20
+        },
+        {
+          "id": "wren",
+          "task": "Go back to Wren",
+          "do": "talk",
+          "who": "wren",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "One list. I’d been looking at those two bits of paper for a year, and it never crossed my mind. It took two boxes on a shelf.",
+              "choices": [
+                {"says": "Is the wall up?", "then": "wall"}
+              ]
+            },
+            {
+              "id": "wall",
+              "says": "It went up this morning. You can’t tell which was which. Somebody’s great-granddaughter came to find a name, and she couldn’t remember what colour he’d been. She put flowers under all of them. The two Harry Bells are side by side.",
+              "choices": [
+                {"says": "And SEXTANT and BRASS?", "then": "both"}
+              ]
+            },
+            {
+              "id": "both",
+              "says": "They read it out together. It took them all night. They were a bit out of time at the start, and by the end you couldn’t hear that there were two of them. Then SEXTANT said good morning, and BRASS said it back. Here. This was put aside for a second wall.",
+              "choices": [
+                {"says": "You won’t be needing one.", "leads": "end"},
+                {"says": "I’m glad I heard about the mouse.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3000, "standing": [{"faction": "half-masters", "by": 15}]}
+        }
+      ]
     }
   ]
 }

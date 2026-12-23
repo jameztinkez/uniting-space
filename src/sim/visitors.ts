@@ -10,6 +10,8 @@ const MARK = 'visitors-';
 
 /** The most groups of them there can be at once. */
 const MOST = 3;
+/** More wormholes than this in one place make it a crossroads. */
+const CROSSROADS = 12;
 /** Open space they leave round everything they fly past. */
 const CLEARANCE = 1500;
 /** Those who would attack start this far from the pilot. */
@@ -19,7 +21,8 @@ const HEAD_START = 14_000;
 const jumpsFrom = (from: string, network: SystemDef[]): Map<string, number> => {
   const byId = new Map(network.map((s) => [s.id, s]));
   const jumps = new Map([[from, 0]]);
-  for (const [id, far] of jumps) for (const { leadsTo } of byId.get(id)?.wormholes ?? []) if (leadsTo && byId.has(leadsTo.system) && !jumps.has(leadsTo.system)) jumps.set(leadsTo.system, far + 1);
+  // Nearly everything is one jump from the crossroads in the middle, so ways through that make nobody a neighbour.
+  for (const [id, far] of jumps) if (id === from || (byId.get(id)?.wormholes.length ?? 0) <= CROSSROADS) for (const { leadsTo } of byId.get(id)?.wormholes ?? []) if (leadsTo && byId.has(leadsTo.system) && !jumps.has(leadsTo.system)) jumps.set(leadsTo.system, far + 1);
   return jumps;
 };
 
@@ -68,7 +71,7 @@ export const bringVisitors = (world: World, roll: () => number, gentle = false):
   world.guests = [];
   if (def.ground) return;
   const jumps = jumpsFrom(def.id, network);
-  const homes = [...homesIn(network).values()].filter(({ faction, system }) => system.id !== def.id && !def.factions.some((f) => f.id === faction.id) && !(gentle && isOutlaw(faction)));
+  const homes = [...homesIn(network).values()].filter(({ faction, system }) => system.id !== def.id && !def.factions.some((f) => f.id === faction.id) && !((gentle || def.peaceful) && isOutlaw(faction)));
   const wanted = 1 + Number(roll() < 0.65) + Number(roll() < 0.3);
   let outlaws = 0;
   while (homes.length > 0 && world.guests.length < Math.min(MOST, wanted)) {

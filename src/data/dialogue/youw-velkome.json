@@ -261,6 +261,125 @@
           }
         }
       ]
+    },
+    {
+      "id": "the-big-gesture",
+      "name": "The Big Gesture",
+      "description": "King Danny would like to show Queen Carol how much he loves her. He’s thinking of something enormous.",
+      "needs": {"after": "ping-and-zip"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to King Danny in the Good Chair",
+          "do": "talk",
+          "who": "king-danny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Good, you’re here. I’m going to do something for Carol. It’s going to be enormous. I love her, and people ought to be able to see it from space. I was thinking of a statue.",
+              "choices": [
+                {"says": "A statue of Carol?", "then": "statue"}
+              ]
+            },
+            {
+              "id": "statue",
+              "says": "A statue of me. Looking at her. Lovingly. With my good side. Go and find out if she’d like it. Be subtle. Say, “If there was a statue, how big would you want it?”",
+              "choices": [
+                {"says": "That’s very subtle.", "leads": "next"},
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carol",
+          "task": "Ask Queen Carol what she’d like",
+          "do": "talk",
+          "who": "queen-carol",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It’s a statue, isn’t it? It was a statue last year. Sit down, dear.",
+              "choices": [
+                {"says": "He wants to show you that he loves you.", "then": "love"}
+              ]
+            },
+            {
+              "id": "love",
+              "says": "He does that already. Do you know what he did on Tuesday? He had the warm end of the radiator. He’d waited all morning for it. And I came in, and I was cold, and he didn’t say a word. He just shuffled up.",
+              "choices": [
+                {"says": "That’s it?", "then": "it"}
+              ]
+            },
+            {
+              "id": "it",
+              "says": "That’s it, dear. That’s the whole thing. Anybody can do a statue. It’s the shuffling up, every day, when nobody’s looking. And he makes me laugh. He fell in the bath on Wednesday, and he pretended that he’d meant to. I’ve been laughing about it ever since.",
+              "choices": [
+                {"says": "Shall I tell him no statue?", "then": "no"}
+              ]
+            },
+            {
+              "id": "no",
+              "says": "Tell him that I’d like the warm end again. And go and sit by the heart for a bit, on your way. You can’t zip that one. You have to stay.",
+              "choices": [
+                {"says": "I’ll stay.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heart",
+          "task": "Be still near the heart. You can’t hurry this one",
+          "do": "still",
+          "to": "juanitas-heart",
+          "seconds": 20
+        },
+        {
+          "id": "danny",
+          "task": "Go back to King Danny",
+          "do": "talk",
+          "who": "king-danny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Well? How big? Did she say how big?",
+              "choices": [
+                {"says": "She’d like the warm end of the radiator.", "then": "warm"}
+              ]
+            },
+            {
+              "id": "warm",
+              "says": "The... that’s all? But I do that for nothing! It doesn’t cost anything! I didn’t even know that she’d noticed!",
+              "choices": [
+                {"says": "She notices all of it.", "then": "all"}
+              ]
+            },
+            {
+              "id": "all",
+              "says": "So I’ve been doing something enormous this whole time, in very small bits? I’m a genius. Write this down. It’s a new law. “Shuffle up.” And there’s another one. “Be silly every single day.” If you save love up for best, it goes off, like milk.",
+              "choices": [
+                {"says": "Was that your idea?", "then": "idea"}
+              ]
+            },
+            {
+              "id": "idea",
+              "says": "It was completely my idea. Carol told me. Here, this was the statue money. Spend it on something daft, with somebody that you love. That’s an order.",
+              "choices": [
+                {"says": "Yes, Your Majesty.", "leads": "end"},
+                {"says": "Youw velkome.", "then": "vel"}
+              ]
+            },
+            {
+              "id": "vel",
+              "says": "Youw velkome. Now shuffle up.",
+              "choices": [
+                {"says": "There’s plenty of room.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3000, "standing": [{"faction": "the-royal-household", "by": 15}]}
+        }
+      ]
     }
   ]
 }

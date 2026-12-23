@@ -225,6 +225,13 @@
       "position": [30000, -22000, -104000],
       "hidden": true,
       "leadsTo": { "system": "youw-velkome", "wormhole": "the-lap" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [41500, 20000, 89000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-menagerie" }
     }
   ],
   "raiders": [

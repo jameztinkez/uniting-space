@@ -261,6 +261,118 @@
           "reward": {"credits": 5800, "standing": [{"faction": "the-lifeguards", "by": 35}], "finery": "rubber-ring"}
         }
       ]
+    },
+    {
+      "id": "the-hard-part-of-floating",
+      "name": "The Hard Part of Floating",
+      "description": "Bernard has had his first swimming lesson. He sank.",
+      "needs": {"after": "the-plug"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Bernard at The Shallow End",
+          "do": "talk",
+          "who": "bernard-float",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve had my first lesson. I sank. I did everything that it says on the poster. I kicked, and I waved my arms, and I held my breath, and I went straight down like a filing cabinet.",
+              "choices": [
+                {"says": "What did Nerys say?", "then": "nerys"}
+              ]
+            },
+            {
+              "id": "nerys",
+              "says": "She said that I was very strong. She said it in a worried way. I’m sixty-three. I’m in with the under-fives, and one of them patted me. I don’t think that I’m going back.",
+              "choices": [
+                {"says": "You went in, though.", "then": "went"},
+                {"says": "Everybody’s bad at first.", "then": "went"}
+              ]
+            },
+            {
+              "id": "went",
+              "says": "That’s true. I did go in. For thirty years, I thought that that would be the hard part. Would you ask Nerys what I’m doing wrong? I was too embarrassed. I said that I had to go and check a rope.",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nerys",
+          "task": "Ask Nerys at Rock Bottom what Bernard is doing wrong",
+          "do": "talk",
+          "who": "nerys-tidewell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He’s fighting it, poor love. He went at that water as if it had stolen his bike.",
+              "choices": [
+                {"says": "Isn’t that how you swim?", "then": "swim"}
+              ]
+            },
+            {
+              "id": "swim",
+              "says": "That’s how you get tired. Water will hold you up, if you let it. It’s been doing it for ages. But you have to stop hitting it first, and that’s the bit that nobody believes. When you’re frightened, everything in you says, “Do more.” And what you need is to do a bit less.",
+              "choices": [
+                {"says": "That’s easy to say.", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "It’s very easy to say, and it’s horrible to do. So don’t tell him. Show him. Take that great big ship of yours down beside Verruca, and stop. Turn the lot off. He’ll be watching from the side. He always is.",
+              "choices": [
+                {"says": "I’ll let the water do it.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "float",
+          "task": "Be still beside Verruca, and let the water hold you",
+          "do": "still",
+          "to": "verruca",
+          "seconds": 20
+        },
+        {
+          "id": "bernard",
+          "task": "Go back to Bernard",
+          "do": "talk",
+          "who": "bernard-float",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I saw you. A ship. It must weigh forty tons. It turned everything off, and it just... stayed there. And I thought, well, if that can do it.",
+              "choices": [
+                {"says": "Did you go back in?", "then": "back"}
+              ]
+            },
+            {
+              "id": "back",
+              "says": "I lay on my back. I said to myself, “Bernard, you’re going to do nothing.” I was so frightened that I hummed. And I let go of the side. And it was there! It held me up! It was there the whole time, and I’d been too busy to notice!",
+              "choices": [
+                {"says": "How long for?", "then": "long"}
+              ]
+            },
+            {
+              "id": "long",
+              "says": "Eleven seconds. Then I got excited, and I sank. But I came up laughing. I’m thirty years late, and I don’t mind a bit. The little one patted me again, and she said, “I was scared too, on Monday.” Have this. I’d saved it up for a bigger rope.",
+              "choices": [
+                {"says": "Same time next Tuesday?", "leads": "end"},
+                {"says": "Eleven seconds is a lot.", "then": "lot"}
+              ]
+            },
+            {
+              "id": "lot",
+              "says": "It’s eleven more than I’d ever had.",
+              "choices": [
+                {"says": "Well done, Bernard.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "the-lifeguards", "by": 15}]}
+        }
+      ]
     }
   ]
 }

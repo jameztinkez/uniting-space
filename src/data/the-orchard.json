@@ -236,6 +236,13 @@
       "description": "The balloon crews from Fairweather come through here to buy apples.",
       "position": [96000, 0, 60000],
       "leadsTo": { "system": "fairweather", "wormhole": "orchard-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, -14000, -94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-orchard" }
     }
   ],
   "clouds": [

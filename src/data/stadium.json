@@ -164,6 +164,13 @@
       "description": "You can hear a crowd at the other end. Touch the sign on your way through, for luck.",
       "position": [-10000, 3000, -118000],
       "leadsTo": {"system": "the-toy-box", "wormhole": "under-the-sofa"}
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [69500, 66000, 133500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "a-noisy-door" }
     }
   ],
   "raiders": [

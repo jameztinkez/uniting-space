@@ -217,6 +217,109 @@
           "reward": {"credits": 5600, "standing": [{"faction": "the-glaziers", "by": 35}], "finery": "wing-mirrors"}
         }
       ]
+    },
+    {
+      "id": "the-man-by-the-door",
+      "name": "The Man by the Door",
+      "description": "There are eleven of Mr Pocket in the window, and he’s sure that all of them are doing better than he is.",
+      "needs": {"after": "something-missing"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Mr Pocket at The Looking Glass",
+          "do": "talk",
+          "who": "mr-pocket",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Do you see him? The one by the door. That’s me, but look at him. Look at how he stands. He’s got a better hat. I’ve bought three hats this month, trying to keep up with him.",
+              "choices": [
+                {"says": "He’s only a reflection.", "then": "only"}
+              ]
+            },
+            {
+              "id": "only",
+              "says": "They all are, and they’re all better at it than I am. The one on the left laughs beautifully. The one at the back’s got a dog. I’ve been copying bits from each of them. I had the laugh, the walk and the hat, all at once, and my wife asked me if I was poorly.",
+              "choices": [
+                {"says": "What are you like when you’re not copying?", "then": "like"}
+              ]
+            },
+            {
+              "id": "like",
+              "says": "I haven’t the faintest idea. I think I used to like whistling. Would you ask Enav Siri? Enav was somebody else for forty years, and got out.",
+              "choices": [
+                {"says": "I’ll ask.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "enav",
+          "task": "Ask Enav Siri at The Other One how to be yourself",
+          "do": "talk",
+          "who": "siri-enav",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I was VERY good at being somebody else. I never missed a thing. And do you know what I got for it? Nobody ever said, “Well done, Enav.” They said, “Hello, Iris.”",
+              "choices": [
+                {"says": "How did you find out who you were?", "then": "find"}
+              ]
+            },
+            {
+              "id": "find",
+              "says": "Soup! I had to pick one, and there was nobody to copy. I stood there for an hour. Then I thought, that one. It was horrible, and I was so happy. You don’t find out who you are all in one go. You just keep picking, and it adds up. Tell him to pick something small, and not to look round first.",
+              "choices": [
+                {"says": "What if he gets it wrong?", "then": "wrong"}
+              ]
+            },
+            {
+              "id": "wrong",
+              "says": "He can’t! That’s the whole thing! There are lots of people who do a better impression of somebody else than he does. Nobody’s ever going to be better at being him. Oh, and have a proper look at Spitting Image, on your way back. It’s been trying to look like the planet next door for years.",
+              "choices": [
+                {"says": "I’ll scan it.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "look",
+          "task": "Scan Spitting Image from close by, and see what it’s really like",
+          "do": "ping",
+          "to": "spitting-image"
+        },
+        {
+          "id": "pocket",
+          "task": "Go back to Mr Pocket",
+          "do": "talk",
+          "who": "mr-pocket",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I did it. I picked a hat without looking at any of them. It’s my dad’s. It’s got a hole in it. And I went for a walk, and I whistled, and I’m terrible at it.",
+              "choices": [
+                {"says": "How did it feel?", "then": "feel"}
+              ]
+            },
+            {
+              "id": "feel",
+              "says": "Like taking off tight shoes. And here’s a funny thing. I stopped at the window to say good morning, and I looked at the one by the door. He was looking at my hat. He looked a bit jealous. I don’t think that he’s ever had one with a hole in it.",
+              "choices": [
+                {"says": "Did you say good morning?", "then": "morning"}
+              ]
+            },
+            {
+              "id": "morning",
+              "says": "I did, and I told him that he looked very nice, and I meant it. I’m not cross with him any more. He’s only doing his best to look like me. Have this. It was for hat number four.",
+              "choices": [
+                {"says": "Keep whistling.", "leads": "end"},
+                {"says": "It suits you, Mr Pocket.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "the-glaziers", "by": 15}]}
+        }
+      ]
     }
   ]
 }

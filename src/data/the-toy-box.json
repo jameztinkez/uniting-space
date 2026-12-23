@@ -167,6 +167,13 @@
       "position": [-60000, -26000, 72000],
       "hidden": true,
       "leadsTo": { "system": "stadium", "wormhole": "players-tunnel" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, 20000, 94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-toy-box" }
     }
   ],
   "raiders": [

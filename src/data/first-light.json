@@ -305,6 +305,13 @@
       "description": "It is warm to stand next to, and it purrs.",
       "position": [62000, -5000, -15000],
       "leadsTo": { "system": "leo", "wormhole": "the-cub-flap" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "A ring of golden petals. Leads to Vrindavan, in the middle of everything, and from there to everywhere else.",
+      "position": [-8500, 20000, -97500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-first-light" }
     }
   ],
   "clouds": [
