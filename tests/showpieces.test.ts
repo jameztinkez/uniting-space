@@ -5,9 +5,9 @@ import { insideSolid } from '../src/sim/solids';
 import { TRAIN_SPEED, carsOf } from '../src/sim/trains';
 import { cube, cubeHalf } from '../src/sim/shapes';
 import { heatAt } from '../src/sim/heat';
-import { LAMP, shineOf } from '../src/sim/stars';
+import { LAMP, shineOf, tapOf } from '../src/sim/stars';
 import { createUniverse, jump, rebuild } from '../src/sim/travel';
-import { HULK_STEP, ROCK_VARIANTS } from '../src/sim/world';
+import { HULK_STEP, ROCK_VARIANTS, type World } from '../src/sim/world';
 import { load, placeOf, step, systems } from './routes';
 
 const named = (id: string) => systems.find((s) => s.id === id)!;
@@ -201,5 +201,44 @@ describe('the Sleeper', () => {
     }
     // Straight down the middle, a ship has plenty of space.
     for (const { position, radius } of teeth) expect(Math.hypot(position.y, position.z) - radius).toBeGreaterThan(600);
+  });
+});
+
+describe('a star that is being drained', () => {
+  const def = named('half-light');
+  const story = 'half-light/daylight-robbery';
+  const at = (step: string, done = false): World => {
+    const world = load(def);
+    world.pilot.stories[story] = { step, count: 0, done };
+    return world;
+  };
+  const star = (world: World) => world.places.find((p) => p.id === def.star.id)!;
+
+  it('shrinks as the story goes on, before the eyes of the pilot', () => {
+    const world = at('moths');
+    expect(star(world).radius).toBe(def.star.radius);
+    const events = step(world);
+    expect(events).toContainEqual({ type: 'tap', growing: false });
+    const { heatRadius } = star(world);
+    for (let i = 0; i < 60 * 20; i++) step(world);
+    expect(star(world).radius).toBeCloseTo(def.star.radius * 0.72, 0);
+    expect(star(world).heatRadius).toBeLessThan(heatRadius);
+    expect(world.shine).toBeLessThan(0.85);
+  });
+
+  it('ends up the way the pilot chose, for good', () => {
+    for (const [ending, left, runs] of [['shut', 1, false], ['share', 0.8, true], ['finish', 0.3, false]] as const) {
+      for (const done of [false, true]) expect(tapOf(def, { [story]: { step: ending, count: 0, done } })).toEqual({ left, runs });
+    }
+    expect(tapOf(def, {})).toEqual({ left: 1, runs: true });
+  });
+
+  it('has a stream that burns until the machine stops', () => {
+    const world = load(def);
+    const between = vec(0, 19_000, 0);
+    expect(heatAt(world, between)).toBe(1);
+    expect(heatAt(world, add(between, vec(2000, 0, 0)))).toBe(0);
+    world.tap!.runs = false;
+    expect(heatAt(world, between)).toBe(0);
   });
 });

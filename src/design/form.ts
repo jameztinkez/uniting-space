@@ -66,13 +66,13 @@ const WORDS: Record<string, Words> = {
   steps: ['Steps', 'The first is always a talk, where the story is offered.'], task: ['Task', 'What the pilot has to do.'], next: 'Afterwards', do: 'What to do', to: 'Where', group: 'This group of ships', 'defeat.faction': 'Or any ships of',
 };
 /** Handled by the designer itself, or of no interest to players. */
-const HIDDEN = new Set(['id', 'formatVersion', 'leadsTo', 'abroad', 'stations', 'raiders', 'derelicts', 'ruins']);
+const HIDDEN = new Set(['tap', 'id', 'formatVersion', 'leadsTo', 'abroad', 'stations', 'raiders', 'derelicts', 'ruins']);
 const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 
 const NAMES: Record<string, string> = {
   burning: 'Burning', dead: 'Dead', pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
   crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
-  township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', toybox: 'Toy box', wild: 'Alive', windup: 'Tin, with a key', cathedral: 'Cathedral',
+  township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', toybox: 'Toy box', siphon: 'Siphon, with a funnel underneath', wild: 'Alive', windup: 'Tin, with a key', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic', machine: 'Machines', toy: 'Toys', living: 'Living thing', pulse: 'Beating like a heart', teeth: 'Teeth, in two rows', flesh: 'Flesh', eye: 'An eye that watches pilots', lamp: 'A lamp that switches off now and then', clockwork: 'Clockwork', natural: 'Natural', panels: 'Metal panels', wood: 'Painted wood', ball: 'Ball', cube: 'Cube', broken: 'Broken in pieces',
   rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', hulks: 'Dead warships', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', cloud: 'Cloud, with islands of rock', gas: 'Gas, nowhere to land',
   friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships',

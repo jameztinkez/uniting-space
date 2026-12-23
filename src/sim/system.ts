@@ -42,6 +42,22 @@ const common = {
  */
 const tunnels = z.array(z.strictObject({ path: z.array(position).min(2).max(8), bore: z.number().min(250).max(4000) })).max(40);
 
+/**
+ * A machine that drains the star through a stream of fire, up to one of the stations. How much is left depends on how far
+ * the pilot has come with a story: the last of these steps they have reached decides. The funnel of a `siphon` faces down.
+ */
+const tap = z.strictObject({
+  to: common.id,
+  story: common.id,
+  shares: z.array(z.strictObject({
+    step: common.id,
+    /** The share of the width of the star that is left. */
+    left: z.number().min(0.2).max(1),
+    /** Whether the machine is still running. */
+    runs: z.boolean().default(true),
+  })).min(1).max(12),
+});
+
 const star = z.strictObject({
   ...common,
   radius: z.number().min(1000).max(30_000),
@@ -52,6 +68,7 @@ const star = z.strictObject({
    */
   look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse']).default('burning'),
   tunnels: tunnels.default([]),
+  tap: tap.optional(),
   /** For a dead star: how big the part in the middle is that still glows. */
   heart: z.number().min(0).max(3000).default(0),
 });
@@ -499,6 +516,11 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     const cave = caves.find((c) => distance(c.position, toVec(at)) < c.carve.reach);
     return cave && { id: cave.id, room: cave.carve.free(sub(toVec(at), cave.position)), reachable: isReachable(cave.carve, sub(toVec(at), cave.position)) };
   };
+  if (def.star.tap && !def.ground) {
+    const { to } = def.star.tap;
+    if (def.star.look !== 'burning') problems.push(`${def.star.id}: only a burning star can be drained`);
+    if (!def.stations.some((s) => s.id === to)) problems.push(`${def.star.id}: there is no station called ${to} to take its fire`);
+  }
   const solids = [
     def.star,
     ...def.planets,
@@ -751,6 +773,11 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     }
   }
   for (const def of systems) {
+    const { tap } = def.star;
+    if (tap) {
+      const tale = def.stories.find((s) => s.id === tap.story);
+      for (const { step } of tap.shares) if (!tale?.steps.some((s) => s.id === step)) problems.push(`${def.id}, ${def.star.id}: there is no step called ${step} in a story called ${tap.story}`);
+    }
     for (const tale of def.stories) {
       const check = (text: string | undefined, what: string, list: (other: SystemDef) => string[]): void => {
         if (!text) return;

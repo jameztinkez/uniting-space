@@ -192,7 +192,8 @@
       "id": "the-other-end",
       "name": "The Other End",
       "description": "There are only two ways out of here, and people prefer the other one.",
-      "position": [78000, -14000, 84000]
+      "position": [78000, -14000, 84000],
+      "leadsTo": { "system": "half-light", "wormhole": "back-door" }
     }
   ],
   "raiders": [

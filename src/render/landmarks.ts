@@ -642,6 +642,49 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
     for (let z = 130; z <= 200; z += 14) for (const s of SIDES) m.box(yellow, [s * 38, -97.4, z], [4, 1.4, 7]);
   },
 
+  /** A funnel full of fire, a tank that glows through its ribs, and rows of bottles to put the light in. */
+  siphon: (m) => {
+    const [iron, plate, brass] = [m.stuff('iron', '#565b68', 'panel', 0.3), m.stuff('plate', '#8a8580', 'panel', 0.3), m.stuff('brass', '#c08a3c', null, 0.26)];
+    const [fire, lamp, glare] = [m.lamp('fire', '#ffd98a'), m.lamp('lamp', '#ffb45c'), m.haze('glare', '#7a4a1c', 0.5)];
+    m.post(iron, [0, -150, 0], { top: 110, bottom: 430, tall: 180, sides: 32 });
+    m.post(fire, [0, -241, 0], { top: 380, bottom: 380, tall: 3, sides: 32 });
+    for (const [y, across] of [[-238, 432], [-180, 322], [-120, 212]] as const) m.hoop(brass, [0, y, 0], across, 14);
+    for (let i = 0; i < 12; i++) {
+      const turn = (i / 12) * Math.PI * 2;
+      m.post(plate, [Math.cos(turn) * 140, -148, Math.sin(turn) * 140], { top: 14, bottom: 22, tall: 230, sides: 6, turn: [-Math.sin(turn) * 0.72, 0, Math.cos(turn) * 0.72] });
+    }
+    // The tank, with fire going round inside it.
+    m.ball(fire, [0, 20, 0], 184, [1, 1, 1], 20);
+    m.ball(glare, [0, 20, 0], 226, [1, 1, 1], 20);
+    for (let i = 0; i < 4; i++) m.post(iron, [0, 20, 0], { top: 208, bottom: 208, tall: 13, sides: 32, turn: [Math.PI / 2, 0, (i / 4) * Math.PI + 0.39] });
+    for (const y of [-50, 90]) m.hoop(brass, [0, y, 0], 164, 16);
+    m.post(iron, [0, 152, 0], { top: 52, bottom: 104, tall: 72, sides: 16 });
+    m.post(plate, [0, 215, 0], { top: 10, bottom: 34, tall: 72, sides: 10 });
+    m.ball(lamp, [0, 254, 0], 16);
+    // Bottles of light at the ends of the pipes, waiting to be collected.
+    for (const s of SIDES) {
+      m.post(plate, [s * 150, 20, 0], { top: 30, bottom: 30, tall: 130, sides: 12, turn: [0, 0, Math.PI / 2] });
+      m.box(iron, [s * 226, 20, 0], [12, 186, 70]);
+      for (let row = 0; row < 4; row++) for (const z of [-22, 22]) for (const side of SIDES) {
+        m.post(fire, [s * 226 + side * 13, -52 + row * 46, z], { top: 14, bottom: 14, tall: 28, sides: 10 });
+        m.post(brass, [s * 226 + side * 13, -34 + row * 46, z], { top: 7, bottom: 16, tall: 9, sides: 10 });
+      }
+      m.post(plate, [s * 60, 20, -150], { top: 26, bottom: 26, tall: 120, sides: 12, turn: [Math.PI / 2, 0, 0] });
+      m.box(iron, [s * 60, 20, -224], [72, 148, 38]);
+      for (const y of [-30, 10, 50]) m.box(lamp, [s * 60, y, -243.4], [44, 8, 1]);
+    }
+    // Somewhere to land.
+    m.box(plate, [0, -6, 176], [150, 14, 160]);
+    m.box(iron, [0, 20, 96], [60, 40, 26]);
+    m.box(lamp, [0, 18, 109.4], [22, 28, 1]);
+    for (const s of SIDES) {
+      m.box(brass, [s * 71, 1.6, 176], [6, 2, 156]);
+      for (let i = 0; i < 5; i++) m.ball(lamp, [s * 60, 3, 116 + i * 32], 6, [1, 1, 1], 8);
+    }
+    const wheel = m.turning([0, 120, 0], 'y', 0.35);
+    wheel.hoop(brass, [0, 0, 0], 250, 9);
+    for (let i = 0; i < 6; i++) wheel.box(iron, [Math.cos((i / 6) * Math.PI * 2) * 125, 0, Math.sin((i / 6) * Math.PI * 2) * 125], [18, 22, 18]);
+  },
   /** Letter bricks and a jack-in-the-box, on a rug. */
   toybox: (m) => {
     const rug = m.stuff('rug', '#3a6ea8', null, 0.2);

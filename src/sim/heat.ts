@@ -1,6 +1,7 @@
 import { absorb, destroyPlayer, destroyRaider } from './combat';
 import { type Vec3, clamp, distance, sub } from './math';
 import { isCarved } from './carved';
+import { heatOfStream } from './stars';
 import type { World, WorldEvent } from './world';
 
 /** Damage each second at the surface of a star. It falls away with the square of the height above it. */
@@ -15,7 +16,7 @@ export const heatAt = (world: World, point: Vec3): number => {
     const shine = p.id === world.def.star.id ? world.shine : 1;
     hottest = Math.max(hottest, clamp(1 - height / (p.heatRadius - p.radius), 0, 1) * shine);
   }
-  return hottest;
+  return Math.max(hottest, heatOfStream(world, point));
 };
 
 /** Burns every ship too close to a star. No shield bought at a station keeps heat out. */
