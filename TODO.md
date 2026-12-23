@@ -10,37 +10,26 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-Nothing at the moment.
+All agreed on 23 December 2026, and built in this order.
 
-## Being refined
+- [ ] An inventory that opens anywhere and shows the ship and its hold. Parts and equipment can be swapped there, but only while docked
+- [ ] Click on cargo in the inventory to see the stations visited so far, best price first, with the price from the last visit and how long ago that was
+- [ ] Pick a station from that list and the autopilot flies there, through wormholes if it is in another system
+- [ ] Hidden objects that never show on the map, with a faint signal that gets stronger as you get closer. They give rare parts, paint, money or bits of story
 
-Ideas we are still working out. Nothing here gets built until it is agreed.
+Showpiece solar systems, on top of the thirteen we have:
 
-Inventory:
-
-- [ ] A screen that shows the ship and its hold, and can be opened anywhere
-- [ ] Swap the parts and equipment on the ship from there, using what the pilot already owns
-- [ ] See all the cargo aboard. Clicking on some lists the stations visited so far and what each one pays for it
-- [ ] Pick a station from that list and the autopilot flies there, through wormholes if it is in another system (today the autopilot only works within one system)
-- [ ] To decide: whether parts can be swapped in flight, or only while docked
-- [ ] To decide: whether the list shows today's price, or the price when the pilot was last there
-
-Bandits:
-
-- [ ] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full, and evenly in between (about 53% when half full)
-
-Showpiece solar systems:
-
-- [ ] Several new ones, on top of the thirteen we have
-- [ ] A maze of tunnels through a plasma cloud. The autopilot can fly it, but bandits lie in wait and touching the plasma does damage. Good loot inside for those who take the risk
-- [ ] A dead sun: a dark, rocky star that gives no light or heat, so pilots can fly right up to it, and perhaps land on it or go inside
-- [ ] A machine system, built by an AI. Everything in it is artificial and found nowhere else
-- [ ] To decide: which others to make. Suggested by Claude and not agreed yet: a graveyard of giant ships, a broken planet, a living system, a sun being stolen, a system frozen in the middle of an explosion, a toy system, a system of mirrors, and an ocean with no planet
-
-Exploring:
-
-- [ ] Hidden objects in solar systems that never show on the map, to reward pilots who go looking
-- [ ] To decide: what they are and what they give, and whether anything hints that one is near
+- [ ] A maze of tunnels through a plasma cloud. The autopilot can fly it slowly, but stops when bandits attack. Touching the plasma does damage, and there is good loot inside
+- [ ] A dead sun: a dark, rocky star with no light or heat, with tunnels into it and something still warm deep inside
+- [ ] A ship graveyard: hundreds of dead warships from one old battle. A few still think the war is on
+- [ ] A broken planet, with cities clinging to the pieces and gaps to fly through
+- [ ] A machine system, built by an AI for people who never came. Everything in it is artificial and found nowhere else
+- [ ] A toy system: wooden planets, a clockwork sun and a wind-up space worm
+- [ ] A living system: the whole place is one creature
+- [ ] A stolen sun: a giant machine is draining the star, and the pilot chooses whether to stop it
+- [ ] A frozen explosion: a star caught in the middle of blowing up, where time sometimes moves for a few seconds
+- [ ] A hall of mirrors: copies of planets and ships, and only the scanner knows which are real
+- [ ] An ocean with no planet: a vast ball of water to fly through, slower and in the murk
 
 ## Making money from it
 
@@ -73,6 +62,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full
 - [x] Escort duels against computer pilots: hire and train companions, challenge other pilots, retreat to a wormhole, ten minutes of banishment for the loser, First Light as a safe zone, and a league table
 - [x] A safe bubble round every wormhole, to stop camping. No weapons can be fired inside, and it works like a shield
 - [x] Bandits in empty space: a 30% chance of meeting them on each trip, in twos or threes, and a 10% chance that they knock out your warp drive for 20 seconds
