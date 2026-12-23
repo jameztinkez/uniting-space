@@ -113,9 +113,10 @@ const field = z.strictObject({
   ...common,
   /**
    * Debris knocks ships out of warp and chokes their engines, leaving only thrusters. It is on nobody's
-   * charts: the autopilot flies straight into it, and it is not a contact until scanned or found.
+   * charts: the autopilot flies straight into it, and it is not a contact until scanned or found. Hulks are dead
+   * warships, each four pieces long, so `count` is best divided by four. `rockSize` is half the width of a ship.
    */
-  kind: z.enum(['rock', 'debris']).default('rock'),
+  kind: z.enum(['rock', 'debris', 'hulks']).default('rock'),
   radius: z.number().min(500).max(8000),
   count: z.int().min(10).max(800),
   rockSize: z.tuple([z.number().min(4), z.number().max(200)]),

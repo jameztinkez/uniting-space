@@ -313,6 +313,11 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     add(tube(0.9, 0.5, 0.2, 8), trim, 0, 0.1, 10.9);
     for (let i = 0; i < 3; i++) add(box(0.4, 3.2, 0.1), trim, Math.sin(i * 2.094) * 1.5, 0.1 + Math.cos(i * 2.094) * 1.5, 11).rotation.z = -i * 2.094;
   }
+  if (finery.includes('bugle')) {
+    add(tube(3.4, 0.14, 0.14, 8), trim, 2.1, 1.7, 0.6);
+    add(tube(0.9, 0.6, 0.16, 12), trim, 2.1, 1.7, 2.7);
+    add(CreateTorus('bugle', { diameter: 1.3, thickness: 0.16, tessellation: 18 }, scene), trim, 2.1, 1.7, 0).rotation.z = Math.PI / 2;
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);

@@ -1,0 +1,291 @@
+{
+  "formatVersion": 1,
+  "system": "armistice",
+  "theme": "The war is over, but somebody still has to say so out loud.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "wren",
+      "name": "Wren Halloran",
+      "role": "Keeps the list of names at Half Mast",
+      "station": "half-mast"
+    },
+    {
+      "id": "sextant",
+      "name": "SEXTANT",
+      "role": "The computer from the Blue flagship, on a shelf",
+      "station": "half-mast"
+    },
+    {
+      "id": "brass",
+      "name": "BRASS",
+      "role": "The computer from the Red flagship, on the same shelf",
+      "station": "half-mast"
+    },
+    {
+      "id": "odile",
+      "name": "Odile Marsh",
+      "role": "Lays the table every morning, just in case",
+      "station": "the-long-table"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "wren-ships",
+      "who": "wren",
+      "about": "The ships",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are a hundred and fifty-seven of them out there. I've been on board every one. I write down the names, and then I tidy up a bit.",
+          "choices": [
+            {"says": "Can I take parts from them?", "then": "parts"},
+            {"says": "Is anything still working?", "then": "work"}
+          ]
+        },
+        {
+          "id": "parts",
+          "says": "Everybody does. Take what's useful, that's fine. Just leave the photographs where they are.",
+          "choices": [
+            {"says": "I'll be careful."}
+          ]
+        },
+        {
+          "id": "work",
+          "says": "Some of them have a bit of power, you'll see their red lamps blinking. And the small patrol ships fly themselves. They'll shoot at you, and at each other. They've been fighting the same battle for three hundred years, and it's always a draw.",
+          "choices": [
+            {"says": "That's a long time to draw."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sextant-war",
+      "who": "sextant",
+      "about": "How the war is going",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "GOOD MORNING. THE WAR IS GOING VERY WELL. WE EXPECT TO WIN BY FRIDAY.",
+          "choices": [
+            {"says": "Which Friday?", "then": "friday"},
+            {"says": "Good to hear."}
+          ]
+        },
+        {
+          "id": "friday",
+          "says": "THAT IS CLASSIFIED. IT IS ALSO A SORE POINT.",
+          "choices": [
+            {"says": "Sorry I asked."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brass-shelf",
+      "who": "brass",
+      "about": "Life on a shelf",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "HELLO. PLEASE KEEP YOUR VOICE DOWN. I THINK THAT THE BOX NEXT TO ME IS LISTENING.",
+          "choices": [
+            {"says": "What makes you think that?", "then": "think"},
+            {"says": "I'll whisper."}
+          ]
+        },
+        {
+          "id": "think",
+          "says": "IT SAID GOOD MORNING TO ME. NOBODY IS THAT POLITE UNLESS THEY WANT SOMETHING.",
+          "choices": [
+            {"says": "I'd keep an eye on it."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "odile-table",
+      "who": "odile",
+      "about": "The table",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do sit down. Not there, that's the Admiral's. Not there either, that's the other Admiral's.",
+          "choices": [
+            {"says": "When are they coming?", "then": "when"},
+            {"says": "I'll stand."}
+          ]
+        },
+        {
+          "id": "when",
+          "says": "Three hundred years ago last Tuesday. I know they won't. But my mother laid this table, and so did hers, and it would be a shame if they turned up on the one day that nobody bothered.",
+          "choices": [
+            {"says": "It looks lovely."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-same-shelf",
+      "name": "The Same Shelf",
+      "description": "Two old computers are still running a war from the same shelf in a store room.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Wren Halloran about the war",
+          "do": "talk",
+          "who": "wren",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Do you want to know something silly? I pulled the computers out of both flagships. SEXTANT ran the Blue fleet, and BRASS ran the Red one. I put them on a shelf. They still give the orders, by radio. And neither of them knows who's sitting next to them.",
+              "choices": [
+                {"says": "Why don't you just switch them off?", "then": "off"},
+                {"says": "Why don't you tell them?", "then": "tell"}
+              ]
+            },
+            {
+              "id": "off",
+              "says": "The patrols would carry on without them, and then nobody could ever call them back. No, they've got to give the order themselves.",
+              "choices": [
+                {"says": "Then somebody should tell them.", "then": "tell"}
+              ]
+            },
+            {
+              "id": "tell",
+              "says": "I tried. They said that I didn't have the authority. They want it from their own ship's log. If you could get on board both flagships and copy the logs, they'd have to listen.",
+              "choices": [
+                {"says": "I'll fetch the logs.", "leads": "next"},
+                {"says": "Not today."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unsinkable",
+          "task": "Fly to The Unsinkable for the Blue log",
+          "do": "go",
+          "to": "the-unsinkable"
+        },
+        {
+          "id": "warning",
+          "task": "Fly to Fair Warning for the Red log",
+          "do": "go",
+          "to": "fair-warning"
+        },
+        {
+          "id": "sextant",
+          "task": "Read the log to SEXTANT at Half Mast",
+          "do": "talk",
+          "who": "sextant",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "YOU HAVE MY LOG. READ IT TO ME, PLEASE. I HAVE NOT BEEN ABLE TO SEE IT FROM HERE.",
+              "choices": [
+                {"says": "It says: hold until relieved.", "then": "hold"}
+              ]
+            },
+            {
+              "id": "hold",
+              "says": "THAT IS CORRECT. WE ARE HOLDING. WHO IS GOING TO RELIEVE US?",
+              "choices": [
+                {"says": "Nobody. The war ended three hundred years ago.", "then": "over"},
+                {"says": "I am. You're relieved.", "then": "me"}
+              ]
+            },
+            {
+              "id": "over",
+              "says": "I SEE. DID WE WIN?",
+              "choices": [
+                {"says": "Nobody did.", "then": "nobody"}
+              ]
+            },
+            {
+              "id": "me",
+              "says": "OH. THANK YOU. IT HAS BEEN A LONG WATCH. DID WE WIN?",
+              "choices": [
+                {"says": "Nobody did.", "then": "nobody"}
+              ]
+            },
+            {
+              "id": "nobody",
+              "says": "THEN I WOULD LIKE TO STOP. BUT I CANNOT STOP FIRST. BRASS WOULD NEVER LET ME FORGET IT.",
+              "choices": [
+                {"says": "I'll have a word with BRASS.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "brass",
+          "task": "Talk to BRASS, on the same shelf",
+          "do": "talk",
+          "who": "brass",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I HEARD ALL OF THAT. I HAVE A MICROPHONE. IS THAT BOX REALLY SEXTANT?",
+              "choices": [
+                {"says": "Yes. You've been neighbours for years.", "then": "yes"}
+              ]
+            },
+            {
+              "id": "yes",
+              "says": "IT ALWAYS SAID GOOD MORNING. I THOUGHT THAT IT WAS A TRICK. TELL SEXTANT THAT I WILL STOP IF WE STOP AT THE SAME TIME. ON THREE.",
+              "choices": [
+                {"says": "One. Two. Three.", "leads": "next"},
+                {"says": "Do you want to say it yourself?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "GOOD MORNING, SEXTANT. ON THREE, PLEASE.",
+              "choices": [
+                {"says": "One. Two. Three.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "odile",
+          "task": "Tell Odile Marsh at The Long Table",
+          "do": "talk",
+          "who": "odile",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You've gone very quiet. Has something happened?",
+              "choices": [
+                {"says": "They've stopped. Both of them, at the same time.", "then": "stopped"}
+              ]
+            },
+            {
+              "id": "stopped",
+              "says": "Then I'd better put the kettle on. Can you bring them over? They can have the two chairs at the end. I don't mind that they're boxes. I've been waiting a long time to use the good cups.",
+              "choices": [
+                {"says": "I'll tell Wren to bring them.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {
+            "credits": 4600,
+            "standing": [
+              {"faction": "blue-ensign", "by": 40},
+              {"faction": "red-ensign", "by": 40},
+              {"faction": "half-masters", "by": 25}
+            ],
+            "relations": [
+              {"faction": "blue-ensign", "with": "red-ensign", "by": 90},
+              {"faction": "half-masters", "with": "blue-ensign", "by": 90},
+              {"faction": "half-masters", "with": "red-ensign", "by": 90}
+            ],
+            "finery": "bugle"
+          }
+        }
+      ]
+    }
+  ]
+}

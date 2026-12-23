@@ -33,7 +33,7 @@ import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type PlayerShip, buildShip } from './ship-model';
 import { FreighterModel } from './freighter';
-import { buildRock, buildWreckage, paint } from './models';
+import { buildHulk, buildRock, buildWreckage, glow, paint } from './models';
 import { BUBBLE_RADIUS } from '../sim/bubble';
 import { atmosphereMaterial, bubbleMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
@@ -393,9 +393,9 @@ export class View {
     const dead = world.def.star.look === 'dead' && !world.sphere;
     const deep = around ? clamp((around.carve.reach - length(sub(position, around.position))) / 600, 0, 1) : 0;
     const lit = warren && warren.made !== 'rock';
-    const glow = around ? Color3.FromHexString(warren?.colour ?? world.def.star.colour).scale(lit ? 0.62 : 0.12) : SHADE;
-    Color3.LerpToRef(SHADE, glow, deep, this.ambient.diffuse);
-    Color3.LerpToRef(UNDERSIDE, glow, deep * 0.8, this.ambient.groundColor);
+    const shade = around ? Color3.FromHexString(warren?.colour ?? world.def.star.colour).scale(lit ? 0.62 : 0.12) : SHADE;
+    Color3.LerpToRef(SHADE, shade, deep, this.ambient.diffuse);
+    Color3.LerpToRef(UNDERSIDE, shade, deep * 0.8, this.ambient.groundColor);
     this.sunlight = dead ? 0 : 1 - deep;
     this.headlight.intensity = world.docked || lit ? 0 : 1.7 * (dead ? 1 : deep);
   }
@@ -650,12 +650,29 @@ export class View {
     this.wormholes.push({ material, bubble, place });
   }
 
+  /** One hulk in five still has a little power, and shows a few lamps along its back. */
+  private lightHulks(id: string, rocks: Rock[], root: TransformNode): void {
+    const lit = rocks.filter((_, i) => Math.floor(i / ROCK_VARIANTS) % 5 === 0);
+    if (lit.length === 0) return;
+    const lamp = CreateSphere(`${id}-lamps`, { diameter: 1, segments: 3 }, this.scene);
+    lamp.material = glow(this.scene, `${id}-lamps`, '#ff5b3a');
+    lamp.parent = root;
+    lamp.alwaysSelectAsActiveMesh = true;
+    lamp.thinInstanceAdd(lit.map((r) => {
+      const at = add(r.position, rotate(r.orientation, vec(0, r.radius * 0.72, 0)));
+      const size = Math.max(3, r.radius * 0.09);
+      return Matrix.Compose(new Vector3(size, size, size), Quaternion.Identity(), new Vector3(at.x, at.y, at.z));
+    }));
+    this.tickers.push((time) => { lamp.setEnabled(this.calm || Math.sin(time * 2.1) + Math.sin(time * 5.3) > -1.1); });
+  }
+
   private buildFields(world: World): void {
     for (const field of world.def.fields) {
       const root = this.anchor(field.id, { x: field.position[0], y: field.position[1], z: field.position[2] });
       const material = paint(this.scene, field.id, field.colour, 0.05);
       material.backFaceCulling = false;
       const rocks = world.rocks.get(field.id)!;
+      if (field.kind === 'hulks') this.surfaces.push(new Surface(material, 'wreck', this.noise));
       for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
         const alike = rocks.filter((r) => r.variant === variant);
         const matrices = alike.map((r) => Matrix.Compose(
@@ -666,7 +683,7 @@ export class View {
         if (matrices.length === 0) continue;
         const rock = field.kind === 'debris'
           ? buildWreckage(this.scene, `wreckage-${field.id}-${variant}`, variant)
-          : buildRock(this.scene, field.seed + variant);
+          : field.kind === 'hulks' ? buildHulk(this.scene, `hulk-${field.id}-${variant}`, variant) : buildRock(this.scene, field.seed + variant);
         rock.material = material;
         rock.parent = root;
         rock.alwaysSelectAsActiveMesh = true;
@@ -678,6 +695,7 @@ export class View {
         });
         rock.thinInstanceSetBuffer(VertexBuffer.ColorKind, new Float32Array(tints), 4, true);
       }
+      if (field.kind === 'hulks') this.lightHulks(field.id, rocks, root);
     }
   }
 }
