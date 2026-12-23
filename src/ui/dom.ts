@@ -1,3 +1,8 @@
+/** Changes an element's text, but only if it is different. Writing it every frame makes the browser lay the page out again. */
+export const write = (node: Node, text: string): void => {
+  if (node.textContent !== text) node.textContent = text;
+};
+
 export type Child = Node | string | null;
 /** Builds an element with its properties and contents. */
 export const h = <K extends keyof HTMLElementTagNameMap>(

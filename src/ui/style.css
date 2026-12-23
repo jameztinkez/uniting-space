@@ -159,6 +159,19 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #settings button { margin-top: 14px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
 #settings button:hover { background: rgb(236 231 220 / 0.1); }
 #settings :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.hint button { pointer-events: auto; margin: -8px 4px -8px -12px; padding: 8px 12px; border: 0; border-right: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-shadow: inherit; cursor: pointer; }
+.hint button:hover { background: rgb(236 231 220 / 0.1); }
+.hint button:focus-visible { outline: 2px solid var(--amber); }
+
+#paused { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; background: rgb(5 6 11 / 0.6); }
+#paused h2 { margin-bottom: 14px; font-size: 3.4rem; font-weight: 600; line-height: 1; text-align: center; }
+#paused button { min-width: 260px; padding: 12px 32px; border: 1px solid var(--line); border-radius: 3px; background: rgb(9 11 20 / 0.85); color: var(--ink); font: inherit; font-size: 1.3rem; cursor: pointer; }
+#paused button:hover { background: #1c2030; }
+#paused #continue { border-color: var(--amber); background: var(--amber); color: #14100a; font-weight: 600; }
+#paused #continue:hover { background: #ffb869; }
+#paused #continue kbd { margin-left: 8px; color: inherit; border-color: rgb(20 16 10 / 0.5); }
+#paused button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+body.paused .toast { animation-play-state: paused; }
 .hint kbd + span, .hint kbd:not(:first-child) { margin-left: 4px; }
 
 #station { position: fixed; inset: 0 auto 0 0; width: min(820px, 62vw); display: flex; flex-direction: column; gap: 16px; padding: 28px 32px 0; background: rgb(9 11 20 / 0.93); }
@@ -187,7 +200,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #station thead th { color: var(--dim); font-size: 0.9rem; }
 #station th small { margin-left: 10px; color: var(--dim); }
 #station th small.wanted { color: var(--amber); }
-#station td button { padding: 2px 9px; margin-left: 4px; }
+#station td button { min-width: 38px; padding: 4px 11px; margin-left: 4px; }
 #station .price { display: inline-block; min-width: 4.2em; }
 #station .note { margin-top: 16px; color: var(--dim); max-width: 60ch; line-height: 1.4; }
 #station .stats { padding-bottom: 6px; }
@@ -289,6 +302,9 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #map .unseen { fill: #0c1020; stroke: #7d8194; stroke-width: 1.5; stroke-dasharray: 3 4; }
 #map .ship { fill: var(--amber); stroke: #070912; stroke-width: 1.5; pointer-events: none; }
 .chart text { fill: var(--ink); font-size: 16px; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #070912; stroke-width: 4px; pointer-events: none; }
+/* Names can be clicked too, anywhere in the word rather than only on the letters. */
+#map .chart [data-id] text, #map .chart text[data-id] { pointer-events: all; pointer-events: bounding-box; cursor: pointer; }
+#map .chart text[data-id]:hover { fill: #fff; }
 .chart text.faint { fill: #9296a6; }
 .chart text.picked, .chart text.you { fill: var(--amber); }
 .chart text.big { font-size: 21px; font-weight: 600; }
@@ -330,7 +346,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #repos .done { background: var(--amber); border-color: var(--amber); color: #14100a; font-weight: 600; }
 #repos .done:hover { background: #ffb869; }
 
-@media (max-width: 1480px) { .hint { bottom: 134px; } .panel { bottom: 188px; max-height: calc(100vh - 340px); } }
+@media (max-width: 1800px) { .hint { bottom: 134px; } .panel { bottom: 188px; max-height: calc(100vh - 340px); } }
 @media (max-width: 1000px) { #station { width: 100%; padding-inline: 20px; } #station .sheet { margin-right: -20px; padding-right: 20px; } }
 @media (max-width: 1040px) { .flight { gap: 12px; padding-inline: 14px; grid-template-columns: 1fr 130px 1fr; } #toasts { top: 372px; } }
 @media (max-width: 800px) { #map .body { grid-template-columns: 1fr; grid-template-rows: 1fr 45%; } #map .side { border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; } #map ul { flex: none; } #map header { padding-inline: 10px; } }

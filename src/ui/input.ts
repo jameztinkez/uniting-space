@@ -3,7 +3,7 @@ import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { type MouseSettings, loadMouseSettings, nudge, steerFrom } from './steering';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEY = 'KeyB';
@@ -35,6 +35,8 @@ export class Input {
 
   /** True while the browser keeps the mouse inside the game. `pointer` is then where it would be. */
   holding = false;
+  /** Set while handing the mouse back on purpose. */
+  private lettingGo = false;
   /** Whether this browser has ever agreed to it. */
   private canHoldHere = false;
 
@@ -88,6 +90,7 @@ export class Input {
       else if (e.code === 'KeyK') { if (!e.repeat) onCommand('mute'); }
       else if (e.code === 'KeyH') { if (!e.repeat) onCommand('help'); }
       else if (e.code === 'KeyU') { if (!e.repeat) onCommand('full-screen'); }
+      else if (e.code === 'KeyI' || e.code === 'Pause' || e.code === 'Escape') { if (!e.repeat) onCommand('pause'); }
       else if (e.code === 'KeyO') { if (!e.repeat) onCommand('settings'); }
       else return;
       e.preventDefault();
@@ -114,10 +117,18 @@ export class Input {
       this.holding = document.pointerLockElement === surface;
       this.canHoldHere ||= this.holding;
       this.shift = { x: 0, y: 0 };
-      // Escape or a menu let the mouse go. The ship should not keep turning meanwhile.
+      // The ship should not keep turning once the mouse is let go.
       if (!this.holding) this.pointer = null;
       else this.pointer ??= middle();
       this.aimShip();
+      if (this.holding) {
+        // The browser can take a moment to agree, and by then a menu may be open.
+        if (!this.enabled) this.release();
+        return;
+      }
+      // Nobody asked for the mouse back, so it was Escape or another window. Either way, nobody is flying.
+      if (!this.lettingGo && this.enabled) onCommand('pause');
+      this.lettingGo = false;
     });
     document.documentElement.addEventListener('pointerleave', () => {
       if (this.holding) return;
@@ -129,7 +140,7 @@ export class Input {
     surface.addEventListener('pointerdown', (e) => {
       const loose = !this.holding;
       this.hold();
-      // After Escape, the first click only takes hold of the mouse again. Where that never works, it fires.
+      // Once the mouse has been let go, the first click only takes hold of the mouse again. Where that never works, it fires.
       if (loose && this.canHoldHere && this.enabled && this.mouseFlight) return;
       this.press(e.buttons);
     });
@@ -151,7 +162,9 @@ export class Input {
 
   /** Hands the mouse back, for menus and panels. */
   release(): void {
-    if (this.holding) document.exitPointerLock();
+    if (!this.holding) return;
+    this.lettingGo = true;
+    document.exitPointerLock();
   }
 
   /** Puts the aiming circle back in the middle, so the ship flies straight on until the mouse moves again. */

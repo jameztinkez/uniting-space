@@ -134,12 +134,16 @@ export class View {
   private thrust = 0;
   private time = 0;
 
+  /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
+  private size: { width: number; height: number };
+
   constructor(
     private readonly engine: Engine,
     private readonly canvas: HTMLCanvasElement,
     world: World,
     private readonly painting: SystemPainting,
   ) {
+    this.size = this.measure();
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.01, 0.012, 0.025, 1);
     this.scene.skipPointerMovePicking = true;
@@ -266,6 +270,7 @@ export class View {
   }
 
   render(frame: Frame, seconds: number): void {
+    this.size = this.measure();
     const { position, orientation, world } = frame;
     const { ship } = world;
     this.time += seconds;
@@ -358,7 +363,7 @@ export class View {
     const tilted = mul(q, fromRotationVector(vec(0.32, 0, 0)));
     const rotation = this.camera.rotationQuaternion!;
     rotation.set(tilted.x, tilted.y, tilted.z, tilted.w);
-    const { clientWidth: width, clientHeight: height } = this.canvas;
+    const { width, height } = this.size;
     const covered = width > DOCK_NARROW ? Math.min(820, width * 0.62) / width : 0;
     const halfHeight = Math.tan(NORMAL_FOV / 2);
     // Far enough back for the ship to fit in what the station's screen leaves free, middle to middle.
@@ -367,11 +372,14 @@ export class View {
     new Vector3(aside, 0, -distance).rotateByQuaternionToRef(rotation, this.camera.position);
   }
 
+  private measure(): { width: number; height: number } {
+    return { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+  }
+
   /** `offset` is relative to the ship. */
   toScreen(offset: Vec3): ScreenPoint {
     const p = Vector3.TransformCoordinates(new Vector3(offset.x, offset.y, offset.z), this.camera.getViewMatrix());
-    const width = this.canvas.clientWidth;
-    const height = this.canvas.clientHeight;
+    const { width, height } = this.size;
     const half = Math.tan(this.camera.fov / 2);
     const depth = Math.max(Math.abs(p.z), 1e-3);
     const x = p.x / (depth * half * (width / height));
@@ -386,7 +394,7 @@ export class View {
   /** The point `distance` metres away under a spot on screen, relative to the ship. */
   aimPoint(x: number, y: number, distance: number): Vec3 {
     const half = Math.tan(this.camera.fov / 2);
-    const [width, height] = [this.canvas.clientWidth, this.canvas.clientHeight];
+    const { width, height } = this.size;
     const ray = new Vector3(((x / width) * 2 - 1) * half * (width / height), (1 - (y / height) * 2) * half, 1);
     ray.normalize().rotateByQuaternionToRef(this.camera.rotationQuaternion!, ray);
     const reach = distance - CAMERA_OFFSET.z;
