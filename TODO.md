@@ -21,6 +21,18 @@ Nothing at the moment.
 - [ ] Set up a Google Play account, a privacy policy, and asking players' consent for adverts
 - [ ] Have a lawyer read `CONTRIBUTING.md` before taking code from anyone else
 
+## Multiplayer: escort duels
+
+Players never fight each other directly. Each has an escort of companion ships, flown by the computer.
+
+- [ ] Hire companions and upgrade them: how many there are, and how strong. They only appear during encounters
+- [ ] When two players meet, either can challenge the other. Whoever destroys the other's companions first wins
+- [ ] The loser keeps their ship, money and cargo, but loses their companions and has to hire them back
+- [ ] The loser is banished from that solar system for a while
+- [ ] First Light is a safe zone: players can meet there, but not battle
+- [ ] A league table of wins, losses and retreats
+- [ ] Still to decide: what counts as a retreat and what it costs, what happens if a player's own ship is destroyed, how long banishment lasts, and how to keep duels fair between weak and strong escorts
+
 ## Later
 
 - [ ] Fly together in real time
