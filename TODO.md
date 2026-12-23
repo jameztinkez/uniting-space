@@ -30,12 +30,14 @@ Still being refined, so nothing here gets built until James says so. The idea is
 - [ ] Right hand: drag anywhere on that side to steer and aim. Buttons for next enemy (which swings the ship round to it), torpedo, warp and engine cut
 - [ ] Left hand: a switch that keeps the lasers firing, a button for the thrusters, and a slider for speed, forward and in reverse. The lasers switch themselves off when you dock or go to warp
 - [ ] Tilt the phone to slide the ship up, down, left and right without turning it, for dodging. However you are holding it when you start counts as level, and it can be switched off
-- [ ] Reverse, which the ship doesn't have yet. Slow, and on computers too
+- [ ] Reverse, which the ship doesn't have yet. Slow, and only on touch screens unless James wants it on computers too
+- [ ] Computers keep the controls and screens they have now. The touch ones only appear when somebody touches the screen, and go away when they use a mouse or keyboard
 - [ ] One menu button for the map, inventory, story and settings. Tap a place to pick it, and tap again to fly there
 - [ ] A little help with aiming, because a thumb is less exact than a mouse
 - [ ] Change the words that name keys, such as "Press L to dock", into buttons to tap
 - [ ] Phones first, held sideways, starting with the Pixel 9. They need a smaller display: today it covers more than half of the screen, and the title of the game doesn't fit
 - [ ] Then tablets, with the same controls spread out. The screens we have nearly fit already
+- [ ] Plainer graphics for slower tablets, if they need it. James has one that isn't very powerful to test on
 - [ ] Game controllers, which would work on computers too
 - [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
 - [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
