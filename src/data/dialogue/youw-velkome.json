@@ -143,7 +143,7 @@
             },
             {
               "id": "knee",
-              "says": "You'll know it when you see it. Get close and use your scanner, and it'll jump. Then go for the Face, and don't dawdle. Full thrusters, right past the nose. If you're slow, it'll see you coming.",
+              "says": "You'll know it when you see it. Get close and use your scanner, and it'll jump. Then go for the Face, and don't dawdle. Full thrusters, close enough to tickle its whiskers. It'll stare at you the whole time. Ignore it.",
               "choices": [
                 {"says": "Ping the knee, zip the face.", "leads": "next"}
               ]
@@ -158,7 +158,7 @@
         },
         {
           "id": "zip",
-          "task": "Zip The Face: fly right past it on full thrusters",
+          "task": "Zip The Face: hold Shift and fly right past it, close and fast",
           "do": "zip",
           "to": "the-face"
         },

@@ -1,3 +1,6 @@
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
@@ -118,3 +121,30 @@ it('gives the ship a different look for every part', () => {
   expect(scene.meshes).toHaveLength(0);
   expect(scene.materials).toHaveLength(0);
 });
+
+it('leaves nothing floating above the curvy ship', () => {
+  const scene = new Scene(new NullEngine());
+  const corners = (meshes: AbstractMesh[]): number[][] => meshes.flatMap((m) => {
+    const [points, at] = [m.getVerticesData(VertexBuffer.PositionKind)!, m.computeWorldMatrix(true)];
+    return Array.from({ length: points.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(points, i * 3), at).asArray());
+  });
+  // A balloon on a string, stars, a halo, and a cub who flies by himself are meant to be off the ship.
+  const free = ['constellation', 'halo', 'lion-cub'];
+  const plain = { ...starterLoadout(), shape: 'sweetheart' as const };
+  const base = buildShip(scene, plain);
+  const count = base.root.getChildMeshes().length;
+  const skin = corners(base.root.getChildMeshes());
+  base.dispose();
+  const extras = [...GEAR_IDS.map((id) => ({ id, change: { gear: [id] } })), ...FINERY_IDS.filter((id) => !free.includes(id)).map((id) => ({ id, change: { finery: [id] } }))];
+  const floating = extras.flatMap(({ id, change }) => {
+    const ship = buildShip(scene, { ...plain, ...change });
+    const all = ship.root.getChildMeshes();
+    const names = [...all.reduce((n, m) => n.set(m.name, (n.get(m.name) ?? 0) + 1), new Map<string, number>())];
+    // The extra ones are built last.
+    const extra = corners(all.slice(count));
+    const gap = extra.length === 0 ? 0 : Math.min(...extra.map(([x, y, z]) => Math.min(...skin.map(([a, b, c]) => Math.hypot(x! - a!, y! - b!, z! - c!)))));
+    ship.dispose();
+    return gap > 0.35 ? [`${id}: ${gap.toFixed(2)} m, ${names.length}`] : [];
+  });
+  expect(floating).toEqual([]);
+}, 30_000);
