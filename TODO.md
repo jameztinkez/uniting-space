@@ -5,7 +5,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 ## Needed for go-live
 
 - [ ] Ask somebody who follows the faith to read the Vrindavan stories before go-live
-- [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions), then run the Website workflow once from the Actions tab
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
@@ -54,6 +53,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
+- [x] The game is online, at https://jameztinkez.github.io/uniting-space/
+- [x] Save your game to a file on your computer, and load it back, there or on another computer
 - [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there
 - [x] A wise story in every system, next to the ones that were there already: mindfulness in Lotus Rise, being brave in Leo, love and fun in Youw Velkome, fair play in Stadium, joy in the Toy Box, and one for everywhere else
 - [x] A story step for being still, with a ring to breathe with. Players can use it in their own stories

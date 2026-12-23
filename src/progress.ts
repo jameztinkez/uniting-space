@@ -11,6 +11,7 @@ export const loadProgress = (): Progress | null => {
   return progress;
 };
 
-export const saveProgress = (progress: Progress): void => save(STORAGE_KEY, progress);
+/** Returns whether the browser kept it. */
+export const saveProgress = (progress: Progress): boolean => save(STORAGE_KEY, progress);
 
-export const eraseProgress = (): void => save(STORAGE_KEY, {});
+export const eraseProgress = (): void => void save(STORAGE_KEY, {});

@@ -32,6 +32,24 @@ export const steerFrom = (
   return { x: (dx / pull) * strength, y: (dy / pull) * strength * (invertY ? -1 : 1) };
 };
 
+/** Which way the pilot is looking from the ship, in radians: right and up from straight ahead. */
+export interface Look {
+  yaw: number;
+  pitch: number;
+}
+
+export const AHEAD: Readonly<Look> = { yaw: 0, pitch: 0 };
+/** How far the view turns when the mouse moves the height of the window. */
+const LOOK_RATE = 2.4;
+/** Just short of straight up and down, where the view would spin. */
+const LOOK_LIMIT = 1.45;
+
+/** Turns the view by a movement of the mouse, with `dy` pointing down as on screen. */
+export const lookFrom = ({ yaw, pitch }: Look, dx: number, dy: number, height: number, { sensitivity, invertY }: MouseSettings): Look => {
+  const rate = (LOOK_RATE / Math.max(1, height)) * sensitivity;
+  return { yaw: yaw + dx * rate, pitch: Math.min(LOOK_LIMIT, Math.max(-LOOK_LIMIT, pitch - dy * rate * (invertY ? -1 : 1))) };
+};
+
 /** Moves the held mouse, keeping it on the view. */
 export const nudge = (
   at: { x: number; y: number }, dx: number, dy: number, width: number, height: number,
@@ -49,4 +67,4 @@ export const loadMouseSettings = (): MouseSettings => {
   };
 };
 
-export const saveMouseSettings = (settings: MouseSettings): void => save(STORAGE_KEY, settings);
+export const saveMouseSettings = (settings: MouseSettings): void => void save(STORAGE_KEY, settings);

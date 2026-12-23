@@ -7,7 +7,7 @@ A space exploration game for the browser, inspired by Freelancer. This is an ear
     npm install
     npm run dev
 
-Then open http://localhost:5173. Press `H` in the game to show or hide the controls, `O` for settings (mouse sensitivity, dead zone, inverted steering and volume), `U` for full screen and `K` to mute. `M` opens the solar system map, where you can send the autopilot anywhere you know of, and `J` the galaxy map. Choose a system you have discovered there and every wormhole leads to it until you arrive; otherwise each one goes where it normally does. While you steer, the game keeps hold of the mouse so it cannot wander onto another screen. `Space` or opening the settings lets it go, and a click takes hold again. `I` or `Esc` pauses.
+Then open http://localhost:5173. Press `H` in the game to show or hide the controls, `O` for settings (mouse sensitivity, dead zone, inverted steering and volume), `U` for full screen, `K` to mute and `0` to hide everything but the gauges. `M` opens the solar system map, where you can send the autopilot anywhere you know of, and `J` the galaxy map. Choose a system you have discovered there and every wormhole leads to it until you arrive; otherwise each one goes where it normally does. While you steer, the game keeps hold of the mouse so it cannot wander onto another screen. While the autopilot flies, the mouse looks around instead. `Space` or opening the settings lets it go, and a click takes hold again. `I` or `Esc` pauses.
 
 `npm test` checks the flight, warp and system file rules. `npm run build` makes the version you would publish.
 
@@ -20,7 +20,7 @@ Then open http://localhost:5173. Press `H` in the game to show or hide the contr
 - `src/ui` handles the instruments, keyboard and mouse.
 - `src/data` holds solar systems.
 - `src/design` is the system designer, a page of its own (`designer.html`).
-- `src/progress.ts` saves the player's credits, ship, cargo and charts in the browser every few seconds. `src/sim/pilot.ts` checks a save when it is read, and takes off anything the ship can no longer power.
+- `src/progress.ts` saves the player's credits, ship, cargo and charts in the browser every few seconds. `src/sim/pilot.ts` checks a save when it is read, and takes off anything the ship can no longer power. "Save and load", on the title screen and the pause screen, keeps a game as a file and brings it back, on any computer. The file is JSON with the progress encoded inside (`src/sim/save-file.ts`); that stops accidents, not cheating.
 
 ## Tuning the ship
 
