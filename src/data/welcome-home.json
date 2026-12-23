@@ -131,7 +131,8 @@
       "id": "nursery-door",
       "name": "The Nursery Door",
       "description": "It is a bit smaller than the others, and somebody has painted a duck on it.",
-      "position": [48000, 0, 83138]
+      "position": [48000, 0, 83138],
+      "leadsTo": { "system": "the-toy-box", "wormhole": "duck-door" }
     }
   ],
   "derelicts": [

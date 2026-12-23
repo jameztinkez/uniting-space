@@ -1,3 +1,4 @@
+import { alongTrack } from '../sim/trains';
 import { orbitSamples } from '../sim/comets';
 import { isSealed } from '../sim/gates';
 import { type Vec3, add, clamp, normalize } from '../sim/math';
@@ -155,6 +156,11 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       return { clear: 11, nodes: [s('path', { d: 'M-9 1h18l-9-9ZM-9 3h18l-9 9Z', class: known ? 'ruin' : 'ruin unknown', transform: `translate(${x} ${y - 2})` })] };
     case 'derelict':
       return { clear: 10, nodes: [s('path', { d: 'M-10-3-1-4 1 0-1 4-10 3ZM4-3 10 0 5 4 4 1Z', class: known ? 'derelict' : 'derelict unknown', transform: `translate(${x} ${y})` })] };
+    case 'train': {
+      const track = world.trains.find((t) => t.place === p)!;
+      const points = Array.from({ length: 73 }, (_, i) => onChart(view, alongTrack(track, (i / 72) * Math.PI * 2).position).join()).join(' ');
+      return { clear: 9, nodes: [known ? s('polyline', { points, fill: 'none', stroke: '#c08d54', 'stroke-width': 2, 'stroke-dasharray': '2 3' }) : null, s('circle', { cx: x, cy: y, r: 4.5, fill: known ? '#cf3226' : UNCHARTED })] };
+    }
     case 'freighter': {
       const turn = (Math.atan2(p.velocity.x, p.velocity.z) * 180) / Math.PI;
       return { clear: 9, nodes: [s('path', { d: 'M0-8 5-2V7H-5V-2Z', class: known ? 'freighter' : 'freighter unknown', transform: `translate(${x} ${y}) rotate(${turn})` })] };

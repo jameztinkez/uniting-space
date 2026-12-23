@@ -58,7 +58,7 @@ const WORDS: Record<string, Words> = {
   home: ['This is their home', 'Their ships travel from here to other systems.'], ships: ['Name for one of their ships', 'Used when they are travelling.'],
   friends: ['Gets on with', 'They help each other.'], relations: 'Changes what factions think of each other', with: 'And',
   starts: ['Likes strangers', 'Below -40 they attack on sight.'], rivals: ['Fights with', 'Each side attacks the other.'],
-  land: ['Can be landed on', 'Pilots can fly down and round it.'], wet: 'Sea', rugged: 'Mountains', rows: ['Trees in rows', 'As if somebody planted them.'], rings: 'Rings', shape: ['Shape', 'Nobody can land on a cube or a broken planet.'], skin: 'Covered in', rebuilt: ['Rebuilt all the time', 'It is a different shape whenever a pilot comes back.'],
+  land: ['Can be landed on', 'Pilots can fly down and round it.'], wet: 'Sea', rugged: 'Mountains', rows: ['Trees in rows', 'As if somebody planted them.'], rings: 'Rings', trucks: 'Trucks', shape: ['Shape', 'Nobody can land on a cube or a broken planet.'], skin: 'Covered in', rebuilt: ['Rebuilt all the time', 'It is a different shape whenever a pilot comes back.'],
   role: ['Who they are', 'A few words.'], station: 'Found at', who: 'Who with', about: ['About', 'A few words, shown before pilots choose it.'],
   nodes: ['What is said', 'The talk starts with the first.'], says: 'They say', 'choices.says': 'Pilot says', choices: ['Answers', 'Up to 5.'],
   then: 'Then they say', leads: 'Moves the story', reward: 'Reward', standing: 'Changes what people think', by: 'By how much', goods: 'Goods', good: 'Good', part: 'Ship part', finery: 'Decoration', reveals: 'Puts on the charts',
@@ -72,7 +72,7 @@ const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 const NAMES: Record<string, string> = {
   burning: 'Burning', dead: 'Dead', pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
   crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
-  township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', cathedral: 'Cathedral',
+  township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', toybox: 'Toy box', wild: 'Alive', windup: 'Tin, with a key', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic', machine: 'Machines', toy: 'Toys', lamp: 'A lamp that switches off now and then', clockwork: 'Clockwork', natural: 'Natural', panels: 'Metal panels', wood: 'Painted wood', ball: 'Ball', cube: 'Cube', broken: 'Broken in pieces',
   rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', hulks: 'Dead warships', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', cloud: 'Cloud, with islands of rock', gas: 'Gas, nowhere to land',
   friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships',
@@ -101,7 +101,7 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
     case 'station': return options(stationsIn(draft));
     case 'field': return options(draft.fields.filter((f) => f.kind === 'rock' && f.radius >= 3000));
     case 'who': return options(draft.people);
-    case 'to': return options([draft.star, ...spaces, ...draft.comets, ...draft.freighters, ...lands.flatMap((l) => [...l.stations, ...l.derelicts, ...l.ruins])]);
+    case 'to': return options([draft.star, ...spaces, ...draft.comets, ...draft.freighters, ...draft.trains, ...lands.flatMap((l) => [...l.stations, ...l.derelicts, ...l.ruins])]);
     case 'group': return options([...draft.raiders, ...lands.flatMap((l) => l.raiders)]);
     case 'after': return options(draft.stories.filter((_, i) => path[1] !== i));
     case 'reveals': return options([...draft.wormholes.filter((w) => w.hidden), ...draft.fields.filter((f) => f.kind === 'debris')]);

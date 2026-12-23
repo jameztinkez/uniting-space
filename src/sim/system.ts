@@ -275,10 +275,24 @@ const bird = z.strictObject({
 });
 
 /** A giant worm that lives in a field of rocks. `cargo` and `credits` are what it brings up when it is driven off. */
+/** A toy train on a track that goes round in a circle. `position` is the middle of the circle, which can be a planet. */
+const train = z.strictObject({
+  ...common,
+  /** How far the track is from the middle. */
+  radius: z.number().min(4000).max(30_000),
+  /** Degrees that the circle is tipped over. */
+  tilt: z.number().min(-60).max(60).default(0),
+  trucks: z.int().min(1).max(12).default(6),
+  /** What the driver throws to pilots who fly along with it. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['food', 'machinery']),
+});
+
 const worm = z.strictObject({
   id: common.id,
   name: common.name,
   field: common.id,
+  /** A wild one is all teeth. The other is made of tin, and somebody has to wind it up. */
+  look: z.enum(['wild', 'windup']).default('wild'),
   cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
   credits: z.int().min(0).max(10_000).default(3000),
 });
@@ -349,6 +363,7 @@ export const systemSchema = z.strictObject({
   wormholes: z.array(wormhole).max(8),
   raiders: z.array(raiders).max(6).default([]),
   freighters: z.array(freighter).max(4).default([]),
+  trains: z.array(train).max(2).default([]),
   rings: z.array(ring).max(6).default([]),
   clouds: z.array(cloud).max(6).default([]),
   spheres: z.array(sphere).max(2).default([]),
@@ -383,6 +398,7 @@ export type BirdDef = z.infer<typeof bird>;
 export type WarrenDef = z.infer<typeof warren>;
 export type SecretDef = z.infer<typeof secret>;
 export type WormDef = z.infer<typeof worm>;
+export type TrainDef = z.infer<typeof train>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
 export type StarDef = z.infer<typeof star>;
@@ -460,7 +476,7 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
     stations,
     places: [...stations, ...ids([
       def.star, ...def.planets, ...def.fields, ...def.wormholes, ...def.clouds, ...def.spheres, ...def.rings, ...def.comets, ...def.holes,
-      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...def.warrens, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
+      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...def.trains, ...def.warrens, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
     ])],
     hidden: ids([...def.wormholes.filter((w) => w.hidden), ...def.fields.filter((f) => f.kind === 'debris')]),
     groups: ids([...def.raiders, ...lands.flatMap((l) => l.raiders)]),
@@ -524,8 +540,9 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
   }
   problems.push(...def.freighters.flatMap((f) => routeProblems(def, f, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   problems.push(...def.comets.flatMap((c) => orbitProblems(def, c, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
+  problems.push(...def.trains.flatMap((t) => trackProblems(t, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   const seen = new Set<string>();
-  for (const { id } of [...all, ...def.freighters, ...def.comets, ...def.secrets]) {
+  for (const { id } of [...all, ...def.freighters, ...def.trains, ...def.comets, ...def.secrets]) {
     if (seen.has(id)) problems.push(`${id}: this id is used more than once`);
     seen.add(id);
   }
@@ -611,6 +628,18 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
 
 /** Room a cargo ship needs on both sides of its route, for wide turns. */
 const ROUTE_CLEARANCE = 3000;
+
+/** A track goes round some things and stays clear of the rest. */
+const trackProblems = ({ id, position, radius, tilt }: TrainDef, solids: { id: string; position: [number, number, number]; radius: number }[]): string[] => {
+  const lean = (tilt * Math.PI) / 180;
+  const up = vec(0, Math.cos(lean), Math.sin(lean));
+  return solids.filter((other) => {
+    const offset = sub(toVec(other.position), toVec(position));
+    const above = offset.x * up.x + offset.y * up.y + offset.z * up.z;
+    const across = distance(offset, scale(up, above));
+    return Math.hypot(across - radius, above) < other.radius + 700;
+  }).map((other) => `${id}: its track passes too close to ${other.id}`);
+};
 
 const routeProblems = (
   def: SystemDef, { id, route }: { id: string; route: [number, number, number][] }, solids: { id: string; position: [number, number, number]; radius: number }[],

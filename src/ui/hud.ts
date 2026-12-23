@@ -54,6 +54,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   ruin: 'Unknown stonework',
   nest: 'Unknown tangle',
   warren: 'Unknown mass',
+  train: 'Unknown train',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -448,6 +449,9 @@ export class Hud {
         if (event.phase === 'dark') return this.toast(`${name} has gone dark`, 'Its eyes are all gone. It will need time to grow more.');
         return this.toast(name, 'It is firing at you. Shoot out its six eyes, or dive through the middle where it cannot see.');
       }
+      case 'train':
+        return event.phase === 'noticed' ? this.toast('', `The driver of ${labelOf(event.place)} has seen you. Keep up with it for a few seconds.`)
+          : this.toast('', 'The driver waves, and throws you a parcel.');
       case 'freighter': {
         const { name } = event.place;
         if (event.phase === 'firing') return this.toast(name, 'Its turrets are firing. Destroy them all to stop the ship.');
@@ -538,7 +542,7 @@ export class Hud {
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
     else if (status === 'stopped') this.toast('Autopilot off', 'You are under attack, so it has given you the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : place.hasLand ? '; fly on down to enter its air' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'train' ? '. Fly along with it, and the driver may notice' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : place.hasLand ? '; fly on down to enter its air' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -747,7 +751,7 @@ export class Hud {
 
   private updateContacts(frame: Frame): void {
     const places = knownPlaces(this.world);
-    const fixed = this.world.places.filter((p) => p.kind !== 'freighter');
+    const fixed = this.world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'train');
     const charted = fixed.filter((p) => p.charted).length;
     write(el('chart-count'), `${charted} of ${fixed.length} places charted`);
     for (const p of places) {

@@ -12,6 +12,7 @@ import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurr
 import { type GoodId, type Hold, pickYield } from './goods';
 import { type Freighter, createFreighters, stepFreighters } from './freighters';
 import type { Gun } from './guns';
+import { type Train, createTrains, stepTrains } from './trains';
 import { type Ring, createRings, stepRings } from './rings';
 import { COMET_GRAVITY, type Comet, type Ride, createComets, stepComets, updateRide } from './comets';
 import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './derelicts';
@@ -52,7 +53,7 @@ import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
 import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -182,6 +183,7 @@ export type WorldEvent =
   /** `bounty` is what the pilot was paid. Null if somebody else did it. */
   | { type: 'raider-destroyed'; raider: Raider; bounty: number | null }
   | { type: 'gun-destroyed'; gun: Gun; left: number }
+  | { type: 'train'; place: Place; phase: 'noticed' | 'parcel' }
   | { type: 'freighter'; place: Place; phase: 'firing' | 'disabled' | 'open' }
   | { type: 'ring'; place: Place; phase: 'firing' | 'dark' | 'defending' }
   | { type: 'player-destroyed' }
@@ -260,6 +262,7 @@ export interface World {
   /** Factions from other systems with ships here at the moment. */
   guests: FactionDef[];
   freighters: Freighter[];
+  trains: Train[];
   derelicts: Derelict[];
   fortresses: Fortress[];
   ruins: Ruin[];
@@ -346,6 +349,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     })),
     // Its hull faces up.
     ...def.birds.map((b) => ({ ...place('nest', b, NEST_REACH, 2000, 7000), hull: NEST_HULL, orientation: lookRotation(vec(0, 1, 0)) })),
+    ...def.trains.map((t) => place('train', t, 190, 900, 6000)),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   const random = createRng(def.sky.seed);
@@ -403,6 +407,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     jammed: 0,
     guests: [],
     freighters: createFreighters(def, places),
+    trains: createTrains(def, places),
     derelicts,
     ruins,
     birds: createBirds(def, places),
@@ -521,6 +526,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   } else {
     stepPlayer(world, controls, dt, events);
   }
+  stepTrains(world, dt, events);
   stepFreighters(world, dt, events);
   stepRings(world, dt, events);
   stepDerelicts(world, dt, events);

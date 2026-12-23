@@ -41,7 +41,7 @@ export const knownDoors = (universe: Universe, def: SystemDef): SystemDef['wormh
 export const chartedIn = (universe: Universe, def: SystemDef): { charted: number; total: number } => {
   const total = 1 + def.planets.length + def.stations.length + def.fields.length + def.wormholes.length
     + def.clouds.length + def.spheres.length + def.spheres.filter((s) => s.core).length + def.rings.length + def.comets.length + def.holes.length + def.derelicts.length + def.fortresses.length + def.ruins.length + def.birds.length + def.warrens.length;
-  const movers = new Set(def.freighters.map((f) => f.id));
+  const movers = new Set([...def.freighters, ...def.trains].map((f) => f.id));
   return { charted: (found(universe, def.id)?.charted ?? []).filter((id) => !movers.has(id)).length, total };
 };
 

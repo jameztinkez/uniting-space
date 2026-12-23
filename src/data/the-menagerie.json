@@ -210,6 +210,13 @@
       "description": "It was meant for a new animal. It turned out to lead to The Long Count instead.",
       "position": [96400, 0, 85100],
       "leadsTo": { "system": "long-count", "wormhole": "jaguar-door" }
+    },
+    {
+      "id": "petting-door",
+      "name": "The Petting Door",
+      "description": "It is low down, so that small children and big cats can both use it.",
+      "position": [-30000, 4000, -98000],
+      "leadsTo": { "system": "the-toy-box", "wormhole": "cat-flap" }
     }
   ],
   "raiders": [

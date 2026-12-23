@@ -4,6 +4,7 @@ import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shel
 import { skim } from './ground';
 import { brush } from './scenery';
 import { type CarvedPlace, awayFromWall, isCarved, wallAhead } from './carved';
+import { TRACK, TRAIN_SPEED, isInTrain, trainAt } from './trains';
 import type { Place, World } from './world';
 
 const HULL_CLEARANCE = 30;
@@ -30,7 +31,14 @@ export const collide = (world: World, mover: Mover): boolean => {
     hit = brush(world.ground, mover) > 0;
     hit = skim(world.ground, mover) > 0 || hit;
   }
+  for (const train of world.trains) {
+    const { rail, trucks } = trainAt(train, mover.position, mover.velocity);
+    for (const truck of trucks) hit = bounceOffHull(truck, mover, scale(truck.way, TRAIN_SPEED)) || hit;
+    if (rail) hit = bounce(mover, add(rail, scale(train.up, -84)), TRACK) || hit;
+  }
   for (const p of world.places) {
+    // A train is dealt with above, truck by truck.
+    if (p.kind === 'train') continue;
     // The stone round a gate is solid, though the wormhole in it is not.
     if (isOpen(p) && !p.hull) continue;
     if (isCarved(p)) {
@@ -64,7 +72,7 @@ export const collide = (world: World, mover: Mover): boolean => {
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
     // What matters near a fortress or a city is whether there is metal ahead, not where its middle is.
-    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
+    if (isOpen(p) || p.kind === 'field' || p.kind === 'train' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
     if (isCarved(p)) {
       softenWalls(p, mover);
       continue;
@@ -237,8 +245,9 @@ const softenShell = (p: HollowPlace, mover: Mover): void => {
 /** True if a point is inside a star, planet, station or rock, so shots stop there. */
 export const insideSolid = (world: World, point: Vec3): boolean => {
   if (world.ground && point.y < world.ground.surface(point.x, point.z)) return true;
+  if (world.trains.some((t) => isInTrain(t, point))) return true;
   for (const p of world.places) {
-    if (isOpen(p)) continue;
+    if (isOpen(p) || p.kind === 'train') continue;
     const range = distance(p.position, point);
     if (isCarved(p)) {
       if (range < p.carve.reach && p.carve.free(sub(point, p.position)) < 0) return true;

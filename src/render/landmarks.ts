@@ -8,7 +8,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { ACACIAS, BUTTRESSES, COLUMNS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, STATION_HULLS, TIERS, TOWN } from '../sim/hulls';
+import { ACACIAS, BUTTRESSES, COLUMNS, BRICKS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, STATION_HULLS, TIERS, TOWN } from '../sim/hulls';
 import { glow, paint } from './models';
 import { Kit } from './station';
 import { Surface, type SurfaceKind } from './surface';
@@ -642,6 +642,59 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
     for (let z = 130; z <= 200; z += 14) for (const s of SIDES) m.box(yellow, [s * 38, -97.4, z], [4, 1.4, 7]);
   },
 
+  /** Letter bricks and a jack-in-the-box, on a rug. */
+  toybox: (m) => {
+    const rug = m.stuff('rug', '#3a6ea8', null, 0.2);
+    const [red, yellow, blue, green] = [m.stuff('red', '#cf3226', null, 0.22), m.stuff('yellow', '#f0bc2c', null, 0.22), m.stuff('blue', '#2a66bd', null, 0.24), m.stuff('green', '#2f9a4c', null, 0.22)];
+    const [cream, steel, dark] = [m.stuff('cream', '#f1e4c8', null, 0.26), m.stuff('steel', '#aab2ba', null, 0.26), m.stuff('dark', '#2b2230', null, 0.2)];
+    const lamp = m.lamp('lamp', '#fff0a0');
+    m.box(rug, [0, -91, 0], [340, 14, 340]);
+    for (const s of SIDES) {
+      m.box(yellow, [0, -83.4, s * 156], [324, 1.4, 10]);
+      m.box(yellow, [s * 156, -83.4, 0], [10, 1.4, 324]);
+      // A line of lamps to steer in by.
+      for (let i = 0; i < 6; i++) m.ball(lamp, [s * 44, -80, 20 + i * 27], 7, [1, 1, 1], 8);
+    }
+    const letters = [
+      // Strokes for each letter: from the middle of the face, across, up, how wide and how tall.
+      [[-14, 0, 7, 40], [14, 0, 7, 40], [0, 17, 28, 7], [0, -1, 28, 7]], [[-13, 0, 7, 40], [2, 17, 26, 7], [2, 0, 26, 7], [2, -17, 26, 7], [13, 9, 7, 14], [13, -9, 7, 14]], [[-13, 0, 7, 40], [2, 17, 28, 7], [2, -17, 28, 7]],
+    ];
+    BRICKS.forEach(([x, y, z], i) => {
+      const [face, edge] = [cream, [red, blue, green, yellow][i % 4]!];
+      m.box(face, [x, y, z], [58, 58, 58]);
+      // Painted edges.
+      for (const a of SIDES) for (const b of SIDES) {
+        m.box(edge, [x + a * 28, y + b * 28, z], [8, 8, 62]);
+        m.box(edge, [x + a * 28, y, z + b * 28], [8, 62, 8]);
+        m.box(edge, [x, y + a * 28, z + b * 28], [62, 8, 8]);
+      }
+      for (const [u, v, w, h] of letters[i % 3]!) for (const s of SIDES) {
+        m.box(edge, [x - u! * s, y + v!, z + s * 29.6], [w!, h!, 2]);
+        m.box(edge, [x + s * 29.6, y + v!, z + u! * s], [2, h!, w!]);
+      }
+    });
+    // The box: stars on the sides, the lid thrown back and a handle to turn.
+    m.box(red, [0, -30, -95], [120, 104, 120]);
+    for (const y of [-78, 18]) m.box(yellow, [0, y, -95], [124, 8, 124]);
+    m.box(yellow, [0, 62, -160], [120, 88, 7]);
+    for (const x of [-30, 0, 30]) m.ball(cream, [x, -30 + Math.abs(x) * 0.4, -34], 19, [1, 1, 0.3], 8);
+    m.post(steel, [70, -26, -95], { top: 8, bottom: 8, tall: 24, turn: [0, 0, Math.PI / 2] });
+    m.box(steel, [80, -12, -95], [6, 34, 8]);
+    m.ball(dark, [80, 8, -95], 14);
+    for (let i = 0; i < 7; i++) m.post(steel, [Math.sin(i * 1.9) * 3, 26 + i * 7, -95 + Math.cos(i * 1.9) * 3], { top: 40, bottom: 40, tall: 3.4, sides: 18 });
+    // Jack: a round head, a wide smile and a hat with a bell on it.
+    m.ball(cream, [0, 108, -95], 86);
+    m.ball(red, [0, 106, -50], 17);
+    for (const s of SIDES) {
+      m.ball(dark, [s * 17, 122, -57], 11, [0.8, 1.3, 0.6]);
+      m.ball(red, [s * 27, 100, -62], 14, [1, 0.8, 0.5]);
+      m.ball(yellow, [s * 40, 116, -100], 26, [0.6, 1, 0.9]);
+    }
+    for (let i = -3; i <= 3; i++) m.ball(dark, [i * 6, 88 + i * i * 0.9, -54.5 - i * i * 0.6], 6, [1, 0.7, 0.7], 6);
+    m.post(blue, [0, 168, -95], { top: 3, bottom: 54, tall: 56, sides: 18 });
+    m.post(yellow, [0, 144, -95], { top: 62, bottom: 62, tall: 8, sides: 18 });
+    m.ball(lamp, [0, 200, -95], 15);
+  },
   lodge: (m) => {
     const wood = m.stuff('wood', '#7a5636', 'panel', 0.22);
     const mud = m.stuff('mud', '#c08a58', null, 0.24);

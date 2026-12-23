@@ -325,6 +325,10 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     add(box(3, 0.16, 1.7), trim, 0, -1.7, 3.6);
     for (const z of [2.9, 4.3]) add(box(3.4, 0.1, 0.16), trim, 0, -1.6, z);
   }
+  if (finery.includes('windup-key')) {
+    add(CreateCylinder('stem', { height: 2.2, diameter: 0.36, tessellation: 10 }, scene), trim, 0, 2.2, -4.4);
+    for (const s of [1, -1]) add(CreateTorus('loop', { diameter: 1.7, thickness: 0.36, tessellation: 20 }, scene), trim, s * 0.95, 3.9, -4.4).rotation.x = Math.PI / 2;
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);

@@ -173,9 +173,27 @@ const wood = (seed: number): Paint => {
   };
 };
 
+/** A building brick: cream sides with a painted frame, and a star in the middle of each. */
+const brick = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  const paints: Rgb[] = [[214, 48, 36], [34, 96, 196], [44, 154, 74]];
+  return (x, y, z) => {
+    const [a, b, c] = [Math.abs(x), Math.abs(y), Math.abs(z)];
+    const most = Math.max(a, b, c);
+    const [side, across, up] = a === most ? [0, z, y] : b === most ? [1, x, z] : [2, x, y];
+    const [u, v] = [across / most, up / most];
+    const star = Math.hypot(u, v) - (0.36 + 0.13 * Math.sin(Math.atan2(v, u) * 5));
+    const frame = Math.max(Math.abs(u), Math.abs(v));
+    const paint = Math.max(smooth(0.02, -0.02, star), smooth(0.74, 0.78, frame));
+    const grain = noise(x * 5 + 9, y * 40 + 9, z * 5 + 9);
+    const worn = noise(x * 9 + 30, y * 9 + 30, z * 9 + 30);
+    return mix(mix(mix([240, 226, 194], paints[side]!, paint), [190, 140, 86], smooth(0.72, 0.8, worn)), [70, 44, 26], (grain - 0.35) * 0.25);
+  };
+};
+
 const paintOf = (planet: PlanetDef): Paint => {
   if (planet.skin === 'panels') return panels(planet.seed);
-  if (planet.skin === 'wood') return wood(planet.seed);
+  if (planet.skin === 'wood') return planet.shape === 'cube' ? brick(planet.seed) : wood(planet.seed);
   const paints: Record<PlanetDef['kind'], () => Paint> = {
     terran: () => terran(planet.seed),
     desert: () => rocky(planet.seed, DESERT, 2.4),

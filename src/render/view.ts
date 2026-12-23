@@ -52,6 +52,7 @@ import { RingModel } from './ring';
 import { buildSphere } from './sphere';
 import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
+import { TrainModel } from './train';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
 import { STYLES } from './styles';
@@ -117,7 +118,7 @@ export class View {
   private readonly dust: Dust;
   private readonly combat: CombatView;
   /** Cargo ships and robot rings. */
-  private readonly machines: (FreighterModel | RingModel | DerelictModel)[];
+  private readonly machines: (FreighterModel | TrainModel | RingModel | DerelictModel)[];
   private readonly comets: CometModel[];
   private readonly holes: HoleModel[];
   private readonly gates: GateModel[];
@@ -237,6 +238,7 @@ export class View {
     }
     this.machines = [
       ...world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise)),
+      ...world.trains.map((t) => new TrainModel(this.scene, t, this.noise)),
       ...world.rings.map((r) => new RingModel(this.scene, r, this.noise)),
       ...world.derelicts.map((d) => new DerelictModel(this.scene, d, this.noise)),
     ];
