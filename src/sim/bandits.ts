@@ -45,7 +45,7 @@ export const isBandit = (raider: Raider): boolean => raider.groupId === GROUP;
 
 /** Puts bandits in a system, out of sight until they strike. Their ships are ready from the start, so nothing has to be built in mid-flight. */
 export const addBandits = (world: World, roll: () => number, gentle = false): void => {
-  if (world.def.ground) return;
+  if (world.def.ground || world.def.peaceful) return;
   const bandits = createGroup({ id: GROUP, name: 'Bandit', count: MOST, position: vec() });
   for (const bandit of bandits) Object.assign(bandit, { alive: false, summoned: true });
   world.raiders.push(...bandits);

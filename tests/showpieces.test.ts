@@ -481,8 +481,8 @@ describe('a hidden stadium', () => {
 
   it('can only be found through a door that is on nobody\'s charts', () => {
     const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id));
-    expect(doors).toHaveLength(1);
-    expect(doors[0]!.hidden).toBe(true);
+    // One from the toys, and one from the middle of everything.
+    expect(doors.map((w) => w.hidden)).toEqual([true, true]);
   });
 });
 
@@ -491,7 +491,7 @@ describe('a system with a heart for a sun', () => {
 
   it('is behind a door that is on nobody\'s charts, and beats', () => {
     const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id));
-    expect(doors.map((w) => w.hidden)).toEqual([true]);
+    expect(doors.map((w) => w.hidden)).toEqual([true, true]);
     const world = load(def);
     expect(Array.from({ length: 60 * 6 }, () => step(world)).flat().filter((e) => e.type === 'heartbeat').length).toBeGreaterThan(1);
   });
@@ -569,7 +569,7 @@ describe('the little king', () => {
 
   it('is one jump from where everybody starts, and on the charts', () => {
     const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id).map((w) => [s.id, w.hidden]));
-    expect(doors).toEqual([['first-light', false]]);
+    expect(doors).toEqual([['first-light', false], ['vrindavan', false]]);
   });
 
   it('has the whole constellation in its sky', () => {

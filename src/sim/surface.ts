@@ -42,6 +42,7 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'theme' | 'star' | 'sky
   const things = [...land.stations, ...land.ruins, ...land.derelicts];
   return {
     formatVersion: 1,
+    peaceful: false,
     author: 'Uniting Space',
     id: surfaceId(system.id, planet.id),
     name: planet.name,

@@ -285,6 +285,36 @@ const lion = (seed: number): Paint => {
   };
 };
 
+/** Feathers all over, laid like the tiles of a roof, each with an eye. */
+const peacock = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  const [deep, green, gold, teal, blue]: Rgb[] = [[10, 62, 84], [24, 128, 96], [214, 158, 52], [26, 178, 196], [16, 22, 104]];
+  return (x, y, z) => {
+    const sway = (layered(noise, 3, x * 3 + 9, y * 3 + 9, z * 3 + 9) - 0.5) * 0.05;
+    const tall = Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI + 0.5 + sway;
+    const turn = Math.atan2(z, x) / (Math.PI * 2) + 0.5;
+    let colour = deep!;
+    // Two rows at a time can reach any point. The one below lies on top.
+    const rows = 13;
+    for (const row of [Math.floor(tall * rows) + 1, Math.floor(tall * rows)]) {
+      const middle = (row + 0.35) / rows;
+      const many = Math.max(3, Math.round(24 * Math.sin(Math.min(1, Math.max(0, middle)) * Math.PI)));
+      const at = turn * many + (row % 2) * 0.5;
+      const [u, v] = [(at - Math.floor(at) - 0.5) * 2, (tall - middle) * rows];
+      const edge = Math.hypot(u * 0.98, v < 0 ? v * 1.1 : v * 0.8);
+      if (v > 0.35 && edge > 1) continue;
+      const barb = 0.5 + 0.5 * Math.sin((v - Math.abs(u)) * 40);
+      const feather = mix(mix(deep!, green!, 0.4 + barb * 0.6), gold!, smooth(0.13, 0.03, Math.abs(edge - 0.93)) * 0.55);
+      colour = mix(colour, feather, smooth(1.02, 0.96, edge));
+      const eye = Math.hypot(u, (v + 0.12) * 1.05);
+      colour = mix(colour, gold!, smooth(0.52, 0.46, eye));
+      colour = mix(colour, teal!, smooth(0.38, 0.33, eye));
+      colour = mix(colour, blue!, smooth(0.22, 0.17, Math.hypot(u, v + 0.16)));
+    }
+    return colour;
+  };
+};
+
 /** The front of a knee, looking along +Y, with a sticking plaster on it. */
 const knee = (seed: number): Paint => {
   const noise = createNoise(seed);
@@ -330,6 +360,7 @@ const paintOf = (planet: PlanetDef): Paint => {
   if (planet.skin === 'eye') return eye(planet.seed);
   if (planet.skin === 'cat') return cat(planet.seed);
   if (planet.skin === 'lion') return lion(planet.seed);
+  if (planet.skin === 'peacock') return peacock(planet.seed);
   if (planet.skin === 'knee') return knee(planet.seed);
   if (planet.skin === 'football') return football(planet.seed, planet.patches);
   if (planet.skin === 'wood') return planet.shape === 'cube' ? brick(planet.seed) : wood(planet.seed);
@@ -369,8 +400,28 @@ const paintStar = ({ colour, look }: { colour: string; look?: SystemDef['star'][
   });
 };
 
+/** One feather of a peacock. `u` is across, `v` is up, and its eye is about 1 wide. Returns its colour, and how much of it there is. */
+const featherAt = (u: number, v: number, wave: number): [Rgb, number] => {
+  const eye = Math.hypot(u * 1.15, v < 0 ? v * 0.8 : v);
+  let colour: Rgb = [22, 118, 92];
+  // Barbs, that sweep up and out from the stem.
+  const barb = 0.5 + 0.5 * Math.sin((v - Math.abs(u) * 1.5 + wave * 0.16) * 34);
+  const wide = smooth(-5.6, -1.4, v) * 0.95 + 0.34;
+  let much = smooth(wide, wide * 0.3, Math.abs(u)) * smooth(-6.2, -4.2, v) * smooth(1.25, 0.7, v) * (0.28 + barb * 0.5);
+  if (v < 0.2) {
+    colour = mix(colour, [212, 170, 70], smooth(0.05, 0.01, Math.abs(u + Math.sin(v * 0.7) * 0.05)));
+    much = Math.max(much, smooth(0.05, 0.01, Math.abs(u + Math.sin(v * 0.7) * 0.05)) * smooth(-6.2, -4.5, v));
+  }
+  if (eye < 1.1) {
+    const ring = (at: number, soft = 0.05): number => smooth(at + soft, at - soft, eye);
+    colour = mix(mix(mix(mix(colour, [150, 168, 50], ring(0.98)), [196, 112, 34], ring(0.82)), [24, 168, 190], ring(0.6)), [18, 26, 120], smooth(0.36, 0.28, Math.hypot(u, v + 0.12 + Math.max(0, 0.16 - Math.abs(u)) * -0.9)));
+    much = Math.max(much, ring(1, 0.1) * (0.72 + barb * 0.14));
+  }
+  return [colour, much];
+};
+
 /** Faint drifts of colour behind the stars. */
-const paintNebula = ({ colour, glow: second, seed }: SystemDef['sky']): Pixels => {
+const paintNebula = ({ colour, glow: second, seed, figure }: SystemDef['sky']): Pixels => {
   const base = hexToRgb(colour);
   const other: Rgb = second ? hexToRgb(second) : [150, 84, 70];
   const noise = createNoise(seed);
@@ -380,7 +431,20 @@ const paintNebula = ({ colour, glow: second, seed }: SystemDef['sky']): Pixels =
     const glow = smooth(0.46, 0.8, cloud);
     const warm = noise(x + 50, y + 50, z + 50);
     const tint = mix(base, other, second ? smooth(0.36, 0.64, warm) : smooth(0.45, 0.8, warm));
-    return mix([4, 5, 10], tint, glow * 0.62);
+    const sky = mix([4, 5, 10], tint, glow * 0.62);
+    if (figure !== 'feather') return sky;
+    // Three of them, fanned out over the horizon ahead and behind, and larger than anything else there is.
+    let best: [Rgb, number] = [[0, 0, 0], 0];
+    for (const [turn, lean, size] of [[0, 0, 0.27], [0.95, 0.3, 0.19], [-0.95, -0.3, 0.19], [Math.PI, 0.1, 0.24]] as const) {
+      const [across, up] = [Math.atan2(x * Math.cos(turn) - z * Math.sin(turn), z * Math.cos(turn) + x * Math.sin(turn)), Math.asin(y) - 0.72];
+      if (Math.abs(across) > 1.4) continue;
+      const wide = across * Math.sqrt(1 - y * y);
+      const [u, v] = [(wide * Math.cos(lean) - up * Math.sin(lean)) / size, (up * Math.cos(lean) + wide * Math.sin(lean)) / size];
+      if (Math.abs(u) > 1.6 || v > 1.4 || v < -6.4) continue;
+      const found = featherAt(u, v, bend);
+      if (found[1] > best[1]) best = found;
+    }
+    return mix(sky, best[0], best[1] * (0.42 + glow * 0.2));
   });
 };
 

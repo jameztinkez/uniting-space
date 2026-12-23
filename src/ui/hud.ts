@@ -9,7 +9,7 @@ import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
-import { followed, objective } from '../sim/stories';
+import { calmOf, followed, objective } from '../sim/stories';
 import { credits, storyNews } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { distance, length, normalize, scale, sub } from '../sim/math';
@@ -260,6 +260,7 @@ export class Hud {
       el('story-task').textContent = now?.task ?? '';
       el('story-details').textContent = details ?? '';
     }
+    el('breath').hidden = calmOf(this.world) === 0;
     const quarry = now?.quarry;
     if (quarry) {
       const offset = frame.offsetOf(quarry);

@@ -195,6 +195,111 @@
           "reward": {"credits": 4800, "standing": [{"faction": "the-lodgers", "by": 30}], "finery": "milk-tooth"}
         }
       ]
+    },
+    {
+      "id": "what-do-we-give-back",
+      "name": "What Do We Give Back?",
+      "description": "Young Tobin has homework about where they all live, and the page is still blank.",
+      "needs": {"after": "open-wide"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Young Tobin at the Halfway House",
+          "do": "talk",
+          "who": "young-tobin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve got homework. It’s called “Where We Live, Part Two”. The first half was easy. It’s “what does it give us?” Heat, air, somewhere to put the beds. I did three pages. The second half is “what do we give back?” I haven’t got anything.",
+              "choices": [
+                {"says": "Nothing at all?", "then": "nothing"}
+              ]
+            },
+            {
+              "id": "nothing",
+              "says": "I asked Mum, and she said, “Well, we wipe our feet.” That’s not a whole page, is it? We’ve lived in here for two hundred years. If it was my house, I think that I’d have said something. Would you ask the doctor?",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "doctor",
+          "task": "Ask Doctor Amari at The Surgery",
+          "do": "talk",
+          "who": "doctor-amari",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "That child asks better questions than the medical council. What do we give back? I’ve been its doctor for thirty years, and I’ve only ever asked what it might do to us.",
+              "choices": [
+                {"says": "Does it need anything?", "then": "need"}
+              ]
+            },
+            {
+              "id": "need",
+              "says": "I looked last night, properly. There’s soot in the left lung, from our stoves. And it can’t sleep, because we leave all the lamps on. It’s not cross about it. It’s just a very big, patient animal with four hundred people inside it, all being a bit thoughtless.",
+              "choices": [
+                {"says": "What can we do?", "then": "do"}
+              ]
+            },
+            {
+              "id": "do",
+              "says": "Take a bit less, and leave it as we found it. It’s not hard. I’d like to wash the soot out, for a start. Bring me some water, would you? Then go and be quiet by the Heart for a while. I do that when I forget that it’s somebody.",
+              "choices": [
+                {"says": "I’ll fetch some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "task": "Take 6 water to Doctor Amari",
+          "do": "bring",
+          "who": "doctor-amari",
+          "good": "water",
+          "count": 6
+        },
+        {
+          "id": "heart",
+          "task": "Be still near the Heart, and listen to it",
+          "do": "still",
+          "to": "the-heart",
+          "seconds": 20
+        },
+        {
+          "id": "tobin",
+          "task": "Go back to Young Tobin",
+          "do": "talk",
+          "who": "young-tobin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve finished it! It’s not a page of writing. It’s a thing that we did. We turned all of the lamps off for an hour. Everybody. Even Mum. Four hundred people, sitting in the dark, and not saying anything.",
+              "choices": [
+                {"says": "What was it like?", "then": "like"}
+              ]
+            },
+            {
+              "id": "like",
+              "says": "You could hear it breathing. You can always hear it, I suppose, but we’re always talking. And then old Mr Pike said “thank you”, out loud, to the floor. Then everybody did. And the floor went warm! All of it, all at once!",
+              "choices": [
+                {"says": "It heard you.", "then": "heard"}
+              ]
+            },
+            {
+              "id": "heard",
+              "says": "I think that it was saying, “You’re welcome.” We’re going to do it every week. And we’ve let half of the stoves go out, and nobody’s cold, because we all sit together now. I got top marks again. Miss wrote, “Not where we live. WHO we live with.” I’ve put a bit aside for you.",
+              "choices": [
+                {"says": "She’s right.", "leads": "end"},
+                {"says": "You’re a good guest, Tobin.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "the-lodgers", "by": 15}]}
+        }
+      ]
     }
   ]
 }

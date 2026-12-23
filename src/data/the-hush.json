@@ -165,6 +165,13 @@
       "description": "It is the only thing here that ever makes a sound, and it is always the same one.",
       "position": [-34000, 6000, -112000],
       "leadsTo": { "system": "the-sleeper", "wormhole": "the-gullet" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-97500, -14000, 8500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-hush" }
     }
   ],
   "clouds": [

@@ -277,6 +277,119 @@
           ]
         }
       ]
+    },
+    {
+      "id": "two-ends-of-a-bench",
+      "name": "Two Ends of a Bench",
+      "description": "They put a bench on Fenn’s hill. Somebody has started sitting on the other end of it.",
+      "needs": {"after": "the-wedding"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Fenn at High Ground",
+          "do": "talk",
+          "who": "fenn",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "They gave me a bench. It’s lovely. There’s a man who comes and sits on the other end of it, every evening. He’s called Aldo. He was a gunner, on the other side.",
+              "choices": [
+                {"says": "Is he bothering you?", "then": "bother"}
+              ]
+            },
+            {
+              "id": "bother",
+              "says": "He told me something. My brother was on a ship called Kestrel. Aldo was on the gun that sank it. He came all the way up here to tell me himself. Then he said that he’d go away if I wanted. I didn’t say anything. He’s been back every day.",
+              "choices": [
+                {"says": "What do you want to do?", "then": "want"},
+                {"says": "You don’t have to forgive him.", "then": "want"}
+              ]
+            },
+            {
+              "id": "want",
+              "says": "I don’t know. I’m so tired of being angry, and if I stop, I’m scared it means that it didn’t matter. Would you ask Sabine? She’s seen every kind of angry there is.",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sabine",
+          "task": "Ask Sabine at The Long Table what to do",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Oh, that poor boy. Both of those poor boys. Sit down a minute.",
+              "choices": [
+                {"says": "Does he have to forgive him?", "then": "have"}
+              ]
+            },
+            {
+              "id": "have",
+              "says": "No. Nobody has to. And it wouldn’t mean that it was all right, because it wasn’t. It’s more like carrying a heavy bag. You don’t put it down as a present for the person who gave it to you. You put it down because your arm hurts.",
+              "choices": [
+                {"says": "And if he can’t put it down yet?", "then": "yet"}
+              ]
+            },
+            {
+              "id": "yet",
+              "says": "Then he can’t, and he should have something hot to eat while he’s holding it. That’s all I know, love. I’m a cook. Take them enough food for two, and don’t say who it’s for. Just leave two spoons.",
+              "choices": [
+                {"says": "Two spoons. Got it.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "soup",
+          "task": "Take 4 food to Fenn at High Ground, with two spoons",
+          "do": "bring",
+          "who": "fenn",
+          "good": "food",
+          "count": 4
+        },
+        {
+          "id": "bench",
+          "task": "Ask Fenn how it went",
+          "do": "talk",
+          "who": "fenn",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You left two spoons. That was sneaky. I had to give him one. It’d have been rude not to.",
+              "choices": [
+                {"says": "Did you talk?", "then": "talk"}
+              ]
+            },
+            {
+              "id": "talk",
+              "says": "Not for ages. We just ate. Then he said my brother’s name. Out loud. He’s always known it. He looked it up, after, and he says it every night, so that somebody does. I thought that I was the only one who did that.",
+              "choices": [
+                {"says": "Have you forgiven him?", "then": "forgive"}
+              ]
+            },
+            {
+              "id": "forgive",
+              "says": "No. I don’t think so. Not yet. Maybe a bit, on the end nearest him. But I moved my bag, so that he could put his feet up. We’re doing it again tomorrow. Take this. It’s my hill money. I’m supposed to spend it on barbed wire.",
+              "choices": [
+                {"says": "Spend the rest on soup.", "leads": "end"},
+                {"says": "It still mattered, Fenn.", "then": "matter"}
+              ]
+            },
+            {
+              "id": "matter",
+              "says": "Yes. I know that now. It matters to two of us.",
+              "choices": [
+                {"says": "It does.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "house-verdigris", "by": 8}]}
+        }
+      ]
     }
   ]
 }

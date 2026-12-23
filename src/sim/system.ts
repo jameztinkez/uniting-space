@@ -24,6 +24,11 @@ export const FORMAT_VERSION = 1;
 
 /** Furthest anything may be from the centre. */
 export const MAX_EXTENT = 250_000;
+/** Enough for one system in the middle to lead to all of the others. */
+const MOST_DOORS = 40;
+/** More wormholes than this make a system a crossroads, where every door has a sign on it. */
+const CROSSROADS = 12;
+export const isCrossroads = ({ wormholes }: Pick<SystemDef, 'wormholes'>): boolean => wormholes.length > CROSSROADS;
 const MOST_PLASMA = 9000;
 const MOST_WATER = 26_000;
 
@@ -69,9 +74,10 @@ const star = z.strictObject({
   /**
    * A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels.
    * A lamp switches itself off for half a minute now and then. A pulse beats like a heart, and a heart looks like one too.
+   * A lotus sits in a flower of light, with a thread that runs to every wormhole.
    * A burst is caught in the middle of blowing up, with gaps between its clouds of fire. Now and then they move.
    */
-  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse', 'heart', 'burst']).default('burning'),
+  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse', 'heart', 'burst', 'lotus']).default('burning'),
   tunnels: tunnels.default([]),
   tap: tap.optional(),
   /** For a dead star, how big the part in the middle is that still glows. For a burst, how big its core is. */
@@ -377,7 +383,7 @@ export const planetSchema = z.strictObject({
   /** For a broken planet: how big its core is. It burns whoever touches it. */
   heart: z.number().min(0).max(5000).default(0),
   /** What it is covered in, if somebody made it. */
-  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football', 'cat', 'knee', 'lion']).default('natural'),
+  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football', 'cat', 'knee', 'lion', 'peacock']).default('natural'),
   /** The colour of the patches on a football. */
   patches: colour.default('#1c1f24'),
   rings: z.boolean().default(false),
@@ -410,13 +416,15 @@ export const systemSchema = z.strictObject({
   sky: z.strictObject({ colour, glow: colour.optional(), seed, figure: z.enum(FIGURES).optional() }),
   spawn: z.strictObject({ position, facing: common.id }),
   star,
+  /** Nobody fights here: there are no bandits, no duels, and no visitors who are after a pilot. */
+  peaceful: z.boolean().default(false),
   factions: z.array(faction).max(6).default([]),
   /** Storms from the star knock out shields in the open: `minutes` between them, roughly, and `seconds` they last. */
   storms: z.strictObject({ minutes: z.number().min(3).max(60), seconds: z.number().min(15).max(120) }).optional(),
   planets: z.array(planetSchema).max(16),
   stations: z.array(station).max(16),
   fields: z.array(field).max(8),
-  wormholes: z.array(wormhole).max(8),
+  wormholes: z.array(wormhole).max(MOST_DOORS),
   raiders: z.array(raiders).max(6).default([]),
   freighters: z.array(freighter).max(4).default([]),
   trains: z.array(train).max(2).default([]),
@@ -853,7 +861,7 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
       check(tale.needs?.after, 'story', (x) => x.stories.map((t) => t.id));
       for (const at of tale.steps) {
         if (at.do === 'talk' || at.do === 'bring') check(at.who, 'person', (x) => x.people.map((p) => p.id));
-        if (at.do === 'go' || at.do === 'ping' || at.do === 'zip') check(at.to, 'place', (x) => namesIn(x).places);
+        if (at.do === 'go' || at.do === 'ping' || at.do === 'zip' || at.do === 'still') check(at.to, 'place', (x) => namesIn(x).places);
         if (at.do === 'defeat') check(at.group, 'group of ships', (x) => namesIn(x).groups);
       }
     }

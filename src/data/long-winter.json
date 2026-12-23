@@ -194,6 +194,13 @@
       "name": "The Draughty Door",
       "description": "It does not lead anywhere, but there is a warm breeze coming under it.",
       "position": [90000, 0, -8000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, 20000, 94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-long-winter" }
     }
   ],
   "clouds": [

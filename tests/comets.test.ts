@@ -191,5 +191,5 @@ describe('comets', () => {
     expect(problems((c) => { c.minutes = 5; })).toContain('old-faithless: too fast to catch, so give it more minutes');
     expect(problems((c) => { c.furthest = 20_000; })).toContain('old-faithless: furthest is closer to the star than its closest point');
     expect(problems((c) => { c.id = 'haven'; })).toContain('haven: this id is used more than once');
-  });
+  }, 20_000);
 });

@@ -28,7 +28,7 @@ import type { Glut } from './market';
 import type { GearId } from './parts';
 import { type Level, levelWith, ownerOf } from './factions';
 import { type Pilot, createPilot } from './pilot';
-import { type Tale, stepStories, talesOf } from './stories';
+import { STILL_SPEED, type Tale, stepStories, talesOf } from './stories';
 import { type Mine, stepMineRack, stepMines } from './mines';
 import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } from './salvage';
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
@@ -53,7 +53,7 @@ import { dragThrough, inWater, stepSeas } from './seas';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
-import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec, reflected } from './system';
+import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, isCrossroads, toVec, reflected } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train' | 'image';
 
@@ -260,6 +260,8 @@ export interface World {
   network: SystemDef[];
   /** Every story there is to be part of. */
   tales: Tale[];
+  /** Seconds the player has kept still for. */
+  stillness: number;
   gear: Gear;
   glut: Glut;
   hold: Hold;
@@ -351,7 +353,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.fields.map((f) => (f.kind === 'debris'
       ? { ...place('field', f, f.radius, 0, 1000), debris: true }
       : place('field', f, f.radius, 1200, 2000))),
-    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null, ...stonework(def, w, pilot) })),
+    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, charted: !w.hidden && isCrossroads(def), leadsTo: w.leadsTo ?? null, ...stonework(def, w, pilot) })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
     ...def.clouds.map((c) => ({ ...place('cloud', c, c.radius, 0, 1500), water: c.made === 'water' })),
     // Rings hold no gravity, so ships can pass through them in warp.
@@ -430,6 +432,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     pilot,
     network,
     tales: talesOf(network),
+    stillness: 0,
     gear: createGear(),
     scorchedFor: 0,
     glut: new Map(),
@@ -594,6 +597,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   updateLock(world, controls.nextLock);
   if (controls.nextLock) beginSwing(world);
   stepSecrets(world, dt, events);
+  world.stillness = world.relaunchIn <= 0 && length(world.ship.velocity) < STILL_SPEED ? world.stillness + dt : 0;
   stepStories(world, events);
   return events;
 };

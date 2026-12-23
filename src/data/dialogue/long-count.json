@@ -263,6 +263,125 @@
           ]
         }
       ]
+    },
+    {
+      "id": "what-day-is-it",
+      "name": "What Day Is It?",
+      "description": "Itzel can tell you what day it will be in eight thousand years. She’s lost track of this one.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Itzel at The Observatory",
+          "do": "talk",
+          "who": "itzel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I can tell you what day it’ll be in eight thousand years. It’ll be a Thursday. My granddaughter asked me last night what I’d done today, and I couldn’t think of a single thing.",
+              "choices": [
+                {"says": "You’ve been busy.", "then": "busy"}
+              ]
+            },
+            {
+              "id": "busy",
+              "says": "I have! I was busy with the year four thousand. I had soup in front of me, and when I looked down, somebody had eaten it. It was me. Go and ask Balam how he does it, would you? That man has never once been anywhere but where he is.",
+              "choices": [
+                {"says": "I’ll ask him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "balam",
+          "task": "Ask Balam at The Ball Court how he does it",
+          "do": "talk",
+          "who": "balam",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "How do I do it? I don’t do anything. The ball’s in the air. If I’m thinking about the last one, it hits me on the head. If I’m thinking about the next one, it hits me on the head. You learn.",
+              "choices": [
+                {"says": "What if there isn’t a ball?", "then": "ball"}
+              ]
+            },
+            {
+              "id": "ball",
+              "says": "There’s always a ball. It’s just that most of them are softer than ours. Go and see Nicte, and have one of her chocolates. Properly. You’ll see what I mean.",
+              "choices": [
+                {"says": "That’s advice that I can follow.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nicte",
+          "task": "Have a chocolate with Nicte at Cacao Landing",
+          "do": "talk",
+          "who": "nicte",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Don’t gulp it! Everybody gulps it. It took a tree five years to make that, and a woman with a good back three days to roast it, and you’ve got it down your neck in one second. Hold it. Smell it first.",
+              "choices": [
+                {"says": "It smells of smoke.", "then": "smoke"},
+                {"says": "It’s hot.", "then": "smoke"}
+              ]
+            },
+            {
+              "id": "smoke",
+              "says": "Now a sip. There, you see? That’s the first one that you’ve ever really had. Today’s like that. They only make the one. Take yourself off and sit over Ceiba for a bit, and have the rest of it slowly.",
+              "choices": [
+                {"says": "I’ll make it last.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "today",
+          "task": "Be still above Ceiba, and finish your chocolate slowly",
+          "do": "still",
+          "to": "ceiba",
+          "seconds": 20
+        },
+        {
+          "id": "itzel",
+          "task": "Go back to Itzel",
+          "do": "talk",
+          "who": "itzel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Quick, ask me what I did today.",
+              "choices": [
+                {"says": "What did you do today, Itzel?", "then": "did"}
+              ]
+            },
+            {
+              "id": "did",
+              "says": "I had an egg. It was a very good one. There was a green beetle on the window, and I watched it walk all the way across. My granddaughter fell over, and I was there. I was right there! And I’ve only done two hours of the year four thousand. It’ll wait.",
+              "choices": [
+                {"says": "It’s got plenty of time.", "then": "time"}
+              ]
+            },
+            {
+              "id": "time",
+              "says": "That’s just what I said. I’ve counted a million and a half days, and the only one that you can do anything with is this one. I’ve added a note to the calendar. It says “you are here”. Now, off you go. And have a good today.",
+              "choices": [
+                {"says": "You too.", "leads": "end"},
+                {"says": "It’s a Wednesday, by the way.", "then": "wed"}
+              ]
+            },
+            {
+              "id": "wed",
+              "says": "Is it? How lovely.",
+              "choices": [
+                {"says": "It is, rather.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "sky-watchers", "by": 15}]}
+        }
+      ]
     }
   ]
 }

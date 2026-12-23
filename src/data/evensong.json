@@ -168,6 +168,13 @@
       "description": "It is cold to look at, but the edge of it glows a little.",
       "position": [30000, -6000, 92000],
       "leadsTo": { "system": "last-ember", "wormhole": "the-low-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-49000, 20000, -85000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-evensong" }
     }
   ],
   "spheres": [

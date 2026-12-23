@@ -157,6 +157,13 @@
       "name": "The Unsigned Door",
       "description": "The treaty says that it goes somewhere. Nobody has agreed where.",
       "position": [-30000, 5000, 98000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [8500, 20000, -97500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-armistice" }
     }
   ],
   "derelicts": [

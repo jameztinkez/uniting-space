@@ -223,6 +223,13 @@
       "description": "It leads to nothing, so they named it after zero. They are proud of having thought of zero.",
       "position": [0, 0, 99000],
       "leadsTo": { "system": "the-pieces", "wormhole": "count-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-17000, 20000, -96500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-long-count" }
     }
   ],
   "clouds": [

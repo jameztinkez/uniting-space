@@ -119,6 +119,13 @@
       "description": "No light comes out of this one. It should, and nobody can explain it.",
       "position": [20000, -3000, 98000],
       "leadsTo": { "system": "last-ember", "wormhole": "string-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [85000, -14000, -49000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-tangle" }
     }
   ],
   "warrens": [

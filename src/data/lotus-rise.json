@@ -208,6 +208,13 @@
       "description": "It leads to an explosion that has not finished. The monks go there to practise being patient.",
       "position": [4000, 0, 98000],
       "leadsTo": { "system": "the-long-second", "wormhole": "one-moment" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-80500, 20000, -56000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-lotus-rise" }
     }
   ],
   "clouds": [

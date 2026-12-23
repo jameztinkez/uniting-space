@@ -434,6 +434,33 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       plume.rotation.z = -lean;
     }
   }
+  if (has('peacock-feather')) {
+    const [green, copper, teal, deep] = (['#2f9468', '#d99a3a', '#22b4c8', '#1a2390'] as const).map((colour, i) => {
+      const material = paint(scene, `ship-feather-${i}`, colour, 0.3);
+      material.emissiveColor = material.diffuseColor.scale(0.45);
+      return material;
+    });
+    // It leans back in the wind, and there is no wind.
+    const lean = -0.5;
+    const along = (up: number): Point => [0, 1 + Math.cos(lean) * up, -0.6 + Math.sin(lean) * up];
+    const stem = add(CreateCylinder('feather-stem', { height: 3.4, diameterTop: 0.06, diameterBottom: 0.12, tessellation: 6 }, scene), copper!, ...along(1.7));
+    stem.rotation.x = lean;
+    for (let i = 0; i < 9; i++) for (const side of [1, -1]) {
+      const up = 0.9 + i * 0.27;
+      const [x, y, z] = along(up);
+      const barb = add(CreateSphere('feather-barb', { segments: 4, diameter: 1 }, scene), green!, x + side * (0.2 + i * 0.035), y + 0.18, z - 0.08);
+      barb.scaling.set(0.7 + i * 0.07, 0.13, 0.05);
+      barb.rotation.set(lean, 0, side * 0.75);
+    }
+    for (const [of, wide, tall, up, front] of [[green, 1.7, 2.1, 3.9, 0], [copper, 1.25, 1.5, 3.8, 0.05], [teal, 0.86, 1.02, 3.72, 0.1], [deep, 0.46, 0.56, 3.62, 0.15]] as const) {
+      const [x, y, z] = along(up);
+      for (const face of [1, -1]) {
+        const eye = add(CreateSphere('feather-eye', { segments: 8, diameter: 1 }, scene), of!, x, y, z + face * front);
+        eye.scaling.set(wide, tall, 0.12);
+        eye.rotation.x = lean;
+      }
+    }
+  }
   if (has('antlers')) {
     for (const side of [1, -1]) {
       add(CreateCylinder('antler', { height: 3.4, diameterTop: 0.14, diameterBottom: 0.3, tessellation: 6 }, scene), trim, side * 1.5, 2.5, 1.2).rotation.z = side * -0.6;

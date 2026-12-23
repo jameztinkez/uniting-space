@@ -43,9 +43,9 @@ const WORDS: Record<string, Words> = {
   'star.look': ['State', 'A dead star is cold rock. It gives no light, and can have tunnels.'], heart: ['Glowing heart', 'How big the part in the middle is that still burns. Only for a dead star.'],
   name: 'Name', author: ['Made by', 'Shown with the system.'], description: ['Description', 'What pilots read when they first see it.'],
   position: 'Where it is', radius: 'Size', colour: 'Colour', kind: 'Kind', seed: ['Pattern', 'Shuffle for a different look.'],
-  sky: 'Sky', figure: ['Constellation', 'Drawn among the stars.'], storms: ['Solar storms', 'They knock out shields in the open.'], 'storms.minutes': 'Minutes between storms', 'storms.seconds': 'Seconds each one lasts',
+  peaceful: ['Peaceful', 'No bandits, no duels, and nobody passing through who wants a fight.'], sky: 'Sky', figure: ['Constellation', 'Drawn among the stars.'], storms: ['Solar storms', 'They knock out shields in the open.'], 'storms.minutes': 'Minutes between storms', 'storms.seconds': 'Seconds each one lasts',
   facing: 'Pilots start facing', design: 'Design', whales: ['Whales', 'They need water, and room to swim.'], of: ['Looks like', 'Pilots cannot tell them apart until they scan it, or fly into it.'], images: ['Reflections with them', 'They do no harm, and break at the first touch.'], width: 'Width', height: 'Height', turned: ['Turned', 'Degrees, clockwise from above.'], faction: 'Belongs to',
-  sells: ['Sells cheaply', 'Up to 8.'], wants: ['Pays well for', 'Up to 8.'], count: 'How many', rockSize: ['Rock size', 'Smallest and largest, in metres.'],
+  sells: ['Sells cheaply', 'Up to 8.'], wants: ['Pays well for', 'Up to 8.'], count: 'How many', seconds: 'For how many seconds', rockSize: ['Rock size', 'Smallest and largest, in metres.'],
   yields: ['Made of', 'Most common first. Up to 4.'], hidden: ['Hidden', 'Pilots have to fly close or scan to find it.'],
   gate: ['Ancient gate', 'A ring of old stone round it.'], 'gate.key': ['Key that opens it', 'Put a key in a wreck or a ruin first.'], hint: ['Hint', 'What is carved beside it, for those without the key.'],
   route: ['Route', 'It goes round these points for ever.'], 'raiders.route': ['Patrol', 'Points to fly round. Only for a faction that is not hostile.'],
@@ -75,7 +75,7 @@ const NAMES: Record<string, string> = {
   township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', toybox: 'Toy box', boot: 'Football boot', whistle: 'Whistle', football: 'Football', siphon: 'Siphon, with a funnel underneath', wild: 'Alive', windup: 'Tin, with a key', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic', machine: 'Machines', toy: 'Toys', living: 'Living thing', pulse: 'Beating like a heart', teeth: 'Teeth, in two rows', flesh: 'Flesh', eye: 'An eye that watches pilots', lamp: 'A lamp that switches off now and then', clockwork: 'Clockwork', natural: 'Natural', panels: 'Metal panels', wood: 'Painted wood', ball: 'Ball', cube: 'Cube', broken: 'Broken in pieces',
   rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', hulks: 'Dead warships', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', cloud: 'Cloud, with islands of rock', gas: 'Gas, nowhere to land',
-  friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships', ping: 'Scan something close by', zip: 'Fly past something, very fast', cat: 'A cat\'s face, or a sitting cat', knee: 'A knee', sweetheart: 'Sweetheart', heart: 'A heart, which beats', cats: 'Cats', lions: 'Lions', lion: 'A lion',
+  friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships', ping: 'Scan something close by', zip: 'Fly past something, very fast', still: 'Stop beside something, and be still', cat: 'A cat\'s face, or a sitting cat', knee: 'A knee', sweetheart: 'Sweetheart', heart: 'A heart, which beats', cats: 'Cats', lions: 'Lions', lion: 'A lion', hindu: 'Hindu', mandir: 'Temple with curved towers', chariot: 'Chariot with four horses', peacock: 'Peacock feathers', lotus: 'A lotus flower, with a thread of light to every wormhole', feather: 'A peacock feather',
 };
 const titled = (text: string): string => text[0]!.toUpperCase() + text.slice(1).replace(/-/g, ' ');
 const nameFor = (key: string, value: string): string => {
@@ -184,7 +184,7 @@ export const stepOf = (draft: SystemDef, step: Record<string, unknown>, kind: st
   const { id, task, next, reward } = step;
   const who = step.who ?? draft.people[0]?.id;
   const talk = { id: 'start', says: 'There you are.', choices: [{ says: 'Here I am.', leads: 'next' }] };
-  const rest = kind === 'talk' ? { who, nodes: [talk] } : kind === 'go' || kind === 'ping' || kind === 'zip' ? { to: draft.star.id } : kind === 'bring' ? { who, good: 'food', count: 5 }
+  const rest = kind === 'talk' ? { who, nodes: [talk] } : kind === 'go' || kind === 'ping' || kind === 'zip' ? { to: draft.star.id } : kind === 'still' ? { to: draft.star.id, seconds: 20 } : kind === 'bring' ? { who, good: 'food', count: 5 }
     : { ...(draft.factions[0] ? { faction: draft.factions[0].id } : draft.raiders[0] ? { group: draft.raiders[0].id } : {}), count: 3 };
   return { id, task, ...(next !== undefined && { next }), ...(reward !== undefined && { reward }), do: kind, ...rest };
 };
@@ -250,7 +250,7 @@ const fieldsOf = (schema: Schema, at: At): Field[] => {
   const fields = all.flatMap(([key, inner]) => {
     if (key === 'do') {
       const first = at.path.at(-1) === 0;
-      return first ? [] : [{ key, label: 'What to do', kind: 'choice' as const, none: null, options: ['talk', 'go', 'bring', 'ping', 'zip', 'defeat'].map((value) => ({ value, label: NAMES[value]! })) }];
+      return first ? [] : [{ key, label: 'What to do', kind: 'choice' as const, none: null, options: ['talk', 'go', 'bring', 'ping', 'zip', 'still', 'defeat'].map((value) => ({ value, label: NAMES[value]! })) }];
     }
     const field = fieldOf(key, inner, at);
     // Small talk is not part of a story, so it cannot move one on.
@@ -260,13 +260,13 @@ const fieldsOf = (schema: Schema, at: At): Field[] => {
   // What is said reads better before what comes of it.
   return at.trail.at(-1) === 'steps' ? fields.sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key)) : fields;
 };
-const STEP_ORDER = ['do', 'task', 'who', 'to', 'good', 'group', 'faction', 'count', 'nodes', 'reward', 'next'];
+const STEP_ORDER = ['do', 'task', 'who', 'to', 'good', 'group', 'faction', 'count', 'seconds', 'nodes', 'reward', 'next'];
 
 /** Everything the player can fill in about something. */
 export const formFor = (draft: SystemDef, pick: Pick, path: Path): Field[] => {
   const { shape } = systemSchema as unknown as { shape: Record<string, Schema> };
   const at: At = { draft, pick, path, trail: [pick.list] };
-  if (pick.list === 'system') return ['name', 'author', 'description', 'theme', 'sky', 'storms'].flatMap((key) => fieldOf(key, shape[key]!, at) ?? []);
+  if (pick.list === 'system') return ['name', 'author', 'description', 'theme', 'peaceful', 'sky', 'storms'].flatMap((key) => fieldOf(key, shape[key]!, at) ?? []);
   if (pick.list === 'star' || pick.list === 'spawn') return fieldsOf(shape[pick.list]!, at);
   const list = (pick.ground === null ? shape[pick.list]! : landShape(shape)[pick.list]!);
   let schema = list;

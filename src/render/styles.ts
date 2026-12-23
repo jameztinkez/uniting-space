@@ -30,6 +30,7 @@ export const STYLES: Record<Theme, Style> = {
   football: { hull: '#eef0ec', plates: '#d8dcd6', lamp: '#fff6d8', paint: '#2f8a45', dust: [0.8, 1, 0.8] },
   cats: { hull: '#c4c4c6', plates: '#e6e6e4', lamp: '#ffffff', paint: '#1a1a1e', dust: [0.9, 0.9, 0.9] },
   lions: { hull: '#d8a04a', plates: '#c99a58', lamp: '#ffdf9a', paint: '#7d3f16', dust: [1, 0.9, 0.7] },
+  hindu: { hull: '#1c8794', plates: '#e8c79a', lamp: '#ffc65a', paint: '#e8871e', dust: [1, 0.84, 0.5] },
   gothic: { hull: '#77718a', plates: '#847f92', lamp: '#ffc98a', paint: '#6a2c52', dust: [0.86, 0.76, 1] },
 };
 

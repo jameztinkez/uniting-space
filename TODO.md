@@ -4,6 +4,7 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Needed for go-live
 
+- [ ] Ask somebody who follows the faith to read the Vrindavan stories before go-live
 - [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions), then run the Website workflow once from the Actions tab
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
@@ -16,11 +17,6 @@ Nothing at the moment. Everything that was agreed on 23 December 2026 is in the 
 
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
-- [ ] Stories with something wise at the heart of them, as well as the fun ones we have now (which stay as they are):
-  - Lotus Rise, the Buddhist system: mindfulness and meditation, as part of the story
-  - Leo: being brave, and following your heart
-  - Youw Velkome: love and fun
-  - A new Krishna system: oneness, and how everything is connected. People still follow this faith, so it should be warm and respectful, and nobody holy gets shot at
 - [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
@@ -58,6 +54,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there
+- [x] A wise story in every system, next to the ones that were there already: mindfulness in Lotus Rise, being brave in Leo, love and fun in Youw Velkome, fair play in Stadium, joy in the Toy Box, and one for everywhere else
+- [x] A story step for being still, with a ring to breathe with. Players can use it in their own stories
 - [x] Leo: a golden system next to where everyone starts, with friendly lions, the real constellation in its sky, and a cub to look after
 - [x] Youw Velkome: a hidden system with a beating heart for a sun, run by cats, with a game to win and prizes that nobody can buy
 - [x] Story steps for scanning something close by, and for flying past something very fast. Players can use them in their own stories

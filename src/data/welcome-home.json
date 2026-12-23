@@ -139,6 +139,13 @@
       "name": "The Guest Room",
       "description": "It is made up and ready. There is a chocolate on the pillow.",
       "position": [96000, 0, 0]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-56000, 20000, 80500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-welcome-home" }
     }
   ],
   "derelicts": [

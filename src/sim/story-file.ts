@@ -71,6 +71,8 @@ const step = z.discriminatedUnion('do', [
   z.strictObject({ ...common, do: z.literal('ping'), to: ref }),
   /** Flying right past something, too fast for it to do anything about it. */
   z.strictObject({ ...common, do: z.literal('zip'), to: ref }),
+  /** Stopping close to something, and doing nothing at all for a while. */
+  z.strictObject({ ...common, do: z.literal('still'), to: ref, seconds: z.int().min(5).max(60) }),
   /** Shooting down ships of a group, or of a whole faction. */
   z.strictObject({ ...common, do: z.literal('defeat'), group: ref.optional(), faction: id.optional(), count: z.int().min(1).max(20) }),
 ]);
@@ -96,6 +98,9 @@ export type NodeDef = z.infer<typeof node>;
 export type ChoiceDef = z.infer<typeof choice>;
 export type RewardDef = z.infer<typeof reward>;
 
+/** How many stories one system can have. */
+export const MOST_STORIES = 6;
+
 /** What a dialogue file adds to a system. A new one can take its place whenever there is something new to say. */
 export const dialogueFile = z.strictObject({
   formatVersion: z.literal(1),
@@ -106,7 +111,7 @@ export const dialogueFile = z.strictObject({
   author: z.string().min(1).max(60),
   people: z.array(person).max(12).default([]),
   conversations: z.array(conversation).max(40).default([]),
-  stories: z.array(story).max(4).default([]),
+  stories: z.array(story).max(MOST_STORIES).default([]),
 });
 export type DialogueFile = z.infer<typeof dialogueFile>;
 
@@ -182,7 +187,7 @@ export const storyProblems = (system: string, cast: Cast, known: { stations: str
       rewardProblems(label, at.reward);
       if (at.next && at.next !== 'end' && !ids.includes(at.next)) problems.push(`${label}: there is no step called ${at.next}`);
       if (at.do === 'talk' || at.do === 'bring') missing(label, at.who, people, 'person');
-      if (at.do === 'go' || at.do === 'ping' || at.do === 'zip') missing(label, at.to, known.places, 'place');
+      if (at.do === 'go' || at.do === 'ping' || at.do === 'zip' || at.do === 'still') missing(label, at.to, known.places, 'place');
       if (at.do === 'talk') {
         problems.push(...talkProblems(label, at.nodes, ids));
         for (const n of at.nodes) {

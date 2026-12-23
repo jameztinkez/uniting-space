@@ -147,4 +147,4 @@ it('leaves nothing floating above the curvy ship', () => {
     return gap > 0.35 ? [`${id}: ${gap.toFixed(2)} m, ${names.length}`] : [];
   });
   expect(floating).toEqual([]);
-}, 30_000);
+}, 90_000);

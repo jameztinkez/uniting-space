@@ -295,6 +295,118 @@
           "reward": {"credits": 6800, "standing": [{"faction": "cinder-hands", "by": 40}, {"faction": "daylighters", "by": -35}], "finery": "jar-of-daylight"}
         }
       ]
+    },
+    {
+      "id": "the-third-barn",
+      "name": "The Third Barn",
+      "description": "Hattie Crane has two full barns, and she’s building another one, in case.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Hattie Crane at Early Riser",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Mind that ladder. I’m building a barn. The other two are full. My granddaughter asked me what this one’s for, and I said, “In case.” She said, “In case of what?” I’ve been up that ladder ever since, trying to think.",
+              "choices": [
+                {"says": "In case you run out?", "then": "run"}
+              ]
+            },
+            {
+              "id": "run",
+              "says": "That’s what I said! And then she said, “When did you last run out, Gran?” Never. I’ve never once run out. I’m seventy-one. I lie awake at night and count sacks. How much is enough, do you think?",
+              "choices": [
+                {"says": "I don’t know. More than this?", "then": "more"},
+                {"says": "You might have passed it already.", "then": "more"}
+              ]
+            },
+            {
+              "id": "more",
+              "says": "Go and ask Foreman Oakes. That one’s got forty thousand bottles, and a number on the wall. If anybody knows what enough looks like, it’s somebody who’s aiming for it. And take some food up there with you. I can’t stand to think of them eating out of tins.",
+              "choices": [
+                {"says": "I’ll take some food.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "food",
+          "task": "Take 5 food to Foreman Oakes at the Long Straw",
+          "do": "bring",
+          "who": "foreman-oakes",
+          "good": "food",
+          "count": 5
+        },
+        {
+          "id": "oakes",
+          "task": "Ask Foreman Oakes how much is enough",
+          "do": "talk",
+          "who": "foreman-oakes",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "From Hattie Crane? That’s real bread. I haven’t had real bread since... well. What does she want for it?",
+              "choices": [
+                {"says": "She wants to know how much is enough.", "then": "enough"}
+              ]
+            },
+            {
+              "id": "enough",
+              "says": "Ha. We had a number. Ten thousand bottles. When we got close, somebody said, “What about a bad year?” So it was twenty. Then it was forty. I’ve never got to it. It moves when I walk towards it.",
+              "choices": [
+                {"says": "So when do you stop?", "then": "stop"}
+              ]
+            },
+            {
+              "id": "stop",
+              "says": "I’ve known people with nothing, and I know what not enough is. You can’t tell me that that isn’t real. But after that? I don’t think that enough is a number. I think it’s a thing that you decide. You put your hand on it, and you say, “This’ll do.” And then it does. Tell her that. And tell her that the bread was lovely.",
+              "choices": [
+                {"says": "I’ll tell her both.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hattie",
+          "task": "Go back to Hattie Crane",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "“This’ll do.” I went and stood in the new barn, and I tried saying it. I felt a right fool. Then I said it again.",
+              "choices": [
+                {"says": "And?", "then": "and"}
+              ]
+            },
+            {
+              "id": "and",
+              "says": "And I slept! Right through. It wasn’t the sacks that I was short of. It was the sleep. So I gave the second barn away. We put it all in carts, and sent it to anybody who wanted some. There’s no more to count, and I’ve never felt so well off.",
+              "choices": [
+                {"says": "What about the third barn?", "then": "third"}
+              ]
+            },
+            {
+              "id": "third",
+              "says": "It’s empty, and it’s going to stay that way. We’ve put a swing in it. I had a go. Don’t you tell the cockerel. Here, take this. I’ve got enough.",
+              "choices": [
+                {"says": "This’ll do nicely.", "leads": "end"},
+                {"says": "Can I have a go on the swing?", "then": "swing"}
+              ]
+            },
+            {
+              "id": "swing",
+              "says": "There’s a queue. You’re behind the vicar.",
+              "choices": [
+                {"says": "I’ll wait.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "daylighters", "by": 15}]}
+        }
+      ]
     }
   ]
 }

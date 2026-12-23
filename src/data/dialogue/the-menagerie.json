@@ -229,6 +229,140 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the-back-gate",
+      "name": "The Back Gate",
+      "description": "Idris has a bird whose wing got better a year ago. He keeps finding reasons not to open the gate.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Coral at The Warden’s Lodge",
+          "do": "talk",
+          "who": "coral",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Can you keep a secret about Idris? There’s a bird in the back pen. He’s had her since she was the size of a mug. She had a broken wing. It’s been better for a year.",
+              "choices": [
+                {"says": "So why’s she still here?", "then": "why"}
+              ]
+            },
+            {
+              "id": "why",
+              "says": "First he said that it was too windy. Then it was too cold. Yesterday he said that it was too Tuesday. He sings to her at night. He thinks that I can’t hear. Would you talk to him? He’ll only tell me to go and count worms.",
+              "choices": [
+                {"says": "I’ll talk to him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "idris",
+          "task": "Talk to Idris about the bird",
+          "do": "talk",
+          "who": "idris",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "She’s not ready. Before you say anything. She’s not ready.",
+              "choices": [
+                {"says": "Is it her who isn’t ready?", "then": "who"},
+                {"says": "What’s she called?", "then": "name"}
+              ]
+            },
+            {
+              "id": "name",
+              "says": "I don’t name them. It’s a rule. Button.",
+              "choices": [
+                {"says": "Is it Button who isn’t ready?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Hmph. What if she can’t find anything to eat? What if she’s frightened? She’s never known anything but me and that pen.",
+              "choices": [
+                {"says": "Ask somebody who’s let one go.", "then": "oona"}
+              ]
+            },
+            {
+              "id": "oona",
+              "says": "Oona, you mean. She had a whole family of them living on her hat. Go on, then. Ask her how she stood it. She’s at Hide Number Three, down on the Meadow. Whisper.",
+              "choices": [
+                {"says": "I’ll whisper.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oona",
+          "task": "Ask Oona at Hide Number Three how she let the birds go",
+          "do": "talk",
+          "who": "oona",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Shh. Get down. The birds on my hat? They went in June. One minute I had five, and the next minute I had a hat.",
+              "choices": [
+                {"says": "Didn’t it hurt?", "then": "hurt"}
+              ]
+            },
+            {
+              "id": "hurt",
+              "says": "Dreadfully. I cried all over my sandwiches. But I’ll tell you what I didn’t expect. When they were on my hat, I had five birds. Now, whenever I look up, any bird in the sky might be one of mine.",
+              "choices": [
+                {"says": "That’s lovely.", "then": "tell"}
+              ]
+            },
+            {
+              "id": "tell",
+              "says": "You don’t stop loving them. You only stop holding on. Tell Idris that. And tell him to bring a dry sandwich.",
+              "choices": [
+                {"says": "I’ll tell him both.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gate",
+          "task": "Go back to Idris",
+          "do": "talk",
+          "who": "idris",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I did it. This morning. I opened the gate, and I went and stood by the shed, so that she wouldn’t see my face.",
+              "choices": [
+                {"says": "Did she go?", "then": "go"}
+              ]
+            },
+            {
+              "id": "go",
+              "says": "She sat there for ten minutes, looking at me. Then she went straight up, like she’d been doing it all her life. She never looked back. Not once.",
+              "choices": [
+                {"says": "I’m sorry, Idris.", "then": "sorry"},
+                {"says": "That means that you did it right.", "then": "sorry"}
+              ]
+            },
+            {
+              "id": "sorry",
+              "says": "No, no. That’s how you know. If they look back, they’re not sure. She was sure. I did that. Me and that pen. She came by at lunchtime, stole a fish, and went off again. I’ve left the gate open. Here, this was for her winter food. She won’t need it.",
+              "choices": [
+                {"says": "She’ll be back for the fish.", "leads": "end"},
+                {"says": "What will you do at night now?", "then": "sing"}
+              ]
+            },
+            {
+              "id": "sing",
+              "says": "Sing louder, I suppose.",
+              "choices": [
+                {"says": "I’ll listen out for it.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2500, "standing": [{"faction": "wardens", "by": 15}]}
+        }
+      ]
     }
   ]
 }

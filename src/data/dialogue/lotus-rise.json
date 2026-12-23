@@ -275,6 +275,184 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the-monkeys",
+      "name": "The Monkeys",
+      "description": "You fly very fast. The abbot would like to know when you last arrived somewhere.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to the abbot, Tenzin, at the Lotus Monastery",
+          "do": "talk",
+          "who": "tenzin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You came in very quickly. When did you last arrive somewhere?",
+              "choices": [
+                {"says": "I’ve just arrived here.", "then": "here"},
+                {"says": "What do you mean?", "then": "here"}
+              ]
+            },
+            {
+              "id": "here",
+              "says": "Your ship has arrived. I think that some of you is still at the last place, and some of you has gone on ahead to the next one. It’s quite common. Would you like to learn how to be in one place? It’s very easy, and nobody can do it.",
+              "choices": [
+                {"says": "How does it work?", "then": "how"}
+              ]
+            },
+            {
+              "id": "how",
+              "says": "Go to Snow Lantern. Stop, and turn everything off. Then breathe in, and breathe out, and notice that you’re doing it. That’s all. After about four seconds, you’ll be thinking about lunch. When you see that you are, don’t be cross. Just come back to the breath.",
+              "choices": [
+                {"says": "And if I keep forgetting?", "then": "forget"},
+                {"says": "I’ll try it.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "forget",
+              "says": "Then you’ll keep coming back. The coming back is the exercise. Somebody who forgets a hundred times has practised a hundred times.",
+              "choices": [
+                {"says": "I’ll try it.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "first",
+          "task": "Be still beside Snow Lantern, and follow your breath",
+          "do": "still",
+          "to": "snow-lantern",
+          "seconds": 20
+        },
+        {
+          "id": "linh",
+          "task": "Tell Sister Linh at Blossom Town how it went",
+          "do": "talk",
+          "who": "linh",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did your mind go quiet?",
+              "choices": [
+                {"says": "Not even slightly.", "then": "no"},
+                {"says": "For about one breath.", "then": "one"}
+              ]
+            },
+            {
+              "id": "one",
+              "says": "One whole breath? I’d been here for two years before I got one of those.",
+              "choices": [
+                {"says": "What’s the trick?", "then": "trick"}
+              ]
+            },
+            {
+              "id": "no",
+              "says": "Good. Then you were paying attention.",
+              "choices": [
+                {"says": "What’s the trick?", "then": "trick"}
+              ]
+            },
+            {
+              "id": "trick",
+              "says": "I’ve got thirty children, and two of them are always monkeys. If I shout at the monkeys, I get thirty monkeys. If I say, “I can see you, monkey,” they come down by themselves. Thoughts are just like that. You don’t have to chase them. You only have to say hello.",
+              "choices": [
+                {"says": "Hello, monkey.", "then": "hello"}
+              ]
+            },
+            {
+              "id": "hello",
+              "says": "You’ve got it! Go and see Suda. She’s washing up. Watch how she does it.",
+              "choices": [
+                {"says": "I’ll go and watch.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "suda",
+          "task": "Watch Suda wash up at Pilgrim’s Rest",
+          "do": "talk",
+          "who": "suda",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Sorry, I can’t talk while I’m doing this. One minute. There. That’s one bowl. What did you want?",
+              "choices": [
+                {"says": "Do you always do it that slowly?", "then": "slow"}
+              ]
+            },
+            {
+              "id": "slow",
+              "says": "I used to do them while I was worrying about something else. I’d get to the end of forty bowls, and I couldn’t remember a single one. Now, when I wash a bowl, I wash a bowl. It’s warm, and it’s got bubbles in it. It turns out that I’d been missing something quite nice.",
+              "choices": [
+                {"says": "So you can do it anywhere.", "then": "any"}
+              ]
+            },
+            {
+              "id": "any",
+              "says": "Walking, eating, waiting for a door to open. Not in a dogfight, I expect. Try once more, out by Karuna, for a bit longer. Don’t try to be good at it. I found that that was when it started to work.",
+              "choices": [
+                {"says": "I’ll go and not be good at it.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "second",
+          "task": "Be still beside Karuna, and say hello to the monkeys",
+          "do": "still",
+          "to": "karuna",
+          "seconds": 30
+        },
+        {
+          "id": "tenzin",
+          "task": "Go back to Tenzin",
+          "do": "talk",
+          "who": "tenzin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "There you are. All of you, I think. What did you find?",
+              "choices": [
+                {"says": "Nothing.", "then": "nothing"},
+                {"says": "A lot of monkeys.", "then": "monkeys"}
+              ]
+            },
+            {
+              "id": "nothing",
+              "says": "Excellent. Most people come back with something, and then I have to spend a week helping them to put it down.",
+              "choices": [
+                {"says": "Is that it, then?", "then": "it"}
+              ]
+            },
+            {
+              "id": "monkeys",
+              "says": "Yes, there are always a lot of them. But somebody was watching the monkeys. That one wasn’t jumping about at all, was it?",
+              "choices": [
+                {"says": "No. It wasn’t.", "then": "it"}
+              ]
+            },
+            {
+              "id": "it",
+              "says": "That’s all there is to it. The next time that you’re angry, or frightened, or late, take one breath, and notice it. It won’t fix anything. But you’ll be there when you decide what to do. Now, it’s nearly eleven. When we have lunch, we have lunch.",
+              "choices": [
+                {"says": "Thank you, Tenzin.", "leads": "end"},
+                {"says": "What’s for lunch?", "then": "lunch"}
+              ]
+            },
+            {
+              "id": "lunch",
+              "says": "You’ll know when it’s in front of you.",
+              "choices": [
+                {"says": "I’ll look forward to it. Later.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3000, "standing": [{"faction": "lotus-order", "by": 20}]}
+        }
+      ]
     }
   ]
 }

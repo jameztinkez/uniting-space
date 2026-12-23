@@ -220,6 +220,13 @@
       "description": "There is always a small pool of water in front of it. Nobody has ever seen where it comes from.",
       "position": [-40000, -9000, -112000],
       "leadsTo": { "system": "the-deep-end", "wormhole": "the-plughole" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-13500, 20000, -77000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-lantern-reach" }
     }
   ],
   "clouds": [

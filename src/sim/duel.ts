@@ -52,7 +52,7 @@ export const addDuels = (world: World, roll: () => number, safe: boolean): void 
   if (world.def.ground) return;
   const ships = (role: 'companion' | 'foe' | 'rival', name: string, count: number): Raider[] => createGroup({ id: `duel-${role}`, name, count, position: vec() }).map((ship) => Object.assign(ship, { role, summoned: true, alive: false }));
   world.raiders.push(...ships('companion', 'Your companion', 4), ...ships('foe', 'Companion', 4), ...ships('rival', 'Pilot', 1));
-  world.duel = { roll, safe, rival: null, stage: 'apart', left: 0, arena: vec() };
+  world.duel = { roll, safe: safe || world.def.peaceful, rival: null, stage: 'apart', left: 0, arena: vec() };
 };
 
 const dismiss = (world: World, ...roles: Raider['role'][]): void => {

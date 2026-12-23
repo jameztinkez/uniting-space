@@ -1,6 +1,7 @@
 import type { Vec3 } from '../sim/math';
 import { SINGLE_USE } from '../sim/parts';
 import type { ShipEvent } from '../sim/ship';
+import { calmOf } from '../sim/stories';
 import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
 import { EFFECTS, type EffectName, type Kit, createNoiseBuffer } from './effects';
@@ -46,6 +47,7 @@ export class Sound {
   /** Everything continuous passes through here, so it can dip under combat. */
   private background: GainNode | null = null;
   private nextAlarm = 0;
+  private nextTune = 0;
   private readonly lastPlayed = new Map<EffectName, number>();
 
   start(): void {
@@ -95,6 +97,15 @@ export class Sound {
     this.loops.set(loopLevels(world));
     // Under water, everything sounds a long way off.
     this.deep?.frequency.setTargetAtTime(world.cloud?.water ? 950 : 20_000, this.kit!.ctx.currentTime, 0.12);
+    // Somebody near the lotus plays the flute. They leave long gaps, and play a little more for whoever keeps still.
+    if (world.def.star.look === 'lotus' && !world.ground) {
+      const now = this.kit.ctx.currentTime;
+      if (this.nextTune === 0) this.nextTune = now + 3;
+      if (now > this.nextTune) {
+        this.play('flute');
+        this.nextTune = now + (calmOf(world) > 0 ? 8 : 16 + Math.random() * 16);
+      }
+    }
     const { defences, stats } = world;
     const inTrouble =
       world.relaunchIn <= 0 && defences.hull < stats.hull * HULL_ALARM_BELOW && defences.sinceHit < HULL_ALARM_FOR;

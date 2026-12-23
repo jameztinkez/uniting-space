@@ -232,6 +232,111 @@
           "reward": {"credits": 4400, "standing": [{"faction": "cinder-hands", "by": 25}], "part": "shield-ember"}
         }
       ]
+    },
+    {
+      "id": "the-chair-by-the-stove",
+      "name": "The Chair by the Stove",
+      "description": "There’s one warm chair at The Snug, and two hundred and twelve people who’d like to sit in it.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Mrs Dunnock at The Snug",
+          "do": "talk",
+          "who": "mrs-dunnock",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "No, you can’t have the chair. And I’ll tell you something else. I waited nine years for this chair, and I don’t enjoy it. I’m warm, and there are two hundred and eleven people looking at me.",
+              "choices": [
+                {"says": "Could you share it?", "then": "share"}
+              ]
+            },
+            {
+              "id": "share",
+              "says": "I tried. We did ten minutes each, with an egg timer. There was a fight about the egg timer. There’s one stove, and there’s only so much warm to go round. If I give mine away, then I’m cold. That’s just sums.",
+              "choices": [
+                {"says": "Is it?", "then": "is"},
+                {"says": "Who knows about stoves?", "then": "is"}
+              ]
+            },
+            {
+              "id": "is",
+              "says": "You ask Bess, if you don’t believe me. She’s got the pilot light, and she’s had it for thirty years. She ought to know how much there is.",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bess",
+          "task": "Ask Bess at Pilot Light how much warm there is",
+          "do": "talk",
+          "who": "bess",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "How much is there? Come here. Hold this candle. Now light it from the pilot light. Go on. Did the pilot light get any smaller?",
+              "choices": [
+                {"says": "No.", "then": "no"}
+              ]
+            },
+            {
+              "id": "no",
+              "says": "I’ve lit every stove on this rock from that one flame. If it worked like money, it would have run out before I was born. It isn’t like money. You can give it away all day, and you’ve still got all of it.",
+              "choices": [
+                {"says": "So Mrs Dunnock doesn’t need to give up her chair.", "then": "chair"}
+              ]
+            },
+            {
+              "id": "chair",
+              "says": "She needs another stove, that’s all. She needs ten. I’ve got people who can build them, and I’ve got the fire. What I haven’t got is any iron. Bring me eight, and I’ll have them there by supper.",
+              "choices": [
+                {"says": "I’ll bring you some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "iron",
+          "task": "Take 8 iron to Bess at Pilot Light",
+          "do": "bring",
+          "who": "bess",
+          "good": "iron",
+          "count": 8
+        },
+        {
+          "id": "snug",
+          "task": "Go back to The Snug and see Mrs Dunnock",
+          "do": "talk",
+          "who": "mrs-dunnock",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Ten stoves! I lit them all myself, off mine. I kept looking back at it. I couldn’t help it. I thought, this’ll be the one that finishes it off. It was just as hot as when I started.",
+              "choices": [
+                {"says": "So who’s got the chair?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Nobody wants it! They’ve all dragged theirs into a ring. It’s got so warm in there that people have taken their hats off. I’ve known Edwin for thirty years, and I never knew that he had ears.",
+              "choices": [
+                {"says": "And you?", "then": "you"}
+              ]
+            },
+            {
+              "id": "you",
+              "says": "I’m in the ring, next to Edwin. It’s not as hot as the chair. It’s warmer, though. I don’t know how you explain that. I’ve given the chair to the cat. Take this. I’d been saving it up, to bribe somebody.",
+              "choices": [
+                {"says": "It’s a different sort of sum.", "leads": "end"},
+                {"says": "Give the cat my best.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "cinder-hands", "by": 15}]}
+        }
+      ]
     }
   ]
 }

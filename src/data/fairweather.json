@@ -194,6 +194,13 @@
       "description": "The clouds round it have been pulled into long threads.",
       "position": [-30000, -9000, 88000],
       "leadsTo": { "system": "the-tangle", "wormhole": "soft-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [25500, -14000, -94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-fairweather" }
     }
   ],
   "clouds": [

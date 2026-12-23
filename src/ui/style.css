@@ -39,7 +39,7 @@ body.steering #space { cursor: none; }
 #prompt { padding: 6px 14px; background: var(--panel); border-radius: 4px; white-space: nowrap; }
 
 .contacts { position: absolute; top: 18px; right: 20px; width: 262px; padding: 8px 6px; background: var(--panel); border-radius: 4px; }
-.contacts ul { list-style: none; padding: 0; }
+.contacts ul { list-style: none; padding: 0; max-height: calc(100vh - 150px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; pointer-events: auto; }
 .contacts button {
   pointer-events: auto; cursor: pointer; width: 100%;
   display: flex; justify-content: space-between; gap: 12px;
@@ -98,6 +98,13 @@ body.steering #space { cursor: none; }
 .marker.shelter, .marker.stone { color: #7fe3a8; }
 .marker.shelter i { border-radius: 50%; clip-path: none; width: 30px; height: 30px; left: -15px; top: -15px; }
 .marker.shelter span { top: auto; bottom: 18px; }
+/* Grows with a breath in, and shrinks with a breath out. */
+#breath {
+  position: absolute; top: 50%; left: 50%; width: min(46vh, 46vw); aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid rgb(255 224 160 / 0.5); background: radial-gradient(circle, transparent 55%, rgb(255 214 140 / 0.13));
+  transform: translate(-50%, -50%) scale(0.5); animation: breathe 4s ease-in-out infinite alternate;
+}
+@keyframes breathe { from { transform: translate(-50%, -50%) scale(0.5); opacity: 0.45; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 #story { max-width: 250px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); line-height: 1.3; }
 #story strong { font-weight: 600; color: var(--violet); }
 #story p { margin-top: 2px; color: var(--ink); }
@@ -313,6 +320,7 @@ body.paused .toast { animation-play-state: paused; }
 .chart .orbit { fill: none; stroke: #7fb8d8; stroke-dasharray: 2 6; opacity: 0.45; }
 #map line.course { stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 7 6; pointer-events: none; }
 #map .link { stroke: #6b78a8; stroke-width: 2; }
+#map .link.thread { stroke: #e0a458; stroke-width: 1.5; opacity: 0.45; }
 #map .link.unknown { stroke-dasharray: 3 7; opacity: 0.7; }
 #map .unseen { fill: #0c1020; stroke: #7d8194; stroke-width: 1.5; stroke-dasharray: 3 4; }
 #map .ship { fill: var(--amber); stroke: #070912; stroke-width: 1.5; pointer-events: none; }
@@ -368,6 +376,6 @@ body.paused .toast { animation-play-state: paused; }
 @media (max-width: 1040px) { .flight { gap: 12px; padding-inline: 14px; grid-template-columns: 1fr 130px 1fr; } #toasts { top: 372px; } }
 @media (max-width: 800px) { #map .body { grid-template-columns: 1fr; grid-template-rows: 1fr 45%; } #map .side { border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; } #map ul { flex: none; } #map header { padding-inline: 10px; } }
 @media (max-height: 720px) { .contacts { font-size: 0.9rem; } .contacts button { padding-block: 2px; } }
-@media (prefers-reduced-motion: reduce) { .toast { animation-timing-function: step-end; } }
+@media (prefers-reduced-motion: reduce) { #breath { animation: none; } .toast { animation-timing-function: step-end; } }
 .chart .fortress { fill: #6b2f28; stroke: #e0402c; stroke-width: 1.5; }
 .chart .fortress.unknown { fill: #3a3d49; stroke: #7d8194; }

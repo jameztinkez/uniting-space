@@ -161,6 +161,13 @@
       "name": "Fire Exit",
       "description": "It is hard to see why they need one.",
       "position": [88000, 6000, 30000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-131500, 38000, 105500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-deep-end" }
     }
   ],
   "raiders": [

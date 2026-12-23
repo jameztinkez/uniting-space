@@ -371,6 +371,34 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
     for (let i = 0; i < 3; i++) w.pole(tail[i]!, tail[i + 1]!, 0.45, gold, 8);
     w.ball([0, 4.5, -8.2], [1.1, 1.9, 1.1], mane);
   },
+  /** A peacock, with its tail up. */
+  hindu: (w) => {
+    const { hull: blue, patch: saffron, trim } = w.paint;
+    w.ball([0, 0, -0.6], [2.8, 2.5, 7.4], blue);
+    const neck: Point[] = [[0, 0.5, 2.2], [0, 1.6, 3.6], [0, 2.8, 4.3], [0, 3.6, 4.7]];
+    for (let i = 0; i < 3; i++) w.pole(neck[i]!, neck[i + 1]!, 1.35 - i * 0.24, blue, 10, 1.15 - i * 0.24);
+    w.ball([0, 3.8, 5], [1.05, 1, 1.4], blue);
+    w.pole([0, 3.7, 5.6], [0, 3.5, 6.6], 0.42, saffron, 7, 0.05);
+    for (const s of [1, -1]) {
+      w.ball([s * 0.46, 3.95, 5.2], [0.18, 0.24, 0.24], trim);
+      w.pole([s * 1, -1, 0.6], [s * 1.5, -1.3, 4], 0.4, saffron, 8);
+      w.engine([s * 1.1, -0.5, -4.2], 0.85);
+    }
+    for (const i of [-1, 0, 1]) {
+      w.pole([0, 4.2, 4.9], [i * 0.5, 5.2, 4.6], 0.09, blue);
+      w.ball([i * 0.5, 5.3, 4.6], [0.26, 0.3, 0.26], trim);
+    }
+    w.blades([1.1, 0, 1.6, -2.6, 0.12], [4.6, -0.5, -1.2, -3.6, 0.04], saffron);
+    // A fan of feathers, each with an eye at the end of it.
+    for (let i = -5; i <= 5; i++) {
+      const lean = i * 0.25;
+      const [out, up, long] = [Math.sin(lean), Math.cos(lean), 6.4 - Math.abs(i) * 0.16];
+      w.pole([out * 0.6, 0.4 + up * 0.6, -3.2], [out * long, 0.4 + up * long, -4.6], 0.5, blue, 6, 0.86);
+      w.ball([out * long, 0.4 + up * long, -4.6], [1.35, 1.35, 0.36], saffron);
+      w.ball([out * long, 0.4 + up * long, -4.45], [0.7, 0.7, 0.34], trim);
+    }
+    w.engine([0, -0.1, -4.4], 1.1);
+  },
   /** Spires laid on their side, with pointed arches for wings. */
   gothic: (w) => {
     w.pod([0, 0, 5.6], 7, 0, 1.5, w.paint.hull, 6);
