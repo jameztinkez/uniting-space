@@ -376,7 +376,9 @@ export const planetSchema = z.strictObject({
   /** For a broken planet: how big its core is. It burns whoever touches it. */
   heart: z.number().min(0).max(5000).default(0),
   /** What it is covered in, if somebody made it. */
-  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye']).default('natural'),
+  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football']).default('natural'),
+  /** The colour of the patches on a football. */
+  patches: colour.default('#1c1f24'),
   rings: z.boolean().default(false),
   /** Set for planets with a surface to fly over. Gas planets have none. */
   land: land.optional(),

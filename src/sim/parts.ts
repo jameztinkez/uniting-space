@@ -170,6 +170,7 @@ export const FINERY = {
   'stopped-clock': { name: 'Stopped clock', note: 'It says eleven minutes past nine. It is right twice a day, which is more than most pilots can say.' },
   'wing-mirrors': { name: 'Wing mirrors', note: 'Bandits in the mirror are closer than they look.' },
   'rubber-ring': { name: 'Rubber ring', note: 'For pilots who have been to the bottom and back.' },
+  'half-and-half-scarf': { name: 'Half-and-half scarf', note: 'Half red and half blue. You will not be thanked for it at either end.' },
   bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

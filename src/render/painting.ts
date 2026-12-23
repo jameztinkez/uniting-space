@@ -200,6 +200,35 @@ const eye = (seed: number): Paint => {
   };
 };
 
+const GOLDEN = (1 + Math.sqrt(5)) / 2;
+const unit = ([x, y, z]: Rgb): Rgb => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+const turns = ([x, y, z]: Rgb): Rgb[] => [[x, y, z], [z, x, y], [y, z, x]];
+const signs = (list: Rgb[]): Rgb[] => [...new Map(list.flatMap(([x, y, z]) => [1, -1].flatMap((a) => [1, -1].flatMap((b) => [1, -1].map((c): Rgb => [x * a, y * b, z * c]))))
+  .map((p) => [p.map((n) => (n + 0).toFixed(3).replace('-0.000', '0.000')).join(), p])).values()];
+/** The middles of the twelve patches of a football that have five sides, and the twenty that have six. */
+const FIVES = signs(turns([0, 1, GOLDEN])).map(unit);
+const SIXES = [...signs([[1, 1, 1]]), ...signs(turns([0, 1 / GOLDEN, GOLDEN]).map(([x, y, z]): Rgb => [y, x, z]))].map(unit);
+
+/** Thirty-two patches of leather, sewn together and kicked about. */
+const football = (seed: number, patches: string): Paint => {
+  const noise = createNoise(seed);
+  const dark: Rgb = [1, 3, 5].map((i) => parseInt(patches.slice(i, i + 2), 16)) as Rgb;
+  return (x, y, z) => {
+    // The patches are flat, and those with five sides are a little further out. Whichever is met first is the one that shows.
+    let [first, second, isFive] = [0, 0, false];
+    const meet = (reach: number, five: boolean): void => {
+      if (reach > first) [first, second, isFive] = [reach, first, five];
+      else if (reach > second) second = reach;
+    };
+    for (const [a, b, c] of FIVES) meet((x * a + y * b + z * c) / 0.9393, true);
+    for (const [a, b, c] of SIXES) meet((x * a + y * b + z * c) / 0.9149, false);
+    const scuff = layered(noise, 4, x * 6 + 9, y * 6 + 9, z * 6 + 9);
+    const mud = layered(noise, 4, x * 2.2 + 30, y * 2.2 + 30, z * 2.2 + 30);
+    const leather = mix(isFive ? dark : [240, 239, 232], [142, 136, 122], smooth(0.56, 0.76, scuff) * 0.3);
+    return mix(mix(leather, [104, 84, 54], smooth(0.62, 0.78, mud) * 0.35), [52, 50, 48], smooth(0.011, 0.005, first - second));
+  };
+};
+
 /** A building brick: cream sides with a painted frame, and a star in the middle of each. */
 const brick = (seed: number): Paint => {
   const noise = createNoise(seed);
@@ -222,6 +251,7 @@ const paintOf = (planet: PlanetDef): Paint => {
   if (planet.skin === 'panels') return panels(planet.seed);
   if (planet.skin === 'flesh') return flesh(planet.seed);
   if (planet.skin === 'eye') return eye(planet.seed);
+  if (planet.skin === 'football') return football(planet.seed, planet.patches);
   if (planet.skin === 'wood') return planet.shape === 'cube' ? brick(planet.seed) : wood(planet.seed);
   const paints: Record<PlanetDef['kind'], () => Paint> = {
     terran: () => terran(planet.seed),

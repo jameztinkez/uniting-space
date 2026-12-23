@@ -8,7 +8,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { ACACIAS, BUTTRESSES, COLUMNS, BRICKS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, STATION_HULLS, TIERS, TOWN } from '../sim/hulls';
+import { ACACIAS, BUTTRESSES, COLUMNS, BRICKS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, STATION_HULLS, STUDS, TIERS, TOWN } from '../sim/hulls';
 import { glow, paint } from './models';
 import { Kit } from './station';
 import { Surface, type SurfaceKind } from './surface';
@@ -20,9 +20,10 @@ interface Post { top: number; bottom: number; tall: number; sides?: number; turn
 class Mason {
   readonly surfaces: Surface[] = [];
   private readonly kit: Kit;
-  private readonly moving: { node: TransformNode; axis: 'y' | 'z'; rate: number; mason: Mason }[] = [];
+  private readonly moving: { node: TransformNode; axis: 'x' | 'y' | 'z'; rate: number; mason: Mason }[] = [];
 
-  constructor(private readonly scene: Scene, private readonly root: TransformNode, private readonly noise: BaseTexture) {
+  /** `colour` is that of whoever runs the place. */
+  constructor(private readonly scene: Scene, private readonly root: TransformNode, private readonly noise: BaseTexture, readonly colour = '#d6dade') {
     this.kit = new Kit(scene, root);
   }
 
@@ -108,7 +109,7 @@ class Mason {
   }
 
   /** Something that turns, `rate` radians a second, round the point it is given. Build it as if that point were the middle. */
-  turning(at: Size, axis: 'y' | 'z', rate: number): Mason {
+  turning(at: Size, axis: 'x' | 'y' | 'z', rate: number): Mason {
     const node = new TransformNode(`${this.root.name}-turning-${this.moving.length}`, this.scene);
     node.parent = this.root;
     node.position.set(...at);
@@ -685,6 +686,66 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
     wheel.hoop(brass, [0, 0, 0], 250, 9);
     for (let i = 0; i < 6; i++) wheel.box(iron, [Math.cos((i / 6) * Math.PI * 2) * 125, 0, Math.sin((i / 6) * Math.PI * 2) * 125], [18, 22, 18]);
   },
+  /** A football boot in the colours of its club, laced up and never worn. */
+  boot: (m) => {
+    const [upper, white, sole] = [m.stuff('upper', m.colour, null, 0.3), m.stuff('white', '#f2f1ea', null, 0.28), m.stuff('sole', '#23262b', null, 0.3)];
+    const [steel, inside, lamp] = [m.stuff('steel', '#aab2ba', null, 0.26), m.stuff('inside', '#15171b', null, 0.1), m.lamp('lamp', '#fff6d8')];
+    m.post(sole, [0, -126, -106], { top: 138, bottom: 128, tall: 22, sides: 28 });
+    m.post(sole, [0, -126, 142], { top: 146, bottom: 136, tall: 22, sides: 28 });
+    m.box(sole, [0, -126, 18], [122, 22, 250]);
+    for (const x of [-46, 46]) for (const z of STUDS) m.post(steel, [x, -150, z], { top: 25, bottom: 16, tall: 28, sides: 12 });
+    // The foot: round at the toe and the heel, and sloping up to the ankle.
+    m.ball(upper, [0, -112, 132], 146, [1, 0.8, 1.08], 24);
+    m.ball(upper, [0, -98, -106], 142, [0.98, 0.9, 1], 24);
+    m.post(upper, [0, -119, 10], { top: 132, bottom: 132, tall: 250, sides: 28, turn: [Math.PI / 2, 0, 0] });
+    m.post(upper, [0, 8, -98], { top: 118, bottom: 142, tall: 226, sides: 28 });
+    m.post(inside, [0, 122.5, -98], { top: 104, bottom: 104, tall: 2, sides: 28 });
+    m.hoop(white, [0, 121, -98], 118, 18);
+    m.ball(upper, [0, -66, -40], 118, [1, 0.72, 0.9], 18);
+    // A flat place on the toe, to land on.
+    m.post(white, [0, -50, 118], { top: 92, bottom: 104, tall: 5, sides: 28 });
+    m.post(upper, [0, -47.2, 118], { top: 76, bottom: 76, tall: 1.2, sides: 28 });
+    for (let i = 0; i < 12; i++) m.ball(lamp, [Math.cos(i * 0.5236) * 42, -46, 118 + Math.sin(i * 0.5236) * 42], 5, [1, 1, 1], 6);
+    // The tongue, and laces done up in crosses, with a bow at the top.
+    m.box(white, [0, 58, -30], [50, 150, 9]);
+    for (let i = 0; i < 6; i++) for (const s of SIDES) {
+      m.post(white, [0, 2 + i * 21, -23], { top: 6, bottom: 6, tall: 64, sides: 8, turn: [0, 0, s * 1.05] });
+      m.ball(steel, [s * 30, 2 + i * 21 - 10, -28], 9, [1, 1, 0.8], 8);
+    }
+    for (const s of SIDES) {
+      m.ball(white, [s * 22, 124, -18], 34, [1.2, 0.55, 0.3], 12);
+      m.post(white, [s * 14, 100, -17], { top: 4, bottom: 5, tall: 44, sides: 8, turn: [0, 0, s * 0.5] });
+      // A number on the heel would be too much. A plain band will do.
+      m.box(white, [s * 70, -78, 20], [4, 46, 26]);
+    }
+    m.box(white, [0, 60, -156], [22, 90, 6]);
+  },
+  /** A referee's whistle, with the pea still rattling round in it. */
+  whistle: (m) => {
+    const [steel, dark, band] = [m.stuff('steel', m.colour, null, 0.3), m.stuff('dark', '#1a1d22', null, 0.12), m.stuff('band', '#2f8a45', null, 0.3)];
+    const [white, lamp] = [m.stuff('white', '#f2f1ea', null, 0.28), m.lamp('lamp', '#fff6d8')];
+    const across: Size = [0, 0, Math.PI / 2];
+    m.post(steel, [0, -145, -70], { top: 190, bottom: 190, tall: 112, sides: 40, turn: across });
+    for (const s of SIDES) {
+      m.post(band, [s * 58, -145, -70], { top: 190, bottom: 190, tall: 5, sides: 40, turn: across });
+      m.post(steel, [s * 61, -145, -70], { top: 148, bottom: 148, tall: 3, sides: 40, turn: across });
+      // A window on each side, to see the pea through.
+      m.post(dark, [s * 62.6, -145, -70], { top: 116, bottom: 116, tall: 2, sides: 32, turn: across });
+    }
+    const pea = m.turning([0, -145, -70], 'x', 1.7);
+    for (const s of SIDES) pea.ball(pea.stuff('cork', '#c9955a', null, 0.4), [s * 60, 36, 0], 36, [0.5, 1, 1]);
+    m.box(steel, [0, -78, 66], [110, 56, 268]);
+    m.box(band, [0, -78, 180], [116, 62, 14]);
+    m.box(dark, [0, -78, 200.6], [88, 26, 2]);
+    // The slot that the noise comes out of, behind the landing place.
+    m.box(dark, [0, -49.6, 8], [84, 2, 26]);
+    m.box(white, [0, -49.4, 100], [76, 1.6, 76]);
+    m.box(steel, [0, -48.8, 100], [64, 1.4, 64]);
+    for (const s of SIDES) for (let i = 0; i < 6; i++) m.ball(lamp, [s * 48, -48, 46 + i * 24], 5, [1, 1, 1], 6);
+    // A ring at the back, and what is left of its string.
+    m.hoop(white, [0, -66, -196], 58, 9, true);
+    m.post(band, [0, -108, -204], { top: 6, bottom: 6, tall: 70, sides: 8 });
+  },
   /** Letter bricks and a jack-in-the-box, on a rug. */
   toybox: (m) => {
     const rug = m.stuff('rug', '#3a6ea8', null, 0.2);
@@ -890,8 +951,8 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
 };
 
 /** A station that could only have been built by one sort of people. Its shape is in `sim/hulls.ts`, for ships to bump into. */
-export const buildLandmark = (scene: Scene, root: TransformNode, design: Landmark, noise: BaseTexture): { surfaces: Surface[]; tick: (time: number) => void } => {
-  const mason = new Mason(scene, root, noise);
+export const buildLandmark = (scene: Scene, root: TransformNode, design: Landmark, noise: BaseTexture, colour?: string): { surfaces: Surface[]; tick: (time: number) => void } => {
+  const mason = new Mason(scene, root, noise, colour);
   BUILD[design](mason);
   mason.finish();
   return { surfaces: mason.surfaces, tick: (time) => mason.tick(time) };

@@ -302,6 +302,24 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
     }
     w.engine([0, 0, -3.8], 1.5);
   },
+  /** A striped shirt with a ball for a nose, and a goal on the back of it. */
+  football: (w) => {
+    w.ball([0, 0, 4.4], [3.6, 3.6, 3.6]);
+    for (const [x, y, z] of [[0, 0, 6.15], [0, 1.6, 5.2], [1.55, -0.5, 5.2], [-1.55, -0.5, 5.2]] as const) w.ball([x, y, z], [1, 1, 0.8], w.paint.trim);
+    // Hoops of the colours, all the way down.
+    for (let i = 0; i < 7; i++) w.pod([0, 0, 2.4 - i * 1.15], 1.15, 2.7 - i * 0.12, 2.6 - i * 0.12, i % 2 ? w.paint.hull : w.paint.trim, 14);
+    // Sleeves, held out like somebody who has just scored.
+    w.blades([1.1, 0, 2, -2.2, 0.35], [5.4, 1.5, 0.2, -2.4, 0.2], w.paint.trim);
+    w.blades([5.4, 1.5, 0.2, -2.4, 0.22], [6.4, 1.85, -0.3, -2.5, 0.16]);
+    for (const s of [1, -1]) {
+      w.pole([s * 3.4, -1, -5.2], [s * 3.4, 2.6, -5.2], 0.34, w.paint.hull, 8);
+      w.pole([s * 3.4, 2.6, -5.2], [s * 3.1, -0.9, -7.2], 0.16);
+      w.pole([s * 0.9, -0.2, -4.4], [s * 3.4, -0.6, -5.2], 0.3);
+      w.engine([s * 1.3, -0.3, -5.8], 0.9);
+    }
+    w.pole([-3.5, 2.6, -5.2], [3.5, 2.6, -5.2], 0.34, w.paint.hull, 8);
+    for (const x of [-2, -0.7, 0.7, 2]) w.pole([x, 2.6, -5.2], [x * 0.92, -0.9, -7.2], 0.08);
+  },
   /** Spires laid on their side, with pointed arches for wings. */
   gothic: (w) => {
     w.pod([0, 0, 5.6], 7, 0, 1.5, w.paint.hull, 6);

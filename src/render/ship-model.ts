@@ -362,6 +362,16 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       band.scaling.y = 0.25;
     }
   }
+  if (finery.includes('half-and-half-scarf')) {
+    const [red, blue] = [paint(scene, 'ship-scarf-red', '#c8102e', 0.1), paint(scene, 'ship-scarf-blue', '#1d4fb4', 0.1)];
+    for (const [side, cloth] of [[1, red], [-1, blue]] as const) {
+      // Round the neck, and one end over each shoulder.
+      const wrap = CreateTorus('scarf', { diameter: 3.3, thickness: 0.7, tessellation: 24 }, scene);
+      add(wrap, cloth, side * 0.04, 0.35, 2.6 + side * 0.3);
+      wrap.rotation.x = Math.PI / 2;
+      for (let i = 0; i < 4; i++) add(CreateBox('scarf', { width: 0.75, height: 0.14, depth: 1 }, scene), cloth, side * (0.9 + i * 0.12), 1.5 + Math.sin(i * 1.3) * 0.16, 1.8 - i);
+    }
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);
