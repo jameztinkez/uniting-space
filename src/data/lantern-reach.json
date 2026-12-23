@@ -329,5 +329,23 @@
         "description": "Cut stone, and warm. It pulls, very gently, towards First Light."
       }
     }
+  ],
+  "secrets": [
+    {
+      "id": "spare-lantern",
+      "name": "The Spare Lantern",
+      "description": "A lamp for the lighthouse, still in its wrapping. It was ordered ninety years ago, and the invoice says \"urgent\".",
+      "position": [-40000, 16000, 40000],
+      "look": "buoy",
+      "gives": {"credits": 1500}
+    },
+    {
+      "id": "ships-bell-crate",
+      "name": "A Crate Marked \"Bell\"",
+      "description": "It really is a bell. It rang once as you opened the lid, and nobody was touching it.",
+      "position": [20000, -16000, 40000],
+      "look": "chest",
+      "gives": {"credits": 400, "finery": "bell"}
+    }
   ]
 }

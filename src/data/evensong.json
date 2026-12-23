@@ -274,5 +274,23 @@
       "yields": ["water", "crystals", "relics"],
       "seed": 432
     }
+  ],
+  "secrets": [
+    {
+      "id": "spare-hymn",
+      "name": "The Missing Page",
+      "description": "A page torn from the hymn book. Now you know why everybody hums the third verse.",
+      "position": [20000, -14000, 40000],
+      "look": "chest",
+      "gives": {"credits": 1600}
+    },
+    {
+      "id": "small-saint",
+      "name": "The Patron of Late Arrivals",
+      "description": "A small saint, out of breath, holding their hat on. There are coins all round the base.",
+      "position": [70000, 14000, -10000],
+      "look": "statue",
+      "gives": {"credits": 2100}
+    }
   ]
 }

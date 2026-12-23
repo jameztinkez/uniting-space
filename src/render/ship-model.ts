@@ -303,6 +303,20 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       plume.rotation.z = -lean;
     }
   }
+  if (finery.includes('antlers')) {
+    for (const side of [1, -1]) {
+      add(CreateCylinder('antler', { height: 3.4, diameterTop: 0.14, diameterBottom: 0.3, tessellation: 6 }, scene), trim, side * 1.5, 2.5, 1.2).rotation.z = side * -0.6;
+      for (const [x, y, lean] of [[1.5, 3.2, 0.5], [2.1, 3.9, 0.3], [2.6, 4.5, -0.2]] as const) add(CreateCylinder('tine', { height: 1.5, diameterTop: 0.05, diameterBottom: 0.18, tessellation: 5 }, scene), trim, side * x, y, 1.6).rotation.x = lean;
+    }
+  }
+  if (finery.includes('propeller')) {
+    add(tube(0.9, 0.5, 0.2, 8), trim, 0, 0.1, 10.9);
+    for (let i = 0; i < 3; i++) add(box(0.4, 3.2, 0.1), trim, Math.sin(i * 2.094) * 1.5, 0.1 + Math.cos(i * 2.094) * 1.5, 11).rotation.z = -i * 2.094;
+  }
+  if (finery.includes('bell')) {
+    add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
+    add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);
+  }
   if (finery.includes('halo')) add(CreateTorus('halo', { diameter: 3.6, thickness: 0.09, tessellation: 40 }, scene), trim, 0, 2.1, 0.6).rotation.x = Math.PI / 2 - 0.25;
 
   // Some of these may be on no mesh at all, so they are not found through the ship.

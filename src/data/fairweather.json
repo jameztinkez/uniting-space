@@ -287,5 +287,23 @@
       "cargo": ["relics", "crystals", "alloys"],
       "credits": 3200
     }
+  ],
+  "secrets": [
+    {
+      "id": "lost-kite",
+      "name": "A Lost Kite",
+      "description": "It came down here, two hundred thousand kilometres from any wind. The string is still tied to something, somewhere.",
+      "position": [-20000, -14000, 24000],
+      "look": "statue",
+      "gives": {"credits": 1300}
+    },
+    {
+      "id": "old-propeller",
+      "name": "A Crate of Straw",
+      "description": "There is a propeller in the straw, polished every day for years by somebody who could not say what it was for.",
+      "position": [24000, 17000, -24000],
+      "look": "chest",
+      "gives": {"credits": 300, "finery": "propeller"}
+    }
   ]
 }

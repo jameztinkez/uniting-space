@@ -52,7 +52,7 @@ const WORDS: Record<string, Words> = {
   furthest: ['Furthest from the star', 'How long its orbit is.'], minutes: 'Minutes to go round', startsAt: 'Where on its way it starts', tail: 'Length of tail', tilt: 'Which way is up',
   leaning: ['Leaning', 'Degrees to one side.'], credits: 'Credits', log: ['Last thing in the log', 'Pilots read it when they get to the bridge.'],
   'derelicts.credits': 'Credits in the safe', 'ruins.credits': 'Worth of what is inside', bounty: 'Bounty for destroying it', words: ['Words on the wall', 'Cut there a very long time ago.'],
-  key: ['Key', 'Opens an ancient gate.'], bird: 'Name of the bird', field: 'Lives in', doors: ['Doors', 'Round holes in the shell.'], core: ['Small star inside', 'It lights the inside, and burns.'],
+  look: 'Looks like', gives: ['What is in it', 'Pilots get it once.'], key: ['Key', 'Opens an ancient gate.'], bird: 'Name of the bird', field: 'Lives in', doors: ['Doors', 'Round holes in the shell.'], core: ['Small star inside', 'It lights the inside, and burns.'],
   theme: ['Theme', 'Sets how ships, stations and planets look.'], 'factions.theme': ['Theme', 'Their ships and stations keep this look wherever they go.'], glow: 'Second colour',
   home: ['This is their home', 'Their ships travel from here to other systems.'], ships: ['Name for one of their ships', 'Used when they are travelling.'],
   friends: ['Gets on with', 'They help each other.'], relations: 'Changes what factions think of each other', with: 'And',
@@ -69,7 +69,7 @@ const HIDDEN = new Set(['id', 'formatVersion', 'leadsTo', 'abroad', 'stations', 
 const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 
 const NAMES: Record<string, string> = {
-  wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
+  pod: 'Escape pod', chest: 'Chest', statue: 'Small statue', buoy: 'Buoy', wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
   crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
   township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic',

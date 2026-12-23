@@ -43,6 +43,7 @@ import { RuinModel } from './ruin';
 import { BirdModel } from './bird';
 import { GroundView } from './ground';
 import { WormModel } from './worm';
+import { SecretModel } from './secret';
 import { GateModel } from './gate';
 import { gale } from '../sim/storms';
 import { HoleModel } from './hole';
@@ -111,6 +112,7 @@ export class View {
   private readonly ruins: RuinModel[];
   private readonly birds: BirdModel[];
   private readonly worms: WormModel[];
+  private readonly secrets: SecretModel[];
   /** Which copy of which shape each rock is drawn as. */
   private readonly rocks = new Map<Rock, { mesh: Mesh; index: number }>();
   /** Bits of ice streaming past in the tail of a comet. */
@@ -215,6 +217,7 @@ export class View {
     for (const { surfaces } of this.birds) this.surfaces.push(...surfaces);
     this.worms = world.worms.map((w) => new WormModel(this.scene, w, this.noise));
     for (const { surfaces } of this.worms) this.surfaces.push(...surfaces);
+    this.secrets = world.secrets.map((s) => new SecretModel(this.scene, s));
     this.buildFields(world);
     this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
     this.dockLight.intensity = 0.6;
@@ -344,6 +347,7 @@ export class View {
     for (const ruin of this.ruins) ruin.draw(frame, this.time, seconds);
     for (const bird of this.birds) bird.draw(frame, this.time, seconds);
     for (const worm of this.worms) worm.draw(frame, this.time, seconds);
+    for (const secret of this.secrets) secret.draw(frame, this.time);
     for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
     for (const machine of this.machines) machine.draw(frame, this.time);

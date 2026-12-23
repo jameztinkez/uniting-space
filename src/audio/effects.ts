@@ -247,6 +247,7 @@ export const EFFECTS = {
     tone(kit, at, 'sine', 520, 90, { decay: 0.6, peak: 0.35 });
     rush(kit, at, 'bandpass', 3000, 300, { decay: 0.5, peak: 0.35 });
   },
+  ping: (kit, at) => chime(kit, at, [1480], 0.05, 0.035),
   collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),
   autopilotOn: (kit, at) => chime(kit, at, [494, 740], 0.1, 0.09),
   autopilotOff: (kit, at) => chime(kit, at, [740, 494], 0.1, 0.09),

@@ -78,6 +78,8 @@ Bandits can strike in any system, on trips through empty space. How often, how m
 
 The inventory (key 9, or its tab at a station) shows the ship and the hold. It remembers what every station paid for each kind of cargo when you were last there, and the autopilot can fly you to any of them, through wormholes and down to planets. See `src/sim/prices.ts` and `src/sim/trips.ts`.
 
+Some things are on no map: `secrets` in a system file never show up as places. The ship picks up a faint signal within 14 km, and it gets stronger and quicker the closer you are. See `src/sim/secrets.ts`.
+
 Other pilots, all flown by the computer, can be met in most systems. Hire companions at a station and you can challenge them to a duel: whoever shoots down the other's companions first wins. Turning a challenge down or leaving a duel is a retreat, and puts you back at a wormhole. The loser's companions are gone, and the loser may not come back to that system for ten minutes. Nobody can fight a duel in the first system. The rules are in `src/sim/duel.ts`, prices and strengths in `src/sim/escort.ts`, and the other pilots in `src/sim/rivals.ts`.
 
 `storms` make the star flare now and then: about `minutes` apart, lasting `seconds`. They strip the shield off every ship in the open, raiders included. A planet between you and the star keeps one off, and so does a station, a Dyson sphere or the inside of a wreck. See `src/sim/storms.ts`.

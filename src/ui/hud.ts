@@ -95,6 +95,7 @@ export const formatDistance = (metres: number): string =>
 
 export class Hud {
   target: Place | null = null;
+  private signalShown = '';
   private course: string | null = null;
   /** Called when the pilot picks a target, but not when a scan does. */
   onChoose: (place: Place) => void = () => {};
@@ -403,6 +404,8 @@ export class Hud {
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
         return this.toast(event.raider.name, 'Hostile, and closing on you.');
+      case 'secret':
+        return this.toast(event.secret.name, `${event.secret.description}${event.got.length > 0 ? ` You found ${event.got.length > 1 ? `${event.got.slice(0, -1).join(', ')} and ${event.got.at(-1)}` : event.got[0]}.` : ''}`);
       case 'duel':
         return this.showDuel(event);
       case 'duel-refused':
@@ -491,6 +494,7 @@ export class Hud {
     this.updateContacts(frame);
     this.updatePlaces(frame, toScreen);
     this.updateHostiles(frame, toScreen);
+    this.updateSignal();
     this.updateWeather(frame, toScreen);
     this.updateStones(frame, toScreen);
     this.updateStory(frame, toScreen);
@@ -560,6 +564,18 @@ export class Hud {
       item.append(...line.split('\t').map((text) => Object.assign(document.createElement('span'), { textContent: text })));
       return item;
     }));
+  }
+
+  /** Something is out there. More bars mean that it is closer. */
+  private updateSignal(): void {
+    const { signal } = this.world;
+    const line = el('signal');
+    line.hidden = signal <= 0;
+    const share = `${Math.ceil(signal * 10) * 10}%`;
+    if (this.signalShown === share) return;
+    this.signalShown = share;
+    line.style.setProperty('--signal', share);
+    line.firstChild!.textContent = signal > 0.75 ? 'Very strong signal' : signal > 0.4 ? 'Strong signal' : 'Faint signal';
   }
 
   /** Counts down to a storm and through it, and points at the nearest place to hide. */

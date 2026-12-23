@@ -321,5 +321,23 @@
       "credits": 2900,
       "log": "Weapons test, a small one. Nobody will notice. There is only a wedding on."
     }
+  ],
+  "secrets": [
+    {
+      "id": "unsent-apology",
+      "name": "An Unsent Apology",
+      "description": "It is from one general to the other, and it is a good one. It is dated the day before the war began.",
+      "position": [34000, 16000, -30000],
+      "look": "pod",
+      "gives": {"credits": 1900}
+    },
+    {
+      "id": "buried-standard",
+      "name": "A Folded Flag",
+      "description": "Half red and half green, sewn together by somebody very patient. It has never been flown.",
+      "position": [-60000, -14000, 44000],
+      "look": "chest",
+      "gives": {"credits": 1400, "goods": {"good": "medicine", "count": 4}}
+    }
   ]
 }
