@@ -137,7 +137,7 @@ export const PARTS = define({
   },
 });
 /** Shapes that a prize can take after. */
-type PartBase = 'wings-broad' | 'hold-110' | 'lasers-twin' | 'engine-colossus' | 'wings-swept' | 'hold-60' | 'thrusters-surge' | 'shield-bulwark' | 'lasers-lance';
+type PartBase = 'wings-broad' | 'hold-110' | 'lasers-twin' | 'engine-colossus' | 'wings-swept' | 'hold-60' | 'thrusters-surge' | 'shield-bulwark' | 'shield-reinforced' | 'lasers-lance';
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as [PartId, ...PartId[]];
 export const partsFor = (slot: Slot): PartId[] => PART_IDS.filter((id) => PARTS[id].slot === slot);
