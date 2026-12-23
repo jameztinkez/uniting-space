@@ -1,15 +1,15 @@
 {
   "formatVersion": 1,
   "system": "first-light",
-  "theme": "Who gets waited for, and who does the waiting.",
+  "theme": "Looking after people you may never meet.",
   "author": "Claude",
   "people": [
-    { "id": "odile", "name": "Odile Marsh", "role": "Dockmaster, and not to be hurried", "station": "concord-station" },
-    { "id": "nub", "name": "Nub", "role": "Sells maps. Draws most of them", "station": "concord-station" },
-    { "id": "imre", "name": "Dr Imre Vass", "role": "The only doctor on this side of the sea", "station": "landfall" },
-    { "id": "ines", "name": "Ines Caro", "role": "Keeps the archive, and its secrets", "station": "unison" },
-    { "id": "bram", "name": "Bram Tollis", "role": "Night engineer. It is always night", "station": "tarn-refinery" },
-    { "id": "pell", "name": "Pell", "role": "Buys things. Never says from whom", "station": "hollow-harbour" },
+    { "id": "odile", "name": "Odile Marsh", "role": "Dockmaster. Very busy, or so they say", "station": "concord-station" },
+    { "id": "nub", "name": "Nub", "role": "Sells maps, and draws most of them too", "station": "concord-station" },
+    { "id": "imre", "name": "Dr Imre Vass", "role": "The only doctor on Haven", "station": "landfall" },
+    { "id": "ines", "name": "Ines Caro", "role": "Runs the city archive", "station": "unison" },
+    { "id": "bram", "name": "Bram Tollis", "role": "Night engineer. Glad of the company", "station": "tarn-refinery" },
+    { "id": "pell", "name": "Pell", "role": "Buys things and asks no questions", "station": "hollow-harbour" },
     { "id": "greta", "name": "Greta Oyelaran", "role": "Runs the crane at Haven Freight", "station": "haven-freight" }
   ],
   "conversations": [
@@ -20,42 +20,32 @@
       "nodes": [
         {
           "id": "start",
-          "says": "You are blocking my second-best bay. No, stay, the best one is full. What do you want to know?",
+          "says": "You're parked in my second-best bay. It's all right, you can stay, the best one is full anyway. What do you need?",
           "choices": [
             { "says": "How do I shake off a raider?", "then": "shake" },
-            { "says": "How do I get anywhere quickly?", "then": "quick" },
-            { "says": "Nothing. Carry on." }
+            { "says": "What's the quickest way to get around?", "then": "quick" },
+            { "says": "Nothing, thanks." }
           ]
         },
         {
           "id": "shake",
-          "says": "Warp, and then cut the engine. You keep the speed, and you can turn round and look them in the eye. Most of them have never been looked in the eye.",
-          "choices": [
-            { "says": "And if that does not work?", "then": "worse" },
-            { "says": "I will try it." }
-          ]
+          "says": "Go to warp, then cut your engine. You'll keep moving at the same speed, but you can turn round and shoot at whoever is chasing you. It surprises them every time.",
+          "choices": [{"says": "What if that doesn't work?", "then": "worse"}, {"says": "I'll try it."}]
         },
         {
           "id": "worse",
-          "says": "Then turn hard and use your thrusters. They lose their lock for a moment. A moment is plenty if you are not standing in it.",
-          "choices": [
-            { "says": "Thank you." }
-          ]
+          "says": "Then turn hard and use your thrusters. That breaks their lock on you for a moment, which should be long enough to get away.",
+          "choices": [{"says": "Thank you."}]
         },
         {
           "id": "quick",
-          "says": "Pick somewhere and let the autopilot fly. It is better than you are. It is better than I am, and I have had this job for thirty years.",
-          "choices": [
-            { "says": "Does it ever get it wrong?", "then": "wrong" },
-            { "says": "Fair enough." }
-          ]
+          "says": "Pick somewhere on your list and let the autopilot fly you there. It's a better pilot than you are. It's a better pilot than I am, and I've done this job for thirty years.",
+          "choices": [{"says": "Does it ever get it wrong?", "then": "wrong"}, {"says": "Fair enough."}]
         },
         {
           "id": "wrong",
-          "says": "It cannot see wreckage. If it tells you the way is clear, and the way is full of bits of other people, slow down.",
-          "choices": [
-            { "says": "Noted." }
-          ]
+          "says": "Sometimes. It can't see fields of wreckage, so it will fly you straight into one. If you see broken ships ahead, slow down and steer round them yourself.",
+          "choices": [{"says": "Thanks for the warning."}]
         }
       ]
     },
@@ -66,209 +56,148 @@
       "nodes": [
         {
           "id": "start",
-          "says": "League patrol came through this morning. Three ships, all shiny. They asked after you, in a nice way.",
-          "choices": [
-            { "says": "What do they want?", "then": "want" },
-            { "says": "Tell them I said hello." }
-          ]
+          "says": "Three League patrol ships came through this morning. They asked about you. Don't worry, they were friendly about it.",
+          "choices": [{"says": "What do they want?", "then": "want"}, {"says": "Tell them I said hello."}]
         },
         {
           "id": "want",
-          "says": "Same as everyone. Fewer raiders and more medicine. Trade with us and they will warm to you. Shoot raiders and they will warm to you faster. Shoot them, and you will be paying me a fine before I open the door.",
-          "choices": [
-            { "says": "Is the fine large?", "then": "fine" },
-            { "says": "Understood." }
-          ]
+          "says": "The same as everyone here: fewer raiders and more medicine. If you trade with the League, they'll start to like you. If you shoot down raiders, they'll like you sooner. If you shoot at League ships, you'll have to pay a fine before I let you dock.",
+          "choices": [{"says": "Is it a big fine?", "then": "fine"}, {"says": "Understood."}]
         },
         {
           "id": "fine",
-          "says": "It depends how much I liked your last ship.",
-          "choices": [
-            { "says": "I will bear that in mind." }
-          ]
+          "says": "It depends how badly you behaved. So don't, and then we can both have a quiet day.",
+          "choices": [{"says": "I'll do my best."}]
         }
       ]
     },
     {
       "id": "nub-maps",
       "who": "nub",
-      "about": "A very reasonable map",
+      "about": "A map with a mistake on it",
       "nodes": [
         {
           "id": "start",
-          "says": "Friend! You look like someone who is about to be lost. I have here a map of everything worth finding. Forty credits. For you, nothing, because I drew it wrong.",
-          "choices": [
-            { "says": "What did you draw wrong?", "then": "wrong" },
-            { "says": "No, thank you." }
-          ]
+          "says": "Hello, friend! Would you like a map of everything worth seeing in First Light? It's normally forty credits, but you can have this one for nothing, because I made a mistake on it.",
+          "choices": [{"says": "What's the mistake?", "then": "wrong"}, {"says": "No, thank you."}]
         },
         {
           "id": "wrong",
-          "says": "I put a wormhole out past the Shoals, straight on from the star. Everyone tells me there is nothing there. Then they come back looking thoughtful, and will not say why.",
-          "choices": [
-            { "says": "Can I have the map?", "then": "map" },
-            { "says": "I think you should keep it." }
-          ]
+          "says": "I drew a wormhole out past the Shoals, on the side away from the star. People tell me there's nothing there. But some of them go and look, and when they come back they won't talk about it. So now I'm not sure it was a mistake.",
+          "choices": [{"says": "Can I have the map?", "then": "map"}, {"says": "I think you should keep it."}]
         },
         {
           "id": "map",
-          "says": "Take it. If it is wrong I never met you, and if it is right I am telling everybody.",
-          "choices": [
-            {
-              "says": "Deal.",
-              "reward": { "reveals": "quiet-door" }
-            }
-          ]
+          "says": "Here you are. If there's nothing there, don't blame me. If there is, please tell everyone that Nub found it.",
+          "choices": [{"says": "It's a deal.", "reward": {"reveals": "quiet-door"}}]
         }
       ]
     },
     {
       "id": "nub-advice",
       "who": "nub",
-      "about": "Business advice",
+      "about": "How to make money",
       "nodes": [
         {
           "id": "start",
-          "says": "Want to know how to get rich? Buy where it is made and sell where it is wanted. That is all of it. I have a longer version, but it is the same and costs more.",
-          "choices": [
-            { "says": "What sells best round here?", "then": "best" },
-            { "says": "Then why are you selling maps?", "then": "maps" }
-          ]
+          "says": "Do you want to know how to get rich? Buy things where they're made and sell them where they're wanted. That's all there is to it. People pay good money for that advice.",
+          "choices": [{"says": "What sells best round here?", "then": "best"}, {"says": "Then why do you sell maps?", "then": "maps"}]
         },
         {
           "id": "best",
-          "says": "Relics. Hollow Harbour digs them out of its own walls and Unison cannot get enough of them. Do not ask what happens when they run out of wall.",
-          "choices": [
-            { "says": "What happens when they run out of wall?", "then": "wall" },
-            { "says": "Good tip." }
-          ]
+          "says": "Relics. They dig them out of the walls at Hollow Harbour, and the people at Unison love them. You can make a good profit on every trip.",
+          "choices": [{"says": "What happens when they run out of walls?", "then": "wall"}, {"says": "Good tip."}]
         },
         {
           "id": "wall",
-          "says": "I asked you not to ask that.",
-          "choices": [
-            { "says": "Sorry." }
-          ]
+          "says": "They live inside those walls, so I expect somebody will have to have a word with them. Best to buy your relics soon.",
+          "choices": [{"says": "I will."}]
         },
         {
           "id": "maps",
-          "says": "Because I am terrible at arithmetic and excellent at coastlines.",
-          "choices": [
-            { "says": "That explains it." }
-          ]
+          "says": "I tried trading once. It turns out that I'm very bad at sums, but I'm good at drawing coastlines.",
+          "choices": [{"says": "That explains it."}]
         }
       ]
     },
     {
       "id": "imre-ground",
       "who": "imre",
-      "about": "Landing, and how people do it",
+      "about": "Landing safely",
       "nodes": [
         {
           "id": "start",
-          "says": "You came down with your engine on. Good. I get the other sort on Tuesdays.",
-          "choices": [
-            { "says": "What happens on Tuesdays?", "then": "tuesday" },
-            { "says": "I like to keep it on." }
-          ]
+          "says": "You landed with your engine running. Well done. You'd be surprised how many pilots don't, and then I have to put them back together.",
+          "choices": [{"says": "Why, what do they do?", "then": "tuesday"}, {"says": "I like to keep it on."}]
         },
         {
           "id": "tuesday",
-          "says": "Somebody new cuts the engine to coast, because it works so well in space. Down here there is a planet in the way. If you are falling, start it again. The ship will catch itself. It wants to live. It is the pilots I worry about.",
-          "choices": [
-            { "says": "And if I want to leave?", "then": "leave" },
-            { "says": "I will remember." }
-          ]
+          "says": "They cut the engine to coast, because that works in space. But there's gravity down here, so they fall. If it happens to you, just start your engine again and the ship will catch itself.",
+          "choices": [{"says": "How do I leave when I'm finished?", "then": "leave"}, {"says": "I'll remember that."}]
         },
         {
           "id": "leave",
-          "says": "Charge your warp drive, or climb until the sky goes black. Come back and see us, though. Preferably walking.",
-          "choices": [
-            { "says": "I will." }
-          ]
+          "says": "Charge your warp drive, or just keep climbing until you're back in space. Come and see us again, though. We don't get many visitors who aren't bleeding.",
+          "choices": [{"says": "I will."}]
         }
       ]
     },
     {
       "id": "greta-crane",
       "who": "greta",
-      "about": "Heavy lifting",
+      "about": "Working the crane",
       "nodes": [
         {
           "id": "start",
-          "says": "Mind the hook. It has opinions about where people stand.",
-          "choices": [
-            { "says": "Do you like it here?", "then": "like" },
-            { "says": "I will stay out of its way." }
-          ]
+          "says": "Mind the hook! It swings about a bit. I've asked them to fix it, but they say it's fine, because it's never hit any of them.",
+          "choices": [{"says": "Do you like it here?", "then": "like"}, {"says": "I'll keep out of its way."}]
         },
         {
           "id": "like",
-          "says": "I live in a town that is bolted to the roof of a cargo hold. When a big ship docks, my soup moves. I would not live anywhere else.",
-          "choices": [
-            { "says": "Why not?", "then": "why" },
-            { "says": "Good luck with the soup." }
-          ]
+          "says": "I love it. The whole town is built on the roof of a cargo hold. When a big ship docks, everything shakes and my soup ends up in my lap. I still wouldn't live anywhere else.",
+          "choices": [{"says": "Why not?", "then": "why"}, {"says": "Good luck with the soup."}]
         },
         {
           "id": "why",
-          "says": "Because one day a ship will come in that I cannot lift, and I want to be here for it. Have you seen the size of the raiders' cargo ship? Shoot all six turrets off and the doors just open. People have been inside.",
-          "choices": [
-            { "says": "What is in there?", "then": "inside" },
-            { "says": "Tempting." }
-          ]
+          "says": "Because of the ships. You should see the big cargo ship that the raiders fly. It has six gun turrets. If you shoot all of them off, the doors open and you can fly right inside.",
+          "choices": [{"says": "What's in there?", "then": "inside"}, {"says": "That sounds tempting."}]
         },
         {
           "id": "inside",
-          "says": "Ours, mostly.",
-          "choices": [
-            { "says": "I see." }
-          ]
+          "says": "Mostly things they've stolen from us. If you get in, help yourself. I'd rather you had it than they did.",
+          "choices": [{"says": "Thanks, Greta."}]
         }
       ]
     },
     {
       "id": "pell-asks",
       "who": "pell",
-      "about": "Nothing in particular",
+      "about": "Business",
       "nodes": [
         {
           "id": "start",
-          "says": "We do not ask where things come from here. So before you say anything, do not.",
-          "choices": [
-            { "says": "I was not going to.", "then": "good" },
-            { "says": "What if I want to know?", "then": "know" }
-          ]
+          "says": "Welcome to Hollow Harbour. We have one rule here. Nobody asks where anything came from.",
+          "choices": [{"says": "That suits me.", "then": "good"}, {"says": "What if I want to know?", "then": "know"}]
         },
         {
           "id": "good",
-          "says": "Then we will get on. Bring me electronics and I will pay well, and look at the ceiling while I do it.",
-          "choices": [
-            { "says": "What is wrong with the ceiling?", "then": "ceiling" },
-            { "says": "Agreed." }
-          ]
+          "says": "Then we'll get on well. If you ever have electronics to sell, bring them here. I pay a good price, and I never look at the labels.",
+          "choices": [{"says": "Have you lived here long?", "then": "ceiling"}, {"says": "I'll remember that."}]
         },
         {
           "id": "know",
-          "says": "Then you would be the first person in this port who did, and people would stare.",
-          "choices": [
-            { "says": "Forget I spoke." }
-          ]
+          "says": "Then you'll have to stay curious. I have a business to run, and my suppliers are shy people.",
+          "choices": [{"says": "Forget I asked."}]
         },
         {
           "id": "ceiling",
-          "says": "It is the inside of a sphere that somebody built round a star and then left. I look at it and wonder what they found that was better.",
-          "choices": [
-            { "says": "Any ideas?", "then": "ideas" },
-            { "says": "Best not to think about it." }
-          ]
+          "says": "Nine years. I came for the money and stayed for the view. Somebody built this huge shell round a star, and then they just left it. I often wonder where they went.",
+          "choices": [{"says": "Where do you think they went?", "then": "ideas"}, {"says": "It's a strange place."}]
         },
         {
           "id": "ideas",
-          "says": "A place with more than three doors.",
-          "choices": [
-            { "says": "That would do it." }
-          ]
+          "says": "Somewhere with more than three doors, I hope. You should see the queues here on a Friday.",
+          "choices": [{"says": "That would do it."}]
         }
       ]
     },
@@ -279,64 +208,45 @@
       "nodes": [
         {
           "id": "start",
-          "says": "Oh. A person. Sorry, I have been talking to a pump since Thursday.",
-          "choices": [
-            { "says": "What did the pump say?", "then": "pump" },
-            { "says": "I can come back later." }
-          ]
+          "says": "Oh, hello! Sorry, I'm not used to visitors. I've had nobody to talk to since Thursday except the pump.",
+          "choices": [{"says": "What does the pump say?", "then": "pump"}, {"says": "I can come back later."}]
         },
         {
           "id": "pump",
-          "says": "That the ring wolves are out by the ice again. It hears them on the intake. You can mine those rings, if you do not mind company. Hold your beam on a rock until it gives up.",
-          "choices": [
-            { "says": "How do I know what is in a rock?", "then": "rock" },
-            { "says": "I mind company a great deal." }
-          ]
+          "says": "It makes a clicking noise when there are raiders near the ice rings, and it's clicking now. You can still mine there if you're careful. Just hold your beam on a rock until it breaks up.",
+          "choices": [{"says": "How do I know what's in a rock?", "then": "rock"}, {"says": "I think I'll stay away from there."}]
         },
         {
           "id": "rock",
-          "says": "You hold the beam on it and see what comes out. That is the whole of geology. Do not tell Ines I said so.",
-          "choices": [
-            { "says": "Your secret is safe." }
-          ]
+          "says": "You don't, until you've mined it. That's how I did my whole geology course. Please don't tell anyone, because I have a certificate on the wall.",
+          "choices": [{"says": "Your secret is safe."}]
         }
       ]
     },
     {
       "id": "ines-archive",
       "who": "ines",
-      "about": "The quiet end of the city",
+      "about": "The archive",
       "nodes": [
         {
           "id": "start",
-          "says": "If you are here about the noise, it is the traffic. If you are here about the silence, that is mine, and I worked hard on it.",
-          "choices": [
-            { "says": "What do you keep here?", "then": "keep" },
-            { "says": "I will be quiet." }
-          ]
+          "says": "Hello, come in. It's nice and quiet in here. The rest of the city sounds like a traffic jam, because it is one.",
+          "choices": [{"says": "What do you keep here?", "then": "keep"}, {"says": "I'll be quiet."}]
         },
         {
           "id": "keep",
-          "says": "Letters that did not arrive, mostly. When a ship goes missing, its post still turns up. Somebody has to open it, and know who to be sorry for.",
-          "choices": [
-            { "says": "Is that hard?", "then": "hard" },
-            { "says": "I am glad somebody does it." }
-          ]
+          "says": "Letters, mostly. When a ship goes missing, its post still ends up here. I open it and try to find the family, so that at least they get the letter.",
+          "choices": [{"says": "That must be hard.", "then": "hard"}, {"says": "I'm glad somebody does it."}]
         },
         {
           "id": "hard",
-          "says": "It was at first. Then I noticed how many of them were about small things. Somebody had found a good place for bread. It helps to know that they had found a good place for bread.",
-          "choices": [
-            { "says": "Where was it?", "then": "bread" },
-            { "says": "Yes. It does." }
-          ]
+          "says": "It was at first. But most of the letters are about ordinary things. One man wrote three pages about a bakery he'd found. It helped to know that he'd had a good week.",
+          "choices": [{"says": "Where was the bakery?", "then": "bread"}, {"says": "That does help."}]
         },
         {
           "id": "bread",
-          "says": "Concord Station, second level, next to a man who sells maps. It is still there. I go on my birthday.",
-          "choices": [
-            { "says": "I will try it." }
-          ]
+          "says": "On Concord Station, on the second level. It's still open. I go there every year on my birthday and have what he had.",
+          "choices": [{"says": "I'll have to try it."}]
         }
       ]
     }
@@ -344,51 +254,36 @@
   "stories": [
     {
       "id": "the-short-shelf",
-      "name": "The Short Shelf",
-      "description": "The clinic at Landfall has run out of nearly everything, and the regular pilot has run out of nerve.",
+      "name": "Out of Medicine",
+      "description": "The clinic on Haven has run out of medicine, and the usual pilot is too scared to deliver it.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Odile Marsh wants",
+          "task": "Ask Odile Marsh about the delivery",
           "do": "talk",
           "who": "odile",
           "nodes": [
             {
               "id": "start",
-              "says": "Are you busy? You do not look busy. Dr Vass, down on Haven, is out of medicine, and the pilot who takes it has just remembered an appointment.",
-              "choices": [
-                { "says": "What sort of appointment?", "then": "appointment" },
-                { "says": "Where do I take it?", "then": "where" },
-                { "says": "I am busy." }
-              ]
+              "says": "Are you free? I need a pilot. Dr Vass runs the clinic down on Haven, and it's nearly out of medicine. The pilot who usually takes it won't go any more.",
+              "choices": [{"says": "Why won't he go?", "then": "appointment"}, {"says": "Where do I take it?", "then": "where"}, {"says": "Sorry, I'm busy."}]
             },
             {
               "id": "appointment",
-              "says": "With his bed, and a blanket over his head. Raiders have moved in above the hills. They are only cloud rustlers, but he has met them now, and he did not enjoy it.",
-              "choices": [
-                { "says": "I will go.", "then": "where" },
-                { "says": "I do not enjoy it either." }
-              ]
+              "says": "Raiders have moved in near the town, and they shot at him last week. He wasn't hurt, but he's been in bed ever since and he won't answer the door.",
+              "choices": [{"says": "I'll go instead.", "then": "where"}, {"says": "I don't like raiders either. Sorry."}]
             },
             {
               "id": "where",
-              "says": "Buy four crates of medicine. We make it here, so it is cheap. Then fly down into Haven's air and look for the town. Keep your engine on. I mean that.",
-              "choices": [
-                { "says": "I am on my way.", "leads": "next" },
-                { "says": "Let me think about it." }
-              ]
+              "says": "Buy four units of medicine. We make it here, so it's cheap. Then fly to Haven, go down through the clouds and head for the town of Landfall. Keep your engine on when you're near the ground, or you'll fall.",
+              "choices": [{"says": "I'm on my way.", "leads": "next"}, {"says": "Let me think about it."}]
             }
           ]
         },
         {
           "id": "deliver",
           "task": "Take 4 medicine to Dr Vass at Landfall, on Haven",
-          "reward": {
-            "credits": 700,
-            "standing": [
-              { "faction": "concord-league", "by": 4 }
-            ]
-          },
+          "reward": { "credits": 700, "standing": [{"faction": "concord-league", "by": 4}] },
           "do": "bring",
           "who": "imre",
           "good": "medicine",
@@ -402,19 +297,13 @@
           "nodes": [
             {
               "id": "start",
-              "says": "Four crates. That is a winter. Do you know, the shelf is so used to being empty that it creaked?",
-              "choices": [
-                { "says": "What about the raiders?", "then": "raiders" },
-                { "says": "Glad to help.", "then": "raiders" }
-              ]
+              "says": "You brought all of it! Thank you. I've been giving people hot tea and telling them it was medicine. It worked on more of them than I'd like to admit.",
+              "choices": [{"says": "What about the raiders?", "then": "raiders"}, {"says": "I'm glad I could help.", "then": "raiders"}]
             },
             {
               "id": "raiders",
-              "says": "They follow the supply runs. I have stopped asking people to be brave about it. But if somebody were to go and have a word with three of them, I could go back to being bored, which is how a doctor likes to be.",
-              "choices": [
-                { "says": "I will have a word.", "leads": "next" },
-                { "says": "I only do deliveries.", "leads": "end" }
-              ]
+              "says": "They're still out there, and they'll attack the next delivery too. I can't ask our usual pilot to face them again. Would you be willing to deal with three of them for me? I'll pay you.",
+              "choices": [{"says": "Yes, I'll deal with them.", "leads": "next"}, {"says": "Sorry, I only do deliveries.", "leads": "end"}]
             }
           ]
         },
@@ -424,34 +313,24 @@
           "do": "defeat",
           "count": 3,
           "group": "cloud-rustlers",
-          "reward": {
-            "credits": 900,
-            "standing": [
-              { "faction": "concord-league", "by": 8 }
-            ]
-          }
+          "reward": { "credits": 900, "standing": [{"faction": "concord-league", "by": 8}] }
         },
         {
           "id": "done",
-          "task": "Tell Dr Vass that the sky is clear",
+          "task": "Tell Dr Vass that the raiders are gone",
           "reward": { "finery": "lamps" },
           "do": "talk",
           "who": "imre",
           "nodes": [
             {
               "id": "start",
-              "says": "I watched from the roof. Half the town did. Somebody brought sandwiches. Here, these were on the first ship, the one we built the town around. They still light.",
-              "choices": [
-                { "says": "They are beautiful.", "leads": "end" },
-                { "says": "I cannot take these.", "then": "take" }
-              ]
+              "says": "We watched it all from the roof! Half the town was up there, and somebody made sandwiches. I'd like you to have these lamps. They came from the first ship that ever landed here, and they still work.",
+              "choices": [{"says": "They're beautiful. Thank you.", "leads": "end"}, {"says": "I can't take these.", "then": "take"}]
             },
             {
               "id": "take",
-              "says": "You can. They are for finding your way home in the dark, and we are home already.",
-              "choices": [
-                { "says": "Then thank you.", "leads": "end" }
-              ]
+              "says": "Please do. They've been in a cupboard for years. I'd much rather see them flying about on your ship.",
+              "choices": [{"says": "Then thank you.", "leads": "end"}]
             }
           ]
         }
@@ -459,38 +338,29 @@
     },
     {
       "id": "forty-thousand-goodbyes",
-      "name": "Forty Thousand Goodbyes",
-      "description": "Bram Tollis thinks the comet is trying to tell him something. The pump agrees.",
+      "name": "The Comet That Is Never Late",
+      "description": "Bram Tollis has noticed something odd about the comet, and nobody else will listen.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Bram Tollis has to say",
+          "task": "Ask Bram Tollis what he has found",
           "do": "talk",
           "who": "bram",
           "nodes": [
             {
               "id": "start",
-              "says": "Can I show you something? It is a graph. I made it because nobody comes in here. This is the comet, Old Faithless, every time it has gone round. And this is how long it took.",
-              "choices": [
-                { "says": "They are all the same.", "then": "same" },
-                { "says": "I have to go." }
-              ]
+              "says": "Can I show you something? It's about the comet, Old Faithless. I've been timing it, because there's not much else to do here at night. Look at these numbers.",
+              "choices": [{"says": "They're all the same.", "then": "same"}, {"says": "Sorry, I have to go."}]
             },
             {
               "id": "same",
-              "says": "Yes! To the second, forty thousand times. Things that fall round a star do not do that. They wobble. I wobble. Something out there is steering.",
-              "choices": [
-                { "says": "You think it has an engine?", "then": "engine" },
-                { "says": "Get some sleep, Bram." }
-              ]
+              "says": "Exactly! Every trip takes the same time, right down to the second. Real comets don't do that. They speed up and slow down a bit. I think something inside it is steering.",
+              "choices": [{"says": "You think it has an engine?", "then": "engine"}, {"says": "You should get some sleep, Bram."}]
             },
             {
               "id": "engine",
-              "says": "I think somebody froze one inside it, and it has been trying to leave ever since. Fly into its tail and it will carry you along. Get close, and tell me what you see.",
-              "choices": [
-                { "says": "I will take a look.", "leads": "next" },
-                { "says": "Perhaps another time." }
-              ]
+              "says": "Yes! I think there's an old ship's engine frozen inside the ice, and it's still running. Could you fly up close and tell me what you see? If you get into its tail, it'll pull you along with it.",
+              "choices": [{"says": "I'll go and look.", "leads": "next"}, {"says": "Maybe another time."}]
             }
           ]
         },
@@ -503,45 +373,30 @@
           "nodes": [
             {
               "id": "start",
-              "says": "Well? No, wait, let me sit down. All right. Well?",
-              "choices": [
-                { "says": "There is a light in the ice.", "then": "light" },
-                { "says": "It is a big lump of ice, Bram.", "then": "lump" }
-              ]
+              "says": "You're back! Did you see anything? Please say you saw something. I've told everybody about this.",
+              "choices": [{"says": "There's a light inside the ice.", "then": "light"}, {"says": "It's just a big lump of ice, Bram.", "then": "lump"}]
             },
             {
               "id": "light",
-              "says": "I knew it. I told the pump. We need heat on it at the right moment, and water to carry the heat, and a great deal of nerve. I have the heat.",
-              "choices": [
-                { "says": "How much water?", "then": "water" }
-              ]
+              "says": "I knew it! Then it is an engine, and we can get it out. I'll use the heat from the refinery to melt the ice round it. But I need water to carry the heat out there.",
+              "choices": [{"says": "How much water?", "then": "water"}]
             },
             {
               "id": "lump",
-              "says": "That is what they said about me. Look at the last frame from your camera. There. Behind the ice. That is not a reflection.",
-              "choices": [
-                { "says": "It is blinking.", "then": "light" }
-              ]
+              "says": "Wait, let me look at the pictures from your camera. There! Look behind the ice. That isn't a reflection, is it?",
+              "choices": [{"says": "No, it's blinking.", "then": "light"}]
             },
             {
               "id": "water",
-              "says": "Twelve units. The ice of the comet itself would do, or any water at all. Saltmere sells it, in the next system, if you know a way there. So will a decent rock.",
-              "choices": [
-                { "says": "I will find some.", "leads": "next" },
-                { "says": "This is getting silly.", "leads": "end" }
-              ]
+              "says": "Twelve units. You can get it from the comet, or from icy rocks, or buy it. They sell it at Saltmere, in the next system, if you know how to get there.",
+              "choices": [{"says": "I'll find some.", "leads": "next"}, {"says": "This is getting silly. I'm out.", "leads": "end"}]
             }
           ]
         },
         {
           "id": "water",
           "task": "Bring Bram Tollis 12 water",
-          "reward": {
-            "credits": 600,
-            "standing": [
-              { "faction": "deep-drillers", "by": 6 }
-            ]
-          },
+          "reward": { "credits": 600, "standing": [{"faction": "deep-drillers", "by": 6}] },
           "do": "bring",
           "who": "bram",
           "good": "water",
@@ -549,38 +404,25 @@
         },
         {
           "id": "free",
-          "task": "Hear how it went",
-          "reward": {
-            "part": "thrusters-comet",
-            "finery": "stripe",
-            "standing": [
-              { "faction": "deep-drillers", "by": 10 }
-            ]
-          },
+          "task": "Ask Bram Tollis how it went",
+          "reward": { "part": "thrusters-comet", "finery": "stripe", "standing": [{"faction": "deep-drillers", "by": 10}] },
           "do": "talk",
           "who": "bram",
           "nodes": [
             {
               "id": "start",
-              "says": "It let go. The whole core of it, out through the tail, straight into the refinery's catch net. Eleven people saw. The pump saw. It is still warm, and it still wants to leave.",
-              "choices": [
-                { "says": "What are you going to do with it?", "then": "do" }
-              ]
+              "says": "It worked! The engine came loose and shot out of the comet's tail, and we caught it in the big net. Eleven people saw it happen, so nobody can say I made it up. It's over there, and it's still running!",
+              "choices": [{"says": "What are you going to do with it?", "then": "do"}]
             },
             {
               "id": "do",
-              "says": "I was going to keep it. Then I sat with it for an hour, and it was like keeping somebody's bird. So take it. Take it everywhere. That is all it ever wanted.",
-              "choices": [
-                { "says": "And the comet?", "then": "comet" },
-                { "says": "I will look after it.", "leads": "end" }
-              ]
+              "says": "I was going to keep it. But it's a really good engine, and all I'd do is look at it. You did the flying, so I think you should have it. The people here made some fittings, so that it'll work as a set of thrusters.",
+              "choices": [{"says": "What about the comet?", "then": "comet"}, {"says": "Thank you. I'll look after it.", "leads": "end"}]
             },
             {
               "id": "comet",
-              "says": "Still going round. Nineteen seconds late this morning. I have never been so happy.",
-              "choices": [
-                { "says": "I will look after it.", "leads": "end" }
-              ]
+              "says": "It's still going round, but it was nineteen seconds late this morning. That's how I know I was right. I've never been so happy to see something turn up late.",
+              "choices": [{"says": "Thank you, Bram. I'll look after it.", "leads": "end"}]
             }
           ]
         }
@@ -588,87 +430,67 @@
     },
     {
       "id": "room-for-the-others",
-      "name": "Room for the Others",
-      "description": "The Long Patience never arrived. Somebody at Unison is still expecting it.",
+      "name": "The Ship That Never Arrived",
+      "description": "A colony ship went missing two hundred years ago. Ines Caro has a letter from it, and she wants to know what happened.",
       "needs": { "after": "the-short-shelf" },
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Ines Caro is looking for",
+          "task": "Ask Ines Caro about the missing ship",
           "do": "talk",
           "who": "ines",
           "nodes": [
             {
               "id": "start",
-              "says": "You are the one who went down to Haven. Good. I have a letter here that is two hundred years old, and it is addressed to a house that has not been built.",
-              "choices": [
-                { "says": "Who sent it?", "then": "who" },
-                { "says": "I should go." }
-              ]
+              "says": "You're the pilot who helped Dr Vass, aren't you? I hoped you'd come in. I've found a letter that's two hundred years old, and I think you could help me with it.",
+              "choices": [{"says": "Who sent it?", "then": "who"}, {"says": "Sorry, I should go."}]
             },
             {
               "id": "who",
-              "says": "A colony ship called The Long Patience. They wrote ahead to ask us to keep nine hundred beds. Somebody did, you know. There is a street in this city that nobody lives in. We dust it.",
-              "choices": [
-                { "says": "What happened to the ship?", "then": "ship" }
-              ]
+              "says": "A colony ship called The Long Patience. They were on their way here, and they wrote ahead to ask for nine hundred beds. The city built a whole street of houses for them. They never came, and nobody has ever lived there.",
+              "choices": [{"says": "What happened to the ship?", "then": "ship"}]
             },
             {
               "id": "ship",
-              "says": "That is what I would like to know. It is drifting out beyond the star, and its log will still be in the captain's cabin. Would you go? I am not good with outside.",
-              "choices": [
-                { "says": "I will go.", "leads": "next" },
-                { "says": "Not today." }
-              ]
+              "says": "Nobody knows. It's still out there, drifting on the far side of the star. The captain's log should be on board, and it might tell us. I'd go myself, but I'm frightened of flying.",
+              "choices": [{"says": "I'll go and look.", "leads": "next"}, {"says": "Not today, sorry."}]
             }
           ]
         },
         { "id": "find", "task": "Fly to The Long Patience", "do": "go", "to": "the-long-patience" },
         {
           "id": "choice",
-          "task": "Tell somebody what you found: Ines Caro at Unison",
+          "task": "Tell Ines Caro at Unison what you found",
           "do": "talk",
           "who": "ines",
           "nodes": [
             {
               "id": "start",
-              "says": "You have been there. I can tell. People come back from there talking more quietly.",
+              "says": "You found it. Did you read the log? What did it say?",
               "choices": [
-                { "says": "They told the children the lights were other ships.", "then": "children" },
-                { "says": "There was a weapons locker, too.", "then": "locker" }
+                { "says": "They were lost. They told the children the lights were other ships.", "then": "children" },
+                { "says": "I saw a weapons locker, too.", "then": "locker" }
               ]
             },
             {
               "id": "children",
-              "says": "Yes. I would have said the same. Then I think that street should have a name. What would you call it?",
-              "choices": [
-                { "says": "Patience Street.", "then": "named" },
-                { "says": "Other Ships.", "then": "named" }
-              ]
+              "says": "It sounds as if they were kind to those children, right up to the end. I want to give their street a name at last, so that people remember them. What should we call it?",
+              "choices": [{"says": "Patience Street.", "then": "named"}, {"says": "Children's Street.", "then": "named"}]
             },
             {
               "id": "locker",
-              "says": "There would be. They were told to expect trouble, and packed for it. They never fired a shot. The Shoal Crew have been trying to get at that locker for years.",
-              "choices": [
-                { "says": "Then I should get there first.", "then": "shoal" },
-                { "says": "Tell me about the street.", "then": "children" }
-              ]
+              "says": "I'm not surprised. They didn't know what they'd find here, so they brought a few weapons to be safe. The Shoal Crew have been trying to break into that locker for years.",
+              "choices": [{"says": "Then I should get there first.", "then": "shoal"}, {"says": "Tell me about the street.", "then": "children"}]
             },
             {
               "id": "named",
-              "says": "That is right. That is exactly right. There is one thing left. The Shoal Crew have been stripping her for scrap, and I would like it to stop.",
-              "choices": [
-                { "says": "I will make it stop.", "leads": "next" },
-                { "says": "I am done here.", "leads": "end" }
-              ]
+              "says": "That's perfect. I'll order the sign today. There's one more thing. The Shoal Crew are cutting that ship up for scrap, and people died on it. I'd like somebody to stop them.",
+              "choices": [{"says": "I'll stop them.", "leads": "next"}, {"says": "I've done enough, sorry.", "leads": "end"}]
             },
             {
               "id": "shoal",
-              "says": "You should. I would rather you had it than they did. And while you are about it, I would like them to leave her alone.",
-              "choices": [
-                { "says": "They will.", "leads": "next" },
-                { "says": "That is not my fight.", "leads": "end" }
-              ]
+              "says": "I'd be glad if you did. But first I'd like the Shoal Crew to leave the ship alone. They're cutting it up for scrap, and people died on board. Will you chase them off?",
+              "choices": [{"says": "Yes, I'll do it.", "leads": "next"}, {"says": "That's not my fight.", "leads": "end"}]
             }
           ]
         },
@@ -683,30 +505,19 @@
         {
           "id": "end",
           "task": "Go back to Ines Caro at Unison",
-          "reward": {
-            "part": "lasers-answer",
-            "credits": 1000,
-            "standing": [
-              { "faction": "concord-league", "by": 12 }
-            ]
-          },
+          "reward": { "part": "lasers-answer", "credits": 1000, "standing": [{"faction": "concord-league", "by": 12}] },
           "do": "talk",
           "who": "ines",
           "nodes": [
             {
               "id": "start",
-              "says": "Nobody has been near her for days. I went to see her. Outside, in a ship, with a window. I held on to the seat the whole way.",
-              "choices": [
-                { "says": "How was it?", "then": "how" }
-              ]
+              "says": "Nobody has touched the ship for days, thanks to you. And I did something brave. I went out there myself! I held on to my seat the whole way, and I kept my eyes shut for most of it.",
+              "choices": [{"says": "How was it?", "then": "how"}]
             },
             {
               "id": "how",
-              "says": "Large. I left the letter where they would find it. This was in the locker. It still has the ribbon on. I think it was meant for whoever met them.",
-              "choices": [
-                { "says": "I wish we had.", "leads": "end" },
-                { "says": "I will use it well.", "leads": "end" }
-              ]
+              "says": "Very big and very quiet. I left them a letter to say that we kept their houses for them. And I had the locker opened. These lasers were inside, still in their wrapping. I think you've earned them.",
+              "choices": [{"says": "Thank you, Ines.", "leads": "end"}, {"says": "I'll use them well.", "leads": "end"}]
             }
           ]
         }

@@ -1,103 +1,76 @@
 {
   "formatVersion": 1,
   "system": "long-winter",
-  "theme": "Keeping a light on for somebody.",
+  "theme": "Leaving a light on for people who need it.",
   "author": "Claude",
   "people": [
-    { "id": "noor", "name": "Dr Noor Halloran", "role": "Will see you now, and tell you off", "station": "warm-hands" },
-    { "id": "wim", "name": "Wim", "role": "Patient. Has been getting better for six years", "station": "warm-hands" },
-    { "id": "agda", "name": "Agda Frost", "role": "Feeds the furnace", "station": "stovepipe" },
-    { "id": "piet", "name": "Piet Lindqvist", "role": "Knits. The whole town is wearing it", "station": "kettle" }
+    { "id": "noor", "name": "Dr Noor Halloran", "role": "Runs the hospital. Kind, but strict", "station": "warm-hands" },
+    { "id": "wim", "name": "Wim", "role": "A patient who isn't ill any more", "station": "warm-hands" },
+    { "id": "agda", "name": "Agda Frost", "role": "Keeps the furnace going", "station": "stovepipe" },
+    { "id": "piet", "name": "Piet Lindqvist", "role": "Knits scarves for the whole town", "station": "kettle" }
   ],
   "conversations": [
     {
       "id": "noor-check",
       "who": "noor",
-      "about": "A quick look at you",
+      "about": "A quick check-up",
       "nodes": [
         {
           "id": "start",
-          "says": "Sit. Tongue. When did you last sleep in a bed that was not also a chair?",
-          "choices": [
-            { "says": "What counts as a bed?", "then": "bed" },
-            { "says": "I feel fine.", "then": "fine" }
-          ]
+          "says": "Sit down and put your tongue out. When did you last sleep in a proper bed?",
+          "choices": [{"says": "Does the pilot's seat count?", "then": "bed"}, {"says": "I feel fine, thanks.", "then": "fine"}]
         },
         {
           "id": "bed",
-          "says": "I see. Drink this. Do not ask what it is. If the sky goes white, you come inside. The star here loses its temper every few minutes, and your shield will not help you.",
-          "choices": [
-            { "says": "Where is inside?", "then": "inside" },
-            { "says": "Yes, doctor." }
-          ]
+          "says": "Hmm. Drink this. It tastes horrible, but it's good for you, and so is a proper bed. And listen, the star here has storms every few minutes. When your ship warns you about one, get behind something, because your shields won't protect you.",
+          "choices": [{"says": "Where should I hide?", "then": "inside"}, {"says": "Yes, doctor."}]
         },
         {
           "id": "fine",
-          "says": "Everybody feels fine. I have a ward full of people who felt fine. Do you know what a solar storm does to a shield?",
-          "choices": [
-            { "says": "Nothing good.", "then": "bed" },
-            { "says": "I will be careful." }
-          ]
+          "says": "That's what they all say. I have a whole ward full of people who felt fine. Do you know what a solar storm does to your shields?",
+          "choices": [{"says": "Nothing good, I expect.", "then": "bed"}, {"says": "I'll be careful."}]
         },
         {
           "id": "inside",
-          "says": "Behind anything big. A planet is best. A door is better. Ours is never locked.",
-          "choices": [
-            { "says": "Never?", "then": "never" },
-            { "says": "Thank you." }
-          ]
+          "says": "Behind a planet, if there's one near. Or come here. We never lock our doors, whoever you are.",
+          "choices": [{"says": "Never?", "then": "never"}, {"says": "Thank you."}]
         },
         {
           "id": "never",
-          "says": "The Frostbitten say that they were turned away from somewhere, once. I have looked it up. It was here, and it was before my time, and it was one night. So now it is never locked.",
-          "choices": [
-            { "says": "Do they know?", "then": "know" },
-            { "says": "That is good of you." }
-          ]
+          "says": "Never. The Frostbitten say that this hospital turned them away once, a long time ago. I looked in the records, and it's true. It was only one night, but it was a terrible thing to do. So I took the lock off.",
+          "choices": [{"says": "Do the Frostbitten know that?", "then": "know"}, {"says": "That was a good thing to do."}]
         },
         {
           "id": "know",
-          "says": "I leave a light on. It is all that I can think of.",
-          "choices": [
-            { "says": "Perhaps they will see it." }
-          ]
+          "says": "I've tried to tell them, but they shoot at anyone who gets close. So I leave a light on over the door every night. Maybe one day they'll see it.",
+          "choices": [{"says": "I hope they do."}]
         }
       ]
     },
     {
       "id": "wim-better",
       "who": "wim",
-      "about": "Getting better",
+      "about": "Staying in hospital",
       "nodes": [
         {
           "id": "start",
-          "says": "Six years I have been in this bed. Lovely bed. Nothing wrong with me at all since the second week.",
-          "choices": [
-            { "says": "Then why are you still here?", "then": "why" },
-            { "says": "Glad to hear it." }
-          ]
+          "says": "Hello! I've been in this bed for six years. I was only ill for the first two weeks.",
+          "choices": [{"says": "Then why are you still here?", "then": "why"}, {"says": "I'm glad you're better."}]
         },
         {
           "id": "why",
-          "says": "I started reading to the man in the next one, and he was not finished with the book. Then there was somebody else in it, and they had not heard the beginning.",
-          "choices": [
-            { "says": "Does the doctor know?", "then": "doctor" },
-            { "says": "What is the book?", "then": "book" }
-          ]
+          "says": "I started reading a book to the man in the next bed. When he went home, there was somebody new in there, and they wanted to hear the beginning. It keeps happening. I've never got to the end.",
+          "choices": [{"says": "Doesn't the doctor mind?", "then": "doctor"}, {"says": "What's the book about?", "then": "book"}]
         },
         {
           "id": "doctor",
-          "says": "She writes on my chart every morning. It says, stable. I looked once. Under that it says, do not send home.",
-          "choices": [
-            { "says": "I think you are home." }
-          ]
+          "says": "I don't think so. I had a look at my notes once. It said, nothing wrong with him, do not send him home. So I think I work here now.",
+          "choices": [{"says": "It sounds like it."}]
         },
         {
           "id": "book",
-          "says": "No idea. The cover has come off. There is a horse in it. We are all very worried about the horse.",
-          "choices": [
-            { "says": "I hope the horse is all right." }
-          ]
+          "says": "A horse that gets lost in the snow. We're all very worried about it. I could look at the last page, but the others made me promise not to.",
+          "choices": [{"says": "I hope the horse is all right."}]
         }
       ]
     },
@@ -108,71 +81,50 @@
       "nodes": [
         {
           "id": "start",
-          "says": "Shut the door! In or out. Heat is like money, it only ever goes one way.",
-          "choices": [
-            { "says": "What do you burn?", "then": "burn" },
-            { "says": "Sorry. In.", "then": "burn" }
-          ]
+          "says": "Shut the door, please! You're letting all the warm air out!",
+          "choices": [{"says": "Sorry! What do you burn in there?", "then": "burn"}, {"says": "Sorry! It's lovely and warm in here.", "then": "burn"}]
         },
         {
           "id": "burn",
-          "says": "Whatever comes up from the Old Cold. You can gather it yourself, if you fly low and hold the beam on it. Bring it to the hospital. They pay properly, and they say please.",
-          "choices": [
-            { "says": "Is it hard work?", "then": "hard" },
-            { "says": "I might do that." }
-          ]
+          "says": "Gas from The Old Cold, the big frozen planet out there. You can collect some yourself. Fly low over it and hold your beam on the clouds. The hospital will buy as much as you can bring.",
+          "choices": [{"says": "It looks like hard work, running this.", "then": "hard"}, {"says": "I might try that."}]
         },
         {
           "id": "hard",
-          "says": "It is one thing, over and over, for ever, and if I stop then everybody is cold. So, no. I always know what to do in the morning. How many people can say that?",
-          "choices": [
-            { "says": "Not me." }
-          ]
+          "says": "It is. If I stop, everyone gets cold, so I don't stop. But I like it. People come in here frozen, and ten minutes later they're smiling and taking their coats off. Not many jobs are like that.",
+          "choices": [{"says": "That does sound good."}]
         }
       ]
     },
     {
       "id": "piet-knit",
       "who": "piet",
-      "about": "A scarf",
+      "about": "Knitting",
       "nodes": [
         {
           "id": "start",
-          "says": "Hold your arms out. No, straight. There. You are the same size as my cousin, which is lucky, because he has gone off yellow.",
-          "choices": [
-            { "says": "Is that for me?", "then": "me" },
-            { "says": "What are you knitting?", "then": "what" }
-          ]
+          "says": "Could you hold your arms out for me? That's it. Perfect! You're the same size as my cousin, and he's just told me that he doesn't like yellow.",
+          "choices": [{"says": "Is that scarf for me?", "then": "me"}, {"says": "What are you knitting now?", "then": "what"}]
         },
         {
           "id": "me",
-          "says": "It is for whoever comes in with nothing round their neck. I do not know their names until they arrive. I just know how many winters there are.",
-          "choices": [
-            { "says": "How many are there?", "then": "many" },
-            { "says": "It is very warm." }
-          ]
+          "says": "It is now. I make one for everybody who comes here without a scarf. You'd be surprised how many people fly to a place called Long Winter and don't bring one.",
+          "choices": [{"says": "How many have you made?", "then": "many"}, {"says": "Thank you. It's very warm."}]
         },
         {
           "id": "what",
-          "says": "It was going to be a sock. Then I thought of the statue in the snow out there, on Shiver. It must be freezing. So now it is a very long sock.",
-          "choices": [
-            { "says": "There is a statue?", "then": "statue" },
-            { "says": "The statue will be pleased." }
-          ]
+          "says": "It started as a sock, but I wasn't paying attention, and now it's four metres long. I thought I might put it round the old building out on the ice, on Shiver. It must be cold out there.",
+          "choices": [{"says": "What old building?", "then": "statue"}, {"says": "I'm sure it'll be very pleased."}]
         },
         {
           "id": "statue",
-          "says": "Well, a building. Something from before. Snow does not settle on it. My grandmother said that you wake its stones one after another, quickly, and it lets you in to get warm.",
-          "choices": [
-            { "says": "I will remember that." }
-          ]
+          "says": "Nobody knows who built it, but the snow never settles on it, so it must be warm inside. My grandmother said there are stones all round it. If you light them all, one quickly after another, it opens up and lets you in.",
+          "choices": [{"says": "I'll remember that."}]
         },
         {
           "id": "many",
-          "says": "Just the one, so far. It is going rather well.",
-          "choices": [
-            { "says": "Good night, Piet." }
-          ]
+          "says": "About nine hundred. There are only six hundred people in this town, so some of them must be hiding a few. Never mind. I'll keep going.",
+          "choices": [{"says": "Goodnight, Piet."}]
         }
       ]
     }
@@ -180,30 +132,24 @@
   "stories": [
     {
       "id": "the-second-blanket-story",
-      "name": "Visiting Hours",
-      "description": "Somebody has been leaving things outside the hospital door at night. Dr Halloran would like to know who.",
+      "name": "Gifts in the Night",
+      "description": "Somebody keeps leaving medicine outside the hospital at night, and Dr Halloran wants to know who it is.",
       "steps": [
         {
           "id": "offer",
-          "task": "Hear what Dr Halloran found at the door",
+          "task": "Ask Dr Halloran about the medicine",
           "do": "talk",
           "who": "noor",
           "nodes": [
             {
               "id": "start",
-              "says": "Come and look at this. Outside the airlock, every morning this week. A crate. No name on it. It is medicine, and it is ours. It was on the Second Blanket, the relief ship that never got here.",
-              "choices": [
-                { "says": "Somebody is bringing it to you.", "then": "who" },
-                { "says": "Lucky you." }
-              ]
+              "says": "Come and look at this. Every morning this week there's been a crate of medicine outside our door, with no note. And I know where it's from. It was on The Second Blanket, a relief ship that broke down on its way here forty years ago.",
+              "choices": [{"says": "So somebody is bringing it to you?", "then": "who"}, {"says": "Well, that's lucky. Goodbye."}]
             },
             {
               "id": "who",
-              "says": "Yes. Forty years late, a crate at a time. The only people who go near that wreck are the Frostbitten, and the Frostbitten shoot at my nurses. I do not understand it, and I dislike that. Will you go and see?",
-              "choices": [
-                { "says": "I will go to the wreck.", "leads": "next" },
-                { "says": "I would leave it alone." }
-              ]
+              "says": "It looks that way. But the only people who go near that wreck are the Frostbitten, and they hate us. They've shot at my nurses! I don't understand why they'd help us. Will you go to the wreck and see what's going on?",
+              "choices": [{"says": "I'll go and look.", "leads": "next"}, {"says": "I'd leave it alone."}]
             }
           ]
         },
@@ -216,31 +162,25 @@
           "nodes": [
             {
               "id": "start",
-              "says": "Well? Who is it?",
-              "choices": [
-                { "says": "There was a small ship. It ran. It had a child's drawing on the side.", "then": "child" }
-              ]
+              "says": "Did you find out who it is?",
+              "choices": [{"says": "A small ship. It ran away. It had a child's drawing on the side.", "then": "child"}]
             },
             {
               "id": "child",
-              "says": "Of what?",
-              "choices": [
-                { "says": "A door, with a light over it.", "then": "light" }
-              ]
+              "says": "A child's drawing? What was it a drawing of?",
+              "choices": [{"says": "This hospital, with the light on over the door.", "then": "light"}]
             },
             {
               "id": "light",
-              "says": "Oh. Oh, no. They think that we are still turning people away. They are leaving it on the step and running, because they think that we would not let them in.",
-              "choices": [
-                { "says": "What do you want to do?", "then": "do" }
-              ]
+              "says": "Oh no. They're children! They're bringing us medicine, and then they run away, because they've been told that we'd never let them in. Those poor things have been out there in the cold all this time.",
+              "choices": [{"says": "What do you want to do?", "then": "do"}]
             },
             {
               "id": "do",
-              "says": "The big ones, the Cold Shoulders, will not let the small ones come. I need them out of the way for one night. And I need food, a great deal of it, because if they do come, they are going to come hungry.",
+              "says": "I want to get them in here, where it's warm. But the older ones won't let them come, so somebody has to keep those fighters busy. And I'll need a lot of food, because I'm sure they'll be hungry. Can you help?",
               "choices": [
-                { "says": "I will clear the way.", "leads": "next" },
-                { "says": "I will only bring the food.", "leads": "food" }
+                { "says": "I'll deal with the fighters, then bring the food.", "leads": "next" },
+                { "says": "I'll bring the food, but I won't fight.", "leads": "food" }
               ]
             }
           ]
@@ -256,12 +196,7 @@
         {
           "id": "food",
           "task": "Bring Dr Halloran 12 food",
-          "reward": {
-            "credits": 700,
-            "standing": [
-              { "faction": "warm-hands", "by": 8 }
-            ]
-          },
+          "reward": { "credits": 700, "standing": [{"faction": "warm-hands", "by": 8}] },
           "do": "bring",
           "who": "noor",
           "good": "food",
@@ -269,39 +204,25 @@
         },
         {
           "id": "end",
-          "task": "See who came",
-          "reward": {
-            "finery": "icicles",
-            "credits": 1800,
-            "standing": [
-              { "faction": "warm-hands", "by": 16 },
-              { "faction": "frostbitten", "by": 20 }
-            ]
-          },
+          "task": "Find out if the children came",
+          "reward": { "finery": "icicles", "credits": 1800, "standing": [{"faction": "warm-hands", "by": 16}, {"faction": "frostbitten", "by": 20}] },
           "do": "talk",
           "who": "noor",
           "nodes": [
             {
               "id": "start",
-              "says": "Quietly. They are asleep. Thirty one of them, and there is one in my office, under the desk, because it feels safest. Wim is reading to them. It is the one about the horse.",
-              "choices": [
-                { "says": "How did you get them to come in?", "then": "how" }
-              ]
+              "says": "Shh, they're asleep! We've got thirty-one of them. One is under my desk, because she says it feels safest there. Wim has been reading them his book.",
+              "choices": [{"says": "How did you get them to come inside?", "then": "how"}]
             },
             {
               "id": "how",
-              "says": "I did not. I turned the light off. Just for a minute. And then I stood in the doorway and turned it on again, and waved. That is all. Forty years, and all that it wanted was a wave.",
-              "choices": [
-                { "says": "What about the others, out there?", "then": "others" },
-                { "says": "You did well, doctor.", "leads": "end" }
-              ]
+              "says": "I flashed the light over the door, on and off, until one of the ships came closer. Then I stood in the doorway and waved. That was all it took. I wish somebody had thought of it forty years ago.",
+              "choices": [{"says": "What about their parents?", "then": "others"}, {"says": "You did well, doctor.", "leads": "end"}]
             },
             {
               "id": "others",
-              "says": "They will hear about it. Children talk. One of them made you this. I am told that it is an icicle, and that it is for bravery. You will wear it, please, whatever it looks like.",
-              "choices": [
-                { "says": "I will wear it with pride.", "leads": "end" }
-              ]
+              "says": "I think they'll come too, in the end. The children have already asked if they can bring them soup. Oh, and they made you something for your ship. They're meant to be icicles. Please put them on, whatever you think of them.",
+              "choices": [{"says": "I'll be proud to.", "leads": "end"}]
             }
           ]
         }

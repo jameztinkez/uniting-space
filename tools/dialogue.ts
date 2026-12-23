@@ -25,9 +25,12 @@ const GUIDE = `You write for Uniting Space, a game about flying between solar sy
 You are given a solar system, the people in it, and what they say now. Write a fresh set of small talk for them, on a new theme, and a new story if you are asked for one.
 
 How people talk:
-- They are dry, warm and a little odd, and each has a voice of their own that does not change between visits. Read what they said before, and keep to it.
-- Plain English, British spelling, short sentences. No slang that will date. No dashes. Nothing cruel, nothing for adults only, no real people, brands or places.
-- A part of a talk is two to four sentences. What the pilot can say is a few words, and always in the pilot's own voice.
+- They talk like real people having a conversation. Use direct, simple English in full, natural sentences, with contractions and British spelling. Read each line aloud in your head, and if nobody would say it like that, write it again.
+- Never write lines that sound like poems, riddles or proverbs. No clipped fragments, no hints that the player has to decode, and no wise closing lines.
+- Say clearly what has happened, what the person wants, and why. A player who reads it only once should know what to do next.
+- Give each person a touch of personality and some gentle humour, and keep it the same between visits. Read what they said before.
+- No slang that will date. No dashes. Nothing cruel, nothing for adults only, no real people, brands or places.
+- A part of a talk is one to five sentences, and 70 words at most. Shorter is better. What the pilot can say is one short, natural sentence.
 - Small talk can carry a true hint about the system or how to fly, but do not invent rules of the game. Everything you mention has to be in the system you are given, or be plainly a tale.
 - Never repeat a joke or a line that is there already.
 
