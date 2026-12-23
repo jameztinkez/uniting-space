@@ -12,6 +12,8 @@ const WORTHWHILE = 0.92;
 /** Where the graphics chip can be timed: the most it may spend on a frame, and the time it has to stay under to be given more to do. */
 const BUDGET = 0.016;
 const COMFORT = 0.012;
+/** The share of the time the chip may be busy before it is given less to do, if nobody would notice. This keeps computers cool. */
+const BUSY = 0.5;
 const TIMED_WINDOW = 0.8;
 const TIMED_FRAMES = 6;
 /** A frame longer than this is a pause, such as a hidden window, and says nothing about the graphics. */
@@ -25,6 +27,8 @@ export class Pace {
   private time = 0;
   private frames = 0;
   private cost = 0;
+  /** Every frame since the last judgement, timed or not. */
+  private shown = 0;
   /** Set once the graphics chip can be timed. */
   private timed = false;
   private goodFor = 0;
@@ -32,6 +36,10 @@ export class Pace {
   private before: { average: number; step: number } | null = null;
   /** Set once fewer pixels turn out to make no difference: something else is slow. */
   private pointless = false;
+  /** How often frames are meant to come, in frames a second. */
+  limit = 60;
+  /** The softest step that nobody would notice, to be used for keeping cool. Past it, only a slow game is worth a softer picture. */
+  unnoticed = 0;
 
   get sharpness(): number {
     return SHARPNESS[this.step]!;
@@ -43,12 +51,12 @@ export class Pace {
    */
   add(seconds: number, cost: number | null = null): boolean {
     if (seconds > PAUSE) {
-      this.time = this.frames = this.cost = 0;
+      this.time = this.frames = this.cost = this.shown = 0;
       return false;
     }
     if (cost !== null && !this.timed) {
       this.timed = true;
-      this.time = this.frames = this.cost = 0;
+      this.time = this.frames = this.cost = this.shown = 0;
     }
     if (this.timed) return this.addTimed(seconds, cost);
     this.time += seconds;
@@ -58,6 +66,8 @@ export class Pace {
     const { time } = this;
     this.time = this.frames = 0;
     const { before } = this;
+    /** Frames held back on purpose are not slow ones. */
+    const slack = 60 / this.limit;
     if (before && average >= before.average * WORTHWHILE) {
       // Screens show frames at fixed moments, so a step can save time and still miss the same moment. Go on to the end before giving up.
       if (this.step < SHARPNESS.length - 1) this.step += 1;
@@ -70,7 +80,7 @@ export class Pace {
       return true;
     }
     this.before = null;
-    if (average > TOO_SLOW) {
+    if (average > TOO_SLOW * slack) {
       this.goodFor = 0;
       if (this.pointless || this.step === SHARPNESS.length - 1) return false;
       this.before = { average, step: this.step };
@@ -79,7 +89,7 @@ export class Pace {
       this.best = Math.max(this.best, this.step);
       return true;
     }
-    this.goodFor = average < FAST_ENOUGH ? this.goodFor + time : 0;
+    this.goodFor = average < FAST_ENOUGH * slack ? this.goodFor + time : 0;
     if (this.goodFor < PATIENCE || this.step <= this.best) return false;
     this.goodFor = 0;
     this.step -= 1;
@@ -88,6 +98,7 @@ export class Pace {
 
   private addTimed(seconds: number, cost: number | null): boolean {
     this.time += seconds;
+    this.shown += 1;
     if (cost !== null) {
       this.cost += cost;
       this.frames += 1;
@@ -95,7 +106,9 @@ export class Pace {
     if (this.time < TIMED_WINDOW || this.frames < TIMED_FRAMES) return false;
     const average = this.cost / this.frames;
     const { time, before, step } = this;
-    this.time = this.frames = this.cost = 0;
+    /** What a frame may cost without making the computer hot. */
+    const cool = (time / this.shown) * BUSY;
+    this.time = this.frames = this.cost = this.shown = 0;
     this.before = null;
     if (before && average >= before.average * WORTHWHILE) {
       this.pointless = true;
@@ -105,16 +118,18 @@ export class Pace {
     /** What a frame should cost at another sharpness. */
     const at = (to: number): number => average * (SHARPNESS[to]! / SHARPNESS[step]!) ** 2;
     const last = SHARPNESS.length - 1;
-    if (average > BUDGET) {
+    const tooMuch = (s: number): boolean => (s < last && at(s) > BUDGET) || (s < this.unnoticed && at(s) > cool);
+    if (tooMuch(step) || average > BUDGET) {
       this.goodFor = 0;
       if (this.pointless || step === last) return false;
       this.before = { average, step };
       this.step += 1;
-      while (this.step < last && at(this.step) > BUDGET) this.step += 1;
+      while (tooMuch(this.step)) this.step += 1;
       this.best = this.step;
       return true;
     }
-    this.goodFor = step > this.best && at(step - 1) < COMFORT ? this.goodFor + time : 0;
+    const fits = step > this.best && at(step - 1) < COMFORT && (step > this.unnoticed || at(step - 1) < cool * 0.75);
+    this.goodFor = fits ? this.goodFor + time : 0;
     if (this.goodFor < PATIENCE) return false;
     this.goodFor = 0;
     this.step -= 1;

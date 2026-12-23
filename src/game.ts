@@ -1,8 +1,8 @@
 import { Sound } from './audio/sound';
 import type { Progress } from './sim/pilot';
-import { Pace } from './render/pace';
+import { Pace, SHARPNESS } from './render/pace';
 import { FrameQueue } from './render/queue';
-import { createEngine, setSharpness } from './render/engine';
+import { createEngine, setSharpness, unnoticed } from './render/engine';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
@@ -23,6 +23,7 @@ import { Input } from './ui/input';
 import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { InventoryScreen } from './ui/inventory';
+import { bindPowerSaving } from './ui/power';
 import { bindFullScreen } from './ui/full-screen';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
@@ -37,6 +38,13 @@ const SHADER_PATIENCE = 12;
 const SAVE_EVERY = 10;
 /** The least time between frames while a station or the title fills the screen. The mouse needs the computer more than the view does. */
 const CALM_FRAME = 1 / 31;
+/**
+ * The least time between frames. Some screens show 120 or more a second, but the game only moves 60 times a second, and
+ * drawing the rest would only make heat. These sit between what screens do: 60, 75 and 90 a second pass, and 120 is halved.
+ */
+const LEAST_FRAME = 1 / 95;
+/** The same when saving power, which gives about 30 frames a second on any screen. */
+const SAVING_FRAME = 1 / 36;
 
 interface Journey {
   /** Moves the ship to the other end. */
@@ -64,6 +72,7 @@ export class Game {
   private readonly pauseScreen = new PauseScreen(() => this.unpause());
   /** Time since the last frame drawn. */
   private waited = 0;
+  private leastFrame = LEAST_FRAME;
   /** Set when the window changed size, which wipes the picture. */
   private wiped = false;
   private saveIn = SAVE_EVERY;
@@ -125,6 +134,10 @@ export class Game {
       }
     });
     bindMouseControls(this.input);
+    bindPowerSaving((saving) => {
+      this.leastFrame = saving ? SAVING_FRAME : LEAST_FRAME;
+      this.pace.limit = saving ? 30 : 60;
+    });
     // Choosing somewhere else with the autopilot on changes course.
     this.hud.onChoose = (place) => {
       if (this.world.autopilot && this.world.autopilot !== place) this.course = place.id;
@@ -193,6 +206,7 @@ export class Game {
       return;
     }
     this.waited += seconds;
+    if (this.waited < this.leastFrame) return;
     // Frames queueing for the graphics chip hold up the mouse pointer and every button. While steering, one may wait.
     if (this.queue.length > (this.input.holding ? 1 : 0)) return;
     if (!this.input.enabled && this.waited < CALM_FRAME) return;
@@ -225,6 +239,7 @@ export class Game {
     this.saveIn -= seconds;
     if (this.input.enabled && this.saveIn <= 0) this.save();
     // Changing the sharpness wipes the picture, so do it just before drawing a new one.
+    this.pace.unnoticed = unnoticed(SHARPNESS);
     if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);

@@ -63,6 +63,7 @@ import { type Tap, beatAt, isBeating } from '../sim/stars';
 import { calmOf } from '../sim/stories';
 import { slipAt } from '../sim/slip';
 import { MirrorModel } from './mirror';
+import { isSharpScreen } from './engine';
 import { LotusModel } from './lotus';
 import { AHEAD, type Look } from '../ui/steering';
 import { StreamModel } from './stream';
@@ -345,7 +346,8 @@ export class View {
     this.fitShip(world);
 
     const effects = (this.effects = new DefaultRenderingPipeline('effects', true, this.scene, [this.camera]));
-    effects.samples = 4;
+    // Smoothing the edges is close to half the work of drawing a frame.
+    effects.samples = isSharpScreen() ? 2 : 4;
     effects.bloomEnabled = true;
     effects.bloomThreshold = 0.72;
     effects.bloomWeight = 0.45;
