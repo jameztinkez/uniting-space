@@ -18,8 +18,8 @@ import { HULK_STEP, ROCK_VARIANTS, type World, type WorldEvent, createWorld, kno
 import { STARTER_SHIP } from '../src/sim/ship';
 import { labelOf } from '../src/ui/hud';
 import { answer, nodesOf, talesOf, topicsAt } from '../src/sim/stories';
-import { starterLoadout, statsFor } from '../src/sim/parts';
-import { reshape } from '../src/sim/market';
+import { SHAPE_COLOURS, starterLoadout, statsFor } from '../src/sim/parts';
+import { repaint, reshape } from '../src/sim/market';
 import { load, placeOf, step, systems } from './routes';
 
 const named = (id: string) => systems.find((s) => s.id === id)!;
@@ -534,6 +534,13 @@ describe('a system with a heart for a sun', () => {
     expect(world.pilot.parts).toEqual(expect.arrayContaining(['lasers-feisty', 'engine-feisty']));
     expect(reshape(world, 'sweetheart')).toBe(true);
     expect(world.pilot.loadout.shape).toBe('sweetheart');
+    // It comes in its own paint, and each shape remembers how it was painted.
+    expect(world.pilot.loadout.colours).toEqual(SHAPE_COLOURS.sweetheart);
+    repaint(world, 'hull', '#123456');
+    reshape(world, 'standard');
+    expect(world.pilot.loadout.colours).toEqual(SHAPE_COLOURS.standard);
+    reshape(world, 'sweetheart');
+    expect(world.pilot.loadout.colours).toEqual({ ...SHAPE_COLOURS.sweetheart, hull: '#123456' });
   });
 
   it('gives parts that are quick and cross, and cost half of the shield and hull, once', () => {

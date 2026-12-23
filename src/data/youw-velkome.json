@@ -20,7 +20,7 @@
     "description": "The biggest heart in the galaxy, and the warmest. James has been in orbit round it since the day they met.",
     "position": [0, 4000, 30000],
     "radius": 10000,
-    "colour": "#ff2f4f",
+    "colour": "#2b66ff",
     "look": "heart"
   },
   "factions": [
@@ -28,7 +28,7 @@
       "id": "the-royal-household",
       "name": "The Royal Household",
       "description": "Black and white, very clean, and asleep for eighteen hours a day. They will be friendly when they feel like it.",
-      "colour": "#e0304c",
+      "colour": "#2f62d6",
       "theme": "cats",
       "starts": 10,
       "home": true,
