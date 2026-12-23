@@ -10,7 +10,7 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-- [ ] Escort duels against computer pilots, as a first step towards multiplayer
+Nothing at the moment.
 
 ## Making money from it
 
@@ -25,14 +25,12 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 Players never fight each other directly. Each has an escort of companion ships, flown by the computer.
 
-- [ ] Hire companions and upgrade them: how many there are, and how strong. They only appear during encounters
-- [ ] When two players meet, either can challenge the other. Whoever destroys the other's companions first wins
-- [ ] The loser keeps their ship, money and cargo, but loses their companions and has to hire them back
-- [ ] The loser is banished from that solar system for a while
-- [ ] First Light is a safe zone: players can meet there, but not battle
-- [ ] Saying no to a challenge counts as a retreat. A retreat takes you back to a wormhole
-- [ ] A league table of wins, losses and retreats
-- [ ] Still to decide: what happens if a player's own ship is destroyed, how long banishment lasts, and how to keep duels fair between weak and strong escorts
+The rules are built, against computer pilots. What is left is meeting real people:
+
+- [ ] A small online service, so that players in the same system can meet and challenge each other
+- [ ] Perhaps: challenge the saved escort of a player who is not online
+- [ ] A league table shared by everybody
+- [ ] Companions must only ever be bought with money earned in the game
 
 ## Later
 
@@ -43,6 +41,7 @@ Players never fight each other directly. Each has an escort of companion ships, 
 
 ## Done
 
+- [x] Escort duels against computer pilots: hire and train companions, challenge other pilots, retreat to a wormhole, ten minutes of banishment for the loser, First Light as a safe zone, and a league table
 - [x] A safe bubble round every wormhole, to stop camping. No weapons can be fired inside, and it works like a shield
 - [x] Bandits in empty space: a 30% chance of meeting them on each trip, in twos or threes, and a 10% chance that they knock out your warp drive for 20 seconds
 - [x] Licences: AGPL for the code, CC BY 4.0 for systems and stories, and a rule for contributions that keeps paid versions possible

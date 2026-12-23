@@ -5,11 +5,11 @@ import { type Vec3, distance } from '../sim/math';
 import { forwardOf } from '../sim/ship';
 import { activeTales, objective } from '../sim/stories';
 import { called, factionOf, levelWith } from '../sim/factions';
-import { type Universe, exitOf, systemNow } from '../sim/travel';
+import { type Universe, exitOf, isBanished, systemNow } from '../sim/travel';
 import { type Place, type World, knownPlaces } from '../sim/world';
 import { h, s } from './dom';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
-import { formatDistance, labelOf } from './hud';
+import { formatDistance, labelOf, minutes } from './hud';
 
 /** The author of the ready-made systems. */
 const OURS = 'Uniting Space';
@@ -355,6 +355,9 @@ export class MapScreen {
       ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
       ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: scan with V as you fly.', 'fact'));
+    if (isBanished(universe, def.id)) {
+      return h('div', { className: 'details' }, ...head, text(`You lost a duel here, and cannot come back for another ${minutes(universe.current.pilot.banished[def.id]!)}.`, 'fact'));
+    }
     if (universe.bound !== def.id) {
       return h('div', { className: 'details' }, ...head, text('Set a course and any wormhole will take you here.', 'fact'),
         h('div', { className: 'actions' }, this.action('Set course', 'course', () => this.setCourse(def.id))));

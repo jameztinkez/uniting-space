@@ -200,6 +200,7 @@ body.paused .toast { animation-play-state: paused; }
 #station thead th { color: var(--dim); font-size: 0.9rem; }
 #station th small { margin-left: 10px; color: var(--dim); }
 #station th small.wanted { color: var(--amber); }
+#station .league tr.you > * { color: var(--amber); font-weight: 600; }
 #station td button { min-width: 38px; padding: 4px 11px; margin-left: 4px; }
 #station .price { display: inline-block; min-width: 4.2em; }
 #station .note { margin-top: 16px; color: var(--dim); max-width: 60ch; line-height: 1.4; }

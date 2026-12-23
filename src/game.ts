@@ -14,7 +14,7 @@ import { undock } from './sim/docking';
 import { progressOf } from './sim/pilot';
 import type { Controls } from './sim/ship';
 import type { SystemDef } from './sim/system';
-import { type Universe, ascend, descend, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
+import { type Universe, ascend, descend, exileFrom, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { MapScreen, type MapTab } from './ui/map';
@@ -215,6 +215,8 @@ export class Game {
     this.view.react(event, this.world);
     this.sound.react(event, this.world);
     if (event.type === 'docked') this.enterStation(event.place);
+    if (event.type === 'duel' && event.phase === 'retreated') flash(700);
+    if (event.type === 'duel' && ['begun', 'won', 'lost', 'retreated', 'fled'].includes(event.phase)) this.save();
   }
 
   private pause(): void {
@@ -306,6 +308,12 @@ export class Game {
     if (event.type === 'wormhole') {
       const exit = exitOf(universe, event.place);
       if (!exit) return false;
+      this.depart('wormhole', exit.system, here, exit.system.star.colour, () => jump(universe, exit));
+      return true;
+    }
+    // Hiding on a planet is no way round it.
+    if (event.type === 'banished' || (event.type === 'atmosphere' && world.duel?.stage === 'lost')) {
+      const exit = exileFrom(universe);
       this.depart('wormhole', exit.system, here, exit.system.star.colour, () => jump(universe, exit));
       return true;
     }
