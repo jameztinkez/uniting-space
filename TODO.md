@@ -26,7 +26,7 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 
 One game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper. The controls for phones are built. What is left:
 
-- [ ] Fly it on a real phone, starting with the Pixel 9, and adjust the tilting, the steering and the help with aiming until they feel right
+- [ ] Try the tilting on a real phone, and adjust it until it feels right. James flew the rest on a Pixel 9 on 23 December 2026, found it natural, and preferred it to playing on a computer
 - [ ] Tablets: the controls spread out to fit, but nobody has tried them on one yet
 - [ ] Plainer graphics for slower tablets, if they need it. James has one that isn't very powerful to test on
 - [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
@@ -64,7 +64,8 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
-- [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, a switch for the lasers, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had
+- [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing
+- [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/

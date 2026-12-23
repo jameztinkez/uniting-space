@@ -28,6 +28,8 @@ const el = (id: string): HTMLElement => document.getElementById(id)!;
 
 /** The buttons on the glass. Each one stands for a key, so it does just what that key does. */
 export class TouchControls {
+  /** Whether a tap on the laser button keeps them firing until the next tap. Otherwise they fire while it is held. */
+  keepFiring = false;
   /** Which key each finger is holding down. */
   private readonly fingers = new Map<number, string>();
   private readonly lever = el('lever');
@@ -36,8 +38,9 @@ export class TouchControls {
 
   constructor(private readonly input: Input) {
     for (const button of document.querySelectorAll<HTMLElement>('#touch [data-key]')) this.asKey(button, button.dataset.key!);
-    el('fire').addEventListener('pointerdown', () => {
-      if (input.isDown('KeyG')) input.keyUp('KeyG');
+    el('fire').addEventListener('pointerdown', (e) => {
+      if (!this.keepFiring) this.press('KeyG', e.pointerId);
+      else if (input.isDown('KeyG')) input.keyUp('KeyG');
       else input.keyDown('KeyG');
     });
     const lift = (e: PointerEvent): void => {
@@ -68,9 +71,16 @@ export class TouchControls {
 
   /** Makes a button press a key for as long as a finger is on it. */
   asKey(button: HTMLElement, code: string): void {
-    button.addEventListener('pointerdown', (e) => {
-      if (this.input.keyDown(code)) this.fingers.set(e.pointerId, code);
-    });
+    button.addEventListener('pointerdown', (e) => this.press(code, e.pointerId));
+  }
+
+  /** Switches off lasers that a tap left firing. A finger still on the button knows what it is doing. */
+  ceaseFire(): void {
+    if (this.input.touch && this.keepFiring) this.input.keyUp('KeyG');
+  }
+
+  private press(code: string, finger: number): void {
+    if (this.input.keyDown(code)) this.fingers.set(finger, code);
   }
 
   /** `target` is what the autopilot would fly to. */
@@ -82,7 +92,7 @@ export class TouchControls {
     this.lever.classList.toggle('back', input.reversing);
     write(this.knob, Math.round(length(ship.velocity)).toLocaleString('en-GB'));
     this.light('fire', input.isDown('KeyG'), arms.power / stats.weaponPower);
-    write(el('fire'), input.isDown('KeyG') ? 'Lasers on' : 'Lasers');
+    write(el('fire'), this.keepFiring && input.isDown('KeyG') ? 'Lasers on' : 'Lasers');
     this.light('boost', ship.thrusterActive, ship.thrusterEnergy / stats.thrusterCapacity);
     this.light('next-enemy', world.lock !== null);
     this.light('torpedo', false);
