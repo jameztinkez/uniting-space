@@ -248,9 +248,10 @@ const ROOM = 70;
 /** Where to steer to get through tunnels, or null if none are in the way. `inside` means walls are close. */
 export const wayThroughTunnels = (world: World, { id, position: target }: Pick<Place, 'id' | 'position'>): { aim: Vec3; inside: boolean } | null => {
   const from = world.ship.position;
-  for (const p of world.places) {
+  // Out of the tunnels it is in first, and only then into any others.
+  for (const p of [tunnelsAround(world.places, from), ...world.places]) {
     // Somebody who wants to see the thing itself is happy outside it.
-    if (!isCarved(p) || p.id === id || p.carve.tunnels.length === 0) continue;
+    if (!p || !isCarved(p) || p.id === id || p.carve.tunnels.length === 0) continue;
     const { carve, position } = p;
     const [here, there] = [sub(from, position), sub(target, position)];
     const network = networkOf(carve);

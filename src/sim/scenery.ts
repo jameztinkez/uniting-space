@@ -177,6 +177,11 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
       { x, z, y: tall, wide: 11.4, tall: 1.6, top: 1, tint: [0.3, 1.7, 2.3] as Tint, sides: (i + j) % 2 ? 16 : 4 },
     ];
   })),
+  // Ribs that nobody has asked about, and something round that breathes.
+  living: (roll) => [
+    ...[-1, 1].flatMap((s) => [-2, -1, 0, 1, 2].map((i) => ({ x: s * 30, z: i * 24, wide: 5, tall: 58 - Math.abs(i) * 9, top: 0.12, lean: -s * 9, tint: [0.93, 0.87, 0.78] as Tint, sides: 9 }))),
+    { wide: 15, tall: 13, top: 0.6, tint: [0.74, 0.26, 0.3], sides: 14 }, { y: 13, wide: 9, tall: 6 + roll() * 6, top: 0.3, tint: [0.9, 0.42, 0.42], sides: 14 },
+  ],
   // A castle of coloured bricks, and skittles standing in a row.
   toy: (roll) => {
     const bright: Tint[] = [[0.86, 0.16, 0.12], [0.12, 0.36, 0.82], [0.95, 0.76, 0.1], [0.12, 0.6, 0.26]];

@@ -165,6 +165,7 @@ export const FINERY = {
   plaster: { name: 'Sticking plaster', note: 'From the people of The Pieces, who know that it does not fix anything. It helps anyway.' },
   doormat: { name: 'Welcome mat', note: 'The machines made four billion of these. This one is yours.' },
   'windup-key': { name: 'Wind-up key', note: 'It turns by itself while you fly. Try not to think about what happens when it stops.' },
+  'milk-tooth': { name: 'Milk tooth', note: 'A very small one, for something the size of a solar system. It looks good on the front of a ship.' },
   bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

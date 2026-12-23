@@ -4,6 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder';
+import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -13,6 +14,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Theme } from '../sim/themes';
+import { TOOTH } from '../sim/world';
 import { createNoise, layered } from './noise';
 import { STYLES } from './styles';
 
@@ -231,6 +233,24 @@ export const buildRock = (scene: Scene, seed: number, detail = 3): Mesh => {
 };
 
 /** A quarter of a dead warship: bow, two lengths of hull, or stern. Each is 1.8 long, about 1.2 wide, and points along +Z. */
+export const buildTooth = (scene: Scene, name: string, variant: number): Mesh => {
+  // Turned on a lathe, from the gum to the tip, and cut where one piece meets the next.
+  const outline: [along: number, wide: number][][] = [
+    [[-0.9, 0.62], [-0.55, 0.86], [-0.1, 0.96], [0.35, 0.95], [0.62, 0.9]],
+    [[0.62, 0.9], [1, 0.84], [1.35, 0.75], [1.68, 0.65]],
+    [[1.68, 0.65], [2, 0.54], [2.3, 0.42], [2.56, 0.32]],
+    [[2.56, 0.32], [2.8, 0.23], [3.02, 0.14], [3.14, 0.06], [3.17, 0]],
+  ];
+  const { wide, at } = TOOTH[variant]!;
+  const tooth = CreateLathe(name, { shape: [...outline[variant]!].reverse().map(([along, r]) => new Vector3(r / wide, (along - at) / wide, 0)), tessellation: 18, sideOrientation: Mesh.DOUBLESIDE }, scene);
+  tooth.rotation.x = Math.PI / 2;
+  // Broader than it is deep.
+  tooth.scaling.set(1, 1, 0.8);
+  tooth.bakeCurrentTransformIntoVertices();
+  tooth.removeVerticesData(VertexBuffer.UVKind);
+  return tooth;
+};
+
 export const buildHulk = (scene: Scene, name: string, variant: number): Mesh => {
   const box = (width: number, height: number, depth: number, at: Point): Mesh => {
     const mesh = CreateBox(name, { width, height, depth }, scene);

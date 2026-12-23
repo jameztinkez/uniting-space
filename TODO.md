@@ -14,12 +14,18 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A living system: the whole place is one creature
 - [ ] A stolen sun: a giant machine is draining the star, and the pilot chooses whether to stop it
 - [ ] A frozen explosion: a star caught in the middle of blowing up, where time sometimes moves for a few seconds
 - [ ] A hall of mirrors: copies of planets and ships, and only the scanner knows which are real
 - [ ] An ocean with no planet: a vast ball of water to fly through, slower and in the murk
 - [ ] A secret system, which is an Easter egg. James has the details
+
+## Being refined
+
+Ideas we are still thinking about. Nothing here gets built until James says so.
+
+- [ ] A lion system called Leo, which is not hidden. Suggested: close to where everyone starts, with a sun called Regulus after the real star at the heart of the constellation, a station shaped like a sleeping lion, a pride of friendly ships and a cub to look after
+- [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
 
 ## Making money from it
 
@@ -52,6 +58,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The Sleeper: the whole system is one animal. Its heart is the sun, the wormhole is in its throat behind two rows of teeth, its eyes follow you, and people live in its stomach. Beating stars, teeth, eyes and flesh are in the designer too
 - [x] The Toy Box: wooden planets, a clockwork sun, a train set that goes round one of the planets, and a wind-up space worm. Trains are in the designer too
 - [x] Welcome Home, a system built by machines for guests who never came: a sun with a switch, planets that are perfect cubes, and stations that are a different shape each time you come back
 - [x] The Pieces, a planet broken into seven, with towns in the gaps and a burning core. Broken and cube planets are in the designer too

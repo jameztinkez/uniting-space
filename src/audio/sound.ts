@@ -173,6 +173,8 @@ export class Sound {
       case 'dock-refused':
       case 'gear-refused':
         return this.play('refused');
+      case 'heartbeat':
+        return this.playAt('heartbeat', world, world.places.find((p) => p.id === world.def.star.id)!.position, 120_000);
       case 'lamp':
       case 'turret':
         return this.play(event.on ? 'autopilotOn' : 'autopilotOff');

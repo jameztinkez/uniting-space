@@ -48,9 +48,9 @@ const star = z.strictObject({
   colour,
   /**
    * A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels.
-   * A lamp switches itself off for half a minute now and then.
+   * A lamp switches itself off for half a minute now and then. A pulse beats like a heart.
    */
-  look: z.enum(['burning', 'dead', 'lamp', 'clockwork']).default('burning'),
+  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse']).default('burning'),
   tunnels: tunnels.default([]),
   /** For a dead star: how big the part in the middle is that still glows. */
   heart: z.number().min(0).max(3000).default(0),
@@ -120,8 +120,9 @@ const field = z.strictObject({
    * Debris knocks ships out of warp and chokes their engines, leaving only thrusters. It is on nobody's
    * charts: the autopilot flies straight into it, and it is not a contact until scanned or found. Hulks are dead
    * warships, each four pieces long, so `count` is best divided by four. `rockSize` is half the width of a ship.
+   * Teeth are made of four pieces too, and stand in two rows round a mouth that faces the middle of the system.
    */
-  kind: z.enum(['rock', 'debris', 'hulks']).default('rock'),
+  kind: z.enum(['rock', 'debris', 'hulks', 'teeth']).default('rock'),
   radius: z.number().min(500).max(8000),
   count: z.int().min(10).max(800),
   rockSize: z.tuple([z.number().min(4), z.number().max(200)]),
@@ -324,7 +325,7 @@ export const planetSchema = z.strictObject({
   /** For a broken planet: how big its core is. It burns whoever touches it. */
   heart: z.number().min(0).max(5000).default(0),
   /** What it is covered in, if somebody made it. */
-  skin: z.enum(['natural', 'panels', 'wood']).default('natural'),
+  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye']).default('natural'),
   rings: z.boolean().default(false),
   /** Set for planets with a surface to fly over. Gas planets have none. */
   land: land.optional(),
@@ -612,9 +613,10 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     for (const r of hostile) {
       if (distance(toVec(r.position), point) < RING_SAFETY) problems.push(`${r.id}: a hostile ring is too close to where ships arrive from ${w.id}`);
     }
-    const blocked = [...solids, ...def.fields].find(
-      (s) => s.id !== w.id && distance(toVec(s.position), point) < s.radius + ARRIVAL_CLEARANCE,
-    );
+    const cave = caveAt([point.x, point.y, point.z]);
+    // There is room to come out in a wide enough tunnel, and between two rows of teeth.
+    const blocked = [...solids, ...def.fields].find((s) => s.id !== w.id && !(cave?.id === s.id && cave.room > ARRIVAL_CLEARANCE)
+      && !('kind' in s && s.kind === 'teeth') && distance(toVec(s.position), point) < s.radius + ARRIVAL_CLEARANCE);
     if (blocked) problems.push(`${w.id}: ships would arrive too close to ${blocked.id}`);
     for (const r of def.raiders) {
       if (distance(toVec(r.position), point) < RAIDER_SIGHT * 1.5) {
