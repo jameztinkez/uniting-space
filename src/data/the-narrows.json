@@ -290,5 +290,23 @@
       "yields": ["water", "helium", "titanium"],
       "seed": 909
     }
+  ],
+  "secrets": [
+    {
+      "id": "missing-trophy",
+      "name": "The Missing Trophy",
+      "description": "First prize from the year that two ships crossed the line together. Neither pilot would share it, so somebody threw it out here.",
+      "position": [60000, 16000, -6000],
+      "look": "statue",
+      "gives": {"credits": 1700}
+    },
+    {
+      "id": "wasp-prototype",
+      "name": "A Sealed Case",
+      "description": "\"Not legal in any race, anywhere. Do not fit.\" It has been fitted at least twice.",
+      "position": [-60000, 14000, -50000],
+      "look": "chest",
+      "gives": {"credits": 500, "part": "lasers-wasp"}
+    }
   ]
 }

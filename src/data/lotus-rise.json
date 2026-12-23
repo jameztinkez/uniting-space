@@ -272,5 +272,23 @@
       "mood": "friendly",
       "towards": [1, 0, -0.1]
     }
+  ],
+  "secrets": [
+    {
+      "id": "begging-bowl",
+      "name": "A Begging Bowl",
+      "description": "It is full of money. The note says \"Take what you need.\" You think about it for quite a long time.",
+      "position": [-30000, 15000, 20000],
+      "look": "pod",
+      "gives": {"credits": 1000}
+    },
+    {
+      "id": "unfinished-statue",
+      "name": "The Unfinished One",
+      "description": "The carver stopped halfway and carved a last line in the base: \"That will do. It is happy.\"",
+      "position": [30000, -15000, 76000],
+      "look": "statue",
+      "gives": {"credits": 1500, "goods": {"good": "crystals", "count": 3}}
+    }
   ]
 }

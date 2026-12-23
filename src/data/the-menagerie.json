@@ -315,5 +315,23 @@
       "cargo": ["iron", "titanium", "electronics"],
       "credits": 2800
     }
+  ],
+  "secrets": [
+    {
+      "id": "escaped-robot",
+      "name": "A Wind-up Mouse",
+      "description": "It was made to keep one lonely animal company. It still runs a little way when you let go of it.",
+      "position": [20000, -16000, 30000],
+      "look": "statue",
+      "gives": {"credits": 1500}
+    },
+    {
+      "id": "heron-wings",
+      "name": "A Bird-watcher's Hide",
+      "description": "Empty, apart from a pair of wings on a stand and forty years of notes on how herons turn. The last page says \"Got it.\"",
+      "position": [-20000, 18000, 40000],
+      "look": "pod",
+      "gives": {"credits": 300, "part": "wings-heron"}
+    }
   ]
 }

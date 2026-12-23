@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FINERY_IDS, PRIZE_IDS } from './parts';
 import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
@@ -275,6 +276,18 @@ export const planetSchema = z.strictObject({
   land: land.optional(),
 });
 
+/** Something that never shows on a map, a scan or the contact list. Pilots only pick up its signal, stronger the closer they are. */
+const secret = z.strictObject({
+  ...common,
+  look: z.enum(['pod', 'chest', 'statue', 'buoy']).default('pod'),
+  gives: z.strictObject({
+    credits: z.int().min(0).max(10_000).optional(),
+    goods: z.strictObject({ good: z.enum(GOOD_IDS), count: z.int().min(1).max(20) }).optional(),
+    part: z.enum(PRIZE_IDS).optional(),
+    finery: z.enum(FINERY_IDS).optional(),
+  }).default({}),
+});
+
 export const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
@@ -306,6 +319,7 @@ export const systemSchema = z.strictObject({
   ruins: z.array(ruin).max(3).default([]),
   birds: z.array(bird).max(2).default([]),
   worms: z.array(worm).max(2).default([]),
+  secrets: z.array(secret).max(6).default([]),
   /** Who there is to talk to at the stations, what they say, and the stories they are part of. */
   people: z.array(person).max(24).default([]),
   conversations: z.array(conversation).max(80).default([]),
@@ -325,6 +339,7 @@ export type DerelictDef = z.infer<typeof derelict>;
 export type FortressDef = z.infer<typeof fortress>;
 export type RuinDef = z.infer<typeof ruin>;
 export type BirdDef = z.infer<typeof bird>;
+export type SecretDef = z.infer<typeof secret>;
 export type WormDef = z.infer<typeof worm>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
@@ -452,7 +467,7 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
   problems.push(...def.freighters.flatMap((f) => routeProblems(def, f, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   problems.push(...def.comets.flatMap((c) => orbitProblems(def, c, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   const seen = new Set<string>();
-  for (const { id } of [...all, ...def.freighters, ...def.comets]) {
+  for (const { id } of [...all, ...def.freighters, ...def.comets, ...def.secrets]) {
     if (seen.has(id)) problems.push(`${id}: this id is used more than once`);
     seen.add(id);
   }
@@ -471,6 +486,11 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     if (distance(toVec(f.position), toVec(def.spawn.position)) < f.radius) {
       problems.push(`spawn: players would start inside ${f.id}`);
     }
+  }
+  for (const s of def.secrets) {
+    const at = toVec(s.position);
+    const cover = solids.find((x) => distance(toVec(x.position), at) < x.radius + (x === def.star ? heatReach(def.star.radius) : 0) + 400);
+    if (cover) problems.push(`${s.id}: inside ${cover.id}, or too close to it`);
   }
   for (const w of def.worms) {
     if (!def.fields.some((f) => f.id === w.field && f.kind === 'rock' && f.radius >= 3000)) problems.push(`${w.id}: ${w.field} has to be a field of rocks at least 3000 across the middle`);

@@ -313,5 +313,23 @@
       "mood": "friendly",
       "towards": [1, 0.1, 0.3]
     }
+  ],
+  "secrets": [
+    {
+      "id": "strike-fund",
+      "name": "The Strike Fund",
+      "description": "A box of money, hidden in the last strike. The list of who paid in has been burnt, and so has the list of who asked.",
+      "position": [20000, 17000, 60000],
+      "look": "chest",
+      "gives": {"credits": 3200}
+    },
+    {
+      "id": "perfect-bolt",
+      "name": "The Perfect Bolt",
+      "description": "Made by an apprentice on their last day. It is packed like a crown, and there is no nut that fits it.",
+      "position": [-60000, -12000, 30000],
+      "look": "pod",
+      "gives": {"credits": 900, "goods": {"good": "titanium", "count": 5}}
+    }
   ]
 }

@@ -281,7 +281,7 @@ describe('prizes', () => {
   });
 
   it('are each won somewhere', () => {
-    const given = SYSTEMS.flatMap((s) => s.stories.flatMap((t) => t.steps.map((x) => x.reward)));
+    const given = SYSTEMS.flatMap((s) => [...s.stories.flatMap((t) => t.steps.map((x) => x.reward)), ...s.secrets.map((x) => x.gives)]);
     for (const id of PRIZE_IDS) expect(given.some((r) => r?.part === id), id).toBe(true);
     for (const id of FINERY_IDS) expect(given.some((r) => r?.finery === id), id).toBe(true);
   });

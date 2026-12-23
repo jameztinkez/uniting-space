@@ -117,13 +117,27 @@ export const PARTS = define({
     slot: 'lasers', name: 'Answer', price: 0, power: 4, prize: 'lasers-lance', note: 'Fires sooner after every shot than the last people to see it expected.',
     apply: (s) => { s.laser.damage *= 1.9; s.laser.interval *= 0.82; s.laser.range *= 1.3; s.laser.speed *= 1.2; },
   },
+
+  // Left in the dark for whoever comes looking.
+  'wings-heron': {
+    slot: 'wings', name: 'Heron', price: 0, power: 0, prize: 'wings-broad', note: 'Turns on the spot, and loses no speed for it.',
+    apply: (s) => { turn(s, 1.4); s.strafeSpeed *= 1.5; },
+  },
+  'hold-pocket': {
+    slot: 'hold', name: 'Deep Pocket', price: 0, power: 0, prize: 'hold-110', note: '140 units. It is bigger inside than out, so do not lean in too far.',
+    apply: (s) => { s.holdSize = 140; s.maxSpeed *= 0.9; turn(s, 0.95); },
+  },
+  'lasers-wasp': {
+    slot: 'lasers', name: 'Wasp', price: 0, power: 2, prize: 'lasers-twin', note: 'Lots of small, fast, angry shots.',
+    apply: (s) => { s.laser.damage *= 0.8; s.laser.interval *= 0.45; s.laser.speed *= 1.25; },
+  },
 });
 /** Shapes that a prize can take after. */
-type PartBase = 'engine-colossus' | 'wings-swept' | 'hold-60' | 'thrusters-surge' | 'shield-bulwark' | 'lasers-lance';
+type PartBase = 'wings-broad' | 'hold-110' | 'lasers-twin' | 'engine-colossus' | 'wings-swept' | 'hold-60' | 'thrusters-surge' | 'shield-bulwark' | 'lasers-lance';
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as [PartId, ...PartId[]];
 export const partsFor = (slot: Slot): PartId[] => PART_IDS.filter((id) => PARTS[id].slot === slot);
-export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'lasers-answer'] as const satisfies readonly PartId[];
+export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'lasers-answer', 'wings-heron', 'hold-pocket', 'lasers-wasp'] as const satisfies readonly PartId[];
 
 /** Things to wear, which change nothing but how the ship looks. All of them are won. */
 export const FINERY = {
@@ -141,6 +155,9 @@ export const FINERY = {
   flags: { name: 'Prayer flags', note: 'A string of small flags, given to you by the Lotus Order.' },
   crest: { name: 'Feather crest', note: 'A fan of long feathers, worn by the Sky Watchers on special days.' },
   halo: { name: 'Halo', note: 'A ring of light behind the cockpit. Rings seem to approve.' },
+  antlers: { name: 'Antlers', note: 'Nobody knows what they came off. It must have been enormous.' },
+  propeller: { name: 'Propeller', note: 'It has no air to push against, and it spins anyway.' },
+  bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;
 export const FINERY_IDS = Object.keys(FINERY) as [FineryId, ...FineryId[]];

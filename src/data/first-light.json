@@ -398,5 +398,23 @@
       "credits": 1500,
       "log": "Day 2,190. Goliath is no closer. I have told the children that we meant to stop here, and that the lights outside are other ships."
     }
+  ],
+  "secrets": [
+    {
+      "id": "old-lunchbox",
+      "name": "A Very Old Lunchbox",
+      "description": "Somebody packed this for a long shift and never came back for it. There is a note in the lid: \"Back by six. Love you.\"",
+      "position": [-22000, -9000, 62000],
+      "look": "chest",
+      "gives": {"credits": 1200}
+    },
+    {
+      "id": "surveyors-buoy",
+      "name": "The Surveyor's Buoy",
+      "description": "The first surveyor left this to say that nobody had been here before them. Underneath, in different paint, it says \"yes we had\".",
+      "position": [70000, 14000, 34000],
+      "look": "buoy",
+      "gives": {"credits": 600, "goods": {"good": "electronics", "count": 4}}
+    }
   ]
 }

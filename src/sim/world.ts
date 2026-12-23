@@ -31,6 +31,8 @@ import { createRng } from './rng';
 import { stepScanner } from './scanner';
 import { type Duel, type DuelRefusal, stepDuel } from './duel';
 import type { Rival } from './rivals';
+import { type Secret, createSecrets, stepSecrets } from './secrets';
+import type { SecretDef } from './system';
 import { bubbleAt } from './bubble';
 import { type Prowl, dismissBandits, stepBandits } from './bandits';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
@@ -163,6 +165,9 @@ export type WorldEvent =
   /** The loser has to leave this system, and may come back to that one. */
   | { type: 'banished' }
   | { type: 'pardoned'; system: string }
+  /** Something hidden is about, and `strength` goes from 0 to 1 as the ship gets closer to it. */
+  | { type: 'ping'; strength: number }
+  | { type: 'secret'; secret: SecretDef; got: string[] }
   /** The warp drive has been knocked out, or is working again. */
   | { type: 'jammed'; on: boolean }
   | { type: 'lock-broken' }
@@ -229,6 +234,11 @@ export interface World {
   /** What the player's weapons are tracking. */
   lock: Target | null;
   raiders: Raider[];
+  /** Things that nothing but their signal gives away. */
+  secrets: Secret[];
+  /** How strong the signal of the nearest one is, from 0 to 1. */
+  signal: number;
+  pingIn: number;
   /** Another pilot to meet here, and to fight. Null where there never is one. */
   duel: Duel | null;
   /** Decides when bandits strike. Null where there are none. */
@@ -382,6 +392,9 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ruins,
     birds: createBirds(def, places),
     worms: createWorms(def, places),
+    secrets: createSecrets(def, pilot.taken),
+    signal: 0,
+    pingIn: 0,
     ground: def.ground ? createGround(def.ground) : null,
     entering: null,
     swallowedBy: null,
@@ -503,6 +516,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepStorm(world, dt, events);
   updateLock(world, controls.nextLock);
   if (controls.nextLock) beginSwing(world);
+  stepSecrets(world, dt, events);
   stepStories(world, events);
   return events;
 };

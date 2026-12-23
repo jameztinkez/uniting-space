@@ -12,8 +12,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 All agreed on 23 December 2026, and built in this order.
 
-- [ ] Hidden objects that never show on the map, with a faint signal that gets stronger as you get closer. They give rare parts, paint, money or bits of story
-
 Showpiece solar systems, on top of the thirteen we have:
 
 - [ ] A maze of tunnels through a plasma cloud. The autopilot can fly it slowly, but stops when bandits attack. Touching the plasma does damage, and there is good loot inside
@@ -59,6 +57,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Hidden objects, two in every system, that never show on a map or a scan. A signal gets stronger and quicker as you get closer. They give money, goods, three new rare parts and three new decorations
 - [x] Inventory: the ship, its parts and the hold, who buys what and for how much, and an autopilot that flies there through any number of wormholes
 - [x] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full
 - [x] Escort duels against computer pilots: hire and train companions, challenge other pilots, retreat to a wormhole, ten minutes of banishment for the loser, First Light as a safe zone, and a league table

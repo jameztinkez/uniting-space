@@ -286,5 +286,23 @@
       "yields": ["water", "helium"],
       "seed": 22
     }
+  ],
+  "secrets": [
+    {
+      "id": "frozen-post",
+      "name": "A Frozen Post Bag",
+      "description": "Letters, all addressed to Hearth, all fifty years late. You will drop them off. One of them just says \"I told you it was cold.\"",
+      "position": [-20000, 15000, -40000],
+      "look": "pod",
+      "gives": {"credits": 1300}
+    },
+    {
+      "id": "emergency-soup",
+      "name": "Emergency Soup",
+      "description": "Sixty tins, and a medal for whoever first has the sense to look here.",
+      "position": [60000, -12000, 20000],
+      "look": "chest",
+      "gives": {"credits": 1100, "goods": {"good": "food", "count": 8}}
+    }
   ]
 }

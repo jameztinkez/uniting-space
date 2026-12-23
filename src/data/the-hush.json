@@ -218,5 +218,23 @@
       "mood": "hostile",
       "towards": [0.4, 0, 1]
     }
+  ],
+  "secrets": [
+    {
+      "id": "small-listener",
+      "name": "The Small Listener",
+      "description": "A stone figure with one hand behind its ear. The dust on it is thousands of years old, but the footprints next to it are not.",
+      "position": [-10000, 14000, 48000],
+      "look": "statue",
+      "gives": {"credits": 1800, "goods": {"good": "relics", "count": 3}}
+    },
+    {
+      "id": "lost-notebook",
+      "name": "A Dig Notebook",
+      "description": "\"Day 40. The walls hum when we stop talking. Day 41. We have stopped talking.\" The rest of the pages are blank.",
+      "position": [60000, -14000, 30000],
+      "look": "pod",
+      "gives": {"credits": 1400}
+    }
   ]
 }
