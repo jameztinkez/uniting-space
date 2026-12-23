@@ -117,6 +117,28 @@
           "choices": [{"says": "Good luck, Oona."}]
         }
       ]
+    },
+    {
+      "id": "coral-cat",
+      "who": "coral",
+      "about": "The cat that is not on the list",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There's a black and white cat that keeps getting in. It isn't one of ours. It walks round as though it owns the place, and then it goes home.",
+          "choices": [
+            {"says": "Where does it go?", "then": "where"},
+            {"says": "I'll look out for it."}
+          ]
+        },
+        {
+          "id": "where",
+          "says": "Out past the Warren, and down a bit. I've followed it twice, and it just goes. If you find the way, say hello from me.",
+          "choices": [
+            {"says": "I'll take my scanner."}
+          ]
+        }
+      ]
     }
   ],
   "stories": [

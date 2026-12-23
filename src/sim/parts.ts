@@ -17,6 +17,8 @@ interface Part {
   power: number;
   /** Never sold: it has to be won. The part it is built on gives it its shape. */
   prize?: PartBase;
+  /** All temper. A ship with any of these fitted has half the shield and half the hull. */
+  feisty?: true;
   apply(stats: ShipStats): void;
 }
 
@@ -122,6 +124,16 @@ export const PARTS = define({
     apply: (s) => { s.laser.damage *= 1.9; s.laser.interval *= 0.82; s.laser.range *= 1.3; s.laser.speed *= 1.2; },
   },
 
+  // Two of a kind, for somebody with more nerve than sense.
+  'lasers-feisty': {
+    slot: 'lasers', name: 'Feisty', price: 0, power: 1, prize: 'lasers-twin', feisty: true, note: 'Very fast, very cross, and hardly uses any power. Halves your shield and hull.',
+    apply: (s) => { s.laser.damage *= 1.7; s.laser.interval *= 0.5; s.laser.power *= 0.3; s.laser.speed *= 1.25; },
+  },
+  'engine-feisty': {
+    slot: 'engine', name: 'Feisty Heart', price: 0, power: 16, prize: 'engine-colossus', feisty: true, note: 'A quarter faster than the best that money can buy. Halves your shield and hull.',
+    apply: (s) => { s.maxSpeed *= 1.25 * 1.25; s.thrusterSpeed *= 1.08 * 1.25; s.warpSpeed *= 1.2 * 1.25; s.weaponPower *= 1.7; s.weaponRecharge *= 1.7; },
+  },
+
   // Left in the dark for whoever comes looking.
   'wings-heron': {
     slot: 'wings', name: 'Heron', price: 0, power: 0, prize: 'wings-broad', note: 'Turns on the spot, and loses no speed for it.',
@@ -141,7 +153,7 @@ type PartBase = 'wings-broad' | 'hold-110' | 'lasers-twin' | 'engine-colossus' |
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as [PartId, ...PartId[]];
 export const partsFor = (slot: Slot): PartId[] => PART_IDS.filter((id) => PARTS[id].slot === slot);
-export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'shield-ember', 'lasers-answer', 'wings-heron', 'hold-pocket', 'lasers-wasp'] as const satisfies readonly PartId[];
+export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'shield-ember', 'lasers-answer', 'wings-heron', 'hold-pocket', 'lasers-wasp', 'lasers-feisty', 'engine-feisty'] as const satisfies readonly PartId[];
 
 /** Things to wear, which change nothing but how the ship looks. All of them are won. */
 export const FINERY = {
@@ -192,6 +204,16 @@ export const GEAR_IDS = Object.keys(GEAR) as [GearId, ...GearId[]];
 /** Mines take key 1. */
 export const gearKey = (id: GearId): string => String(GEAR_IDS.indexOf(id) + 2);
 
+/** What the ship looks like underneath its parts. It changes nothing else. */
+export const SHIP_SHAPES = {
+  standard: { name: 'Standard', note: 'Pointed at the front, with wings on the sides. It does the job.' },
+  sweetheart: { name: 'Sweetheart', note: 'Small, low and curvy. It looks fast even when it is parked.' },
+} as const;
+export type ShipShape = keyof typeof SHIP_SHAPES;
+export const SHIP_SHAPE_IDS = Object.keys(SHIP_SHAPES) as [ShipShape, ...ShipShape[]];
+/** The ones that have to be won. */
+export const PRIZE_SHAPES = ['sweetheart'] as const satisfies readonly ShipShape[];
+
 /** Things on the ship whose colour the pilot picks. For thrusters it is the flame. */
 export const PAINTED = ['hull', ...SLOTS, 'turret', 'finery'] as const;
 export type Painted = (typeof PAINTED)[number];
@@ -200,6 +222,7 @@ export interface Loadout {
   parts: Record<Slot, PartId>;
   gear: GearId[];
   finery: FineryId[];
+  shape: ShipShape;
   colours: Record<Painted, string>;
 }
 
@@ -207,6 +230,7 @@ export const starterLoadout = (): Loadout => ({
   parts: Object.fromEntries(SLOTS.map((slot) => [slot, partsFor(slot)[0]!])) as Record<Slot, PartId>,
   gear: [],
   finery: [],
+  shape: 'standard',
   colours: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55', finery: '#8fe0ff' },
 });
 
@@ -219,6 +243,11 @@ export const powerUse = ({ parts, gear }: Loadout): number =>
 export const statsFor = (loadout: Loadout): ShipStats => {
   const stats = structuredClone(STARTER_SHIP);
   for (const slot of SLOTS) PARTS[loadout.parts[slot]].apply(stats);
+  // Once, however many of them there are.
+  if (SLOTS.some((slot) => PARTS[loadout.parts[slot]].feisty)) {
+    stats.shield *= 0.5;
+    stats.hull *= 0.5;
+  }
   if (loadout.gear.includes('turret')) {
     stats.maxSpeed *= 0.88;
     stats.thrusterSpeed *= 0.92;

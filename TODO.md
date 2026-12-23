@@ -10,18 +10,14 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-All agreed on 23 December 2026, and built in this order.
-
-Showpiece solar systems, on top of the thirteen we have:
-
-- [ ] A secret system, which is an Easter egg. James has the details
+Nothing at the moment. Everything that was agreed on 23 December 2026 is in the game.
 
 ## Being refined
 
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
 - [ ] A lion system called Leo, which is not hidden. Suggested: close to where everyone starts, with a sun called Regulus after the real star at the heart of the constellation, a station shaped like a sleeping lion, a pride of friendly ships and a cub to look after
-- [ ] A choice of ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
+- [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
@@ -58,6 +54,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Youw Velkome: a hidden system with a beating heart for a sun, run by cats, with a game to win and prizes that nobody can buy
+- [x] Story steps for scanning something close by, and for flying past something very fast. Players can use them in their own stories
+- [x] The first ship shape to win: a small, low, curvy one
 - [x] Stadium: a hidden system that is all about football. The planets are footballs, the stations are football boots and whistles, and two factions, Liverpool in red and Everton in blue, are at war
 - [x] The Deep End: a vast ball of water with no planet under it. Ships are slower and cannot see far, whales sing, and an eel with a lamp hunts by sound
 - [x] Second Glance: a hall of mirrors. Planets, stations, bandits and even the sun have reflections, and only a scan shows which are real. Pilots can see their own ship in the mirrors

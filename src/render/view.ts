@@ -2,6 +2,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -58,7 +59,7 @@ import { buildSphere } from './sphere';
 import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
 import { TrainModel } from './train';
-import { type Tap, beatAt } from '../sim/stars';
+import { type Tap, beatAt, isBeating } from '../sim/stars';
 import { slipAt } from '../sim/slip';
 import { MirrorModel } from './mirror';
 import { StreamModel } from './stream';
@@ -108,6 +109,22 @@ export interface ScreenPoint {
   /** False when it is outside the view; x and y then only give a direction from the centre. */
   visible: boolean;
 }
+
+/** Pulls a ball into the shape of a heart, point down, facing along Z. */
+const shapeHeart = (ball: Mesh, radius: number): void => {
+  const points = ball.getVerticesData(VertexBuffer.PositionKind)!;
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = [points[i]! / radius, points[i + 1]! / radius, points[i + 2]! / radius];
+    const [out, t] = [Math.hypot(x, y), Math.atan2(x, y)];
+    points[i] = radius * out * 0.95 * Math.sin(t) ** 3;
+    points[i + 1] = radius * out * ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 + 0.1);
+    points[i + 2] = radius * z * 0.5;
+  }
+  const normals: number[] = [];
+  VertexData.ComputeNormals(points, ball.getIndices(), normals);
+  ball.setVerticesData(VertexBuffer.PositionKind, points);
+  ball.setVerticesData(VertexBuffer.NormalKind, normals);
+};
 
 /** Turns the end of a globe where the middle of an eye is painted to the front. */
 const FACING = Quaternion.RotationAxis(Vector3.Right(), -Math.PI / 2);
@@ -204,7 +221,7 @@ export class View {
 
     const { star } = world.def;
     this.sun = new PointLight('sun', Vector3.Zero(), this.scene);
-    this.sun.diffuse = Color3.Lerp(Color3.FromHexString(star.colour), Color3.White(), 0.6);
+    this.sun.diffuse = Color3.Lerp(Color3.FromHexString(star.colour), Color3.White(), star.look === 'heart' ? 0.88 : 0.6);
     this.sun.intensity = SUNLIGHT;
     const ambient = (this.ambient = new HemisphericLight('ambient', Vector3.Up(), this.scene));
     ambient.diffuse = SHADE.clone();
@@ -373,7 +390,7 @@ export class View {
       if (slipAt(world.time) !== null) this.burst.time += seconds * 5;
       for (const surface of this.burst.surfaces) surface.time = this.burst.time;
     }
-    if (world.def.star.look === 'pulse' && !world.ground && !this.calm) this.starBody?.scaling.setAll(1 + 0.05 * beatAt(world.time));
+    if (isBeating(world.def.star) && !world.ground && !this.calm) this.starBody?.scaling.setAll(1 + 0.05 * beatAt(world.time));
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
     this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
@@ -642,7 +659,7 @@ export class View {
   }
 
   /** `glare` is how many times wider than the star its light spills. The system's own star must be the first thing built: the light follows it. */
-  private buildStar(star: Pick<SystemDef['star'], 'id' | 'radius' | 'colour' | 'position'>, glare: number): void {
+  private buildStar(star: Pick<SystemDef['star'], 'id' | 'radius' | 'colour' | 'position'> & { look?: SystemDef['star']['look'] }, glare: number): void {
     const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
     const surface = new StandardMaterial('star', this.scene);
     surface.emissiveTexture = this.picture(this.painting.stars.get(star.id)!);
@@ -652,9 +669,13 @@ export class View {
     const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 96 }, this.scene);
     ball.material = surface;
     ball.parent = root;
-    this.spinners.push({ node: ball, rate: 0.004 });
     if (star.id === this.starId) this.starBody = ball;
-    this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
+    if (star.look === 'heart') {
+      shapeHeart(ball, star.radius);
+      // Its good side is always towards the ship.
+      this.tickers.push(() => { ball.rotation.y = Math.atan2(root.position.x, root.position.z); });
+    } else this.spinners.push({ node: ball, rate: 0.004 });
+    if (star.look !== 'heart') this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
     const halo = this.buildGlare(star, glare, root);
     if (star.id === this.starId) this.shining.push({ texture: surface.emissiveTexture!, least: 0.1 }, { texture: halo, least: 0 });
   }
@@ -742,12 +763,13 @@ export class View {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    if (planet.skin === 'eye') {
+    const isAwake = planet.skin === 'eye' || planet.skin === 'cat' || planet.skin === 'knee';
+    if (isAwake) {
       surface.specularColor = new Color3(0.4, 0.4, 0.4);
       surface.specularPower = 90;
       // Its own colours show, whatever the colour of the star.
       surface.emissiveTexture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
-      surface.emissiveTexture.level = 0.42;
+      surface.emissiveTexture.level = planet.skin === 'eye' ? 0.42 : 0.6;
       surface.diffuseColor = new Color3(0.5, 0.62, 0.62);
     } else if (planet.skin === 'football') {
       // Leather is smooth, and bright enough to find in the dark.
@@ -760,6 +782,7 @@ export class View {
     globe.material = surface;
     globe.parent = root;
     if (planet.skin === 'eye') return this.openEye(planet, root, globe);
+    if (planet.skin === 'cat' || planet.skin === 'knee') return this.faceShip(planet, root, globe);
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
     // Nobody puts air round something they have made.
@@ -781,6 +804,37 @@ export class View {
       lip.material = material;
       lip.parent = root;
     }
+  }
+
+  /** It turns to look at the ship. Cats have ears. */
+  private faceShip({ id, radius, skin }: PlanetDef, root: TransformNode, globe: Mesh): void {
+    const neck = new TransformNode(`${id}-neck`, this.scene);
+    neck.parent = root;
+    neck.rotationQuaternion = Quaternion.Identity();
+    globe.rotationQuaternion = Quaternion.Identity();
+    if (skin === 'cat') {
+      const [fur, pink] = [paint(this.scene, `${id}-ear`, '#18181c', 0.05), paint(this.scene, `${id}-ear-inside`, '#d8707f', 0.05)];
+      fur.emissiveColor = new Color3(0.02, 0.02, 0.024);
+      pink.emissiveColor = pink.diffuseColor.scale(0.25);
+      for (const side of [1, -1]) for (const [of, size, front] of [[fur, 1, 0], [pink, 0.66, 0.1]] as const) {
+        const ear = CreateCylinder(`${id}-ear`, { height: radius * 0.8 * size, diameterTop: 0, diameterBottom: radius * 0.84 * size, tessellation: 28 }, this.scene);
+        ear.scaling.z = 0.42;
+        ear.position.set(side * radius * 0.62, radius * (0.98 - (1 - size) * 0.3), radius * front);
+        ear.rotation.z = -side * 0.42;
+        ear.material = of;
+        ear.parent = neck;
+      }
+    }
+    const wanted = new Quaternion();
+    let last = 0;
+    this.tickers.push((time) => {
+      const { x, y, z, w } = lookRotation(scale(root.position, -1));
+      wanted.set(x, y, z, w);
+      const share = last === 0 ? 1 : 1 - Math.exp(-(time - last) * 1.2);
+      last = time;
+      Quaternion.SlerpToRef(neck.rotationQuaternion!, wanted, share, neck.rotationQuaternion!);
+      neck.rotationQuaternion!.multiplyToRef(FACING, globe.rotationQuaternion!);
+    });
   }
 
   /** It follows the ship about, and blinks. The ball is a little smaller than the planet, to leave room for the lids. */

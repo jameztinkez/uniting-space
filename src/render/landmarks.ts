@@ -746,6 +746,44 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
     m.hoop(white, [0, -66, -196], 58, 9, true);
     m.post(band, [0, -108, -204], { top: 6, bottom: 6, tall: 70, sides: 8 });
   },
+  /** A black and white cat on a cushion, with a collar in the colours of the house. */
+  cat: (m) => {
+    const [black, white, cushion] = [m.stuff('black', '#17171b', null, 0.35), m.stuff('white', '#f3f3f1', null, 0.3), m.stuff('cushion', m.colour, null, 0.26)];
+    const [pink, eye, gold, lamp] = [m.stuff('pink', '#e0637a', null, 0.4), m.lamp('eye', '#dfe9dc'), m.lamp('gold', '#ffd36a'), m.lamp('lamp', '#ffffff')];
+    m.ball(cushion, [0, -102, 16], 100, [2.8, 0.44, 3], 20);
+    m.box(cushion, [0, -102, 16], [246, 36, 266]);
+    for (const [x, z] of CORNERS) m.ball(gold, [x * 126, -102, 16 + z * 136], 22);
+    // Haunches, a straight back, and a white front.
+    m.ball(black, [0, -22, -66], 128, [0.98, 1.24, 0.86], 22);
+    for (const s of SIDES) {
+      m.ball(black, [s * 46, -56, -54], 76, [0.8, 0.9, 1.25], 16);
+      m.post(black, [s * 27, -46, -14], { top: 34, bottom: 30, tall: 64, turn: [-0.18, 0, 0] });
+      m.ball(white, [s * 34, -72, 18], 40, [0.92, 0.66, 1.5], 14);
+      for (const t of [-1, 0, 1]) m.ball(black, [s * 34 + t * 9, -70, 46], 3.4, [0.6, 3, 1.2], 6);
+    }
+    m.ball(white, [0, 0, -36], 84, [0.76, 1.32, 0.72], 18);
+    // The head.
+    m.ball(black, [0, 98, -48], 114, [1.06, 0.94, 0.94], 26);
+    m.ball(white, [0, 80, -10], 56, [1.1, 0.74, 0.72], 16);
+    m.ball(white, [0, 112, -1], 30, [0.36, 1.5, 0.4], 12);
+    for (const s of SIDES) {
+      m.post(black, [s * 36, 154, -52], { top: 0, bottom: 44, tall: 52, sides: 20, turn: [0, 0, -s * 0.3] });
+      m.post(pink, [s * 34, 150, -44], { top: 0, bottom: 27, tall: 36, sides: 20, turn: [0, 0, -s * 0.3] });
+      m.ball(eye, [s * 24, 108, 0.5], 21, [1.05, 0.9, 0.4], 14);
+      m.ball(black, [s * 24, 108, 4], 13, [0.4, 1.25, 0.4], 10);
+      for (const up of [-1, 0, 1]) m.post(white, [s * 50, 80 + up * 6, 6], { top: 1.2, bottom: 1.6, tall: 62, sides: 6, turn: [0, 0, Math.PI / 2 + s * up * 0.16] });
+    }
+    m.ball(pink, [0, 88, 11.5], 11, [1.2, 0.8, 0.7], 10);
+    // A collar, with a bell on it.
+    m.hoop(cushion, [0, 50, -48], 78, 13);
+    m.ball(gold, [0, 40, -4], 17);
+    // The tail, wrapped neatly round to the front.
+    for (let i = 0; i < 16; i++) {
+      const at = -2.6 + i * 0.15;
+      m.ball(i > 12 ? white : black, [Math.cos(at) * -84, -70, -40 + Math.sin(at) * 62], 27 - i * 0.4, [1, 1, 1], 10);
+    }
+    for (const s of SIDES) for (let i = 0; i < 5; i++) m.ball(lamp, [s * 52, -80, 66 + i * 22], 6, [1, 1, 1], 8);
+  },
   /** Letter bricks and a jack-in-the-box, on a rug. */
   toybox: (m) => {
     const rug = m.stuff('rug', '#3a6ea8', null, 0.2);

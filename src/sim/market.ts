@@ -1,6 +1,6 @@
 import { GOODS, GOOD_IDS, type GoodId, adjustHold, holdSpace, holdUsed } from './goods';
 import { GEAR, type GearId, PARTS, type PartId, powerSupply, powerUse, statsFor } from './parts';
-import type { FineryId, Loadout, Painted } from './parts';
+import type { FineryId, Loadout, Painted, ShipShape } from './parts';
 import { ownerOf, termsAt, thankForTrade } from './factions';
 import { createRng } from './rng';
 import type { World } from './world';
@@ -154,6 +154,14 @@ export const toggleGear = (world: World, id: GearId): boolean => {
     pilot.gear.push(id);
   }
   refit(world, withGear(pilot, id, !pilot.loadout.gear.includes(id)));
+  return true;
+};
+
+/** Gives the ship a shape the pilot has won, or its own one back. */
+export const reshape = (world: World, shape: ShipShape): boolean => {
+  const { pilot } = world;
+  if (shape === pilot.loadout.shape || (shape !== 'standard' && !pilot.shapes.includes(shape))) return false;
+  pilot.loadout = { ...pilot.loadout, shape };
   return true;
 };
 

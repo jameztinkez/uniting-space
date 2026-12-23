@@ -1,0 +1,194 @@
+{
+  "formatVersion": 1,
+  "id": "youw-velkome",
+  "name": "Youw Velkome",
+  "author": "Uniting Space",
+  "description": "For Juanita, from James, with all my love.",
+  "theme": "cats",
+  "sky": {
+    "colour": "#34343a",
+    "glow": "#8d8d96",
+    "seed": 214
+  },
+  "spawn": {
+    "position": [0, 5000, -62000],
+    "facing": "juanitas-heart"
+  },
+  "star": {
+    "id": "juanitas-heart",
+    "name": "Juanita’s Heart",
+    "description": "The biggest heart in the galaxy, and the warmest. James has been in orbit round it since the day they met.",
+    "position": [0, 4000, 30000],
+    "radius": 10000,
+    "colour": "#ff2f4f",
+    "look": "heart"
+  },
+  "factions": [
+    {
+      "id": "the-royal-household",
+      "name": "The Royal Household",
+      "description": "Black and white, very clean, and asleep for eighteen hours a day. They will be friendly when they feel like it.",
+      "colour": "#e0304c",
+      "theme": "cats",
+      "starts": 10,
+      "home": true,
+      "ships": "Royal Cat",
+      "rivals": ["the-vacuums"]
+    },
+    {
+      "id": "the-vacuums",
+      "name": "The Vacuums",
+      "description": "They are loud, they come out of the cupboard without any warning, and every cat in the system hates them.",
+      "colour": "#8f98a3",
+      "starts": -70,
+      "home": true,
+      "ships": "Vacuum",
+      "rivals": ["the-royal-household"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "the-knee",
+      "name": "The Knee",
+      "description": "Nobody will say whose it is. It is very ticklish, and it jumps if you ping it.",
+      "position": [-44000, -5000, -12000],
+      "kind": "desert",
+      "radius": 4400,
+      "seed": 21,
+      "skin": "knee"
+    },
+    {
+      "id": "the-face",
+      "name": "The Face",
+      "description": "It watches everybody who goes past. The trick is to go past before it can do anything about it.",
+      "position": [44000, 3000, -6000],
+      "kind": "ice",
+      "radius": 5200,
+      "seed": 14,
+      "skin": "cat"
+    },
+    {
+      "id": "the-saucer",
+      "name": "The Saucer",
+      "description": "It was full of milk this morning. Everybody says that they never touched it.",
+      "position": [-34000, 7000, 68000],
+      "kind": "ice",
+      "radius": 6800,
+      "seed": 9,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-good-chair",
+      "name": "The Good Chair",
+      "description": "The royal palace. King Danny sits here, and he runs everything. You can ask him.",
+      "position": [-13000, 1500, -34000],
+      "faction": "the-royal-household",
+      "design": "cat",
+      "turned": 190,
+      "sells": ["food", "medicine"],
+      "wants": ["relics", "machinery"]
+    },
+    {
+      "id": "the-kitchen",
+      "name": "The Kitchen",
+      "description": "Queen Carol’s office. It is where everything is really decided.",
+      "position": [17000, -2000, -37000],
+      "faction": "the-royal-household",
+      "design": "wheel",
+      "turned": 40,
+      "sells": ["water", "food", "electronics"],
+      "wants": ["alloys", "crystals"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-litter-tray",
+      "name": "The Litter Tray",
+      "description": "It is grey, it is lumpy, and you do not want to be the one who has to clean it.",
+      "position": [34000, -7000, 58000],
+      "radius": 4600,
+      "count": 260,
+      "rockSize": [10, 85],
+      "yields": ["silicates", "iron", "crystals"],
+      "colour": "#a9a9ad",
+      "seed": 31
+    },
+    {
+      "id": "hairballs",
+      "name": "The Hairballs",
+      "description": "There was a noise in the night, and in the morning these were here.",
+      "position": [-66000, 2000, 34000],
+      "radius": 4000,
+      "count": 200,
+      "rockSize": [14, 95],
+      "yields": ["water", "relics"],
+      "colour": "#4a4a4e",
+      "seed": 77
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-good-slipper",
+      "name": "The Good Slipper",
+      "description": "One very expensive slipper. Something has been at it.",
+      "position": [62000, -9000, 40000],
+      "log": "I left it by the door for one minute. ONE minute. He looked me right in the eye while he did it.",
+      "credits": 2100,
+      "cargo": ["relics", "alloys"],
+      "turned": -50
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "the-lap",
+      "name": "The Lap",
+      "description": "It is warm, it is quiet, and once you have sat down you are not allowed to move.",
+      "position": [0, 2000, -116000],
+      "leadsTo": {"system": "the-menagerie", "wormhole": "the-warm-spot"}
+    }
+  ],
+  "raiders": [
+    {
+      "id": "upright",
+      "name": "Vacuum",
+      "faction": "the-vacuums",
+      "position": [70000, 9000, -46000],
+      "count": 2
+    },
+    {
+      "id": "cordless",
+      "name": "Vacuum",
+      "faction": "the-vacuums",
+      "position": [-74000, -8000, -40000],
+      "count": 2
+    },
+    {
+      "id": "the-night-shift",
+      "name": "Royal Cat",
+      "faction": "the-royal-household",
+      "position": [-16000, 8000, -24000],
+      "count": 3,
+      "route": [[-16000, 8000, -24000], [14000, 9000, -24000], [2000, -7000, -46000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "a-love-letter",
+      "name": "A Love Letter",
+      "description": "It says: “Juanita, I made you a solar system. I love you. James x”",
+      "position": [0, 42000, 30000],
+      "look": "chest",
+      "gives": {"credits": 2500}
+    },
+    {
+      "id": "the-other-half",
+      "name": "The Other Half of the Sofa",
+      "description": "So that is where it goes when Danny lies down. There are nine pens and a biscuit in it.",
+      "position": [-60000, -24000, -60000],
+      "look": "chest",
+      "gives": {"credits": 1400, "goods": {"good": "food", "count": 4}}
+    }
+  ]
+}

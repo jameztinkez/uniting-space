@@ -204,6 +204,15 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
       { y: 0.5, wide: 3, tall: 5, top: 0.7, tint: post!, sides: 12 },
     ];
   },
+  // Scratching posts, and wool that has been played with.
+  cats: (roll) => {
+    const [white, black, rope]: Tint[] = [[0.95, 0.95, 0.94], [0.06, 0.06, 0.07], [0.6, 0.58, 0.54]];
+    return [[-34, 10], [6, -20], [40, 24]].flatMap(([x, z], i) => {
+      const tall = 26 + roll() * 34;
+      return [{ x: x!, z: z!, wide: 13, tall: 4, top: 1, tint: black!, sides: 4 }, { x: x!, z: z!, y: 3, wide: 4, tall, top: 1, tint: rope!, sides: 12 },
+        { x: x!, z: z!, y: 3 + tall, wide: 11, tall: 3, top: 1, tint: i % 2 ? black! : white!, sides: 12 }];
+    });
+  },
   // A chapel with a tall spire and its windows lit, and what is left of an older one.
   gothic: (roll) => {
     const [stone, slate, window]: Tint[] = [[0.52, 0.49, 0.56], [0.24, 0.24, 0.33], [2.1, 1.35, 0.6]];

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { GOOD_IDS, type Hold } from './goods';
 import {
-  FINERY_IDS, type FineryId, GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
+  FINERY_IDS, type FineryId, SHIP_SHAPE_IDS, type ShipShape, GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
 } from './parts';
 import type { Errand } from './errands';
 import type { PriceNote } from './prices';
@@ -35,6 +35,8 @@ export interface Pilot {
   heard: string[];
   /** Things to wear that this pilot has won. */
   finery: FineryId[];
+  /** Shapes for the ship that this pilot has won. */
+  shapes: ShipShape[];
   /** Companions hired, who only turn up for duels. */
   escort: Escort;
   /** How this pilot's duels have gone. */
@@ -53,7 +55,7 @@ export interface Pilot {
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {} };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {} };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -70,6 +72,7 @@ const progressFile = z.object({
       parts: z.record(z.enum(SLOTS), z.enum(PART_IDS)),
       gear: z.array(z.enum(GEAR_IDS)),
       finery: z.array(z.enum(FINERY_IDS)).default([]),
+      shape: z.enum(SHIP_SHAPE_IDS).default('standard'),
       colours: z.partialRecord(z.enum(PAINTED), colour),
     }),
     taken: z.array(z.string()).default([]),
@@ -82,6 +85,7 @@ const progressFile = z.object({
     following: z.string().nullable().default(null),
     heard: z.array(z.string()).default([]),
     finery: z.array(z.enum(FINERY_IDS)).default([]),
+    shapes: z.array(z.enum(SHIP_SHAPE_IDS)).default([]),
     escort: z.array(z.number().int().min(0).max(RANKS.length - 1)).max(MOST_COMPANIONS).default([]),
     score: score.default(noScore),
     rivals: z.record(z.string(), score).default({}),
@@ -143,6 +147,7 @@ export const parseProgress = (saved: unknown): Progress | null => {
     parts: { ...pilot.loadout.parts },
     gear: [...new Set(pilot.loadout.gear)].filter((id) => pilot.gear.includes(id)),
     finery: [...new Set(pilot.loadout.finery)].filter((id) => pilot.finery.includes(id)),
+    shape: pilot.shapes.includes(pilot.loadout.shape) ? pilot.loadout.shape : starter.shape,
     colours: { ...starter.colours, ...pilot.loadout.colours },
   };
   for (const slot of SLOTS) {

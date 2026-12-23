@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LEVELS } from './standing';
 import { GOOD_IDS } from './goods';
-import { FINERY_IDS, PRIZE_IDS } from './parts';
+import { FINERY_IDS, PRIZE_IDS, PRIZE_SHAPES } from './parts';
 
 /**
  * People, what they say, and the stories they are part of. A system file can hold these itself, and a dialogue file
@@ -22,6 +22,8 @@ const reward = z.strictObject({
   goods: z.strictObject({ good: z.enum(GOOD_IDS), count: z.int().min(1).max(20) }).optional(),
   /** Parts that are never sold. */
   part: z.enum(PRIZE_IDS).optional(),
+  /** Another shape for the ship. */
+  shape: z.enum(PRIZE_SHAPES).optional(),
   /** Something to wear. It changes nothing but how the ship looks. */
   finery: z.enum(FINERY_IDS).optional(),
   /** Puts a hidden place in this system on the charts. */
@@ -65,6 +67,10 @@ const step = z.discriminatedUnion('do', [
   z.strictObject({ ...common, do: z.literal('talk'), who: ref, nodes }),
   z.strictObject({ ...common, do: z.literal('go'), to: ref }),
   z.strictObject({ ...common, do: z.literal('bring'), who: ref, good: z.enum(GOOD_IDS), count: z.int().min(1).max(60) }),
+  /** Using the scanner close to something. */
+  z.strictObject({ ...common, do: z.literal('ping'), to: ref }),
+  /** Flying right past something, too fast for it to do anything about it. */
+  z.strictObject({ ...common, do: z.literal('zip'), to: ref }),
   /** Shooting down ships of a group, or of a whole faction. */
   z.strictObject({ ...common, do: z.literal('defeat'), group: ref.optional(), faction: id.optional(), count: z.int().min(1).max(20) }),
 ]);
@@ -176,7 +182,7 @@ export const storyProblems = (system: string, cast: Cast, known: { stations: str
       rewardProblems(label, at.reward);
       if (at.next && at.next !== 'end' && !ids.includes(at.next)) problems.push(`${label}: there is no step called ${at.next}`);
       if (at.do === 'talk' || at.do === 'bring') missing(label, at.who, people, 'person');
-      if (at.do === 'go') missing(label, at.to, known.places, 'place');
+      if (at.do === 'go' || at.do === 'ping' || at.do === 'zip') missing(label, at.to, known.places, 'place');
       if (at.do === 'talk') {
         problems.push(...talkProblems(label, at.nodes, ids));
         for (const n of at.nodes) {
