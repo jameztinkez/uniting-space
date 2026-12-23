@@ -163,6 +163,7 @@ export const FINERY = {
   propeller: { name: 'Propeller', note: 'It has no air to push against, and it spins anyway.' },
   bugle: { name: 'Bugle', note: 'Two navies played the same tune on it, on the same day, for the first time.' },
   plaster: { name: 'Sticking plaster', note: 'From the people of The Pieces, who know that it does not fix anything. It helps anyway.' },
+  doormat: { name: 'Welcome mat', note: 'The machines made four billion of these. This one is yours.' },
   bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

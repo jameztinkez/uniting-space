@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { carveOf, mouthsOf } from '../src/sim/carved';
 import { add, distance, length, normalize, scale, vec } from '../src/sim/math';
 import { cube, cubeHalf } from '../src/sim/shapes';
+import { heatAt } from '../src/sim/heat';
+import { LAMP, shineOf } from '../src/sim/stars';
+import { createUniverse, jump, rebuild } from '../src/sim/travel';
 import { HULK_STEP, ROCK_VARIANTS } from '../src/sim/world';
 import { load, placeOf, step, systems } from './routes';
 
@@ -68,5 +71,59 @@ describe('a cube planet', () => {
     expect(carve.free(vec(half, half * 0.8, 0))).toBeCloseTo(carve.free(vec(half, 0, 0)), 3);
     expect(carve.free(scale(normalize(vec(1, 1, 1)), 6001))).toBeGreaterThan(0);
     expect(carve.free(scale(normalize(vec(1, 1, 1)), 5700))).toBeLessThan(60);
+  });
+});
+
+describe('a sun with a switch', () => {
+  it('goes off and on again, and takes its heat with it', () => {
+    const def = named('welcome-home');
+    const world = load(def);
+    const close = () => {
+      world.ship.position = vec(0, 0, def.star.radius + 300);
+      world.ship.velocity = vec();
+    };
+    const seen: boolean[] = [];
+    let burnt = 0;
+    for (let i = 0; i < 60 * (LAMP.on + LAMP.off + 5); i++) {
+      // Only go near while it is off.
+      if (world.shine === 0) close();
+      else world.ship.position = vec(0, 40_000, 0);
+      const before = world.defences.hull + world.defences.shield;
+      for (const event of step(world)) if (event.type === 'lamp') seen.push(event.on);
+      if (world.shine === 0) burnt += Math.max(0, before - world.defences.hull - world.defences.shield);
+    }
+    expect(seen).toEqual([false, true]);
+    expect(burnt).toBe(0);
+    close();
+    expect(heatAt(world, world.ship.position)).toBeGreaterThan(0.5);
+  });
+
+  it('leaves every other star alone', () => {
+    for (const { star } of systems) if (star.look !== 'lamp') for (const t of [0, 90, 1000]) expect(shineOf(star, t)).toBe(star.look === 'dead' ? 0 : 1);
+  });
+});
+
+describe('a station that is always being rebuilt', () => {
+  it('is a different shape each time, and stays on the charts', () => {
+    const def = named('welcome-home');
+    let last = def;
+    let n = 0;
+    const roll = () => (n = (n * 7 + 3) % 11) / 11;
+    for (let i = 0; i < 20; i++) {
+      const next = rebuild(def, roll, last);
+      next.stations.forEach((s, k) => expect(s.design).not.toBe(last.stations[k]!.design));
+      last = next;
+    }
+    const other = named('the-pieces');
+    expect(rebuild(other, roll)).toBe(other);
+
+    const universe = createUniverse(systems, 'the-narrows', null, [], () => 0.99);
+    const [inn, out] = [def.wormholes.find((w) => w.id === 'front-door')!, named('the-narrows').wormholes.find((w) => w.id === 'slack-water')!];
+    const first = jump(universe, { system: def, wormhole: inn });
+    placeOf(first, 'reception').charted = true;
+    jump(universe, { system: named('the-narrows'), wormhole: out });
+    const second = jump(universe, { system: def, wormhole: inn });
+    expect(placeOf(second, 'reception').charted).toBe(true);
+    expect(second.def.stations[0]!.design).not.toBe(first.def.stations[0]!.design);
   });
 });

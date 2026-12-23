@@ -171,6 +171,7 @@ export class Sound {
       case 'dock-refused':
       case 'gear-refused':
         return this.play('refused');
+      case 'lamp':
       case 'turret':
         return this.play(event.on ? 'autopilotOn' : 'autopilotOff');
       case 'gear':

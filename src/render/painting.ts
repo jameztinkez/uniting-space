@@ -147,7 +147,35 @@ const ICE: [number, Rgb][] = [
 
 const paintPlanet = (planet: PlanetDef): Pixels => paintSphere(1024, paintOf(planet));
 
+/** Plain white, a little warmer here and cooler there. The panels themselves are too fine for a picture. */
+const panels = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  return (x, y, z) => mix([206, 216, 224], [240, 238, 232], noise(x * 2 + 9, y * 2 + 9, z * 2 + 9));
+};
+
+/** Bright bands of paint, turned on a lathe, with the grain showing through and a star at each end. */
+const wood = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  const paints: Rgb[] = [[204, 44, 34], [242, 188, 38], [34, 92, 188], [44, 146, 70], [236, 226, 204], [226, 116, 34]];
+  return (x, y, z) => {
+    const band = Math.floor((y + 1) * 4.5 + seed);
+    const edge = Math.abs(((y + 1) * 4.5 + seed) % 1 - 0.5);
+    const grain = noise(x * 5 + 9, y * 46 + 9, z * 5 + 9);
+    const turn = Math.atan2(z, x);
+    let colour = paints[((band % 6) + 6) % 6]!;
+    if (Math.abs(y) > 0.8) colour = Math.sqrt(1 - y * y) < 0.32 + 0.15 * Math.cos(turn * 5) ? paints[1]! : paints[0]!;
+    // Spots round every second band.
+    else if (band % 2 === 0 && Math.hypot((((turn / Math.PI) * 9) % 1 + 1) % 1 - 0.5, (((y + 1) * 4.5 + seed) % 1 - 0.5) * 0.7) < 0.26) colour = paints[4]!;
+    if (edge > 0.47) colour = [150, 104, 60];
+    // Worn back to the wood here and there.
+    const worn = noise(x * 9 + 30, y * 9 + 30, z * 9 + 30);
+    return mix(mix(colour, [190, 140, 86], smooth(0.7, 0.78, worn)), [70, 44, 26], (grain - 0.35) * 0.3);
+  };
+};
+
 const paintOf = (planet: PlanetDef): Paint => {
+  if (planet.skin === 'panels') return panels(planet.seed);
+  if (planet.skin === 'wood') return wood(planet.seed);
   const paints: Record<PlanetDef['kind'], () => Paint> = {
     terran: () => terran(planet.seed),
     desert: () => rocky(planet.seed, DESERT, 2.4),

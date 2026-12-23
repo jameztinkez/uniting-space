@@ -121,6 +121,7 @@ export class Hud {
   private readonly settings = el('settings');
   private readonly hurt = el('hurt');
   private readonly heat = el('heat');
+  private toldOfLamp = false;
   private readonly gale = el('gale');
   private readonly shelter = new Marker(el('markers'), 'shelter');
   private readonly stone = new Marker(el('markers'), 'stone');
@@ -396,6 +397,11 @@ export class Hud {
         return this.toast('', event.on ? 'Turret on. It will fire at anyone attacking you.' : 'Turret off.');
       case 'heat':
         return this.toast('Too close to the star', 'Its heat burns through your shield, then your hull. Turn away.');
+      case 'lamp':
+        // Once is enough. After that everybody knows.
+        if (!event.on && !this.toldOfLamp) this.toast('Lights out', `${this.world.def.star.name} has switched itself off. It will be back on in half a minute, and until then it is quite cold.`);
+        this.toldOfLamp = true;
+        return;
       case 'scorched':
         if (this.world.time > this.burntUntil) this.toast('Mind the walls', 'Every time you touch them, they burn you.');
         this.burntUntil = this.world.time + 20;

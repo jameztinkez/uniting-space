@@ -181,7 +181,8 @@
       "id": "slack-water",
       "name": "Slack Water",
       "description": "A quiet eddy off the racing line. Things drift out of it that nobody here has lost.",
-      "position": [90000, 0, -80000]
+      "position": [90000, 0, -80000],
+      "leadsTo": { "system": "welcome-home", "wormhole": "front-door" }
     }
   ],
   "holes": [

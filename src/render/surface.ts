@@ -34,6 +34,10 @@ vec2 plates(vec3 p) {
   vec3 a = abs(p);
   float m = max(a.x, max(a.y, a.z));
   vec2 q = a.x == m ? p.zy : a.y == m ? p.xz : p.xy;
+#ifdef VERTEXCOLOR
+  // Some things really are dice.
+  return q + (a.x == m ? 0.0 : a.y == m ? 88400.0 : 176800.0);
+#endif
   return q * length(p) / m + (a.x == m ? 0.0 : a.y == m ? 88400.0 : 176800.0);
 }
 // The same for boxes: straight onto whichever way each side faces.
@@ -50,6 +54,19 @@ float hash(vec2 p) {
 float seams(vec2 q, float size, float width, float foot) {
   vec2 d = abs(fract(q / size + 0.5) - 0.5) * size;
   return (1.0 - smoothstep(width, width + foot * 1.5, min(d.x, d.y))) * mix(width * 4.0 / size, 1.0, visible(size, foot));
+}
+// What machines draw on each side of something: grooves down the middle and round it (x), and a square of light (y).
+vec2 workLines(vec3 p, float foot) {
+  vec3 a = abs(p);
+  float m = max(a.x, max(a.y, a.z));
+  vec2 q = a.x == m ? a.yz : a.y == m ? a.xz : a.xy;
+  float outer = max(q.x, q.y);
+  float inner = min(q.x, q.y);
+  float soft = foot * 1.5;
+  float groove = max(1.0 - smoothstep(60.0, 60.0 + soft, inner), 1.0 - smoothstep(45.0, 45.0 + soft, abs(outer - m * 0.55)));
+  float light = 1.0 - smoothstep(38.0, 38.0 + soft, abs(outer - m * 0.24));
+  light = max(light, (1.0 - smoothstep(16.0, 16.0 + soft, abs(outer - m * 0.8))) * step(m * 0.3, inner));
+  return vec2(groove * step(m * 0.24, outer), light);
 }
 // Tilts the surface to match a height that varies across it.
 vec3 tilt(vec3 normal, vec3 at, float height) {
@@ -101,7 +118,7 @@ const DIFFUSE = `
   baseColor.rgb *= clamp(1.0 + shade, 0.5, 1.5);
 }
 #endif
-#ifdef SURFACE_HULL
+#if defined(SURFACE_HULL) || defined(SURFACE_WORKS)
 {
   float foot = length(fwidth(vLocal));
   vec2 q = plates(vLocal);
@@ -114,6 +131,9 @@ const DIFFUSE = `
   // Long stains, from more years than anyone has counted.
   shade *= 0.7 + 0.6 * grain(vLocal / 3100.0);
   baseColor.rgb *= shade;
+#ifdef SURFACE_WORKS
+  baseColor.rgb *= 1.0 - 0.8 * workLines(vLocal, foot).x;
+#endif
 }
 #endif
 #if defined(SURFACE_PANEL) || defined(SURFACE_WRECK) || defined(SURFACE_CITY)
@@ -259,7 +279,7 @@ const GLOW = `
   color.rgb = mix(color.rgb * (0.75 + 0.35 * bright), fire, near);
 }
 #endif
-#ifdef SURFACE_HULL
+#if defined(SURFACE_HULL) || defined(SURFACE_WORKS)
 {
   // Lit windows, gathered into districts.
   float foot = length(fwidth(vLocal));
@@ -267,7 +287,11 @@ const GLOW = `
   float district = smoothstep(0.55, 0.8, grain(vLocal / 1900.0 + 40.0));
   float lit = step(0.9, hash(floor(q / 28.0))) * step(max(abs(fract(q.x / 28.0) - 0.5), abs(fract(q.y / 28.0) - 0.5)), 0.22);
   float near = visible(28.0, foot);
+#ifdef SURFACE_WORKS
+  color.rgb += vec3(0.25, 0.85, 1.0) * (workLines(vLocal, foot).y + district * mix(0.03, lit, near) * 0.7);
+#else
   color.rgb += vec3(1.0, 0.72, 0.4) * district * mix(0.05, lit, near);
+#endif
 }
 #endif
 #ifdef SURFACE_PANEL
@@ -329,7 +353,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'core', 'cinder', 'flesh'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'works', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'core', 'cinder', 'flesh'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;

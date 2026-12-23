@@ -46,8 +46,11 @@ const star = z.strictObject({
   ...common,
   radius: z.number().min(1000).max(30_000),
   colour,
-  /** A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels. */
-  look: z.enum(['burning', 'dead']).default('burning'),
+  /**
+   * A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels.
+   * A lamp switches itself off for half a minute now and then.
+   */
+  look: z.enum(['burning', 'dead', 'lamp', 'clockwork']).default('burning'),
   tunnels: tunnels.default([]),
   /** For a dead star: how big the part in the middle is that still glows. */
   heart: z.number().min(0).max(3000).default(0),
@@ -85,6 +88,8 @@ const station = z.strictObject({
   design: z.enum(STATION_DESIGNS).default('wheel'),
   /** Degrees it is turned from facing +Z, for the way in. */
   turned: z.number().min(0).max(360).default(0),
+  /** The people who run it cannot leave it alone: it is a different shape every time a pilot comes back. */
+  rebuilt: z.boolean().default(false),
   /** Goods on sale here, at a low price. */
   sells: z.array(z.enum(GOOD_IDS)).max(8).optional(),
   /** Goods it pays extra for. */
@@ -304,6 +309,8 @@ export const planetSchema = z.strictObject({
   shape: z.enum(['ball', 'cube', 'broken']).default('ball'),
   /** For a broken planet: how big its core is. It burns whoever touches it. */
   heart: z.number().min(0).max(5000).default(0),
+  /** What it is covered in, if somebody made it. */
+  skin: z.enum(['natural', 'panels', 'wood']).default('natural'),
   rings: z.boolean().default(false),
   /** Set for planets with a surface to fly over. Gas planets have none. */
   land: land.optional(),
