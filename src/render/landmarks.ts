@@ -784,6 +784,45 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
     }
     for (const s of SIDES) for (let i = 0; i < 5; i++) m.ball(lamp, [s * 52, -80, 66 + i * 22], 6, [1, 1, 1], 8);
   },
+  /** A lion asleep on a flat rock, with its chin nearly on its paws. */
+  lion: (m) => {
+    const [gold, cream, mane, dark] = [m.stuff('gold', '#dca34e', null, 0.5), m.stuff('cream', '#f3dcae', null, 0.5), m.stuff('mane', '#7a3d17', null, 0.5), m.stuff('dark', '#4a2410', null, 0.2)];
+    const [tuft, rock, lamp, snore] = [m.stuff('tuft', '#96521f', null, 0.5), m.stuff('rock', '#a98462', 'stone', 0.14), m.lamp('lamp', '#ffe2a0'), m.lamp('snore', '#fff1cf')];
+    m.post(rock, [0, -102, 6], { top: 284, bottom: 250, tall: 40, sides: 9 });
+    m.box(rock, [0, -103, 6], [236, 37, 330]);
+    // The body, the haunches, and a tail that hangs over the edge.
+    m.ball(gold, [0, -26, -72], 140, [1, 0.88, 1.36], 24);
+    for (const s of SIDES) {
+      m.ball(gold, [s * 54, -46, -110], 96, [0.72, 0.86, 1.12], 18);
+      m.ball(gold, [s * 66, -72, -62], 34, [0.9, 0.62, 1.7], 14);
+      m.post(gold, [s * 64, -62, 58], { top: 30, bottom: 36, tall: 140, turn: [Math.PI / 2, 0, 0] });
+      m.ball(gold, [s * 66, -66, 136], 42, [1, 0.74, 1.2], 16);
+      for (const t of [-1, 0, 1]) m.ball(dark, [s * 66 + t * 9, -66, 159], 3.6, [0.6, 3, 1.4], 6);
+    }
+    for (let i = 0; i < 22; i++) m.ball(gold, [58 + i * 4, -66 - Math.max(0, i - 12) ** 2 * 0.64, -140 + i * 2.4], 16, [1, 1, 1], 10);
+    m.ball(mane, [146, -116, -88], 34, [0.8, 1.5, 0.8], 12);
+    // Two rows of mane, then the face.
+    for (const [of, many, near, far, z, wide] of [[mane, 17, 34, 84, 2, 34], [tuft, 15, 32, 70, 22, 27]] as const) for (let i = 0; i < many; i++) {
+      const [turn, long] = [((i + 0.5) / many) * Math.PI * 2, (far - near) * (0.9 + ((i * 7) % 5) * 0.05)];
+      m.post(of, [Math.sin(turn) * (near + long / 2), 20 + Math.cos(turn) * (near + long / 2), z], { top: 3, bottom: wide, tall: long, sides: 10, turn: [0, 0, -turn] });
+    }
+    m.ball(mane, [0, 20, 0], 108, [1, 1, 0.7], 20);
+    m.ball(gold, [0, 20, 30], 92, [1, 0.94, 0.86], 26);
+    for (const s of SIDES) {
+      m.ball(gold, [s * 36, 60, 24], 30, [1, 1, 0.5], 14);
+      m.ball(cream, [s * 11, 2, 72], 30, [1, 0.8, 0.9], 16);
+      // Shut tight.
+      for (let i = -3; i <= 3; i++) m.ball(dark, [s * (21 + i * 3), 28 + i * i * 0.45, 68.5 - Math.abs(21 + i * 3) * 0.12], 4.4, [1, 0.8, 0.9], 6);
+    }
+    m.ball(cream, [0, -10, 64], 26, [1, 0.7, 0.9], 14);
+    m.ball(dark, [0, 13, 82], 15, [1.25, 0.72, 0.7], 12);
+    // Snoring.
+    for (const [x, y, z, size] of [[58, 92, 50, 11], [80, 116, 44, 16], [108, 146, 36, 22]] as const) {
+      for (const up of SIDES) m.box(snore, [x, y + up * size / 2, z], [size, size * 0.2, size * 0.2]);
+      m.post(snore, [x, y, z], { top: size * 0.2, bottom: size * 0.2, tall: size * 1.35, sides: 8, turn: [0, 0, -Math.PI / 4] });
+    }
+    for (const s of SIDES) for (let i = 0; i < 4; i++) m.ball(lamp, [s * 36, -80, 96 + i * 22], 6, [1, 1, 1], 8);
+  },
   /** Letter bricks and a jack-in-the-box, on a rug. */
   toybox: (m) => {
     const rug = m.stuff('rug', '#3a6ea8', null, 0.2);

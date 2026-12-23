@@ -9,6 +9,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, clamp, length, normalize } from '../sim/math';
 import { createRng } from '../sim/rng';
+import { FIGURE_STARS } from '../sim/figures';
 import type { SystemDef } from '../sim/system';
 
 /** Stars and nebula that never get closer. Returns the meshes so they can be drawn first. */
@@ -49,6 +50,40 @@ export const buildSky = (scene: Scene, sky: SystemDef['sky'], nebula: Texture, p
     return mesh;
   };
   const meshes = [dome, layer('stars-small', 5000, 1.3, 0.9), layer('stars-large', 260, 2.4, 1)];
+  if (sky.figure) {
+    // High up ahead, looking along +Z, and rather larger than life.
+    const { stars, lines } = FIGURE_STARS[sky.figure];
+    const points = stars.map(([across, up]): [number, number, number] => {
+      const [turn, rise] = [across * 1.7 * Math.PI / 180, (up * 1.7 + 19) * Math.PI / 180];
+      return [Math.sin(turn) * Math.cos(rise) * 880, Math.sin(rise) * 880, Math.cos(turn) * Math.cos(rise) * 880];
+    });
+    {
+      const mesh = new Mesh('figure-lines', scene);
+      const data = new VertexData();
+      data.positions = lines.flatMap(([a, b]) => [...points[a]!, ...points[b]!]);
+      data.colors = lines.flatMap(() => [0.5, 0.42, 0.28, 1, 0.5, 0.42, 0.28, 1]);
+      data.indices = Array.from({ length: lines.length * 2 }, (_, i) => i);
+      data.applyToMesh(mesh);
+      const material = new StandardMaterial('figure-lines', scene);
+      material.emissiveColor = Color3.White();
+      material.disableLighting = true;
+      material.disableDepthWrite = true;
+      material.fillMode = Constants.MATERIAL_LineListDrawMode;
+      mesh.material = material;
+      meshes.push(mesh);
+    }
+    for (const [i, [, , bright]] of stars.entries()) {
+      const star = CreateSphere(`figure-star-${i}`, { diameter: 2.5 + bright * 4.5, segments: 6 }, scene);
+      star.position.set(...points[i]!);
+      star.bakeCurrentTransformIntoVertices();
+      const material = new StandardMaterial(`figure-star-${i}`, scene);
+      material.emissiveColor = new Color3(1, 0.95, 0.82);
+      material.disableLighting = true;
+      material.disableDepthWrite = true;
+      star.material = material;
+      meshes.push(star);
+    }
+  }
   for (const m of meshes) {
     m.infiniteDistance = true;
     m.alwaysSelectAsActiveMesh = true;

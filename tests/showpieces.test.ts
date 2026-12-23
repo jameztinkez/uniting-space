@@ -17,8 +17,11 @@ import { createUniverse, jump, rebuild } from '../src/sim/travel';
 import { HULK_STEP, ROCK_VARIANTS, type World, type WorldEvent, createWorld, knownPlaces } from '../src/sim/world';
 import { STARTER_SHIP } from '../src/sim/ship';
 import { labelOf } from '../src/ui/hud';
-import { answer, nodesOf, talesOf, topicsAt } from '../src/sim/stories';
+import { answer, deliver, nodesOf, stepStories, talesOf, topicsAt } from '../src/sim/stories';
 import { SHAPE_COLOURS, starterLoadout, statsFor } from '../src/sim/parts';
+import { levelWith } from '../src/sim/factions';
+import { createGroup } from '../src/sim/raiders';
+import { FIGURE_STARS } from '../src/sim/figures';
 import { repaint, reshape } from '../src/sim/market';
 import { load, placeOf, step, systems } from './routes';
 
@@ -558,5 +561,67 @@ describe('a system with a heart for a sun', () => {
 
   it('gives a shape to nobody who has not won it', () => {
     expect(reshape(load(def), 'sweetheart')).toBe(false);
+  });
+});
+
+describe('the little king', () => {
+  const def = named('leo');
+
+  it('is one jump from where everybody starts, and on the charts', () => {
+    const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id).map((w) => [s.id, w.hidden]));
+    expect(doors).toEqual([['first-light', false]]);
+  });
+
+  it('has the whole constellation in its sky', () => {
+    const { stars, lines } = FIGURE_STARS[def.sky.figure!];
+    expect(stars).toHaveLength(9);
+    expect(new Set(lines.flat()).size).toBe(stars.length);
+  });
+
+  it('is friendly to somebody who has only just started', () => {
+    const pride = def.factions.find((f) => f.id === 'the-pride')!;
+    expect(levelWith(load(def), pride)).toBe('friendly');
+    expect(def.raiders.some((r) => r.faction === pride.id)).toBe(true);
+  });
+
+  it('comes along with a pilot who has looked after him all day', () => {
+    const world = load(def);
+    world.tales = talesOf(systems);
+    const key = `${def.id}/${def.stories[0]!.id}`;
+    const now = () => world.pilot.stories[key]?.step;
+    const talk = (station: string): void => {
+      const topic = topicsAt(world, station).find((t) => t.kind === 'story' && t.tale.key === key)!;
+      let at: ReturnType<typeof answer> = nodesOf(topic)[0]!;
+      for (let n = 0; at && n < 20; n++) at = answer(world, topic, at.choices[0]!, []);
+    };
+    const beside = (id: string, gap: number, speed: number): void => {
+      const place = placeOf(world, id);
+      world.ship.position = add(place.position, vec(0, 0, -(place.radius + gap)));
+      world.ship.velocity = vec(speed, 0, 0);
+      world.ship.engineCut = true;
+    };
+    talk('the-big-nap');
+    expect(now()).toBe('roar');
+    beside('the-scratchings', 3000, 0);
+    step(world, { scan: true });
+    expect(now()).toBe('hyenas');
+    const [hyena] = createGroup({ id: 'lunch-thieves', name: 'Hyena', faction: 'the-cackle', count: 1, position: vec(0, 0, 0) });
+    const down = { type: 'raider-destroyed', raider: hyena!, bounty: 50 } as const;
+    stepStories(world, [down, down]);
+    expect(now()).toBe('safe');
+    talk('the-big-nap');
+    expect(now()).toBe('race');
+    beside('algieba', 900, 900);
+    step(world);
+    expect(now()).toBe('snack');
+    world.hold.food = 2;
+    const hungry = topicsAt(world, 'the-big-nap').find((t) => t.kind === 'story' && t.tale.key === key)!;
+    expect(deliver(world, hungry, [])).toBe(true);
+    expect(world.hold.food ?? 0).toBe(0);
+    expect(now()).toBe('nap');
+    talk('the-big-nap');
+    talk('the-big-nap');
+    expect(world.pilot.stories[key]!.done).toBe(true);
+    expect(world.pilot.finery).toContain('lion-cub');
   });
 });

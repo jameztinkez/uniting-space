@@ -344,6 +344,33 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
     for (let i = 0; i < 4; i++) w.pole(tail[i]!, tail[i + 1]!, 0.75 - i * 0.05, i === 3 ? white : black, 10);
     for (let i = 1; i < 5; i++) w.ball(tail[i]!, [0.72, 0.72, 0.72], i > 2 ? white : black);
   },
+  /** All mane at the front, and a tuft at the back. */
+  lions: (w) => {
+    const { hull: gold, patch: mane, trim } = w.paint;
+    // Two rows of mane, the back one longer.
+    for (const [many, out, z, thick] of [[13, 3.5, 2.7, 1.5], [11, 2.7, 3.5, 1.2]] as const) for (let i = 0; i < many; i++) {
+      const turn = (i / many) * Math.PI * 2;
+      const way = [Math.sin(turn), Math.cos(turn)] as const;
+      w.pole([way[0] * 1, 0.5 + way[1] * 1, z + 0.4], [way[0] * out, 0.5 + way[1] * out, z - 0.7], thick, mane, 7, 0.12);
+    }
+    w.ball([0, 0.5, 4], [3.3, 3.1, 3], gold);
+    w.ball([0, -0.1, 5.3], [1.9, 1.4, 1.5], gold);
+    w.ball([0, 0.35, 6], [0.8, 0.45, 0.4], mane);
+    w.ball([0, 0, -1.4], [3, 2.7, 8], gold);
+    for (const s of [1, -1]) {
+      w.ball([s * 1.35, 2.1, 3.9], [0.95, 0.95, 0.5], gold);
+      w.ball([s * 0.72, 0.95, 5.2], [0.55, 0.5, 0.4], trim);
+      w.ball([s * 0.72, 0.95, 5.37], [0.22, 0.3, 0.16], mane);
+      // Paws out in front, with a gun in each.
+      w.pole([s * 1.3, -1, 0.4], [s * 1.7, -1.7, 4.8], 1.05, gold, 10);
+      w.ball([s * 1.7, -1.7, 5], [1.4, 1.1, 1.7], gold);
+      w.ball([s * 1.5, -0.7, -3.8], [1.8, 2.3, 3.4], gold);
+      w.engine([s * 1.5, -0.8, -5.4], 0.95);
+    }
+    const tail: Point[] = [[0, 0.5, -5], [0, 1, -6.8], [0, 2.3, -8], [0, 3.8, -8.3]];
+    for (let i = 0; i < 3; i++) w.pole(tail[i]!, tail[i + 1]!, 0.45, gold, 8);
+    w.ball([0, 4.5, -8.2], [1.1, 1.9, 1.1], mane);
+  },
   /** Spires laid on their side, with pointed arches for wings. */
   gothic: (w) => {
     w.pod([0, 0, 5.6], 7, 0, 1.5, w.paint.hull, 6);

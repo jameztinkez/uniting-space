@@ -6,6 +6,7 @@ import { HOLE_REACH } from './holes';
 import { carvingsIn, isReachable } from './carved';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { NEST_REACH, TERRITORY } from './birds';
+import { FIGURES } from './figures';
 import type { GroundDef } from './ground';
 import { canLand, surfaceOf } from './surface';
 import { conversation, person, readRef, story, storyProblems } from './story-file';
@@ -376,7 +377,7 @@ export const planetSchema = z.strictObject({
   /** For a broken planet: how big its core is. It burns whoever touches it. */
   heart: z.number().min(0).max(5000).default(0),
   /** What it is covered in, if somebody made it. */
-  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football', 'cat', 'knee']).default('natural'),
+  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football', 'cat', 'knee', 'lion']).default('natural'),
   /** The colour of the patches on a football. */
   patches: colour.default('#1c1f24'),
   rings: z.boolean().default(false),
@@ -405,7 +406,8 @@ export const systemSchema = z.strictObject({
   /** How it looks, and how anything in it looks that belongs to nobody with a look of their own. */
   theme: z.enum(THEMES).optional(),
   /** `glow` is a second colour for the drifts behind the stars. */
-  sky: z.strictObject({ colour, glow: colour.optional(), seed }),
+  /** `figure` draws a constellation among the stars. */
+  sky: z.strictObject({ colour, glow: colour.optional(), seed, figure: z.enum(FIGURES).optional() }),
   spawn: z.strictObject({ position, facing: common.id }),
   star,
   factions: z.array(faction).max(6).default([]),

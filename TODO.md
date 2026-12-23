@@ -16,7 +16,6 @@ Nothing at the moment. Everything that was agreed on 23 December 2026 is in the 
 
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
-- [ ] A lion system called Leo, which is not hidden. Suggested: close to where everyone starts, with a sun called Regulus after the real star at the heart of the constellation, a station shaped like a sleeping lion, a pride of friendly ships and a cub to look after
 - [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
@@ -54,6 +53,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Leo: a golden system next to where everyone starts, with friendly lions, the real constellation in its sky, and a cub to look after
 - [x] Youw Velkome: a hidden system with a beating heart for a sun, run by cats, with a game to win and prizes that nobody can buy
 - [x] Story steps for scanning something close by, and for flying past something very fast. Players can use them in their own stories
 - [x] The first ship shape to win: a small, low, curvy one

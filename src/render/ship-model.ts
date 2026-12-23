@@ -100,6 +100,7 @@ const curvy = (scene: Scene, name: string, keys: number[][]): Mesh => {
 export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): PlayerShip => {
   const { gear, colours, finery } = loadout;
   const isCurvy = loadout.shape === 'sweetheart';
+  let bounce = (): void => {};
   // Prizes borrow the shape of a part on sale, and shine.
   const parts = Object.fromEntries(SLOTS.map((slot) => [slot, PARTS[loadout.parts[slot]].prize ?? loadout.parts[slot]])) as Loadout['parts'];
   const isPrize = (slot: Slot): boolean => PARTS[loadout.parts[slot]].prize !== undefined;
@@ -449,6 +450,38 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       for (let i = 0; i < 4; i++) add(CreateBox('scarf', { width: 0.75, height: 0.14, depth: 1 }, scene), cloth, side * (0.9 + i * 0.12), 1.5 + Math.sin(i * 1.3) * 0.16, 1.8 - i);
     }
   }
+  if (finery.includes('lion-cub')) {
+    const [gold, fluff, dark] = [paint(scene, 'ship-cub', '#e2ab58', 0.1), paint(scene, 'ship-cub-fluff', '#a3622a', 0.05), paint(scene, 'ship-cub-dark', '#2c170b', 0.4)];
+    for (const m of [gold, fluff]) m.emissiveColor = m.diffuseColor.scale(0.5);
+    const cub = new TransformNode('cub', scene);
+    cub.parent = root;
+    const part = (of: StandardMaterial, [x, y, z]: Point, [wide, tall, long]: Point): void => {
+      const ball = add(CreateSphere('cub', { segments: 8, diameter: 1 }, scene), of, x, y, z);
+      ball.scaling.set(wide, tall, long);
+      ball.parent = cub;
+    };
+    // A big head, big paws, not much mane yet, and a scarf in the colour of the pilot's choice.
+    part(gold, [0, 0, 0], [1.3, 1.25, 2.2]);
+    part(fluff, [0, 0.75, 1.05], [2.15, 2.1, 1.1]);
+    part(gold, [0, 0.75, 1.45], [1.75, 1.6, 1.5]);
+    part(gold, [0, 0.45, 2.1], [0.9, 0.65, 0.7]);
+    part(dark, [0, 0.66, 2.44], [0.36, 0.24, 0.2]);
+    part(trim, [0, 0.05, 0.75], [1.5, 0.5, 1.2]);
+    for (const s of [1, -1]) {
+      part(gold, [s * 0.72, 1.55, 1.3], [0.62, 0.62, 0.34]);
+      part(dark, [s * 0.4, 0.98, 2.08], [0.26, 0.34, 0.22]);
+      part(gold, [s * 0.55, -0.62, 1.1], [0.62, 0.55, 1]);
+      part(gold, [s * 0.55, -0.6, -0.8], [0.66, 0.6, 1]);
+    }
+    for (let i = 0; i < 5; i++) part(i === 4 ? fluff : gold, [0, 0.2 + i * 0.24, -1.1 - i * 0.28], i === 4 ? [0.55, 0.6, 0.55] : [0.24, 0.32, 0.4]);
+    // He can't keep still.
+    bounce = () => {
+      const t = performance.now() / 1000;
+      cub.position.set(6.6 + Math.sin(t * 0.7) * 0.7, 2.2 + Math.abs(Math.sin(t * 2.6)) * 1.1, 1 + Math.sin(t * 0.43) * 1.4);
+      cub.rotation.set(-Math.cos(t * 5.2) * 0.16, Math.sin(t * 0.9) * 0.3, Math.sin(t * 1.3) * 0.12);
+    };
+    bounce();
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);
@@ -460,6 +493,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
   return {
     root,
     setThrust(level, flicker) {
+      bounce();
       const length = 0.6 + level * 5.5 * (1 + flicker * 0.12);
       for (const f of flames) f.scaling.set(1 + level * 0.12, 1 + level * 0.12, length);
     },

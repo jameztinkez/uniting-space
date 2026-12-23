@@ -255,6 +255,36 @@ const cat = (seed: number): Paint => {
   };
 };
 
+/** A lion, looking along +Y like the cat. Its mane is not painted on. */
+const lion = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  const [gold, cream, brown]: Rgb[] = [[222, 164, 78], [246, 220, 170], [92, 48, 22]];
+  return (x, y, z) => {
+    const fur = layered(noise, 3, x * 14 + 60, y * 14 + 60, z * 14 + 60);
+    const coat = mix(gold!, [196, 132, 56], fur);
+    if (y < 0) return coat;
+    const [u, v] = [Math.abs(x), -z];
+    const near = (cu: number, cv: number, ru: number, rv: number): number => Math.hypot((u - cu) / ru, (v - cv) / rv);
+    let colour = mix(coat, cream!, smooth(1.15, 0.9, near(0.13, -0.36, 0.27, 0.22)));
+    colour = mix(colour, cream!, smooth(1.1, 0.8, near(0, -0.56, 0.2, 0.16)));
+    // A broad nose, with a paler bridge that runs up to the forehead.
+    colour = mix(colour, cream!, smooth(0.13, 0.07, u) * smooth(0.5, 0.2, v) * smooth(-0.2, -0.1, v) * 0.45);
+    colour = mix(colour, brown!, smooth(-0.01, 0.01, Math.min(-0.12 - v, (v + 0.27) * 1.15 - u)));
+    // Kind eyes, with a dark line round them and a bit of light in each.
+    const eye = near(0.31, 0.1, 0.12, 0.1);
+    colour = mix(colour, brown!, smooth(1.3, 1.18, eye));
+    colour = mix(colour, [238, 178, 52], smooth(1.03, 0.95, eye));
+    colour = mix(colour, [24, 14, 8], smooth(1.1, 0.95, near(0.31, 0.1, 0.06, 0.066)));
+    colour = mix(colour, [255, 255, 255], smooth(1.3, 0.7, near(0.335, 0.135, 0.024, 0.024)));
+    // A smile, and freckles where the whiskers start.
+    const lip = Math.abs(Math.hypot(u - 0.13, v + 0.33) - 0.13);
+    const line = Math.min(v < -0.35 ? lip : 1, v < -0.24 && v > -0.35 ? u : 1);
+    colour = mix(colour, brown!, smooth(0.022, 0.01, line));
+    for (const [cu, cv] of [[0.17, -0.31], [0.24, -0.34], [0.2, -0.38], [0.28, -0.29]] as const) colour = mix(colour, brown!, smooth(1.3, 0.8, near(cu, cv, 0.011, 0.011)));
+    return colour;
+  };
+};
+
 /** The front of a knee, looking along +Y, with a sticking plaster on it. */
 const knee = (seed: number): Paint => {
   const noise = createNoise(seed);
@@ -299,6 +329,7 @@ const paintOf = (planet: PlanetDef): Paint => {
   if (planet.skin === 'flesh') return flesh(planet.seed);
   if (planet.skin === 'eye') return eye(planet.seed);
   if (planet.skin === 'cat') return cat(planet.seed);
+  if (planet.skin === 'lion') return lion(planet.seed);
   if (planet.skin === 'knee') return knee(planet.seed);
   if (planet.skin === 'football') return football(planet.seed, planet.patches);
   if (planet.skin === 'wood') return planet.shape === 'cube' ? brick(planet.seed) : wood(planet.seed);

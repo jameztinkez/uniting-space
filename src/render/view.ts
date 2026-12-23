@@ -763,7 +763,7 @@ export class View {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    const isAwake = planet.skin === 'eye' || planet.skin === 'cat' || planet.skin === 'knee';
+    const isAwake = planet.skin === 'eye' || planet.skin === 'cat' || planet.skin === 'lion' || planet.skin === 'knee';
     if (isAwake) {
       surface.specularColor = new Color3(0.4, 0.4, 0.4);
       surface.specularPower = 90;
@@ -782,7 +782,7 @@ export class View {
     globe.material = surface;
     globe.parent = root;
     if (planet.skin === 'eye') return this.openEye(planet, root, globe);
-    if (planet.skin === 'cat' || planet.skin === 'knee') return this.faceShip(planet, root, globe);
+    if (planet.skin === 'cat' || planet.skin === 'lion' || planet.skin === 'knee') return this.faceShip(planet, root, globe);
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
     // Nobody puts air round something they have made.
@@ -806,7 +806,7 @@ export class View {
     }
   }
 
-  /** It turns to look at the ship. Cats have ears. */
+  /** It turns to look at the ship. Cats have ears, and lions have a mane as well. */
   private faceShip({ id, radius, skin }: PlanetDef, root: TransformNode, globe: Mesh): void {
     const neck = new TransformNode(`${id}-neck`, this.scene);
     neck.parent = root;
@@ -824,6 +824,34 @@ export class View {
         ear.material = of;
         ear.parent = neck;
       }
+    }
+    if (skin === 'lion') {
+      const [gold, ...manes] = ['#dca34e', '#7a3d17', '#96521f'].map((hex, i) => {
+        const fur = paint(this.scene, `${id}-fur-${i}`, hex, 0.05);
+        fur.emissiveColor = fur.diffuseColor.scale(0.3);
+        return fur;
+      });
+      const grow = (of: StandardMaterial, meshes: Mesh[]): void => {
+        const all = Mesh.MergeMeshes(meshes, true, true)!;
+        all.name = `${id}-mane`;
+        all.material = of;
+        all.parent = neck;
+      };
+      // Two rows of tufts, and none of them quite the same length.
+      for (const [row, [many, near, far, back, wide]] of ([[26, 0.7, 1.72, -0.22, 0.5], [23, 0.72, 1.46, 0.12, 0.42]] as const).entries()) grow(manes[row]!, Array.from({ length: many }, (_, i) => {
+        const [turn, long] = [((i + row / 2) / many) * Math.PI * 2, (far - near) * (0.86 + ((i * 7) % 5) * 0.07)];
+        const tuft = CreateCylinder('tuft', { height: radius * long, diameterTop: 0, diameterBottom: radius * wide, tessellation: 12 }, this.scene);
+        tuft.scaling.z = 0.6;
+        tuft.rotation.z = -turn;
+        tuft.position.set(Math.sin(turn) * radius * (near + long / 2), Math.cos(turn) * radius * (near + long / 2), radius * back);
+        return tuft;
+      }));
+      grow(gold!, [1, -1].map((side) => {
+        const ear = CreateSphere('ear', { diameter: radius * 0.56, segments: 16 }, this.scene);
+        ear.scaling.z = 0.45;
+        ear.position.set(side * radius * 0.72, radius * 0.76, radius * 0.3);
+        return ear;
+      }));
     }
     const wanted = new Quaternion();
     let last = 0;
