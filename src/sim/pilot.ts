@@ -37,6 +37,8 @@ export interface Pilot {
   finery: FineryId[];
   /** Shapes for the ship that this pilot has won. */
   shapes: ShipShape[];
+  /** How each shape was painted when the pilot last flew it. */
+  coats: Partial<Record<ShipShape, Partial<Loadout['colours']>>>;
   /** Companions hired, who only turn up for duels. */
   escort: Escort;
   /** How this pilot's duels have gone. */
@@ -55,7 +57,7 @@ export interface Pilot {
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {} };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {} };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -86,6 +88,7 @@ const progressFile = z.object({
     heard: z.array(z.string()).default([]),
     finery: z.array(z.enum(FINERY_IDS)).default([]),
     shapes: z.array(z.enum(SHIP_SHAPE_IDS)).default([]),
+    coats: z.partialRecord(z.enum(SHIP_SHAPE_IDS), z.partialRecord(z.enum(PAINTED), colour)).default({}),
     escort: z.array(z.number().int().min(0).max(RANKS.length - 1)).max(MOST_COMPANIONS).default([]),
     score: score.default(noScore),
     rivals: z.record(z.string(), score).default({}),

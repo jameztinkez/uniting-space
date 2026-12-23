@@ -151,7 +151,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     add(curvy(scene, 'body', SWEETHEART.body), coats.hull);
     // One long drop of glass, from the bonnet to the tail.
     add(CreateSphere('canopy', { segments: 16, diameter: 1 }, scene), glass, 0, 0.44, 0.1).scaling.set(2.05, 1.25, 5.8);
-    const [white, red] = [glow(scene, 'ship-headlamp', '#f4f8ff'), glow(scene, 'ship-tail-lamp', '#ff2f3f')];
+    const [white, gold] = [glow(scene, 'ship-headlamp', '#f4f8ff'), glow(scene, 'ship-tail-lamp', '#ffc94d')];
     for (const side of [1, -1]) {
       // Arches over where the wheels would be, haunches behind them, and lamps like half-closed eyes.
       add(CreateSphere('arch', { segments: 14, diameter: 1 }, scene), coats.hull, side * 1.3, 0.02, 3.5).scaling.set(1.35, 0.92, 3.6);
@@ -163,7 +163,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       sill.scaling.set(0.5, parts.hold === 'hold-30' ? 0.4 : parts.hold === 'hold-60' ? 0.62 : 0.85, 5.6);
       add(CreateSphere('scoop', { segments: 8, diameter: 1 }, scene), throatDark, side * 2.12, 0.16, -1.5).scaling.set(0.4, 0.5, 1.3);
     }
-    add(box(2.5, 0.09, 0.1), red, 0, 0.44, -6.42);
+    add(box(2.5, 0.09, 0.1), gold, 0, 0.44, -6.42);
     add(box(2.9, 0.1, 0.9), coats.wings, 0, 0.98, -5.9).rotation.x = 0.16;
     for (const side of [1, -1]) add(box(0.1, 0.4, 0.6), coats.wings, side * 0.95, 0.78, -5.8);
   } else add(hull(scene, 'body', [
@@ -269,7 +269,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
   if (isPrize('shield')) band(5, 0, 0.1, -0.2);
   if (isPrize('lasers')) for (const side of [1, -1]) for (const z of parts.lasers === 'lasers-twin' ? [1.8, 2.5, 3.2] : [4.6, 5.6, 6.6]) band(parts.lasers === 'lasers-twin' ? 1 : 0.62, side * wings.gun[0], wings.gun[1], wings.gun[2] + z);
   // Feisty parts wear their hearts where everybody can see them.
-  const love = glow(scene, 'ship-love', '#ff3355');
+  const love = glow(scene, 'ship-love', '#3f8cff');
   const heart = (size: number, x: number, y: number, z: number): void => {
     for (const side of [1, -1]) {
       const half = add(CreateSphere('heart', { segments: 8, diameter: 1 }, scene), love, x + side * size * 0.2, y, z);

@@ -813,7 +813,7 @@ export class View {
     neck.rotationQuaternion = Quaternion.Identity();
     globe.rotationQuaternion = Quaternion.Identity();
     if (skin === 'cat') {
-      const [fur, pink] = [paint(this.scene, `${id}-ear`, '#18181c', 0.05), paint(this.scene, `${id}-ear-inside`, '#d8707f', 0.05)];
+      const [fur, pink] = [paint(this.scene, `${id}-ear`, '#18181c', 0.05), paint(this.scene, `${id}-ear-inside`, '#e8a0b2', 0.05)];
       fur.emissiveColor = new Color3(0.02, 0.02, 0.024);
       pink.emissiveColor = pink.diffuseColor.scale(0.25);
       for (const side of [1, -1]) for (const [of, size, front] of [[fur, 1, 0], [pink, 0.66, 0.1]] as const) {

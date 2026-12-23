@@ -749,7 +749,7 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
   /** A black and white cat on a cushion, with a collar in the colours of the house. */
   cat: (m) => {
     const [black, white, cushion] = [m.stuff('black', '#17171b', null, 0.35), m.stuff('white', '#f3f3f1', null, 0.3), m.stuff('cushion', m.colour, null, 0.26)];
-    const [pink, eye, gold, lamp] = [m.stuff('pink', '#e0637a', null, 0.4), m.lamp('eye', '#dfe9dc'), m.lamp('gold', '#ffd36a'), m.lamp('lamp', '#ffffff')];
+    const [pink, eye, gold, lamp] = [m.stuff('pink', '#eda3b6', null, 0.4), m.lamp('eye', '#dfe9dc'), m.lamp('gold', '#ffd36a'), m.lamp('lamp', '#ffffff')];
     m.ball(cushion, [0, -102, 16], 100, [2.8, 0.44, 3], 20);
     m.box(cushion, [0, -102, 16], [246, 36, 266]);
     for (const [x, z] of CORNERS) m.ball(gold, [x * 126, -102, 16 + z * 136], 22);

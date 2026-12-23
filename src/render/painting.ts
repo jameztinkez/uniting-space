@@ -232,7 +232,7 @@ const football = (seed: number, patches: string): Paint => {
 /** A black and white cat, looking along +Y. Its forehead is towards -Z. */
 const cat = (seed: number): Paint => {
   const noise = createNoise(seed);
-  const [black, white, nose]: Rgb[] = [[20, 20, 24], [244, 244, 242], [214, 62, 84]];
+  const [black, white, nose]: Rgb[] = [[20, 20, 24], [244, 244, 242], [232, 146, 164]];
   return (x, y, z) => {
     const fur = noise(x * 40 + 60, y * 40 + 60, z * 40 + 60) * 0.12;
     if (y < 0) return mix(black!, white!, fur * 0.5);
@@ -333,7 +333,7 @@ const paintStar = ({ colour, look }: { colour: string; look?: SystemDef['star'][
   return paintSphere(512, (x, y, z) => {
     const cell = layered(noise, 4, x * 14 + 40, y * 14 + 40, z * 14 + 40);
     // A heart keeps to its own colour.
-    if (look === 'heart') return mix(mix(base, [120, 0, 30], 0.3), mix(base, [255, 190, 200], 0.35), smooth(0.25, 0.75, cell));
+    if (look === 'heart') return mix(mix(base, [0, 0, 0], 0.3), mix(base, [255, 255, 255], 0.35), smooth(0.25, 0.75, cell));
     return mix(mix(base, [255, 150, 60], 0.2), [255, 246, 226], smooth(0.2, 0.75, cell));
   });
 };

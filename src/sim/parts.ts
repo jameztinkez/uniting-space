@@ -226,12 +226,18 @@ export interface Loadout {
   colours: Record<Painted, string>;
 }
 
+/** The paint each shape comes in. The pilot can change all of it. */
+export const SHAPE_COLOURS: Record<ShipShape, Record<Painted, string>> = {
+  standard: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55', finery: '#8fe0ff' },
+  sweetheart: { hull: '#1746b8', wings: '#f2f4f8', hold: '#e2b23c', engine: '#f2f4f8', thrusters: '#ffd873', shield: '#e2b23c', lasers: '#e2b23c', turret: '#f2f4f8', finery: '#e2b23c' },
+};
+
 export const starterLoadout = (): Loadout => ({
   parts: Object.fromEntries(SLOTS.map((slot) => [slot, partsFor(slot)[0]!])) as Record<Slot, PartId>,
   gear: [],
   finery: [],
   shape: 'standard',
-  colours: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55', finery: '#8fe0ff' },
+  colours: { ...SHAPE_COLOURS.standard },
 });
 
 export const powerSupply = ({ parts }: Loadout): number => PARTS[parts.engine].power;
