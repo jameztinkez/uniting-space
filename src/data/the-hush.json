@@ -4,11 +4,12 @@
   "name": "The Hush",
   "author": "Uniting Space",
   "description": "An old red star, and the work of people who left without saying where.",
-  "sky": { "colour": "#8a4a2a", "seed": 733 },
+  "theme": "egyptian",
+  "sky": { "colour": "#8a4a2a", "glow": "#a8842c", "seed": 733 },
   "spawn": { "position": [71500, 5600, -29500], "facing": "dig-site-nine" },
   "factions": [
-    { "id": "the-scholars", "name": "The Scholars", "description": "They came to read The Hush. It is taking longer than they said it would.", "colour": "#b9a6ff", "starts": 5, "home": true, "ships": "Scholar", "abroad": [{ "faction": "lamp-keepers", "feeling": 20 }], "rivals": ["night-shift"] },
-    { "id": "night-shift", "name": "The Night Shift", "description": "They dig too, but only after the scholars have gone to bed.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Night Shift" }
+    { "id": "the-scholars", "name": "The Scholars", "description": "They came to read The Hush. It is taking longer than they said it would.", "colour": "#b9a6ff", "theme": "egyptian", "starts": 5, "home": true, "ships": "Scholar", "abroad": [{ "faction": "lamp-keepers", "feeling": 20 }], "rivals": ["night-shift"] },
+    { "id": "night-shift", "name": "The Night Shift", "description": "They dig too, but only after the scholars have gone to bed.", "colour": "#ff5a3c", "theme": "egyptian", "starts": -60, "home": true, "ships": "Night Shift" }
   ],
   "star": {
     "id": "old-ember",
@@ -109,10 +110,10 @@
       "id": "dig-site-nine",
       "name": "Dig Site Nine",
       "faction": "the-scholars",
-      "description": "Forty scholars, thirty theories. Sites one to eight are not discussed.",
+      "description": "The scholars came to dig up a small statue, and it kept getting bigger. Now they live in it. Land between the paws.",
       "position": [70000, 5200, -26000],
-      "design": "hangar",
-      "turned": 150,
+      "design": "sphinx",
+      "turned": 135,
       "sells": ["relics", "silicates"],
       "wants": ["food", "medicine", "machinery", "electronics"]
     },

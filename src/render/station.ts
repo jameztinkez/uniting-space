@@ -73,7 +73,7 @@ export const buildStationOf = (
   const hull = STATION_HULLS[design];
   if (!hull) return { root: buildStation(scene, name, theme), surfaces: [], spins: true };
   const root = new TransformNode(name, scene);
-  if (isLandmark(design)) return { root, surfaces: buildLandmark(scene, root, design, noise), spins: false };
+  if (isLandmark(design)) return { root, ...buildLandmark(scene, root, design, noise), spins: false };
   const style = theme && STYLES[theme];
   const { kit, surfaces } = buildHull(scene, root, hull, style ? style.plates : design === 'refinery' ? '#a39a8a' : '#a4a6a8', noise);
   const amber = glow(scene, `${name}-amber`, style?.lamp ?? '#ffb45e');

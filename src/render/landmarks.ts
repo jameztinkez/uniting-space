@@ -4,10 +4,11 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { COLUMNS, type Landmark, PASSAGE, ROOFS, SHARDS, STATION_HULLS, TIERS } from '../sim/hulls';
+import { ACACIAS, BUTTRESSES, COLUMNS, HUTS, type Landmark, PASSAGE, ROOFS, ROULETTE, SHARDS, STATION_HULLS, TIERS, TOWN } from '../sim/hulls';
 import { glow, paint } from './models';
 import { Kit } from './station';
 import { Surface, type SurfaceKind } from './surface';
@@ -19,6 +20,7 @@ interface Post { top: number; bottom: number; tall: number; sides?: number; turn
 class Mason {
   readonly surfaces: Surface[] = [];
   private readonly kit: Kit;
+  private readonly moving: { node: TransformNode; axis: 'y' | 'z'; rate: number; mason: Mason }[] = [];
 
   constructor(private readonly scene: Scene, private readonly root: TransformNode, private readonly noise: BaseTexture) {
     this.kit = new Kit(scene, root);
@@ -34,6 +36,15 @@ class Mason {
       surface.lit = 0;
       this.surfaces.push(surface);
     }
+    return material;
+  }
+
+  /** Light in the air, that can be seen through. */
+  haze(name: string, colour: string, alpha: number): StandardMaterial {
+    const material = this.lamp(name, colour);
+    material.alpha = alpha;
+    material.alphaMode = Constants.ALPHA_ADD;
+    material.backFaceCulling = false;
     return material;
   }
 
@@ -96,8 +107,23 @@ class Mason {
     return Math.PI / 2 - Math.atan2(far[1], far[0]);
   }
 
+  /** Something that turns, `rate` radians a second, round the point it is given. Build it as if that point were the middle. */
+  turning(at: Size, axis: 'y' | 'z', rate: number): Mason {
+    const node = new TransformNode(`${this.root.name}-turning-${this.moving.length}`, this.scene);
+    node.parent = this.root;
+    node.position.set(...at);
+    const mason = new Mason(this.scene, node, this.noise);
+    this.moving.push({ node, axis, rate, mason });
+    return mason;
+  }
+
   finish(): void {
     this.kit.finish();
+    for (const { mason } of this.moving) mason.finish();
+  }
+
+  tick(time: number): void {
+    for (const { node, axis, rate } of this.moving) node.rotation[axis] = (time * rate) % (Math.PI * 2);
   }
 }
 
@@ -368,12 +394,409 @@ const BUILD: Record<Landmark, (m: Mason) => void> = {
     m.box(red, [0, -69.6, 90], [66, 1, 66]);
     m.hoop(gold, [0, -69, 90], 52, 2);
   },
+
+  township: (m) => {
+    const plank = m.stuff('plank', '#8d6a48', 'panel', 0.22);
+    const dark = m.stuff('dark', '#5e432e', null, 0.2);
+    const roof = m.stuff('roof', '#6f4a3a', null, 0.2);
+    const paints = ['#a8492f', '#4f7a80', '#c39a4a'].map((c, i) => m.stuff(`paint-${i}`, c, null, 0.24));
+    const white = m.stuff('white', '#b3a88f', null, 0.26);
+    const lamp = m.lamp('lamp', '#ffc46a');
+    m.box(plank, [0, -60, 0], [310, 20, 500]);
+    m.box(dark, [0, -82, 0], [240, 24, 420]);
+    TOWN.forEach(([x, z, tall, deep], i) => {
+      const s = Math.sign(x);
+      const face = x - s * 36;
+      m.box(plank, [x, -50 + tall / 2, z], [70, tall, deep]);
+      // A front taller than the building behind it, with a sign across the top.
+      m.box(paints[i % 3]!, [face, -42 + tall / 2, z], [4, tall + 16, deep + 2]);
+      m.box(white, [face, -34 + tall, z], [5.4, 4, deep + 4]);
+      m.box(white, [face - s * 2.4, -46 + tall, z], [1, 9, deep * 0.62]);
+      // A porch on posts.
+      m.box(roof, [face - s * 9, -18, z], [18, 2.4, deep]);
+      for (const e of [-0.46, 0, 0.46]) m.box(white, [face - s * 16.6, -34, z + e * deep], [2, 32, 2]);
+      for (const e of [-0.3, 0.3]) {
+        m.box(lamp, [face - s * 2.3, -33, z + e * deep], [1, 17, 13]);
+        m.box(lamp, [face - s * 2.3, -4, z + e * deep], [1, 13, 11]);
+        m.ball(lamp, [face - s * 16.6, -21.5, z + e * deep], 4, [1, 1, 1], 6);
+      }
+      m.box(dark, [face - s * 2.3, -38, z], [1, 24, 13]);
+    });
+    // The town hall, with a clock and a bell.
+    m.box(white, [0, -6, -212], [112, 88, 58]);
+    m.gable(roof, [0, 38, -212], 122, 32, 62);
+    m.box(white, [0, 74, -212], [36, 76, 36]);
+    m.post(roof, [0, 124, -212], { top: 0, bottom: 44, tall: 28, sides: 4 });
+    m.post(lamp, [0, 90, -193.4], { top: 24, bottom: 24, tall: 1, sides: 20, turn: [Math.PI / 2, 0, 0] });
+    m.box(dark, [0, 94, -192.6], [2, 9, 0.6]);
+    m.box(dark, [3.4, 90, -192.6], [7, 2, 0.6]);
+    m.box(dark, [0, -34, -182.6], [22, 32, 1]);
+    for (const x of [-38, 38]) for (const y of [-28, 12]) m.box(lamp, [x, y, -182.6], [15, 20, 1]);
+    // The water tower.
+    for (const [x, z] of CORNERS) m.box(dark, [-112 + x * 25, -14, 172 + z * 25], [5, 72, 5]);
+    for (const y of [-26, 4]) for (const z of [-25, 25]) m.box(dark, [-112, y, 172 + z], [50, 3, 3]);
+    m.post(plank, [-112, 48, 172], { top: 74, bottom: 74, tall: 52, sides: 18 });
+    for (const y of [30, 48, 66]) m.hoop(dark, [-112, y, 172], 74, 2.6);
+    m.post(roof, [-112, 82, 172], { top: 0, bottom: 82, tall: 17, sides: 18 });
+    // The wind pump. It turns, though there is no wind.
+    for (const [x, z] of CORNERS) m.post(dark, [112 + x * 7.5, 30, 172 + z * 7.5], { top: 2.6, bottom: 4, tall: 160, sides: 4, turn: [-z * 0.03, 0, x * 0.03] });
+    for (let y = -30; y <= 90; y += 30) for (const z of [-7, 7]) m.box(dark, [112, y, 172 + z], [15, 2, 2]);
+    m.box(dark, [112, 122, 176], [5, 5, 26]);
+    m.box(paints[0]!, [112, 122, 156], [1.6, 22, 24]);
+    const fan = m.turning([112, 122, 190], 'z', 0.7);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      fan.post(white, [-Math.sin(a) * 27, Math.cos(a) * 27, 0], { top: 10, bottom: 4, tall: 28, sides: 3, turn: [0, 0, a] });
+    }
+    fan.hoop(dark, [0, 0, 0], 56, 1.6, true);
+    fan.ball(dark, [0, 0, 0], 10, [1, 1, 0.8], 8);
+    for (const [x, z] of CORNERS) m.ball(lamp, [x * 34, -47, 100 + z * 34], 5, [1, 1, 1], 6);
+    m.box(dark, [0, -49.6, 100], [60, 0.8, 60]);
+    for (let z = 150; z <= 240; z += 18) for (const s of SIDES) m.box(lamp, [s * 30, -49.4, z], [4, 1, 8]);
+  },
+
+  lighthouse: (m) => {
+    const rock = m.stuff('rock', '#6a6f72', 'rock', 0.18);
+    const quay = m.stuff('quay', '#86837a', 'stone', 0.22);
+    const white = m.stuff('white', '#bdb9ae', null, 0.3);
+    const red = m.stuff('red', '#b8322a', null, 0.32);
+    const slate = m.stuff('slate', '#3f5560', null, 0.24);
+    const lamp = m.lamp('lamp', '#fff0b4');
+    const green = m.lamp('green', '#6dffb0');
+    const beam = m.haze('beam', '#ffe9a8', 0.005);
+    m.box(quay, [0, -102, 40], [290, 18, 310]);
+    m.post(rock, [0, -134, -30], { top: 225, bottom: 120, tall: 46, sides: 8 });
+    for (const [x, z, w] of [[-96, -92, 52], [98, -96, 58], [58, -112, 46], [-54, -112, 44]] as const) m.ball(rock, [x, -88, z], w, [1, 0.7, 1], 3);
+    // Bands of red and white, narrower as they go up.
+    const width = (y: number): number => 92 - ((y + 93) / 270) * 32;
+    for (let i = 0; i < 6; i++) {
+      const [low, high] = [-93 + i * 45, -48 + i * 45];
+      m.post(i % 2 ? red : white, [0, (low + high) / 2, -100], { top: width(high), bottom: width(low), tall: 45, sides: 24 });
+      if (i > 0 && i < 6) m.box(lamp, [0, low + 22, -100 + width(low + 22) / 2], [8, 15, 2]);
+    }
+    m.box(slate, [0, -76, -53], [22, 34, 3]);
+    m.post(slate, [0, 182, -100], { top: 102, bottom: 84, tall: 8, sides: 24 });
+    m.hoop(white, [0, 199, -100], 98, 2);
+    for (let i = 0; i < 12; i++) m.box(white, [Math.sin(i * 0.524) * 49, 192, -100 + Math.cos(i * 0.524) * 49], [1.8, 14, 1.8]);
+    m.post(lamp, [0, 205, -100], { top: 40, bottom: 40, tall: 36, sides: 12 });
+    for (let i = 0; i < 6; i++) m.box(slate, [Math.sin(i * 1.047) * 21, 205, -100 + Math.cos(i * 1.047) * 21], [3, 38, 3]);
+    m.post(red, [0, 234, -100], { top: 5, bottom: 54, tall: 22, sides: 24 });
+    m.ball(red, [0, 246, -100], 9, [1, 1, 1], 8);
+    const light = m.turning([0, 206, -100], 'y', 0.45);
+    // Beams of different lengths, one inside another, so the light fades as it goes.
+    for (const s of SIDES) for (let long = 268; long > 30; long -= 18) light.post(beam, [s * (20 + long / 2), 0, 0], { top: 16 + long * 0.19, bottom: 16, tall: long, sides: 20, turn: [0, 0, -s * Math.PI / 2] });
+    // The keepers' cottages.
+    for (const [x, y, z, w, h, d] of [[-104, -68, -56, 66, 50, 84], [104, -70, -40, 62, 46, 70]] as const) {
+      m.box(white, [x, y - 6, z], [w, h - 12, d]);
+      m.gable(slate, [x, y + h / 2 - 13, z], w + 8, 26, d + 6);
+      m.box(red, [x + 16, y + h / 2 + 6, z - 14], [9, 20, 9]);
+      for (const e of [-0.27, 0.27]) m.box(lamp, [x + e * w, y - 6, z + d / 2 + 0.6], [12, 13, 1]);
+      for (const e of [-0.3, 0, 0.3]) m.box(lamp, [x - Math.sign(x) * (w / 2 + 0.6), y - 6, z + e * d], [1, 13, 12]);
+    }
+    // Harbour walls, with a light on the end of each. Red to one side and green to the other, as at sea.
+    for (const s of SIDES) {
+      m.box(quay, [s * 134, -80, 110], [22, 28, 170]);
+      m.post(s < 0 ? red : white, [s * 134, -48, 186], { top: 11, bottom: 15, tall: 36, sides: 12 });
+      m.ball(s < 0 ? lamp : green, [s * 134, -27, 186], 11, [1, 1, 1], 8);
+      for (let z = 40; z <= 160; z += 30) m.post(slate, [s * 116, -88, z], { top: 7, bottom: 5, tall: 10, sides: 8 });
+      // Boats pulled up beside the wall.
+      for (const [z, of] of [[64, red], [112, slate]] as const) {
+        m.ball(of, [s * 98, -87, z], 13, [1, 0.8, 2.4], 8);
+        m.post(white, [s * 98, -70, z], { top: 1.4, bottom: 1.4, tall: 30, sides: 5 });
+      }
+    }
+    m.hoop(lamp, [0, -92.4, 100], 72, 2.4);
+    for (let z = 145; z <= 190; z += 15) for (const s of SIDES) m.box(green, [s * 34, -92.4, z], [4, 1.4, 7]);
+  },
+
+  sphinx: (m) => {
+    const sand = m.stuff('sand', '#c9a565', 'stone', 0.2);
+    const pale = m.stuff('pale', '#e0c48a', null, 0.24);
+    const gold = m.stuff('gold', '#ecb63a', null, 0.42);
+    const blue = m.stuff('blue', '#1f56a8', null, 0.42);
+    const dark = m.stuff('dark', '#2a2018', null, 0.1);
+    const fire = m.lamp('fire', '#ffb75a');
+    const eye = m.lamp('eye', '#7fe8ff');
+    m.box(sand, [0, -130, 0], [300, 24, 540]);
+    m.box(sand, [0, -150, 0], [230, 16, 430]);
+    m.box(gold, [0, -121, 0], [303, 3, 543]);
+    // A lion lying down.
+    m.ball(sand, [0, -62, -140], 124, [1, 0.92, 1.85], 16);
+    m.box(sand, [0, -92, -140], [118, 52, 210]);
+    for (const s of SIDES) {
+      m.ball(sand, [s * 64, -80, -196], 88, [0.76, 0.94, 1.3], 14);
+      m.box(sand, [s * 80, -100, 113], [34, 36, 220]);
+      m.ball(sand, [s * 80, -99, 222], 37, [1, 1, 0.7], 10);
+      for (const x of [-9, 0, 9]) m.box(dark, [s * 80 + x, -104, 233.6], [1.6, 20, 3]);
+      m.box(gold, [s * 80, -100, 60], [36, 38, 8]);
+      m.box(blue, [s * 80, -100, 70], [36, 38, 5]);
+    }
+    m.post(sand, [0, -40, -20], { top: 84, bottom: 116, tall: 156, sides: 4 });
+    // A wide collar, then the face and the striped cloth round it.
+    for (let i = 0; i < 5; i++) m.post(i % 2 ? blue : gold, [0, 10 + i * 7, -14], { top: 100 - i * 5, bottom: 106 - i * 5, tall: 7, sides: 4 });
+    m.ball(pale, [0, 92, 6], 74, [0.94, 1.22, 0.94], 16);
+    m.post(pale, [0, 46, 0], { top: 44, bottom: 52, tall: 34, sides: 12 });
+    for (let i = 0; i < 12; i++) {
+      const y = 25 + i * 9.6;
+      m.box(i % 2 ? blue : gold, [0, y, -20], [130 - Math.max(0, i - 5) ** 2 * 1.2 - (i < 3 ? (3 - i) * 5 : 0), 9.8, 46]);
+    }
+    for (const s of SIDES) for (let i = 0; i < 7; i++) m.box(i % 2 ? blue : gold, [s * 44, 24 + i * 9.6, 10], [18, 9.8, 26]);
+    m.box(gold, [0, 128, 4], [76, 9, 70]);
+    m.ball(gold, [0, 134, -8], 66, [1, 0.6, 1], 12);
+    m.post(gold, [0, 138, 38], { top: 3, bottom: 8, tall: 26, sides: 8 });
+    m.ball(blue, [0, 150, 39], 9, [1, 1.3, 1], 8);
+    for (const s of SIDES) {
+      m.ball(eye, [s * 14, 100, 37.4], 9, [1.5, 0.7, 0.6], 8);
+      m.box(dark, [s * 15, 107, 38], [18, 2.4, 3]);
+      m.box(dark, [s * 25, 99, 33], [10, 2, 5]);
+    }
+    m.post(pale, [0, 90, 42], { top: 4, bottom: 11, tall: 20, sides: 4 });
+    m.box(dark, [0, 71, 37], [18, 2.4, 3]);
+    m.post(gold, [0, 40, 34], { top: 9, bottom: 13, tall: 32, sides: 8 });
+    // The door between the paws, with a bowl of fire each side.
+    m.box(gold, [0, -90, 38.6], [52, 58, 2]);
+    m.box(dark, [0, -94, 39.4], [40, 48, 2]);
+    m.box(fire, [0, -94, 40.6], [22, 40, 1]);
+    for (const s of SIDES) {
+      m.post(gold, [s * 44, -106, 52], { top: 14, bottom: 7, tall: 22, sides: 10 });
+      m.post(fire, [s * 44, -86, 52], { top: 0, bottom: 11, tall: 18, sides: 8 });
+      // Obelisks at the front corners.
+      m.box(sand, [s * 128, -110, 224], [38, 16, 38]);
+      m.post(sand, [s * 128, -16, 224], { top: 15, bottom: 23, tall: 172, sides: 4 });
+      m.post(gold, [s * 128, 80, 224], { top: 0, bottom: 15, tall: 20, sides: 4 });
+      for (let y = -80; y <= 50; y += 26) m.box(blue, [s * 128, y, 224], [21.4 - (y + 80) * 0.045, 4, 21.4 - (y + 80) * 0.045]);
+      for (let z = 80; z <= 250; z += 28) m.box(fire, [s * 46, -117.4, z], [4, 1.4, 9]);
+    }
+    m.hoop(gold, [0, -117.6, 140], 70, 2.6);
+  },
+
+  casino: (m) => {
+    const deck = m.stuff('deck', '#3d4060', 'panel', 0.2);
+    const dark = m.stuff('dark', '#1d1f33', null, 0.24);
+    const white = m.stuff('white', '#bdbbca', null, 0.5);
+    const crimson = m.stuff('crimson', '#c01c3c', null, 0.44);
+    const gold = m.stuff('gold', '#e8b440', null, 0.44);
+    const pink = m.lamp('pink', '#ff3fb4');
+    const cyan = m.lamp('cyan', '#38f0ff');
+    const yellow = m.lamp('yellow', '#ffe45c');
+    m.box(deck, [0, -110, 0], [340, 24, 420]);
+    m.box(dark, [0, -130, 0], [250, 16, 320]);
+    for (const [y, of] of [[-100, pink], [-119, cyan]] as const) {
+      for (const s of SIDES) {
+        m.box(of, [s * 170.6, y, 0], [2, 3, 422]);
+        m.box(of, [0, y, s * 210.6], [342, 3, 2]);
+      }
+    }
+    m.box(dark, [0, -10, -150], [210, 176, 90]);
+    m.box(dark, [0, 110, -150], [130, 64, 70]);
+    m.box(dark, [0, 162, -150], [80, 40, 50]);
+    // Lines of light up and round the tower.
+    for (const [w, d, low, high] of [[210, 90, -94, 78], [130, 70, 78, 142], [80, 50, 142, 182]] as const) {
+      for (const [x, z] of CORNERS) m.box(pink, [(x * w) / 2, (low + high) / 2, -150 + (z * d) / 2], [3, high - low, 3]);
+      for (const s of SIDES) {
+        m.box(cyan, [0, high, -150 + (s * d) / 2], [w, 3, 3]);
+        m.box(cyan, [(s * w) / 2, high, -150], [3, 3, d]);
+        for (let y = low + 16; y < high - 8; y += 16) for (let z = -d / 2 + 14; z <= d / 2 - 12; z += 18) m.box(yellow, [s * (w / 2 + 0.5), y, -150 + z], [1, 6, 9]);
+      }
+      for (let y = low + 16; y < high - 8; y += 16) for (let x = -w / 2 + 14; x <= w / 2 - 12; x += 20) m.box(yellow, [x, y, -150 - d / 2 - 0.5], [11, 6, 1]);
+    }
+    m.post(pink, [0, 210, -150], { top: 2, bottom: 8, tall: 56, sides: 8 });
+    for (const y of [192, 206, 220]) m.hoop(cyan, [0, y, -150], 30 - (y - 192) * 0.7, 2);
+    // The wheel, always turning.
+    const wheel = m.turning([0, ROULETTE.y, ROULETTE.z], 'z', 0.22);
+    const half = ROULETTE.across / 2;
+    wheel.post(gold, [0, 0, 0], { top: ROULETTE.across, bottom: ROULETTE.across, tall: 12, sides: 48, turn: [Math.PI / 2, 0, 0] });
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12;
+      wheel.post(i === 0 ? cyan : i % 2 ? crimson : dark, [-Math.sin(a) * half * 0.7, Math.cos(a) * half * 0.7, 6], { top: 23, bottom: 12, tall: half * 0.44, sides: 4, turn: [0, 0, a] });
+      wheel.ball(yellow, [-Math.sin(a) * half * 0.96, Math.cos(a) * half * 0.96, 6], 5, [1, 1, 1], 6);
+    }
+    wheel.ball(gold, [0, 0, 8], half * 0.62, [1, 1, 0.45], 14);
+    for (let i = 0; i < 2; i++) wheel.post(gold, [0, 0, 20], { top: 6, bottom: 6, tall: half * 0.8, sides: 8, turn: [0, 0, (i * Math.PI) / 2] });
+    m.ball(white, [70, ROULETTE.y + 66, ROULETTE.z + 14], 11, [1, 1, 1], 10);
+    // Two dice.
+    const spots = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, 1], [-1, 1], [1, -1]], [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]]];
+    for (const s of SIDES) {
+      const [x, y, z] = [s * 122, -65, 14];
+      m.box(s < 0 ? white : crimson, [x, y, z], [66, 66, 66]);
+      const ink = s < 0 ? dark : white;
+      for (const [a, b] of spots[s < 0 ? 4 : 1]!) m.ball(ink, [x + a! * 19, y + b! * 19, z + 33], 13, [1, 1, 0.2], 8);
+      for (const [a, b] of spots[s < 0 ? 2 : 5]!) m.ball(ink, [x + a! * 19, y + 33, z + b! * 19], 13, [1, 0.2, 1], 8);
+      for (const [a, b] of spots[s < 0 ? 3 : 2]!) m.ball(ink, [x - s * 33, y + b! * 19, z + a! * 19], 13, [0.2, 1, 1], 8);
+      for (const [a, b] of spots[s < 0 ? 1 : 3]!) m.ball(ink, [x + s * 33, y + b! * 19, z + a! * 19], 13, [0.2, 1, 1], 8);
+      // The arch.
+      m.box(dark, [s * 122, -30, 176], [26, 136, 26]);
+      for (const [a, b] of CORNERS) m.box(a * s < 0 ? cyan : pink, [s * 122 + a * 13, -30, 176 + b * 13], [2.4, 136, 2.4]);
+    }
+    m.box(dark, [0, 52, 176], [290, 32, 28]);
+    m.box(dark, [0, 80, 176], [130, 30, 16]);
+    for (const z of SIDES) {
+      for (const y of [36, 68]) m.box(pink, [0, y, 176 + z * 14], [292, 3, 2.4]);
+      for (let x = -132; x <= 132; x += 12) m.ball(yellow, [x, 52, 176 + z * 14.6], 6, [1, 1, 0.6], 6);
+      m.box(cyan, [0, 95, 176 + z * 8], [132, 3, 2.4]);
+      // Clubs, diamonds and so on would be hard to read from here, so: four diamonds.
+      for (const x of [-42, -14, 14, 42]) m.post(x % 4 ? pink : cyan, [x, 81, 176 + z * 8.4], { top: 11, bottom: 11, tall: 1.4, sides: 4, turn: [Math.PI / 2, Math.PI / 4, 0] });
+    }
+    m.hoop(cyan, [0, -97.4, 80], 78, 2.6);
+    m.hoop(pink, [0, -97.4, 80], 62, 2);
+    for (let z = 130; z <= 200; z += 14) for (const s of SIDES) m.box(yellow, [s * 38, -97.4, z], [4, 1.4, 7]);
+  },
+
+  lodge: (m) => {
+    const wood = m.stuff('wood', '#7a5636', 'panel', 0.22);
+    const mud = m.stuff('mud', '#c08a58', null, 0.24);
+    const thatch = m.stuff('thatch', '#c2a35a', 'rock', 0.26);
+    const leaf = m.stuff('leaf', '#6f8a35', 'rock', 0.26);
+    const hide = m.stuff('hide', '#e2b45c', null, 0.3);
+    const brown = m.stuff('brown', '#7d4524', null, 0.2);
+    const ivory = m.stuff('ivory', '#bfb59d', null, 0.34);
+    const lamp = m.lamp('lamp', '#ffc870');
+    m.box(wood, [0, -90, 0], [330, 16, 330]);
+    m.box(wood, [0, -112, 0], [210, 28, 210]);
+    // Roofs in layers, as thatch is laid.
+    const hut = (x: number, z: number, wide: number, wall: number, roof: number): void => {
+      m.post(mud, [x, -82 + wall / 2, z], { top: wide, bottom: wide, tall: wall, sides: 20 });
+      m.post(brown, [x, -78, z], { top: wide * 1.02, bottom: wide * 1.02, tall: 7, sides: 20 });
+      const layers = 4;
+      for (let i = 0; i < layers; i++) {
+        const [low, high] = [i / layers, (i + 1) / layers];
+        m.post(thatch, [x, -86 + wall + ((low + high) / 2) * roof, z], { top: wide * 1.42 * (1 - high) * 0.96, bottom: wide * 1.42 * (1 - low * 0.94), tall: roof / layers, sides: 20 });
+      }
+      m.post(brown, [x, -84 + wall + roof, z], { top: wide * 0.05, bottom: wide * 0.13, tall: wide * 0.12, sides: 8 });
+      for (let i = 0; i < 9; i++) {
+        const a = i * 0.698 + 0.35;
+        m.ball(lamp, [x + Math.sin(a) * wide * 0.5, -82 + wall * 0.52, z + Math.cos(a) * wide * 0.5], wide * 0.09, [1, 1.2, 1], 6);
+      }
+    };
+    hut(0, -80, 136, 62, 120);
+    m.box(brown, [0, -62, -12.6], [30, 40, 3]);
+    m.box(lamp, [0, -63, -11], [20, 34, 1.4]);
+    for (const [x, z] of HUTS) hut(x, z, 48, 32, 40);
+    for (const [x, z, wide, y] of ACACIAS) {
+      m.post(brown, [x, (y - 82) / 2, z], { top: 8, bottom: 14, tall: y + 82, sides: 8 });
+      for (const s of SIDES) m.post(brown, [x + s * wide * 0.16, y - 8, z], { top: 4, bottom: 6, tall: wide * 0.42, sides: 6, turn: [0, 0, -s * 0.95] });
+      m.ball(leaf, [x, y + 6, z], wide * 0.94, [1, 0.17, 1], 10);
+      m.ball(leaf, [x + 8, y + 14, z - 6], wide * 0.56, [1, 0.2, 1], 8);
+    }
+    // The giraffe.
+    const [gx, gz] = [128, 14];
+    for (const [x, z] of CORNERS) {
+      m.post(hide, [gx + x * 11, -53, gz + z * 25], { top: 10, bottom: 7, tall: 58, sides: 8 });
+      m.post(brown, [gx + x * 11, -80, gz + z * 25], { top: 8, bottom: 9, tall: 5, sides: 8 });
+    }
+    m.ball(hide, [gx, -8, gz], 38, [0.9, 1, 1.95], 14);
+    m.post(hide, [gx, 54, gz + 38], { top: 12, bottom: 25, tall: 122, sides: 10, turn: [0.2, 0, 0] });
+    m.post(brown, [gx, 58, gz + 30], { top: 3, bottom: 4, tall: 116, sides: 4, turn: [0.2, 0, 0] });
+    m.ball(hide, [gx, 118, gz + 54], 20, [0.9, 0.95, 1.4], 10);
+    m.ball(ivory, [gx, 113, gz + 66], 12, [0.95, 0.85, 1.3], 8);
+    for (const s of SIDES) {
+      m.post(hide, [gx + s * 4, 132, gz + 50], { top: 2, bottom: 3, tall: 13, sides: 6 });
+      m.ball(brown, [gx + s * 4, 139, gz + 50], 5, [1, 1, 1], 6);
+      m.post(hide, [gx + s * 13, 122, gz + 46], { top: 1, bottom: 7, tall: 15, sides: 5, turn: [0, 0, -s * 1.3] });
+      m.ball(lamp, [gx + s * 8.4, 121, gz + 58], 4, [1, 1, 1], 6);
+      // Patches.
+      for (const [y, z, w] of [[2, -18, 13], [-4, 2, 15], [4, 18, 13], [-14, -12, 10], [-13, 16, 11]] as const) m.ball(brown, [gx + s * 14, y - 6, gz + z], w, [0.5, 0.8, 1], 5);
+      for (let i = 0; i < 5; i++) m.ball(brown, [gx + s * (9.4 - i * 1.1), 14 + i * 20, gz + 30 + i * 4], 11 - i, [0.45, 1.1, 0.9], 5);
+    }
+    m.post(brown, [gx, -22, gz - 39], { top: 3, bottom: 6, tall: 34, sides: 5, turn: [0.15, 0, 0] });
+    // Two pairs of tusks, crossing over the way in.
+    for (const s of SIDES) {
+      const curve = Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 8) * 1.75;
+        return [s * (78 - (1 - Math.cos(a)) * 62), -82 + Math.sin(Math.min(a, 1.75)) * 112 + i * 1.6] as const;
+      });
+      for (let i = 0; i < 8; i++) {
+        const [[ax, ay], [bx, by]] = [curve[i]!, curve[i + 1]!];
+        const tall = Math.hypot(bx - ax, by - ay);
+        m.post(ivory, [(ax + bx) / 2, (ay + by) / 2, 150], { top: 15 - i * 1.6, bottom: 16.6 - i * 1.6, tall: tall + 2, sides: 12, turn: [0, 0, -Math.atan2(bx - ax, by - ay)] });
+      }
+      m.post(brown, [s * 78, -74, 150], { top: 19, bottom: 23, tall: 18, sides: 12 });
+      for (let z = -150; z <= 150; z += 25) m.box(wood, [s * 163, -74, z], [3, 18, 3]);
+      m.box(wood, [s * 163, -65, 0], [3, 3, 322]);
+      for (let z = 100; z <= 150; z += 25) m.box(lamp, [s * 34, -81.4, z], [4, 1.4, 8]);
+    }
+    m.hoop(lamp, [0, -81.6, 70], 72, 2.4);
+  },
+
+  cathedral: (m) => {
+    const stone = m.stuff('stone', '#6d6979', 'stone', 0.3);
+    const pale = m.stuff('pale', '#7f7888', null, 0.3);
+    const slate = m.stuff('slate', '#3c3f58', null, 0.24);
+    const candle = m.lamp('candle', '#ffd08a');
+    const glass = ([['ruby', '#ff4a6a'], ['azure', '#4f9dff'], ['amber', '#ffb43c'], ['violet', '#b06aff']] as const).map(([n, c]) => m.lamp(n, c));
+    m.box(stone, [0, -92, 0], [260, 24, 540]);
+    for (const s of SIDES) m.box(stone, [s * 76, 0, -26], [16, 160, 400]);
+    m.box(stone, [0, 0, -230], [168, 160, 16]);
+    m.box(stone, [0, 88, -26], [168, 16, 400]);
+    m.gable(slate, [0, 95, -26], 176, 60, 404);
+    // Tall windows down both sides, seen from inside and out, and thin columns between them.
+    for (const s of SIDES) {
+      BUTTRESSES.forEach((z, i) => {
+        for (const [x, of] of [[s * 67.4, 0], [s * 84.6, 1]] as const) {
+          for (const e of SIDES) m.box(glass[(i + of) % 4]!, [x, 6, z + 30 + e * 6], [1, 76, 9]);
+          m.post(glass[(i + of + 1) % 4]!, [x, 48, z + 30], { top: 23, bottom: 23, tall: 2, sides: 20, turn: [0, 0, Math.PI / 2] });
+        }
+        m.post(pale, [s * 63, 0, z], { top: 7, bottom: 7, tall: 160, sides: 10 });
+        // Ribs meeting under the roof.
+        m.post(pale, [s * 33, 66, z], { top: 5, bottom: 6, tall: 70, sides: 6, turn: [0, 0, s * 1.1] });
+        // A buttress outside, with a point on it.
+        m.box(stone, [s * 118, -36, z], [16, 92, 12]);
+        m.post(slate, [s * 118, 24, z], { top: 0, bottom: 14, tall: 28, sides: 4 });
+        m.post(stone, [s * 101, 22, z], { top: 8, bottom: 8, tall: 44, sides: 4, turn: [0, 0, s * 1.02] });
+        // Candles along the floor.
+        for (const e of [-14, 0, 14]) {
+          m.post(pale, [s * 54, -74 + Math.abs(e) * 0.2, z + 30 + e], { top: 3, bottom: 3, tall: 12, sides: 6 });
+          m.post(candle, [s * 54, -65 + Math.abs(e) * 0.2, z + 30 + e], { top: 0, bottom: 3.4, tall: 7, sides: 6 });
+        }
+      });
+      // The towers.
+      m.box(stone, [s * 90, 30, 200], [60, 220, 60]);
+      m.box(stone, [s * 90, 164, 200], [40, 52, 40]);
+      m.post(slate, [s * 90, 211, 200], { top: 0, bottom: 40, tall: 46, sides: 8 });
+      for (const [x, z] of CORNERS) {
+        m.box(pale, [s * 90 + x * 28, 30, 200 + z * 28], [8, 222, 8]);
+        m.post(slate, [s * 90 + x * 25, 156, 200 + z * 25], { top: 0, bottom: 11, tall: 32, sides: 4 });
+      }
+      for (const y of [-6, 60, 118]) for (const e of [-9, 9]) {
+        m.box(candle, [s * 90 + e, y, 230.6], [7, 38, 1]);
+        m.box(candle, [s * 120.6, y, 200 + e], [1, 38, 7]);
+      }
+      for (const e of [-7, 7]) m.box(candle, [s * 90 + e, 164, 220.6], [6, 28, 1]);
+      m.box(pale, [s * 60, -28, 218], [6, 108, 12]);
+    }
+    // The front, with a round window over the doors, and another at the far end.
+    m.box(stone, [0, 82, 196], [120, 104, 36]);
+    m.gable(stone, [0, 133, 196], 76, 30, 24);
+    for (const [z, turn] of [[214.6, 0], [-221.4, 0.2]] as const) {
+      const y = z > 0 ? 84 : 18;
+      m.hoop(pale, [0, y, z], 78, 6, true);
+      m.ball(glass[2]!, [0, y, z], 20, [1, 1, 0.1], 10);
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6 + turn;
+        m.ball(glass[i % 4]!, [Math.sin(a) * 24, y + Math.cos(a) * 24, z], 15, [0.75, 0.75, 0.12], 8);
+        m.ball(glass[(i + 2) % 4]!, [Math.sin(a + 0.26) * 34, y + Math.cos(a + 0.26) * 34, z], 9, [1, 1, 0.16], 8);
+      }
+    }
+    m.box(pale, [0, 28, 215], [124, 5, 6]);
+    m.box(stone, [0, 178, -60], [34, 66, 34]);
+    m.post(slate, [0, 240, -60], { top: 0, bottom: 34, tall: 60, sides: 8 });
+    for (const [x, z] of CORNERS) m.box(candle, [x * 8, 186, -60 + z * 17.4], [6, 28, 1]);
+    // The altar steps, thick with candles.
+    for (let i = 0; i < 3; i++) m.box(pale, [0, -77 + i * 6, -196 + (2 - i) * 7], [110, 6, 50]);
+    for (let i = 0; i < 15; i++) {
+      const tall = 10 + ((i * 7) % 5) * 5;
+      m.post(pale, [-49 + i * 7, -62 + tall / 2, -200 + (i % 3) * 7], { top: 3.4, bottom: 3.4, tall, sides: 6 });
+      m.post(candle, [-49 + i * 7, -58 + tall, -200 + (i % 3) * 7], { top: 0, bottom: 4, tall: 8, sides: 6 });
+    }
+    for (let z = -150; z <= 250; z += 26) for (const s of SIDES) m.box(candle, [s * 30, -79.4, z], [3, 1.2, 9]);
+    m.hoop(candle, [0, -79.6, 10], 72, 2);
+  },
 };
 
 /** A station that could only have been built by one sort of people. Its shape is in `sim/hulls.ts`, for ships to bump into. */
-export const buildLandmark = (scene: Scene, root: TransformNode, design: Landmark, noise: BaseTexture): Surface[] => {
+export const buildLandmark = (scene: Scene, root: TransformNode, design: Landmark, noise: BaseTexture): { surfaces: Surface[]; tick: (time: number) => void } => {
   const mason = new Mason(scene, root, noise);
   BUILD[design](mason);
   mason.finish();
-  return mason.surfaces;
+  return { surfaces: mason.surfaces, tick: (time) => mason.tick(time) };
 };

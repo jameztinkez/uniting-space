@@ -4,7 +4,7 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Needed for go-live
 
-- [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions) once `main` is ready. The workflow is waiting
+- [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions), then run the Website workflow once from the Actions tab
 - [ ] Choose a licence for the code, and for what players send in
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
@@ -18,7 +18,6 @@ Nothing at the moment.
 - [ ] Fly together in real time
 - [ ] Chat, perhaps through Discord or IRC
 - [ ] Link solar systems through friends
-- [ ] Themes for the other six systems: First Light, Lantern Reach, The Hush, The Narrows, The Menagerie and Evensong
 - [ ] In the designer: write small talk and stories with Claude's help
 
 ## Done
@@ -66,5 +65,6 @@ Nothing at the moment.
 - [x] Quicker buttons and lists when the mouse is free, and no more missed clicks on the map
 - [x] Themed solar systems: ice, fire, clouds, forest, Buddhist, Maya and Roman, each with its own stations, ships, skies and buildings. Three of them are new systems, which makes thirteen
 - [x] Every faction has a home system, and its ships visit other systems as enemies, neutrals or friends
+- [x] Themes for the other six systems: First Light (frontier), Lantern Reach (harbour), The Hush (ancient Egypt), The Narrows (neon), The Menagerie (safari) and Evensong (Gothic)
 - [x] Every story and conversation rewritten in direct, simple, natural English, and the dialogue tool told to write the same way
 - [x] Changing how factions get on: carry peace offers, spread rumours, finish stories, and be careful who you shoot

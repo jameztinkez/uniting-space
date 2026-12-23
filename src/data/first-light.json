@@ -4,12 +4,13 @@
   "name": "First Light",
   "author": "Uniting Space",
   "description": "A quiet system at the edge of the network, where new pilots earn their wings.",
-  "sky": { "colour": "#5a4a86", "seed": 71 },
+  "theme": "frontier",
+  "sky": { "colour": "#5a4a86", "glow": "#a8683a", "seed": 71 },
   "spawn": { "position": [38300, 2350, 16700], "facing": "concord-station" },
   "factions": [
-    { "id": "concord-league", "name": "Concord League", "description": "The towns of First Light, who keep the lanes open and the lights on.", "colour": "#6fb4ff", "starts": 5, "home": true, "ships": "League Envoy", "abroad": [{ "faction": "growers", "feeling": 30 }, { "faction": "lamp-keepers", "feeling": 35 }], "rivals": ["shoal-crew"] },
-    { "id": "deep-drillers", "name": "Deep Drillers", "description": "Miners and refiners. They mind their own business, and would like you to mind yours.", "colour": "#ffc76a", "starts": 0, "home": true, "ships": "Driller", "rivals": ["shoal-crew"] },
-    { "id": "shoal-crew", "name": "Shoal Crew", "description": "They live in the wrecks, and off everybody else.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Shoal Crew" }
+    { "id": "concord-league", "name": "Concord League", "description": "The towns of First Light, who keep the lanes open and the lights on.", "colour": "#6fb4ff", "theme": "frontier", "starts": 5, "home": true, "ships": "League Envoy", "abroad": [{ "faction": "growers", "feeling": 30 }, { "faction": "lamp-keepers", "feeling": 35 }], "rivals": ["shoal-crew"] },
+    { "id": "deep-drillers", "name": "Deep Drillers", "description": "Miners and refiners. They mind their own business, and would like you to mind yours.", "colour": "#ffc76a", "theme": "frontier", "starts": 0, "home": true, "ships": "Driller", "rivals": ["shoal-crew"] },
+    { "id": "shoal-crew", "name": "Shoal Crew", "description": "They live in the wrecks, and off everybody else.", "colour": "#ff5a3c", "theme": "frontier", "starts": -60, "home": true, "ships": "Shoal Crew" }
   ],
   "star": {
     "id": "solace",
@@ -196,8 +197,10 @@
       "id": "concord-station",
       "name": "Concord Station",
       "faction": "concord-league",
-      "description": "The meeting place for every crew in First Light.",
+      "description": "The main street of First Light, where every crew ends up sooner or later. The wind pump is only for show.",
       "position": [38800, 2300, 17500],
+      "design": "township",
+      "turned": 242,
       "sells": ["food", "medicine", "electronics"],
       "wants": ["iron", "titanium", "helium"]
     },

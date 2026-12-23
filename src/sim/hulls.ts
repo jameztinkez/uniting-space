@@ -313,8 +313,102 @@ const forum: Hull = {
   berth: vec(0, -28, 90),
 };
 
+/** The main street of a frontier town. Each building is [x, z, height, depth], and they face each other over the landing pad. */
+export const TOWN = [
+  [-112, -146, 78, 78], [-112, -62, 58, 78], [-112, 22, 70, 78], [112, -146, 62, 78], [112, -62, 84, 78], [112, 22, 56, 78],
+] as const;
+const township: Hull = {
+  blocks: [
+    box(0, -60, 0, 310, 20, 500), box(0, -82, 0, 240, 24, 420),
+    ...TOWN.flatMap(([x, z, tall, deep]) => [box(x, -50 + tall / 2, z, 70, tall, deep), box(x - Math.sign(x) * 36, -42 + tall / 2, z, 4, tall + 16, deep + 2)]),
+    // The town hall, across the far end.
+    box(0, -6, -212, 112, 88, 58), box(0, 74, -212, 36, 76, 36), box(0, 126, -212, 14, 28, 14),
+    // A water tower and a wind pump, either side of the way in.
+    box(-112, -14, 172, 56, 72, 56), box(-112, 56, 172, 76, 68, 76),
+    box(112, 30, 172, 26, 160, 26), box(112, 122, 190, 84, 84, 8),
+  ],
+  balls: [],
+  berth: vec(0, -10, 100),
+};
+
+/** A tall lighthouse on a rock, with a harbour wall round the landing pad. */
+const lighthouse: Hull = {
+  blocks: [
+    box(0, -102, 40, 290, 18, 310), box(0, -134, -30, 230, 46, 230),
+    box(0, -30, -100, 92, 126, 92), box(0, 80, -100, 76, 96, 76), box(0, 152, -100, 64, 50, 64),
+    box(0, 182, -100, 104, 8, 104), box(0, 206, -100, 54, 40, 54), box(0, 236, -100, 26, 22, 26),
+    box(-104, -68, -56, 66, 50, 84), box(104, -70, -40, 62, 46, 70),
+    ...[-134, 134].flatMap((x) => [box(x, -80, 110, 22, 28, 170), box(x, -48, 186, 16, 44, 16)]),
+  ],
+  balls: [],
+  berth: vec(0, -50, 100),
+};
+
+/** A stone lion with the head of a queen. Ships land between its paws. */
+const sphinx: Hull = {
+  blocks: [
+    box(0, -130, 0, 300, 24, 540), box(0, -150, 0, 230, 16, 430),
+    box(0, -62, -140, 126, 112, 230), box(-76, -78, -200, 44, 80, 110), box(76, -78, -200, 44, 80, 110),
+    box(0, -40, -20, 116, 156, 76),
+    box(0, 88, 0, 78, 100, 84), box(0, 78, -20, 136, 116, 48), box(0, 146, -6, 70, 18, 70),
+    ...[-80, 80].map((x) => box(x, -99, 118, 38, 38, 230)),
+    ...[-128, 128].flatMap((x) => [box(x, -110, 224, 38, 16, 38), box(x, -6, 224, 24, 192, 24)]),
+  ],
+  balls: [],
+  berth: vec(0, -76, 140),
+};
+
+/** A tower with a roulette wheel on the front of it, two dice, and an arch of lights to fly out through. */
+export const ROULETTE = { y: 74, z: -88, across: 200 };
+const casino: Hull = {
+  blocks: [
+    box(0, -110, 0, 340, 24, 420), box(0, -130, 0, 250, 16, 320),
+    box(0, -10, -150, 210, 176, 90), box(0, 110, -150, 130, 64, 70), box(0, 162, -150, 80, 40, 50), box(0, 210, -150, 10, 56, 10),
+    box(0, ROULETTE.y, ROULETTE.z, 176, 176, 18),
+    ...[-122, 122].flatMap((x) => [box(x, -64, 14, 68, 68, 68), box(x, -30, 176, 26, 136, 26)]),
+    box(0, 52, 176, 290, 32, 28), box(0, 80, 176, 130, 30, 16),
+  ],
+  balls: [],
+  berth: vec(0, -56, 80),
+};
+
+/** A great thatched roof on a platform, with smaller ones round it, two flat trees, and a giraffe to keep watch. */
+export const HUTS = [[-128, 112], [128, 112]] as const;
+export const ACACIAS = [[-134, 10, 128, 44], [-120, -128, 112, 74]] as const;
+const lodge: Hull = {
+  blocks: [
+    box(0, -90, 0, 330, 16, 330), box(0, -112, 0, 210, 28, 210),
+    box(0, -50, -80, 140, 64, 140), box(0, 2, -80, 176, 40, 176), box(0, 46, -80, 104, 48, 104), box(0, 88, -80, 40, 40, 40),
+    ...HUTS.flatMap(([x, z]) => [box(x, -64, z, 48, 36, 48), box(x, -34, z, 56, 28, 56)]),
+    ...ACACIAS.flatMap(([x, z, wide, y]) => [box(x, (y - 82) / 2, z, 12, y + 82, 12), box(x, y + 8, z, wide * 0.8, 20, wide * 0.8)]),
+    // The giraffe: legs, body, neck and head.
+    box(128, -52, 14, 34, 60, 62), box(128, -10, 14, 36, 36, 74), box(128, 58, 48, 18, 110, 20), box(128, 118, 62, 20, 20, 44),
+    // Tusks over the way in.
+    ...[-1, 1].flatMap((s) => [box(s * 70, -46, 150, 18, 72, 18), box(s * 56, 6, 150, 34, 40, 14), box(s * 24, 34, 150, 44, 20, 12)]),
+  ],
+  balls: [],
+  berth: vec(0, -42, 70),
+};
+
+/** A cathedral with its doors open. Ships fly in and land in the middle of it. */
+export const BUTTRESSES = [-170, -110, -50, 10, 70, 130] as const;
+const cathedral: Hull = {
+  blocks: [
+    box(0, -92, 0, 260, 24, 540),
+    ...[-76, 76].map((x) => box(x, 0, -26, 16, 160, 400)),
+    box(0, 88, -26, 168, 16, 400), box(0, 112, -26, 100, 34, 400), box(0, 138, -26, 40, 22, 400), box(0, 0, -230, 168, 160, 16),
+    // Two towers, and the wall between them over the doors.
+    ...[-90, 90].flatMap((x) => [box(x, 30, 200, 60, 220, 60), box(x, 164, 200, 40, 52, 40), box(x, 212, 200, 18, 50, 18)]),
+    box(0, 82, 196, 120, 104, 36), box(0, 146, 196, 60, 28, 24),
+    box(0, 184, -60, 34, 78, 34), box(0, 246, -60, 14, 50, 14),
+    ...BUTTRESSES.flatMap((z) => [-1, 1].flatMap((s) => [box(s * 118, -36, z, 16, 92, 12), box(s * 102, 22, z, 36, 14, 8)])),
+  ],
+  balls: [],
+  berth: vec(0, -38, 10),
+};
+
 /** One for each theme, for a faction to be proud of. */
-export const LANDMARKS = ['crystal', 'furnace', 'balloon', 'tree', 'pagoda', 'pyramid', 'forum'] as const;
+export const LANDMARKS = ['crystal', 'furnace', 'balloon', 'tree', 'pagoda', 'pyramid', 'forum', 'township', 'lighthouse', 'sphinx', 'casino', 'lodge', 'cathedral'] as const;
 export type Landmark = (typeof LANDMARKS)[number];
 export const isLandmark = (design: StationDesign): design is Landmark => (LANDMARKS as readonly string[]).includes(design);
 
@@ -322,9 +416,9 @@ export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city',
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
 /** The wheel spins, so ships are simply kept away from it. */
-export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port, crystal, furnace, balloon, tree, pagoda, pyramid, forum };
+export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port, crystal, furnace, balloon, tree, pagoda, pyramid, forum, township, lighthouse, sphinx, casino, lodge, cathedral };
 /** How far each station reaches from its middle. */
-export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540, crystal: 312, furnace: 285, balloon: 235, tree: 285, pagoda: 326, pyramid: 374, forum: 374 };
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540, crystal: 312, furnace: 285, balloon: 235, tree: 285, pagoda: 326, pyramid: 374, forum: 374, township: 306, lighthouse: 300, sphinx: 345, casino: 300, lodge: 262, cathedral: 334 };
 
 /** Something with a hull, somewhere in space. */
 export interface Solid {
