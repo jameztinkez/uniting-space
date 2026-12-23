@@ -33,7 +33,9 @@ Showpiece solar systems:
 
 - [ ] Several new ones, on top of the thirteen we have
 - [ ] A maze of tunnels through a plasma cloud. The autopilot can fly it, but bandits lie in wait and touching the plasma does damage. Good loot inside for those who take the risk
-- [ ] To decide: what the other showpieces are
+- [ ] A dead sun: a dark, rocky star that gives no light or heat, so pilots can fly right up to it, and perhaps land on it or go inside
+- [ ] A machine system, built by an AI. Everything in it is artificial and found nowhere else
+- [ ] To decide: which others to make. Suggested by Claude and not agreed yet: a graveyard of giant ships, a broken planet, a living system, a sun being stolen, a system frozen in the middle of an explosion, a toy system, a system of mirrors, and an ocean with no planet
 
 Exploring:
 
