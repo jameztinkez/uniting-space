@@ -14,6 +14,11 @@ Nothing at the moment. Everything that was agreed on 23 December 2026 is in the 
 
 ## Being refined
 
+- [ ] Stories with something wise at the heart of them, as well as the fun ones we have now (which stay as they are):
+  - Lotus Rise, the Buddhist system: mindfulness and meditation, as part of the story
+  - Leo: being brave, and following your heart
+  - Youw Velkome: love and fun
+  - A new Krishna system: oneness, and how everything is connected. People still follow this faith, so it should be warm and respectful, and nobody holy gets shot at
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
 - [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
