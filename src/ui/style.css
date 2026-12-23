@@ -332,6 +332,8 @@ body.paused .toast { animation-play-state: paused; }
   background: linear-gradient(90deg, rgb(5 6 11 / 0.86), rgb(5 6 11 / 0.1) 70%); }
 #title h1 { font-size: clamp(3.4rem, 9vw, 7.5rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.01em; }
 #title p { margin: 14px 0 34px; font-size: 1.3rem; color: var(--dim); max-width: 32ch; }
+#title #credit { position: absolute; left: 8vw; bottom: 24px; margin: 0; font-size: 1.1rem; }
+@media (max-height: 700px) { #title #credit { position: static; margin-top: 18px; } }
 #title .actions { align-self: flex-start; display: grid; gap: 12px; }
 #title .actions button { padding: 12px 40px; border: 0; border-radius: 3px; background: var(--amber); color: #14100a; font: inherit; font-size: 1.4rem; font-weight: 600; cursor: pointer; }
 #restart, #design, #others, #source { align-self: flex-start; margin-top: 18px; padding: 4px 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; cursor: pointer; }
