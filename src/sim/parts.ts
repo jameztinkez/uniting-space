@@ -113,6 +113,10 @@ export const PARTS = define({
     slot: 'shield', name: 'Verger', price: 0, power: 4, prize: 'shield-bulwark', note: 'Old, and very strict about what it lets through.',
     apply: (s) => { s.shield *= 2.7; s.shieldRecharge *= 2; s.shieldDelay *= 0.7; },
   },
+  'shield-ember': {
+    slot: 'shield', name: 'Ember', price: 0, power: 3, prize: 'shield-reinforced', note: 'It goes out, and then it comes straight back on again.',
+    apply: (s) => { s.shield *= 2; s.shieldRecharge *= 3.2; s.shieldDelay *= 0.45; },
+  },
   'lasers-answer': {
     slot: 'lasers', name: 'Answer', price: 0, power: 4, prize: 'lasers-lance', note: 'Fires sooner after every shot than the last people to see it expected.',
     apply: (s) => { s.laser.damage *= 1.9; s.laser.interval *= 0.82; s.laser.range *= 1.3; s.laser.speed *= 1.2; },
@@ -137,7 +141,7 @@ type PartBase = 'wings-broad' | 'hold-110' | 'lasers-twin' | 'engine-colossus' |
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as [PartId, ...PartId[]];
 export const partsFor = (slot: Slot): PartId[] => PART_IDS.filter((id) => PARTS[id].slot === slot);
-export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'lasers-answer', 'wings-heron', 'hold-pocket', 'lasers-wasp'] as const satisfies readonly PartId[];
+export const PRIZE_IDS = ['engine-lodestar', 'wings-umbra', 'hold-lamplighter', 'thrusters-comet', 'shield-verger', 'shield-ember', 'lasers-answer', 'wings-heron', 'hold-pocket', 'lasers-wasp'] as const satisfies readonly PartId[];
 
 /** Things to wear, which change nothing but how the ship looks. All of them are won. */
 export const FINERY = {

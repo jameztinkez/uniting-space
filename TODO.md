@@ -14,7 +14,6 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A dead sun: a dark, rocky star with no light or heat, with tunnels into it and something still warm deep inside
 - [ ] A ship graveyard: hundreds of dead warships from one old battle. A few still think the war is on
 - [ ] A broken planet, with cities clinging to the pieces and gaps to fly through
 - [ ] A machine system, built by an AI for people who never came. Everything in it is artificial and found nowhere else
@@ -57,6 +56,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Last Ember, a dead sun: black rock with no light but the ship's own, tunnels to dig into, and something still warm in the middle. Dead stars are in the designer too
 - [x] Who made it, on the front screen
 - [x] The Tangle: a maze of tunnels through a ball of burning plasma. The autopilot flies it slowly, and hands over the controls when bandits attack. Two wrecks full of loot inside, and a station in the middle. In the designer, this is a ball of tunnels, in plasma, rock or flesh
 - [x] Hidden objects, two in every system, that never show on a map or a scan. A signal gets stronger and quicker as you get closer. They give money, goods, three new rare parts and three new decorations

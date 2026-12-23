@@ -1,0 +1,213 @@
+{
+  "formatVersion": 1,
+  "id": "last-ember",
+  "name": "Last Ember",
+  "author": "Uniting Space",
+  "description": "The star here went out four thousand years ago. All that is left is a ball of black rock, and it is dark everywhere. Switch your lights on.",
+  "theme": "gothic",
+  "sky": {
+    "colour": "#1c2030",
+    "glow": "#43201c",
+    "seed": 909
+  },
+  "spawn": {
+    "position": [11790, 14736, -19897],
+    "facing": "pilot-light"
+  },
+  "star": {
+    "id": "the-ember",
+    "name": "The Ember",
+    "description": "It used to be a sun. You can fly right up to it now. The miners say that the middle is still warm.",
+    "position": [0, 0, 0],
+    "radius": 15000,
+    "colour": "#ff6a2a",
+    "look": "dead",
+    "tunnels": [
+      {"path": [[-5150, -5670, -2880], [-3000, -7950, 280], [-80, -7810, 1610]], "bore": 430},
+      {"path": [[-5150, -5670, -2880], [-7130, -6090, 80], [-8390, -7610, 3460]], "bore": 430},
+      {"path": [[-8390, -7610, 3460], [-7680, -6910, 6670], [-4580, -6280, 9340]], "bore": 430},
+      {"path": [[-4580, -6280, 9340], [-810, -3830, 7610], [480, -1120, 6270]], "bore": 430},
+      {"path": [[480, -1120, 6270], [-1210, 4250, 3440], [-570, 6460, 3810]], "bore": 430},
+      {"path": [[-570, 6460, 3810], [20, 6370, 5880], [-1380, 6640, 8730]], "bore": 430},
+      {"path": [[-570, 6460, 3810], [220, 5470, -4190], [2110, 3940, -8500]], "bore": 430},
+      {"path": [[480, -1120, 6270], [1160, -1790, 3870], [0, 0, 0]], "bore": 430},
+      {"path": [[-80, -7810, 1610], [-3890, -6210, 5990], [-4580, -6280, 9340]], "bore": 430},
+      {"path": [[-5150, -5670, -2880], [-1910, 1520, -7530], [2110, 3940, -8500]], "bore": 430},
+      {"path": [[-80, -7810, 1610], [-3820, 1760, 2430], [-1380, 6640, 8730]], "bore": 430},
+      {"path": [[-4580, -6280, 9340], [-6630, -3060, 13150]], "bore": 430},
+      {"path": [[-8390, -7610, 3460], [-10370, -10280, 3590]], "bore": 430},
+      {"path": [[-1380, 6640, 8730], [1160, 10890, 10310]], "bore": 430},
+      {"path": [[2110, 3940, -8500], [6690, 7340, -11290]], "bore": 430},
+      {"path": [[0, 0, -300], [0, 0, 0], [0, 0, 300]], "bore": 1500},
+      {"path": [[-5150, -5670, -3180], [-5150, -5670, -2880], [-5150, -5670, -2580]], "bore": 2200},
+      {"path": [[-80, -7810, 1310], [-80, -7810, 1610], [-80, -7810, 1910]], "bore": 1500},
+      {"path": [[2110, 3940, -8800], [2110, 3940, -8500], [2110, 3940, -8200]], "bore": 1500},
+      {"path": [[480, -1120, 5970], [480, -1120, 6270], [480, -1120, 6570]], "bore": 1500},
+      {"path": [[-570, 6460, 3510], [-570, 6460, 3810], [-570, 6460, 4110]], "bore": 1500},
+      {"path": [[-4580, -6280, 9040], [-4580, -6280, 9340], [-4580, -6280, 9640]], "bore": 1500},
+      {"path": [[-1380, 6640, 8430], [-1380, 6640, 8730], [-1380, 6640, 9030]], "bore": 1500},
+      {"path": [[-8390, -7610, 3160], [-8390, -7610, 3460], [-8390, -7610, 3760]], "bore": 1500}
+    ],
+    "heart": 520
+  },
+  "factions": [
+    {
+      "id": "cinder-hands",
+      "name": "The Cinder Hands",
+      "description": "Miners who dig coal out of a dead star. They work in the dark, they talk in the dark, and they are very hard to surprise.",
+      "colour": "#ffb347",
+      "theme": "frontier",
+      "starts": 10,
+      "home": true,
+      "ships": "Cinder lorry",
+      "abroad": [
+        {"faction": "threadkeepers", "feeling": 25}
+      ],
+      "rivals": ["the-unlit"]
+    },
+    {
+      "id": "the-unlit",
+      "name": "The Unlit",
+      "description": "They fly with every light off. Most people only find out about them when the shooting starts.",
+      "colour": "#8a2433",
+      "theme": "gothic",
+      "starts": -75,
+      "home": true,
+      "ships": "Unlit",
+      "rivals": ["cinder-hands"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "cold-supper",
+      "name": "Cold Supper",
+      "description": "It was a green world once. The tables are still laid in some of the houses.",
+      "position": [52000, 3000, -46000],
+      "kind": "ice",
+      "radius": 7000,
+      "seed": 41
+    },
+    {
+      "id": "stove",
+      "name": "Stove",
+      "description": "The only warm place for miles. Its own fires never went out, so everybody comes here on their day off.",
+      "position": [-64000, -2000, -34000],
+      "kind": "lava",
+      "radius": 5200,
+      "seed": 77
+    }
+  ],
+  "stations": [
+    {
+      "id": "pilot-light",
+      "name": "Pilot Light",
+      "description": "A lighthouse that points at a dead star. If you can see it, you are not lost yet.",
+      "position": [9788, 10739, -16518],
+      "faction": "cinder-hands",
+      "design": "lighthouse",
+      "sells": ["iron", "silicates", "machinery"],
+      "wants": ["food", "medicine", "water", "electronics"]
+    },
+    {
+      "id": "the-snug",
+      "name": "The Snug",
+      "description": "A pub at the end of a mine. It has the best fire in the system, and people queue for the chair next to it.",
+      "position": [-80, -7810, 1610],
+      "faction": "cinder-hands",
+      "design": "refinery",
+      "sells": ["titanium", "crystals"],
+      "wants": ["food", "water", "medicine"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-clinker",
+      "name": "The Clinker",
+      "description": "Burnt lumps that came off the star as it cooled.",
+      "position": [24000, -4000, 52000],
+      "radius": 5200,
+      "count": 420,
+      "rockSize": [15, 130],
+      "yields": ["iron", "titanium", "silicates"],
+      "colour": "#4d4644",
+      "seed": 13
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "string-door",
+      "name": "The String Door",
+      "description": "Somebody has tied a red thread to it. It is the brightest thing here.",
+      "position": [-20000, 6000, 82000],
+      "leadsTo": {"system": "the-tangle", "wormhole": "dark-door"}
+    },
+    {
+      "id": "the-low-door",
+      "name": "The Low Door",
+      "description": "You feel as though you ought to duck.",
+      "position": [80000, -4000, 16000],
+      "leadsTo": {"system": "evensong", "wormhole": "ember-door"}
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "number-nine",
+      "name": "Number Nine",
+      "description": "A mining ship that went in for one more load. Something on board is still going bang, bang, bang.",
+      "position": [-5150, -5670, -2880],
+      "turned": 25,
+      "cargo": ["titanium", "crystals", "relics"],
+      "credits": 5600,
+      "log": "Pump running. Heart holding. If I nod off, somebody please put another shovel on."
+    }
+  ],
+  "raiders": [
+    {
+      "id": "mouth-unlit",
+      "name": "Unlit",
+      "faction": "the-unlit",
+      "position": [-4580, -6280, 9340],
+      "count": 2
+    },
+    {
+      "id": "deep-unlit",
+      "name": "Unlit",
+      "faction": "the-unlit",
+      "position": [-8390, -7610, 3460],
+      "count": 3
+    },
+    {
+      "id": "clinker-unlit",
+      "name": "Unlit",
+      "faction": "the-unlit",
+      "position": [30000, 2000, 47000],
+      "count": 3
+    },
+    {
+      "id": "lamp-patrol",
+      "name": "Cinder Hand",
+      "faction": "cinder-hands",
+      "position": [-36000, 16000, 20000],
+      "count": 2,
+      "route": [[-36000, 16000, 20000], [-38000, 16000, -24000], [-2000, 18000, -40000], [-60000, 16000, 30000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "warm-spot",
+      "name": "The Warm Spot",
+      "description": "A folding chair, a flask and a blanket, right beside the last warm thing in the star. Somebody has been sitting here to keep it company.",
+      "position": [760, 560, 0],
+      "look": "chest",
+      "gives": {"credits": 4200, "goods": {"good": "relics", "count": 4}}
+    },
+    {
+      "id": "last-postcard",
+      "name": "The Last Postcard",
+      "description": "“It was sunny when we left.”",
+      "position": [60000, 14000, -20000],
+      "look": "pod",
+      "gives": {"credits": 1200, "goods": {"good": "crystals", "count": 3}}
+    }
+  ]
+}

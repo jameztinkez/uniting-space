@@ -6,6 +6,7 @@ import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { SpotLight } from '@babylonjs/core/Lights/spotLight';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -69,6 +70,8 @@ const FLECK_SPEED = 260;
 /** The light that reaches everything, from the stars. */
 const SHADE = new Color3(0.09, 0.1, 0.15);
 const UNDERSIDE = new Color3(0.05, 0.05, 0.09);
+/** How far the ship's own light carries. */
+const HEADLIGHT_REACH = 9000;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
 const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
@@ -103,6 +106,8 @@ export class View {
   private readonly camera: TargetCamera;
   private readonly sun: PointLight;
   private readonly ambient: HemisphericLight;
+  /** The ship's own light, for places the star does not reach. */
+  private readonly headlight: SpotLight;
   private ship!: PlayerShip;
   private shownLoadout: Loadout;
   /** Lights the ship while it is docked, so its colours can be seen. */
@@ -189,7 +194,12 @@ export class View {
       this.sun.diffuse = Color3.FromHexString(this.land.look.sun);
       ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.55);
       ambient.groundColor = Color3.FromHexString(this.land.look.low).scale(0.4);
-    } else this.buildStar(world.def.star, 11);
+    } else if (star.look === 'dead') this.buildEmber(star);
+    else this.buildStar(star, 11);
+    this.headlight = new SpotLight('headlight', Vector3.Zero(), Vector3.Forward(), 1.9, 7, this.scene);
+    this.headlight.diffuse = new Color3(1, 0.95, 0.84);
+    this.headlight.range = HEADLIGHT_REACH;
+    this.headlight.intensity = 0;
     for (const planet of world.def.planets) this.buildPlanet(planet);
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const { id, made, colour } of world.def.warrens) {
@@ -310,7 +320,10 @@ export class View {
     this.ship.root.setEnabled(world.relaunchIn <= 0);
     this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
     this.moveShip(ship, orientation, seconds, world.debris !== null || isCloaking(world));
-    this.dockLight.setEnabled(world.docked !== null);
+    const unlit = world.def.star.look === 'dead' && !world.ground;
+    this.dockLight.setEnabled(world.docked !== null || unlit);
+    this.dockLight.intensity = world.docked ? 0.6 : 0.3;
+    this.dockLight.includedOnlyMeshes = world.docked ? [] : this.ship.root.getChildMeshes();
     if (world.docked) this.circleShip(orientation, seconds);
     else this.moveCamera(ship, orientation, seconds);
 
@@ -324,6 +337,7 @@ export class View {
       material.setVector3('sunDirection', daylight.subtract(c).normalize());
     }
     const lampWay = rotate(orientation, vec(0, 0, 1));
+    this.headlight.direction.set(lampWay.x, lampWay.y, lampWay.z);
     for (const surface of this.surfaces) {
       surface.time = this.time;
       surface.lamp.way = lampWay;
@@ -376,11 +390,14 @@ export class View {
   private lightTunnels(world: World, position: Vec3): void {
     const around = tunnelsAround(world.places, position);
     const warren = around && world.def.warrens.find((w) => w.id === around.id);
+    const dead = world.def.star.look === 'dead' && !world.sphere;
     const deep = around ? clamp((around.carve.reach - length(sub(position, around.position))) / 600, 0, 1) : 0;
-    const glow = warren ? Color3.FromHexString(warren.colour).scale(warren.made === 'rock' ? 0.12 : 0.62) : SHADE;
+    const lit = warren && warren.made !== 'rock';
+    const glow = around ? Color3.FromHexString(warren?.colour ?? world.def.star.colour).scale(lit ? 0.62 : 0.12) : SHADE;
     Color3.LerpToRef(SHADE, glow, deep, this.ambient.diffuse);
     Color3.LerpToRef(UNDERSIDE, glow, deep * 0.8, this.ambient.groundColor);
-    this.sunlight = 1 - deep;
+    this.sunlight = dead ? 0 : 1 - deep;
+    this.headlight.intensity = world.docked || lit ? 0 : 1.7 * (dead ? 1 : deep);
   }
 
   private fitShip(world: World): void {
@@ -493,8 +510,25 @@ export class View {
     this.buildStar({ ...sphere.core, position: sphere.position }, 8);
   }
 
+  /** A dead star: cold rock, with a little fire left in the cracks and perhaps in the middle. */
+  private buildEmber(star: SystemDef['star']): void {
+    const root = this.anchor(star.id, toVec(star.position));
+    const { mesh, surface } = buildCarved(this.scene, star.id, this.painting.shapes.get(star.id)!, 'cinder', '#4a4340', this.noise);
+    mesh.parent = root;
+    this.surfaces.push(surface);
+    if (star.heart === 0) return;
+    // The rock is drawn a little inside this, so all that shows is the fire.
+    const heart = CreateSphere('heart', { diameter: star.heart * 2.06, segments: 32 }, this.scene);
+    const fire = paint(this.scene, 'heart', star.colour, 0);
+    fire.disableLighting = true;
+    fire.emissiveColor = Color3.FromHexString(star.colour);
+    this.surfaces.push(new Surface(fire, 'blaze', this.noise));
+    heart.material = fire;
+    heart.parent = root;
+  }
+
   /** `glare` is how many times wider than the star its light spills. The system's own star must be the first thing built: the light follows it. */
-  private buildStar(star: SystemDef['star'], glare: number): void {
+  private buildStar(star: Pick<SystemDef['star'], 'id' | 'radius' | 'colour' | 'position'>, glare: number): void {
     const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
     const surface = new StandardMaterial('star', this.scene);
     surface.emissiveTexture = sphereTexture(this.scene, this.painting.stars.get(star.id)!);

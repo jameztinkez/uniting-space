@@ -10,7 +10,7 @@ const SURFACE_DAMAGE = 45;
 export const heatAt = (world: World, point: Vec3): number => {
   let hottest = 0;
   for (const p of world.places) {
-    if (p.kind !== 'star') continue;
+    if (p.kind !== 'star' || p.heatRadius === 0) continue;
     const height = distance(p.position, point) - p.radius;
     hottest = Math.max(hottest, clamp(1 - height / (p.heatRadius - p.radius), 0, 1));
   }

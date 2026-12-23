@@ -81,8 +81,9 @@ export const meshOf = (carve: Carve, cell: number): Shape => {
     const corners = around.map(([i, j, k]) => points.get(keyOf(i!, j!, k!)));
     if (corners.some((c) => c === undefined)) continue;
     const [a, b, c, d] = corners as [number, number, number, number];
-    if (solid) indices.push(a, b, c, a, c, d);
-    else indices.push(a, c, b, a, d, c);
+    // Babylon draws the side from which the corners run clockwise.
+    if (solid) indices.push(a, c, b, a, d, c);
+    else indices.push(a, b, c, a, c, d);
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices) };
 };

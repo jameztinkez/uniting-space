@@ -1,5 +1,5 @@
 import type { PlanetDef, SystemDef } from '../sim/system';
-import { carveWarren } from '../sim/carved';
+import { carvingsIn } from '../sim/carved';
 import { type Shape, cellFor, meshOf } from './nets';
 import { createNoise, layered } from './noise';
 
@@ -196,8 +196,5 @@ export const paintSystem = (def: SystemDef): SystemPainting => ({
   stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s.colour)])),
   nebula: paintNebula(def.sky),
   planets: new Map(def.planets.map((p) => [p.id, paintPlanet(p)])),
-  shapes: new Map(def.warrens.map((w) => {
-    const carve = carveWarren(w);
-    return [w.id, meshOf(carve, cellFor(carve))];
-  })),
+  shapes: new Map(carvingsIn(def).map(({ def: { id }, carve }) => [id, meshOf(carve, cellFor(carve))])),
 });
