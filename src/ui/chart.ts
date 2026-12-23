@@ -19,6 +19,8 @@ export interface View {
 }
 
 export interface Label {
+  /** What clicking the name picks. */
+  id?: string;
   text: string;
   x: number;
   y: number;
@@ -163,7 +165,7 @@ export const nightShade = (): SVGElement => {
 export const putLabels = (labels: Label[], { width, height }: View): SVGElement[] => {
   const taken = labels.map(({ x, y }) => ({ left: x - 6, right: x + 6, top: y - 6, bottom: y + 6 }));
   const drawn: SVGElement[] = [];
-  for (const { text, x, y, clear, className, must } of labels) {
+  for (const { id, text, x, y, clear, className, must } of labels) {
     const wide = text.length * LETTER;
     const spots = [
       { x: x + clear + 6 + wide / 2, y }, { x: x - clear - 6 - wide / 2, y }, { x, y: y + clear + 13 }, { x, y: y - clear - 11 },
@@ -173,7 +175,7 @@ export const putLabels = (labels: Label[], { width, height }: View): SVGElement[
     const spot = free ?? (must ? spots[0] : undefined);
     if (!spot) continue;
     taken.push(spot);
-    drawn.push(s('text', { x: spot.x, y: spot.y, class: className }, text));
+    drawn.push(s('text', { x: spot.x, y: spot.y, class: className, ...(id && { 'data-id': id }) }, text));
   }
   return drawn;
 };

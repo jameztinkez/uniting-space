@@ -1,6 +1,7 @@
 import { Sound } from './audio/sound';
 import type { Progress } from './sim/pilot';
 import { Pace } from './render/pace';
+import { FrameQueue } from './render/queue';
 import { createEngine, setSharpness } from './render/engine';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
@@ -18,6 +19,7 @@ import { type Place, type World, type WorldEvent, stepWorld } from './sim/world'
 import { Hud } from './ui/hud';
 import { MapScreen, type MapTab } from './ui/map';
 import { Input } from './ui/input';
+import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { bindFullScreen } from './ui/full-screen';
 import { bindMouseControls } from './ui/mouse-controls';
@@ -31,6 +33,8 @@ const TUNNEL_SECONDS = 3.4;
 /** The longest to wait for shaders. Past this, whatever is ready will do. */
 const SHADER_PATIENCE = 12;
 const SAVE_EVERY = 10;
+/** The least time between frames while a station or the title fills the screen. The mouse needs the computer more than the view does. */
+const CALM_FRAME = 1 / 31;
 
 interface Journey {
   /** Moves the ship to the other end. */
@@ -50,9 +54,15 @@ export class Game {
   private readonly engine;
   private readonly pace = new Pace();
   private readonly tunnel: Tunnel;
+  private readonly queue: FrameQueue;
   private readonly hud: Hud;
   private readonly station: Station;
   private readonly map: MapScreen;
+  private readonly pauseScreen = new PauseScreen(() => this.unpause());
+  /** Time since the last frame drawn. */
+  private waited = 0;
+  /** Set when the window changed size, which wipes the picture. */
+  private wiped = false;
   private saveIn = SAVE_EVERY;
   private journey: Journey | null = null;
   private pending = 0;
@@ -77,6 +87,11 @@ export class Game {
     private readonly keep: (progress: Progress) => void,
   ) {
     this.engine = createEngine(canvas);
+    this.queue = new FrameQueue(this.engine);
+    window.addEventListener('resize', () => {
+      this.wiped = true;
+    });
+    document.getElementById('pause')!.addEventListener('click', () => this.pause());
     this.view = new View(this.engine, canvas, this.world, painting);
     this.tunnel = new Tunnel(this.engine);
     this.hud = new Hud(this.world);
@@ -88,6 +103,7 @@ export class Game {
       else if (command === 'mute') toggleMute();
       else if (command === 'autopilot') this.toggleAutopilot();
       else if (command === 'full-screen') toggleFullScreen();
+      else if (command === 'pause') this.pause();
       else if (command === 'map' || command === 'galaxy') this.openMap(command === 'map' ? 'system' : 'galaxy');
       else {
         if (command === 'settings') this.hud.toggleSettings();
@@ -148,8 +164,28 @@ export class Game {
   private frame(seconds: number): void {
     // Everything waits while the pilot reads the map.
     if (this.map.isOpen) return;
-    if (this.journey) this.travel(this.journey, seconds);
-    else this.fly(seconds);
+    if (this.pauseScreen.isOpen) {
+      if (this.wiped) this.redraw();
+      return;
+    }
+    this.waited += seconds;
+    // Frames queueing for the graphics chip hold up the mouse pointer and every button. While steering, one may wait.
+    if (this.queue.length > (this.input.holding ? 1 : 0)) return;
+    if (!this.input.enabled && this.waited < CALM_FRAME) return;
+    const passed = this.waited;
+    this.waited = 0;
+    this.wiped = false;
+    this.queue.add(() => {
+      if (this.journey) this.travel(this.journey, passed);
+      else this.fly(passed);
+    });
+  }
+
+  /** Paints the same moment again. */
+  private redraw(): void {
+    this.wiped = false;
+    if (this.journey) this.tunnel.render(Math.min(1, this.journey.elapsed / TUNNEL_SECONDS), 0);
+    else this.view.render(new Frame(this.world, this.pending / STEP), 0);
   }
 
   private fly(seconds: number): void {
@@ -163,11 +199,12 @@ export class Game {
     }
     this.saveIn -= seconds;
     if (this.input.enabled && this.saveIn <= 0) this.save();
+    // Changing the sharpness wipes the picture, so do it just before drawing a new one.
+    if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);
     this.view.render(frame, seconds);
     if (!this.input.enabled) return;
-    if (this.pace.add(seconds)) setSharpness(this.engine, this.pace.sharpness);
     this.hud.update(frame, this.input, (offset) => this.view.toScreen(offset));
     this.sound.update(this.world);
   }
@@ -180,9 +217,25 @@ export class Game {
     if (event.type === 'docked') this.enterStation(event.place);
   }
 
+  private pause(): void {
+    if (!this.input.enabled) return;
+    this.input.pause();
+    this.sound.hush();
+    document.body.classList.remove('steering');
+    this.pauseScreen.open();
+    this.save();
+  }
+
+  private unpause(): void {
+    this.pauseScreen.close();
+    this.resume();
+  }
+
   private openMap(tab: MapTab): void {
     if (this.journey) return;
     this.input.pause();
+    // The map covers everything, so the browser need not keep the view underneath up to date.
+    this.canvas.style.visibility = 'hidden';
     this.hud.setAside(true);
     this.sound.hush();
     this.map.open(this.universe, this.hud.target, tab);
@@ -190,6 +243,7 @@ export class Game {
 
   private closeMap(): void {
     this.map.close();
+    this.canvas.style.visibility = '';
     this.hud.setAside(false);
     this.resume();
   }

@@ -22,6 +22,7 @@ import { RAIDER } from '../sim/raiders';
 import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/salvage';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
+import { write } from './dom';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
 
@@ -423,8 +424,8 @@ export class Hud {
   update(frame: Frame, input: Input, toScreen: ToScreen): void {
     const { ship } = this.world;
     const speed = length(ship.velocity);
-    this.speed.textContent = Math.round(speed).toLocaleString('en-GB');
-    this.mode.textContent = this.describeMode(speed);
+    write(this.speed, Math.round(speed).toLocaleString('en-GB'));
+    write(this.mode, this.describeMode(speed));
     this.heat.style.opacity = String(Math.min(1, this.world.heat * 1.6));
     this.updateGauges();
     this.updateHold();
@@ -485,9 +486,9 @@ export class Hud {
 
   private updateHold(): void {
     const { hold, stats, pilot } = this.world;
-    el('credits').textContent = credits(pilot.credits);
+    write(el('credits'), credits(pilot.credits));
     const count = el('hold-count');
-    count.textContent = `Hold ${holdUsed(hold)} of ${stats.holdSize}`;
+    write(count, `Hold ${holdUsed(hold)} of ${stats.holdSize}`);
     count.classList.toggle('full', holdSpace(hold, stats) < 1);
     const wanted = GOOD_IDS.filter((id) => hold[id]).map((id) => `${GOODS[id].name}\t${hold[id]}`);
     wanted.push(...pilot.keys.map((k) => `${k.name}\tkey`));
@@ -508,7 +509,7 @@ export class Hud {
     this.gale.style.opacity = String(gale(this.world) * (storm?.sheltered ? 0.15 : 0.8));
     if (!storm || storm.phase === 'calm') return this.shelter.hide();
     const { sheltered } = storm;
-    line.textContent = `${storm.phase === 'coming' ? 'Solar storm in' : 'Solar storm,'} ${formatCountdown(storm.left)}${storm.phase === 'coming' ? '' : ' left'}: ${sheltered ? 'sheltered' : 'in the open'}`;
+    write(line, `${storm.phase === 'coming' ? 'Solar storm in' : 'Solar storm,'} ${formatCountdown(storm.left)}${storm.phase === 'coming' ? '' : ' left'}: ${sheltered ? 'sheltered' : 'in the open'}`);
     line.classList.toggle('exposed', !sheltered);
     const shelter = sheltered || relaunchIn > 0 ? null : nearestShelter(this.world);
     const at = shelter && toScreen(frame.offsetTo(shelter.point));
@@ -534,19 +535,19 @@ export class Hud {
     prompt.hidden = !(mining.target || tractor.target || landing || inwards || below) || relaunchIn > 0;
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
-      prompt.textContent = tractor.active ? `Pulling in ${what}` : `Hold N to pull in ${what}`;
+      write(prompt, tractor.active ? `Pulling in ${what}` : `Hold N to pull in ${what}`);
       return;
     }
     if (!mining.target) {
-      if (landing) prompt.textContent = `Press L to dock at ${landing.name}`;
-      else if (inwards) prompt.textContent = `Fly in to dock at ${inwards.name}`;
-      else if (below) prompt.textContent = `Fly down to enter the air of ${labelOf(below)}`;
+      if (landing) write(prompt, `Press L to dock at ${landing.name}`);
+      else if (inwards) write(prompt, `Fly in to dock at ${inwards.name}`);
+      else if (below) write(prompt, `Fly down to enter the air of ${labelOf(below)}`);
       return;
     }
     const what = describeYields(mining.target.yields);
-    if (holdSpace(hold, stats) < 1) prompt.textContent = 'Your hold is full';
-    else if (mining.target.gas) prompt.textContent = mining.active ? `Gathering ${what}` : `Hold N to gather ${what}`;
-    else prompt.textContent = mining.active ? `Mining ${what}` : `Hold N to mine ${what}`;
+    if (holdSpace(hold, stats) < 1) write(prompt, 'Your hold is full');
+    else if (mining.target.gas) write(prompt, mining.active ? `Gathering ${what}` : `Hold N to gather ${what}`);
+    else write(prompt, mining.active ? `Mining ${what}` : `Hold N to mine ${what}`);
   }
 
   private describeMode(speed: number): string {
@@ -633,7 +634,7 @@ export class Hud {
     const places = knownPlaces(this.world);
     const fixed = this.world.places.filter((p) => p.kind !== 'freighter');
     const charted = fixed.filter((p) => p.charted).length;
-    el('chart-count').textContent = `${charted} of ${fixed.length} places charted`;
+    write(el('chart-count'), `${charted} of ${fixed.length} places charted`);
     for (const p of places) {
       let row = this.rows.get(p.id);
       if (!row) {
@@ -651,10 +652,11 @@ export class Hud {
         row = { button, name, range };
         this.rows.set(p.id, row);
       }
-      row.name.textContent = labelOf(p);
-      row.range.textContent = formatDistance(length(frame.offsetTo(p.position)) - p.radius);
+      write(row.name, labelOf(p));
+      write(row.range, formatDistance(length(frame.offsetTo(p.position)) - p.radius));
       row.button.classList.toggle('charted', p.charted);
-      row.button.setAttribute('aria-pressed', String(p === this.target));
+      const pressed = String(p === this.target);
+      if (row.button.getAttribute('aria-pressed') !== pressed) row.button.setAttribute('aria-pressed', pressed);
     }
   }
 
@@ -711,7 +713,7 @@ export class Hud {
     const show = (id: GearId | 'mines', state: string, look: string, amount = 0): void => {
       const gadget = this.gadgets.get(id);
       if (!gadget) return;
-      gadget.state.textContent = state;
+      write(gadget.state, state);
       gadget.item.className = look;
       gadget.bar.style.transform = `scaleX(${amount})`;
     };

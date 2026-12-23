@@ -30,6 +30,8 @@ const KINDS: Record<Place['kind'], string> = {
 /** Which names go on first where there is not room for all. */
 const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
 const MOST_ZOOM = 30;
+/** How far in pixels the mouse may slip during a click before it moves the chart: from empty space, and from a place. */
+const SLIP = { space: 5, place: 16 };
 
 const listGoods = (goods: readonly GoodId[]): string => goods.map((id) => GOODS[id].name.toLowerCase()).join(', ');
 
@@ -45,7 +47,8 @@ export class MapScreen {
   private view: View = { x: 0, z: 0, scale: 1, width: 1, height: 1 };
   private fitted = 1;
   private layout: Map<string, { x: number; y: number }> | null = null;
-  private drag: { x: number; y: number; moved: boolean } | null = null;
+  /** The press under way: where it was last, what it began on, and whether it has become a drag. */
+  private drag: { x: number; y: number; id: string | null; moved: boolean } | null = null;
 
   constructor(private readonly events: MapEvents) {
     window.addEventListener('keydown', (e) => {
@@ -131,23 +134,23 @@ export class MapScreen {
       if (this.tab === 'system') this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
     }, { passive: false });
     chart.addEventListener('pointerdown', (e) => {
-      this.drag = { x: e.clientX, y: e.clientY, moved: false };
+      const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id') ?? null;
+      this.drag = { x: e.clientX, y: e.clientY, id, moved: false };
     });
     chart.addEventListener('pointermove', (e) => {
       const { drag } = this;
       if (!drag || e.buttons === 0 || this.tab !== 'system') return;
       const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
-      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved && Math.hypot(dx, dy) < (drag.id ? SLIP.place : SLIP.space)) return;
       if (!drag.moved) chart.setPointerCapture(e.pointerId);
-      this.drag = { x: e.clientX, y: e.clientY, moved: true };
+      this.drag = { ...drag, x: e.clientX, y: e.clientY, moved: true };
       this.view.x -= dx / this.view.scale;
       this.view.z += dy / this.view.scale;
       this.draw();
     });
     chart.addEventListener('click', (e) => {
-      const moved = this.drag?.moved;
+      const { id, moved } = this.drag ?? { id: null, moved: false };
       this.drag = null;
-      const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id');
       if (moved || !id) return;
       if (this.tab === 'galaxy') return this.pickSystem(id);
       const place = knownPlaces(this.world).find((p) => p.id === id);
@@ -195,7 +198,7 @@ export class MapScreen {
     const shapes = [...places].sort((a, b) => b.radius - a.radius).map((p) => {
       const [x, y] = this.at(p.position);
       const { nodes, clear } = drawPlace(world, p, this.view);
-      labels.push({ text: labelOf(p), x, y, clear, className: p === place ? 'picked' : p.charted ? '' : 'faint', must: p === place || wanted.has(p) });
+      labels.push({ id: p.id, text: labelOf(p), x, y, clear, className: p === place ? 'picked' : p.charted ? '' : 'faint', must: p === place || wanted.has(p) });
       return s('g', { 'data-id': p.id, class: `spot${p === place ? ' picked' : ''}` },
         ...nodes,
         p === place ? s('circle', { cx: x, cy: y, r: clear + 5, class: 'ring' }) : null,

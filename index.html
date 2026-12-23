@@ -61,7 +61,7 @@
       </section>
       </div>
 
-      <p class="hint"><kbd>H</kbd> controls <kbd>M</kbd> map <kbd>O</kbd> settings <kbd>U</kbd> full screen <kbd>K</kbd> <span id="sound-state">sound on</span></p>
+      <p class="hint"><button id="pause" type="button"><kbd>I</kbd> pause</button> <kbd>H</kbd> controls <kbd>M</kbd> map <kbd>O</kbd> settings <kbd>U</kbd> full screen <kbd>K</kbd> <span id="sound-state">sound on</span></p>
 
       <aside id="help" class="panel" hidden>
         <h3>Controls</h3>
@@ -86,7 +86,8 @@
           <dt><kbd>P</kbd></dt><dd>Autopilot to that place</dd>
           <dt><kbd>Y</kbd></dt><dd>Point at the next step of your story</dd>
           <dt><kbd>M</kbd> <kbd>J</kbd></dt><dd>Solar system map, galaxy map</dd>
-          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off. Off frees the mouse, as does <kbd>Esc</kbd></dd>
+          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off. Off frees the mouse</dd>
+          <dt><kbd>I</kbd> <kbd>Esc</kbd></dt><dd>Pause, continue</dd>
           <dt><kbd>K</kbd></dt><dd>Sound on, off</dd>
           <dt><kbd>U</kbd></dt><dd>Full screen on, off</dd>
           <dt>Arrows</dt><dd>Steer without a mouse</dd>
@@ -112,6 +113,12 @@
 
     <section id="station" aria-label="Station" hidden></section>
     <section id="map" aria-label="Map" hidden></section>
+
+    <section id="paused" role="dialog" aria-modal="true" aria-labelledby="paused-title" hidden>
+      <h2 id="paused-title">Paused</h2>
+      <button id="continue" type="button">Continue <kbd>I</kbd></button>
+      <button class="full-screen" type="button" hidden>Full screen</button>
+    </section>
 
     <div id="flash" aria-hidden="true"></div>
 

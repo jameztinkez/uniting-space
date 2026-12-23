@@ -1,5 +1,6 @@
 import type { Vec3 } from '../sim/math';
 import type { ScreenPoint } from '../render/view';
+import { write } from './dom';
 
 export type ToScreen = (offset: Vec3) => ScreenPoint;
 
@@ -46,7 +47,7 @@ export class Marker {
     const arrow = this.look === 'nav' || this.look === 'locked' || this.look === 'shelter' || this.look === 'stone' || this.look === 'story';
     this.root.hidden = !at.visible && !arrow;
     if (this.root.hidden) return;
-    this.text.data = text;
+    write(this.text, text);
     if (health) {
       this.bars[0].style.transform = `scaleX(${health.shield})`;
       this.bars[1].style.transform = `scaleX(${health.hull})`;

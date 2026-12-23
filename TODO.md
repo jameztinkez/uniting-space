@@ -57,3 +57,5 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [x] A community folder for pull requests, checked by GitHub, and systems loaded from other people's repositories
 - [x] Everything GitHub Pages needs to host the game for free
 - [x] Solid trees and rock pillars on planets
+- [x] Pause button and key
+- [x] Quicker buttons and lists when the mouse is free, and no more missed clicks on the map
