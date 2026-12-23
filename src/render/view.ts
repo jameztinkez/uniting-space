@@ -49,6 +49,8 @@ import { gale } from '../sim/storms';
 import { HoleModel } from './hole';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
+import { tunnelsAround } from '../sim/carved';
+import { buildCarved } from './carved';
 import { buildStationOf } from './station';
 import { STYLES } from './styles';
 import { Surface } from './surface';
@@ -64,6 +66,9 @@ const GALE_SPEED = 2600;
 const SUNLIGHT = 1.25;
 /** How fast ice blows down the tail of a comet, past a ship riding along. */
 const FLECK_SPEED = 260;
+/** The light that reaches everything, from the stars. */
+const SHADE = new Color3(0.09, 0.1, 0.15);
+const UNDERSIDE = new Color3(0.05, 0.05, 0.09);
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
 const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
@@ -97,6 +102,7 @@ export class View {
   private readonly scene: Scene;
   private readonly camera: TargetCamera;
   private readonly sun: PointLight;
+  private readonly ambient: HemisphericLight;
   private ship!: PlayerShip;
   private shownLoadout: Loadout;
   /** Lights the ship while it is docked, so its colours can be seen. */
@@ -138,6 +144,8 @@ export class View {
   private dockAngle = 2.5;
   private thrust = 0;
   private time = 0;
+  /** How much of the light of the star gets here. */
+  private sunlight = 1;
 
   /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
   private size: { width: number; height: number };
@@ -165,9 +173,9 @@ export class View {
     this.sun = new PointLight('sun', Vector3.Zero(), this.scene);
     this.sun.diffuse = Color3.Lerp(Color3.FromHexString(star.colour), Color3.White(), 0.6);
     this.sun.intensity = SUNLIGHT;
-    const ambient = new HemisphericLight('ambient', Vector3.Up(), this.scene);
-    ambient.diffuse = new Color3(0.09, 0.1, 0.15);
-    ambient.groundColor = new Color3(0.05, 0.05, 0.09);
+    const ambient = (this.ambient = new HemisphericLight('ambient', Vector3.Up(), this.scene));
+    ambient.diffuse = SHADE.clone();
+    ambient.groundColor = UNDERSIDE.clone();
     ambient.specular = Color3.Black();
 
     this.noise = noiseTexture(this.scene);
@@ -184,6 +192,14 @@ export class View {
     } else this.buildStar(world.def.star, 11);
     for (const planet of world.def.planets) this.buildPlanet(planet);
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
+    for (const { id, made, colour } of world.def.warrens) {
+      const { position, radius } = world.places.find((p) => p.id === id)!;
+      const root = this.anchor(id, position);
+      const { mesh, surface } = buildCarved(this.scene, id, painting.shapes.get(id)!, made === 'rock' ? 'cinder' : made, colour, this.noise);
+      mesh.parent = root;
+      this.surfaces.push(surface);
+      if (made === 'plasma') this.buildAir(id, radius, 0.06, colour, root, true);
+    }
     for (const place of world.places) {
       if (place.kind === 'station') {
         const { design, faction } = world.def.stations.find((s) => s.id === place.id)!;
@@ -289,6 +305,7 @@ export class View {
     const daylight = this.anchors[0]!.node.position;
     this.sun.position.copyFrom(world.sphere ? relative(world.sphere.position) : daylight);
 
+    if (!world.ground) this.lightTunnels(world, position);
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
     this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
@@ -337,7 +354,7 @@ export class View {
     const blowing = gale(world) * (world.storm?.sheltered ? 0.12 : 1);
     const outward = scale(normalize(sub(position, this.anchors[0]!.position)), GALE_SPEED);
     this.embers.update(sub(moved, scale(outward, seconds)), sub(ship.velocity, outward), blowing);
-    this.sun.intensity = SUNLIGHT * (1 + gale(world) * (0.35 + (this.calm ? 0 : 0.12 * Math.sin(this.time * 9) * Math.sin(this.time * 5.3))));
+    this.sun.intensity = SUNLIGHT * this.sunlight * (1 + gale(world) * (0.35 + (this.calm ? 0 : 0.12 * Math.sin(this.time * 9) * Math.sin(this.time * 5.3))));
     const { ride } = world;
     const stream = ride ? add(ride.velocity, scale(ride.comet.tail, FLECK_SPEED)) : vec();
     this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);
@@ -353,6 +370,17 @@ export class View {
     for (const machine of this.machines) machine.draw(frame, this.time);
     this.combat.draw(frame, seconds);
     this.scene.render();
+  }
+
+  /** Between glowing walls the light comes from all sides, and none of it from the star. */
+  private lightTunnels(world: World, position: Vec3): void {
+    const around = tunnelsAround(world.places, position);
+    const warren = around && world.def.warrens.find((w) => w.id === around.id);
+    const deep = around ? clamp((around.carve.reach - length(sub(position, around.position))) / 600, 0, 1) : 0;
+    const glow = warren ? Color3.FromHexString(warren.colour).scale(warren.made === 'rock' ? 0.12 : 0.62) : SHADE;
+    Color3.LerpToRef(SHADE, glow, deep, this.ambient.diffuse);
+    Color3.LerpToRef(UNDERSIDE, glow, deep * 0.8, this.ambient.groundColor);
+    this.sunlight = 1 - deep;
   }
 
   private fitShip(world: World): void {

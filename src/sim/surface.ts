@@ -55,7 +55,7 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'theme' | 'star' | 'sky
     // Those belong to the system as a whole.
     stories: [],
     spawn: { position: raise({ position: ARRIVAL }).position, facing: things[0]?.id ?? system.star.id },
-    planets: [], spheres: [], fields: [], wormholes: [], clouds: [], rings: [], comets: [], holes: [], freighters: [], fortresses: [], birds: [], worms: [], secrets: [],
+    planets: [], spheres: [], fields: [], wormholes: [], clouds: [], rings: [], comets: [], holes: [], freighters: [], fortresses: [], birds: [], worms: [], secrets: [], warrens: [],
     stations: land.stations.map(raise),
     raiders: land.raiders.map((r) => ({ ...raise(r), ...(r.route && { route: r.route.map((position) => raise({ position }).position) }) })),
     derelicts: land.derelicts.map(raise),

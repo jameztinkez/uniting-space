@@ -1,4 +1,6 @@
 import type { PlanetDef, SystemDef } from '../sim/system';
+import { carveWarren } from '../sim/carved';
+import { type Shape, cellFor, meshOf } from './nets';
 import { createNoise, layered } from './noise';
 
 type Rgb = [number, number, number];
@@ -185,6 +187,8 @@ export interface SystemPainting {
   nebula: Pixels;
   /** By planet id. */
   planets: Map<string, Pixels>;
+  /** Everything with tunnels through it, by id. */
+  shapes: Map<string, Shape>;
 }
 
 /** Takes most of a second, so the game runs it on a background thread. See `painter.ts`. */
@@ -192,4 +196,8 @@ export const paintSystem = (def: SystemDef): SystemPainting => ({
   stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s.colour)])),
   nebula: paintNebula(def.sky),
   planets: new Map(def.planets.map((p) => [p.id, paintPlanet(p)])),
+  shapes: new Map(def.warrens.map((w) => {
+    const carve = carveWarren(w);
+    return [w.id, meshOf(carve, cellFor(carve))];
+  })),
 });

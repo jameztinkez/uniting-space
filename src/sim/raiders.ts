@@ -10,6 +10,7 @@ import { areRivals, relationLevel } from './relations';
 import { drift as coast } from './salvage';
 import { forwardOf } from './ship';
 import { walledOff } from './shell';
+import { isWalled } from './carved';
 import { collide } from './solids';
 import { type FactionDef, type GroupDef, RAIDER_SIGHT, type SystemDef, toVec } from './system';
 import { carriedBy } from './comets';
@@ -242,7 +243,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
       if (raider.deadFor > RETURN_AFTER && distance(raider.home, ship.position) > RETURN_RANGE) sendHome(raider);
       continue;
     }
-    const concealed = hidden || walledOff(world, raider.position, ship.position);
+    const concealed = hidden || walledOff(world, raider.position, ship.position) || (range < GIVE_UP_RANGE && isWalled(world, raider.position, ship.position));
     const against = isAgainst(world, raider);
     if (raider.mode === 'attack' && !against) raider.mode = 'patrol';
     if (raider.mode === 'patrol' && against && !raider.leaving && !raider.foe && !untouchable && !concealed && range < RAIDER_SIGHT) {

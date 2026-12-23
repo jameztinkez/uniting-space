@@ -23,6 +23,7 @@ import { strengthOfEscort } from '../sim/escort';
 import { DUEL_COLOURS } from '../render/styles';
 import { JAM_TIME } from '../sim/bandits';
 import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/salvage';
+import { tunnelsAround } from '../sim/carved';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import { write } from './dom';
@@ -52,6 +53,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   fortress: 'Unknown moon',
   ruin: 'Unknown stonework',
   nest: 'Unknown tangle',
+  warren: 'Unknown mass',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -96,6 +98,7 @@ export const formatDistance = (metres: number): string =>
 export class Hud {
   target: Place | null = null;
   private signalShown = '';
+  private burntUntil = 0;
   private course: string | null = null;
   /** Called when the pilot picks a target, but not when a scan does. */
   onChoose: (place: Place) => void = () => {};
@@ -393,6 +396,10 @@ export class Hud {
         return this.toast('', event.on ? 'Turret on. It will fire at anyone attacking you.' : 'Turret off.');
       case 'heat':
         return this.toast('Too close to the star', 'Its heat burns through your shield, then your hull. Turn away.');
+      case 'scorched':
+        if (this.world.time > this.burntUntil) this.toast('Mind the walls', 'Every time you touch them, they burn you.');
+        this.burntUntil = this.world.time + 20;
+        return;
       case 'mined-out':
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
@@ -523,6 +530,7 @@ export class Hud {
     const name = labelOf(place);
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
+    else if (status === 'stopped') this.toast('Autopilot off', 'You are under attack, so it has given you the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
     else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : place.hasLand ? '; fly on down to enter its air' : ''}.`);
   }
@@ -669,6 +677,7 @@ export class Hud {
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
+      if (tunnelsAround(this.world.places, ship.position)) return 'Autopilot, slow through tunnels';
       return gravitySource && gravitySource !== autopilot ? 'Autopilot, leaving gravity' : 'Autopilot on';
     }
     if (debris) return ship.thrusterLockout ? 'Thrusters recharging' : 'Debris: thrusters only';

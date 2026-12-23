@@ -3,6 +3,7 @@ import { FINERY_IDS, PRIZE_IDS } from './parts';
 import { GOOD_IDS } from './goods';
 import { hasDirection, orbitPoint, orbitSamples } from './comets';
 import { HOLE_REACH } from './holes';
+import { carveWarren, isReachable } from './carved';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { NEST_REACH, TERRITORY } from './birds';
 import type { GroundDef } from './ground';
@@ -182,6 +183,22 @@ const comet = z.strictObject({
   seed,
 });
 
+/**
+ * A great ball of something with tunnels through it. Plasma burns whoever touches it. Stations, ships and wrecks can sit
+ * in the tunnels, wherever there is room, and the autopilot knows the way to them.
+ */
+const warren = z.strictObject({
+  ...common,
+  radius: z.number().min(4000).max(20_000),
+  made: z.enum(['plasma', 'rock', 'flesh']),
+  colour,
+  /**
+   * Points are measured from the middle. Tunnels that share a point join up there, and one that ends at the surface is a
+   * way in. For a room, use a wide tunnel between two points close together.
+   */
+  tunnels: z.array(z.strictObject({ path: z.array(position).min(2).max(8), bore: z.number().min(250).max(4000) })).min(1).max(40),
+});
+
 /** A black hole. `radius` is the point nothing comes back from; its pull reaches nine times as far. */
 const hole = z.strictObject({
   ...common,
@@ -202,7 +219,7 @@ const derelict = z.strictObject({
   /** What it was carrying, most first. */
   cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
   /** What is left in the captain's safe, and the last thing written in the log beside it. */
-  credits: z.int().min(0).max(5000).default(1500),
+  credits: z.int().min(0).max(8000).default(1500),
   log: z.string().min(1).max(240),
   /** Something that opens an ancient gate. */
   key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
@@ -314,6 +331,7 @@ export const systemSchema = z.strictObject({
   spheres: z.array(sphere).max(2).default([]),
   comets: z.array(comet).max(3).default([]),
   holes: z.array(hole).max(2).default([]),
+  warrens: z.array(warren).max(2).default([]),
   derelicts: z.array(derelict).max(3).default([]),
   fortresses: z.array(fortress).max(1).default([]),
   ruins: z.array(ruin).max(3).default([]),
@@ -339,10 +357,12 @@ export type DerelictDef = z.infer<typeof derelict>;
 export type FortressDef = z.infer<typeof fortress>;
 export type RuinDef = z.infer<typeof ruin>;
 export type BirdDef = z.infer<typeof bird>;
+export type WarrenDef = z.infer<typeof warren>;
 export type SecretDef = z.infer<typeof secret>;
 export type WormDef = z.infer<typeof worm>;
 export type HoleDef = z.infer<typeof hole>;
 export type CometDef = z.infer<typeof comet>;
+export type StarDef = z.infer<typeof star>;
 export type WormholeDef = z.infer<typeof wormhole>;
 
 /** Raiders attack anyone this close to them. */
@@ -414,7 +434,7 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
     stations,
     places: [...stations, ...ids([
       def.star, ...def.planets, ...def.fields, ...def.wormholes, ...def.clouds, ...def.spheres, ...def.rings, ...def.comets, ...def.holes,
-      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
+      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...def.warrens, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
     ])],
     hidden: ids([...def.wormholes.filter((w) => w.hidden), ...def.fields.filter((f) => f.kind === 'debris')]),
     groups: ids([...def.raiders, ...lands.flatMap((l) => l.raiders)]),
@@ -425,6 +445,12 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
 /** What does not fit in one place: open space, or the surface of one planet. */
 export const findLayoutProblems = (def: SystemDef): string[] => {
   const problems: string[] = [];
+  const caves = def.warrens.map((w) => ({ id: w.id, position: toVec(w.position), carve: carveWarren(w) }));
+  /** What a point is inside of, and how much room there is round it. */
+  const caveAt = (at: readonly [number, number, number]) => {
+    const cave = caves.find((c) => distance(c.position, toVec(at)) < c.carve.reach);
+    return cave && { id: cave.id, room: cave.carve.free(sub(toVec(at), cave.position)), reachable: isReachable(cave.carve, sub(toVec(at), cave.position)) };
+  };
   const solids = [
     def.star,
     ...def.planets,
@@ -435,6 +461,7 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.fortresses.map((f) => ({ ...f, radius: FORTRESS.radius })),
     ...def.ruins.map((r) => ({ ...r, radius: RUIN_REACH })),
     ...def.birds.map((b) => ({ ...b, radius: NEST_REACH })),
+    ...def.warrens,
     // Everything keeps right out of the pull.
     ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
@@ -473,7 +500,10 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
   }
   solids.forEach((a, i) => {
     for (const b of solids.slice(i + 1)) {
-      if (distance(toVec(a.position), toVec(b.position)) < a.radius + b.radius) {
+      const cave = caveAt(b.position)?.id === a.id ? caveAt(b.position) : caveAt(a.position)?.id === b.id ? caveAt(a.position) : null;
+      if (cave && cave.room >= Math.min(a.radius, b.radius) + 100) {
+        if (!cave.reachable) problems.push(`${cave.id === a.id ? b.id : a.id}: no way in to it through ${cave.id}`);
+      } else if (distance(toVec(a.position), toVec(b.position)) < a.radius + b.radius) {
         problems.push(`${a.id} and ${b.id} overlap`);
       }
     }
@@ -489,13 +519,17 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
   }
   for (const s of def.secrets) {
     const at = toVec(s.position);
-    const cover = solids.find((x) => distance(toVec(x.position), at) < x.radius + (x === def.star ? heatReach(def.star.radius) : 0) + 400);
+    const cave = caveAt(s.position);
+    if (cave && !cave.reachable) problems.push(`${s.id}: no way in to it through ${cave.id}`);
+    const cover = solids.find((x) => (cave?.id !== x.id || cave.room < 200) && distance(toVec(x.position), at) < x.radius + (x === def.star ? heatReach(def.star.radius) : 0) + 400);
     if (cover) problems.push(`${s.id}: inside ${cover.id}, or too close to it`);
   }
   for (const w of def.worms) {
     if (!def.fields.some((f) => f.id === w.field && f.kind === 'rock' && f.radius >= 3000)) problems.push(`${w.id}: ${w.field} has to be a field of rocks at least 3000 across the middle`);
   }
   for (const r of def.raiders) {
+    const cave = caveAt(r.position);
+    if (cave && cave.room < 700) problems.push(`${r.id}: too close to the walls of ${cave.id}`);
     if (distance(toVec(r.position), toVec(def.spawn.position)) < RAIDER_SIGHT * 1.5) {
       problems.push(`${r.id}: raiders are too close to where players start`);
     }

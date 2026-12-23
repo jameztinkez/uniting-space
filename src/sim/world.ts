@@ -4,7 +4,8 @@ import {
 import {
   type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, destroyPlayer, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
 } from './combat';
-import { fly, updateAutopilot } from './autopilot';
+import { fly, stopForBandits, updateAutopilot } from './autopilot';
+import { type Carve, carveWarren } from './carved';
 import { dock } from './docking';
 import { type Gear, type GearRefusal, createGear, isCloaking, stepGear, stepTurret } from './gear';
 import { type GoodId, type Hold, pickYield } from './goods';
@@ -15,7 +16,7 @@ import { COMET_GRAVITY, type Comet, type Ride, createComets, stepComets, updateR
 import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './derelicts';
 import { isSealed, stepGates, stonework } from './gates';
 import { type Storm, createStorm, stepStorm } from './storms';
-import { stepHeat } from './heat';
+import { stepHeat, stepScorch } from './heat';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
@@ -49,7 +50,7 @@ import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
 import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -86,6 +87,8 @@ export interface Place {
   velocity: Vec3;
   /** The wall and doors of a hollow place. */
   shell: Shell | null;
+  /** The shape of something solid that is not simply round, or that has ways through it. */
+  carve: Carve | null;
   /** Id of the hollow place around it, if any. Nothing in there shows from outside. */
   enclosure: string | null;
 }
@@ -110,7 +113,7 @@ export type WorldEvent =
   | { type: 'cloud'; place: Place; inside: boolean }
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider' | 'ring'; position: Vec3 }
-  | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost'; place: Place }
+  | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost' | 'stopped'; place: Place }
   | { type: 'bubble'; place: Place; inside: boolean }
   /** A shot has burnt out on the bubble round a wormhole. */
   | { type: 'fizzled'; position: Vec3 }
@@ -167,6 +170,8 @@ export type WorldEvent =
   | { type: 'pardoned'; system: string }
   /** Something hidden is about, and `strength` goes from 0 to 1 as the ship gets closer to it. */
   | { type: 'ping'; strength: number }
+  /** The ship touched something that burns. */
+  | { type: 'scorched'; place: Place }
   | { type: 'secret'; secret: SecretDef; got: string[] }
   /** The warp drive has been knocked out, or is working again. */
   | { type: 'jammed'; on: boolean }
@@ -234,6 +239,8 @@ export interface World {
   /** What the player's weapons are tracking. */
   lock: Target | null;
   raiders: Raider[];
+  /** Seconds until burning walls can hurt again. */
+  scorchedFor: number;
   /** Things that nothing but their signal gives away. */
   secrets: Secret[];
   /** How strong the signal of the nearest one is, from 0 to 1. */
@@ -303,6 +310,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       },
       ...(s.core ? [sun({ ...s.core, position: s.position }, heatReach(s.core.radius) + 1500)] : []),
     ]),
+    ...def.warrens.map((w) => ({ ...place('warren', w, w.radius, 1500, 12_000), carve: carveWarren(w) })),
     ...def.stations.map((s) => ({
       ...place('station', s, STATION_REACH[s.design], 1000, 2500),
       hull: STATION_HULLS[s.design],
@@ -375,6 +383,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     network,
     tales: talesOf(network),
     gear: createGear(),
+    scorchedFor: 0,
     glut: new Map(),
     hold: {},
     mining: createMining(),
@@ -445,6 +454,7 @@ const place = (
   orientation: identity(),
   velocity: vec(),
   shell: null,
+  carve: null,
   enclosure: null,
   hasLand: false,
   heatRadius: 0,
@@ -507,11 +517,13 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepWorms(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
+  stopForBandits(world, events);
   stepBandits(world, dt, events);
   stepDuel(world, controls, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
   stepHeat(world, dt, events);
+  stepScorch(world, dt, events);
   stepHoles(world, dt, events);
   stepStorm(world, dt, events);
   updateLock(world, controls.nextLock);

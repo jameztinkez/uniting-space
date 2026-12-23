@@ -113,6 +113,8 @@ export class Sound {
         return this.playAt('explosion', world, event.position, HEARD_FROM.explosion);
       case 'duel':
         return event.phase === 'down' ? undefined : this.play(event.phase === 'won' ? 'discovery' : event.phase === 'lost' ? 'shieldDown' : event.phase === 'begun' || event.phase === 'challenged' ? 'hostile' : event.phase === 'retreated' ? 'wormholeExit' : 'collected');
+      case 'scorched':
+        return this.play('hullHit');
       case 'ping':
         return this.play('ping');
       case 'secret':

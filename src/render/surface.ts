@@ -59,7 +59,7 @@ vec3 tilt(vec3 normal, vec3 at, float height) {
 }`;
 
 const DIFFUSE = `
-#ifdef SURFACE_ROCK
+#if defined(SURFACE_ROCK) || defined(SURFACE_CINDER)
 {
   float foot = length(fwidth(vLocal));
   float shade = 0.0;
@@ -157,6 +157,51 @@ const DIFFUSE = `
 #endif`;
 
 const GLOW = `
+#if defined(SURFACE_PLASMA) || defined(SURFACE_BLAZE)
+{
+  // Rolling folds of light with bright threads through them. Further off it all sinks into haze, so tunnels look deep.
+  float foot = length(fwidth(vLocal));
+  float away = length(vPositionW - vEyePosition.xyz);
+  float flow = surfaceTime * 0.05;
+  float fold = grain(vLocal / 1500.0 + vec3(0.0, flow, 0.0));
+  float swirl = grain(TURN * vLocal / 420.0 + fold * 3.0 - vec3(flow * 2.0, 0.0, 0.0));
+  float fine = grain(vLocal / 110.0 + swirl * 2.5 + vec3(0.0, 0.0, flow * 6.0)) * visible(110.0, foot);
+  float thread = pow(1.0 - abs(swirl * 2.0 - 1.0), 9.0) + 0.5 * pow(1.0 - abs(fine * 2.0 - 1.0), 12.0) * visible(110.0, foot);
+  float facing = abs(dot(viewDirectionW, normalW));
+  vec3 base = vEmissiveColor;
+#ifdef SURFACE_BLAZE
+  vec3 deep = base * base * vec3(0.55, 0.2, 0.1);
+  color.rgb = mix(deep, base, smoothstep(0.25, 0.8, fold * 0.5 + swirl * 0.6)) + vec3(1.0, 0.8, 0.5) * thread * 0.55;
+#else
+  color.rgb = base * base * (0.14 + 0.95 * swirl * fold) + mix(base, vec3(1.0), 0.45) * thread * 0.62;
+#endif
+  color.rgb *= 0.7 + 0.5 * (1.0 - facing);
+  color.rgb = mix(base * base * 0.16, color.rgb, exp(-away / 5200.0) * 0.8 + 0.2);
+}
+#endif
+#ifdef SURFACE_CINDER
+{
+  // Cracks that still glow, in patches.
+  float foot = length(fwidth(vLocal));
+  float patch_ = smoothstep(0.52, 0.74, grain(vLocal / 2600.0 + 5.0));
+  float bend = grain(vLocal / 260.0) * 1.3;
+  float crack = pow(1.0 - abs(grain(TURN * vLocal / 640.0 + bend) * 2.0 - 1.0), 26.0) + 0.6 * pow(1.0 - abs(grain(vLocal / 170.0 + bend) * 2.0 - 1.0), 22.0) * visible(170.0, foot);
+  float beat = 0.75 + 0.25 * sin(surfaceTime * 0.4 + grain(vLocal / 900.0) * 9.0);
+  color.rgb += vec3(1.0, 0.33, 0.08) * crack * patch_ * beat * surfaceLit;
+}
+#endif
+#ifdef SURFACE_FLESH
+{
+  float foot = length(fwidth(vLocal));
+  float bend = grain(vLocal / 420.0) * 1.6;
+  float vein = pow(1.0 - abs(grain(TURN * vLocal / 520.0 + bend) * 2.0 - 1.0), 14.0) + 0.7 * pow(1.0 - abs(grain(vLocal / 120.0 + bend) * 2.0 - 1.0), 12.0) * visible(120.0, foot);
+  float pulse = 0.6 + 0.4 * pow(max(0.0, sin(surfaceTime * 1.9 - length(vLocal) / 1400.0)), 6.0);
+  color.rgb = mix(color.rgb, color.rgb * vec3(0.7, 0.3, 0.42), clamp(vein, 0.0, 1.0));
+  color.rgb += vec3(0.42, 0.06, 0.09) * vein * pulse * 0.55;
+  // Light comes through from behind.
+  color.rgb += baseColor.rgb * vDiffuseColor.rgb * vec3(0.3, 0.13, 0.13);
+}
+#endif
 #ifdef SURFACE_STONE
 {
   // Rows of carved signs, each its own small mirrored pattern. More of them light as it wakes.
@@ -271,7 +316,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'cinder', 'flesh'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;

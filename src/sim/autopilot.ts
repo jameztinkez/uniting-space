@@ -6,6 +6,7 @@ import { watchingPoint } from './birds';
 import { flyover } from './ground';
 import { GUN } from './guns';
 import { fromHull, toHull } from './hulls';
+import { isCarved, tunnelsAround, wayThroughTunnels } from './carved';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
 
@@ -24,6 +25,8 @@ const CHARGE_ANGLE = 1.2;
 /** Leave warp rather than swing round further than this. */
 const WARP_ANGLE = 0.6;
 const STOPPED = 15;
+const TUNNEL_SPEED = 260;
+const TUNNEL_CLEARANCE = 60;
 /** Where to leave warp when heading for a ring. */
 const RING_BRAKING = 2500;
 /** Comets further away than this are worth warping to. */
@@ -104,10 +107,20 @@ export const updateAutopilot = (world: World, controls: Controls, events: WorldE
   }
 };
 
+/** Hands over the controls when somebody attacks in a tunnel, where the autopilot would be a sitting duck. */
+export const stopForBandits = (world: World, events: WorldEvent[]): void => {
+  const place = world.autopilot;
+  if (!place || !events.some((e) => e.type === 'under-attack') || !tunnelsAround(world.places, world.ship.position)) return;
+  world.autopilot = null;
+  events.push({ type: 'autopilot', status: 'stopped', place });
+};
+
 /** Flies towards the chosen place using the ship's own controls. The pilot keeps the weapons and scanner. */
 export const fly = (world: World, destination: Place, pilot: Controls, events: WorldEvent[]): Controls => {
   const { ship, stats } = world;
-  const passage = wayThrough(world, destination);
+  const shellWay = wayThrough(world, destination);
+  const tunnel = shellWay ? null : wayThroughTunnels(world, destination);
+  const passage = shellWay ?? (tunnel && { aim: tunnel.aim, inDoorway: tunnel.inside });
   // Spheres are reached at a door. Inside one already is close enough.
   const place = passage ? waypoint(destination, passage.aim)
     : isHollow(destination) ? waypoint(destination, isInside(destination, ship.position) ? ship.position : nearestDoorstep(destination, ship.position))
@@ -167,7 +180,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
 
   const course = worthWarping && zones.length === 0
     ? around(ship.position, direct, range, warpObstacles(world, place))
-    : around(ship.position, worthWarping ? escape(ship.position, direct, zones) : direct, range, passage?.inDoorway ? [] : solidObstacles(world, place));
+    : around(ship.position, worthWarping ? escape(ship.position, direct, zones) : direct, range, tunnel?.inside ? solidObstacles(world, place, TUNNEL_CLEARANCE) : passage?.inDoorway ? [] : solidObstacles(world, place));
   const angle = angleBetween(forwardOf(ship), course);
 
   if (ship.drive === 'warp') {
@@ -179,7 +192,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   }
 
   steer(world, controls, course, 2);
-  controls.thruster = angle < 0.3 && remaining > 1500;
+  controls.thruster = angle < 0.3 && remaining > 1500 && !tunnel?.inside;
   if (ship.drive === 'charging') return controls;
   if (worthWarping && !world.gravitySource && world.jammed <= 0 && angle < CHARGE_ANGLE) return { ...controls, toggleWarp: true };
 
@@ -187,7 +200,9 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const coasting =
     speed > stats.thrusterSpeed && remaining > speed * 0.6 && dot(velocity, course) > speed * 0.95;
   controls.toggleEngineCut = ship.engineCut && !coasting;
-  ship.throttle = angle > 1 ? 0.25 : clamp(remaining / stats.maxSpeed, 0.15, 1);
+  // Between walls it takes its time, and nearly stops for a sharp bend.
+  if (tunnel?.inside) ship.throttle = (angle > 0.6 ? 40 : angle > 0.25 ? 130 : TUNNEL_SPEED) / stats.maxSpeed;
+  else ship.throttle = angle > 1 ? 0.25 : clamp(remaining / stats.maxSpeed, 0.15, 1);
   return controls;
 };
 
@@ -213,12 +228,14 @@ const warpObstacles = (world: World, target: Place): Obstacle[] =>
       ),
     }));
 
-const solidObstacles = (world: World, target: Place): Obstacle[] => {
+const solidObstacles = (world: World, target: Place, clearance = SURFACE_CLEARANCE): Obstacle[] => {
   const from = world.ship.position;
   const obstacles: Obstacle[] = [];
   for (const p of knownPlaces(world)) {
     // The sphere the ship is in surrounds it, and the way out is found elsewhere.
     if (p.kind === 'cloud' || p.debris || p === world.sphere) continue;
+    // Among tunnels or broken pieces the walls themselves are what matters.
+    if (isCarved(p) && (distance(p.position, from) < p.carve.reach || clearance === TUNNEL_CLEARANCE)) continue;
     const inside = distance(p.position, from) < p.radius * 1.1;
     if (p.kind === 'field' && inside) {
       for (const rock of world.rocks.get(p.id) ?? []) {
@@ -226,7 +243,7 @@ const solidObstacles = (world: World, target: Place): Obstacle[] => {
         if (distance(centre, from) < ROCK_SIGHT) obstacles.push({ centre, radius: rock.radius + ROCK_CLEARANCE });
       }
     } else if (p !== target) {
-      obstacles.push({ centre: p.position, radius: edgeOf(p) + SURFACE_CLEARANCE });
+      obstacles.push({ centre: p.position, radius: edgeOf(p) + clearance });
     }
   }
   return obstacles;

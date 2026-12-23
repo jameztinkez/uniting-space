@@ -14,7 +14,6 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A maze of tunnels through a plasma cloud. The autopilot can fly it slowly, but stops when bandits attack. Touching the plasma does damage, and there is good loot inside
 - [ ] A dead sun: a dark, rocky star with no light or heat, with tunnels into it and something still warm deep inside
 - [ ] A ship graveyard: hundreds of dead warships from one old battle. A few still think the war is on
 - [ ] A broken planet, with cities clinging to the pieces and gaps to fly through
@@ -57,6 +56,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The Tangle: a maze of tunnels through a ball of burning plasma. The autopilot flies it slowly, and hands over the controls when bandits attack. Two wrecks full of loot inside, and a station in the middle. In the designer, this is a ball of tunnels, in plasma, rock or flesh
 - [x] Hidden objects, two in every system, that never show on a map or a scan. A signal gets stronger and quicker as you get closer. They give money, goods, three new rare parts and three new decorations
 - [x] Inventory: the ship, its parts and the hold, who buys what and for how much, and an autopilot that flies there through any number of wormholes
 - [x] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full

@@ -1,7 +1,7 @@
 import type { SystemDef } from '../sim/system';
 import { type SystemPainting, paintSystem } from './painting';
 
-const BLANK: SystemPainting = { stars: new Map(), nebula: { width: 2, height: 1, data: new Uint8Array(8) }, planets: new Map() };
+const BLANK: SystemPainting = { stars: new Map(), nebula: { width: 2, height: 1, data: new Uint8Array(8) }, planets: new Map(), shapes: new Map() };
 
 /** Paints solar systems on a background thread, so the game never stutters while one is prepared. */
 export class Painter {
