@@ -1,0 +1,213 @@
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
+import type { Theme } from '../sim/themes';
+import { type Point, type RaiderPaint, type ShipModel, block, hull } from './models';
+
+type Section = [z: number, wide: number, high: number, y: number];
+
+/** Puts a ship together, nose towards +Z and about 16 m long. Each of its colours costs one draw. */
+class Shipwright {
+  private readonly parts = new Map<StandardMaterial, Mesh[]>();
+  readonly plumes: Mesh[] = [];
+
+  constructor(private readonly scene: Scene, private readonly root: TransformNode, readonly paint: RaiderPaint) {}
+
+  private add(of: StandardMaterial, mesh: Mesh): Mesh {
+    this.parts.set(of, [...(this.parts.get(of) ?? []), mesh]);
+    return mesh;
+  }
+
+  body(sections: Section[], of = this.paint.hull): void {
+    this.add(of, hull(this.scene, 'body', sections));
+  }
+
+  /** A flat blade from `near` to `far`, each given as [x, y, front, back, thickness], on both sides of the ship. */
+  blades(near: Chord, far: Chord, of = this.paint.hull): void {
+    for (const side of [1, -1]) this.add(of, block(this.scene, 'blade', edge(near, side), edge(far, side)));
+  }
+
+  /** A blade standing up along the middle of the ship. */
+  fin(low: [y: number, front: number, back: number, thick: number], high: [y: number, front: number, back: number, thick: number], of = this.paint.hull): void {
+    const end = ([y, front, back, t]: typeof low): Point[] => [[t, y, front], [t, y, back], [-t, y, back], [-t, y, front]];
+    this.add(of, block(this.scene, 'fin', end(low), end(high)));
+  }
+
+  ball(at: Point, size: Point, of = this.paint.hull): void {
+    const mesh = CreateSphere('ball', { diameter: 1, segments: 8 }, this.scene);
+    mesh.scaling.set(...size);
+    mesh.position.set(...at);
+    this.add(of, mesh);
+  }
+
+  /** A pod lying along the ship. */
+  pod(at: Point, long: number, front: number, back: number, of = this.paint.hull, sides = 10): void {
+    const mesh = CreateCylinder('pod', { height: long, diameterTop: front, diameterBottom: back, tessellation: sides }, this.scene);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(...at);
+    this.add(of, mesh);
+  }
+
+  /** A pole from one point to another. */
+  pole(from: Point, to: Point, thick: number, of = this.paint.hull, sides = 6): void {
+    const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    const long = Math.hypot(dx, dy, dz);
+    const mesh = CreateCylinder('pole', { height: long, diameter: thick, tessellation: sides }, this.scene);
+    mesh.rotation.set(Math.atan2(dz, dy), 0, -Math.asin(dx / long));
+    mesh.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
+    this.add(of, mesh);
+  }
+
+  hoop(at: Point, across: number, thick: number, of = this.paint.trim, upright = false): void {
+    const mesh = CreateTorus('hoop', { diameter: across, thickness: thick, tessellation: 20 }, this.scene);
+    if (upright) mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(...at);
+    this.add(of, mesh);
+  }
+
+  engine(at: Point, width: number): void {
+    const plume = CreateCylinder('plume', { height: 1, diameterTop: 0, diameterBottom: width, tessellation: 10 }, this.scene);
+    plume.rotation.x = -Math.PI / 2;
+    plume.position.z = -0.5;
+    plume.bakeCurrentTransformIntoVertices();
+    plume.material = this.paint.flame;
+    plume.parent = this.root;
+    plume.position.set(...at);
+    this.plumes.push(plume);
+  }
+
+  finish(): void {
+    for (const [material, meshes] of this.parts) {
+      // Only pieces that carry the same data can be merged, and flat pieces have no texture coordinates.
+      for (const m of meshes) if (m.isVerticesDataPresent(VertexBuffer.UVKind)) m.removeVerticesData(VertexBuffer.UVKind);
+      const merged = Mesh.MergeMeshes(meshes, true, true)!;
+      merged.material = material;
+      merged.parent = this.root;
+    }
+  }
+}
+
+type Chord = [x: number, y: number, front: number, back: number, thick: number];
+const edge = ([x, y, front, back, t]: Chord, side: number): Point[] => [[side * x, y + t, front], [side * x, y + t, back], [side * x, y - t, back], [side * x, y - t, front]];
+
+const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
+  /** Forward-swept and narrow, so it never looks like the player's ship at a glance. */
+  plain: (w) => {
+    w.body([[8, 0.2, 0.2, 0], [3, 0.9, 0.9, 0.1], [-3, 1.3, 1.1, 0.2], [-6.5, 0.8, 0.8, 0.1]]);
+    w.body([[4.6, 0.2, 0.12, 0.95], [1.6, 0.45, 0.2, 1.15]], w.paint.trim);
+    w.blades([1, 0.1, -1, -5.5, 0.3], [5.6, 1.3, 3.6, 0.4, 0.12]);
+    w.blades([5.6, 1.3, 6.6, 0.2, 0.14], [5.9, 1.35, 6.4, 0.4, 0.05], w.paint.trim);
+    w.blades([0.8, -0.6, -2.5, -6, 0.2], [2.8, -2.6, -5, -7.5, 0.08]);
+    w.engine([0, 0.1, -6.4], 1.5);
+  },
+  /** Splinters of ice, all pointing the same way. */
+  ice: (w) => {
+    w.body([[9.5, 0.1, 0.1, 0], [2, 1.1, 0.9, 0], [-5, 0.9, 0.9, 0], [-7, 0.4, 0.5, 0]]);
+    for (const [x, y, z, long, thick] of [[2.1, 0.9, -1.5, 9, 0.95], [2.3, -0.8, -2.5, 7.5, 0.8], [4, 0.2, -3.5, 6, 0.6]] as const) {
+      for (const s of [1, -1]) {
+        w.pod([s * x, y, z], long, 0, thick * 2, w.paint.hull, 5);
+        w.pod([s * x, y, z - long / 2 - 0.5], 1, thick * 2, 0, w.paint.hull, 5);
+        w.pole([0, 0, z - 1.6], [s * x, y, z - 1.6], 0.5);
+      }
+    }
+    w.fin([0.8, 0, -5, 0.3], [2.9, -4.5, -7, 0.06], w.paint.trim);
+    w.body([[5, 0.1, 0.08, 0.7], [0.5, 0.45, 0.16, 1]], w.paint.trim);
+    w.engine([0, 0, -7], 1.3);
+  },
+  /** A block of iron with two furnaces on the back. */
+  fire: (w) => {
+    w.body([[6, 1.1, 0.5, -0.2], [4.6, 1.9, 1.1, 0], [-3.5, 2.1, 1.4, 0.1], [-5, 1.4, 1, 0]]);
+    for (const s of [1, -1]) {
+      w.pod([s * 2.9, 0.1, -2.4], 7, 1.8, 2.5);
+      w.hoop([s * 2.9, 0.1, -5.9], 2.1, 0.4, w.paint.trim, true);
+      w.hoop([s * 2.9, 0.1, 0.4], 2, 0.24, w.paint.trim, true);
+      w.engine([s * 2.9, 0.1, -5.8], 1.9);
+      w.pole([s * 1.3, 1.1, -2], [s * 1.6, 3.2, -4.4], 0.7);
+    }
+    w.blades([1.6, -0.6, 6, 2, 0.4], [3, -0.9, 8.6, 4.4, 0.14]);
+    w.body([[4.8, 1.3, 0.12, 0.95], [3.4, 1.5, 0.16, 1.2]], w.paint.trim);
+  },
+  /** A small balloon with a cabin under it, and sails. */
+  cloud: (w) => {
+    w.ball([0, 1.5, -0.5], [5.2, 4.4, 12.5]);
+    w.hoop([0, 1.5, 1.8], 4.6, 0.26, w.paint.trim, true);
+    w.hoop([0, 1.5, -2.8], 4.6, 0.26, w.paint.trim, true);
+    w.body([[4, 0.4, 0.3, -1.6], [2.5, 0.9, 0.6, -1.5], [-3, 0.9, 0.6, -1.5], [-4.6, 0.4, 0.4, -1.4]]);
+    w.blades([2.3, 1.4, 0.5, -4.5, 0.1], [6.6, 2.3, -3.4, -6.6, 0.05], w.paint.trim);
+    w.fin([3.2, -2.5, -5.5, 0.1], [6, -5.6, -7.6, 0.05], w.paint.trim);
+    w.engine([0, -1.5, -4.6], 1);
+    for (const s of [1, -1]) w.engine([s * 1.6, 1.3, -5.6], 0.8);
+  },
+  /** A winged seed: a round heart with long leaves. */
+  forest: (w) => {
+    w.ball([0, 0, -0.5], [2.8, 2.4, 7.5]);
+    w.pod([0, 0, 5], 5, 0, 1.6);
+    w.blades([1, 0.2, 2.2, -3.2, 0.2], [4.6, 1.1, 1.8, -5, 0.12]);
+    w.blades([4.6, 1.1, 1.8, -5, 0.12], [8.2, 2.6, -3.8, -6.8, 0.04]);
+    w.blades([1, 0.42, 0.2, -0.6, 0.12], [7.6, 2.5, -4.4, -5, 0.06], w.paint.trim);
+    w.blades([0.6, -0.4, -2, -4.4, 0.14], [3, -1.9, -5.2, -7.4, 0.04]);
+    w.ball([0, 1, 1.4], [1.1, 0.7, 2.2], w.paint.trim);
+    w.engine([0, 0, -4], 1.5);
+  },
+  /** A lotus in flight, open at the front. */
+  buddhist: (w) => {
+    w.ball([0, 0, -1], [4.2, 2.4, 7]);
+    w.ball([0, 1, 0.2], [2, 1.9, 2.6], w.paint.trim);
+    w.pole([0, 1.7, 0.2], [0, 3.4, 0.2], 0.22, w.paint.trim);
+    w.blades([0.2, -0.3, 4, 0, 0.16], [2, -0.1, 7.4, 4.4, 0.05]);
+    w.blades([1.3, -0.3, 2.6, -1.4, 0.18], [5, 0.7, 5, 2.2, 0.05]);
+    w.blades([1.7, -0.3, 0.6, -3, 0.18], [6.2, 1.2, 0.4, -2.2, 0.05]);
+    w.blades([1.3, -0.3, -1.4, -4.2, 0.18], [4.6, 0.7, -4.2, -6.6, 0.05]);
+    w.hoop([0, 0, -1], 5.4, 0.22);
+    w.engine([0, 0, -4.4], 1.4);
+  },
+  /** A feathered serpent: a stepped head, and a fan of plumes behind. */
+  maya: (w) => {
+    w.body([[8, 0.5, 0.35, -0.2], [6, 1, 0.8, 0]]);
+    w.body([[6, 1.3, 1, 0.1], [3.4, 1.4, 1.1, 0.15]]);
+    w.body([[3.4, 1.7, 1.35, 0.2], [-0.5, 1.7, 1.35, 0.2]]);
+    w.body([[-0.5, 1.2, 1, 0.2], [-5.5, 0.7, 0.6, 0.1]]);
+    for (const s of [1, -1]) w.ball([s * 1.1, 0.8, 5], [0.6, 0.7, 0.8], w.paint.trim);
+    for (const [angle, long] of [[0, 5.4], [0.5, 5.2], [1, 4.8], [1.5, 4.2]] as const) {
+      const [x, y] = [Math.sin(angle), Math.cos(angle)];
+      for (const s of angle === 0 ? [1] : [1, -1]) {
+        w.pole([s * x * 0.6, y * 0.6 + 0.2, -3], [s * x * long, y * long + 0.2, -7], 0.5);
+        w.ball([s * x * long, y * long + 0.2, -7], [0.8, 0.8, 1.9], w.paint.trim);
+      }
+    }
+    w.blades([1.4, 0, 2.4, -0.8, 0.24], [4.4, -0.5, 1, -1.8, 0.1]);
+    w.engine([0, 0.1, -5.5], 1.3);
+  },
+  /** A galley, with a ram at the front and a row of oars down each side. */
+  roman: (w) => {
+    w.body([[9, 0.12, 0.2, -0.9], [6, 0.7, 0.8, -0.4], [2, 1.5, 1.1, 0], [-4, 1.5, 1.1, 0], [-6.5, 0.9, 0.9, 0.5]]);
+    w.pod([0, -0.9, 8.4], 3, 0, 0.8, w.paint.trim, 6);
+    for (let i = 0; i < 5; i++) w.blades([1.4, -0.1, 2.6 - i * 1.5, 2 - i * 1.5, 0.1], [5.4, -1.4, 1.6 - i * 1.5, 1.1 - i * 1.5, 0.08], i % 2 ? w.paint.trim : w.paint.hull);
+    // The curl at the stern, and a standard on the deck.
+    w.pole([0, 0.8, -6], [0, 3, -7.6], 0.6);
+    w.pole([0, 3, -7.6], [0, 4.2, -6.6], 0.5, w.paint.trim);
+    w.pole([0, 1, 0], [0, 4, 0], 0.22);
+    w.fin([2, 0.2, -2.6, 0.06], [3.8, 0.2, -2.6, 0.06], w.paint.trim);
+    w.body([[5, 0.3, 0.12, 0.55], [2.6, 0.7, 0.2, 1.1]], w.paint.trim);
+    w.engine([0, 0.4, -6.5], 1.5);
+  },
+};
+
+/** An armed ship of the sort that people of one theme fly. */
+export const buildRaider = (scene: Scene, name: string, paint: RaiderPaint, theme?: Theme): ShipModel => {
+  const root = new TransformNode(name, scene);
+  const wright = new Shipwright(scene, root, paint);
+  SHAPES[theme ?? 'plain'](wright);
+  wright.finish();
+  return {
+    root,
+    setThrust: (level, flicker) => {
+      for (const plume of wright.plumes) plume.scaling.z = 1 + level * 6 * (1 + flicker * 0.12);
+    },
+  };
+};

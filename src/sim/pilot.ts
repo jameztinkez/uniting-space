@@ -3,6 +3,7 @@ import { GOOD_IDS, type Hold } from './goods';
 import {
   FINERY_IDS, type FineryId, GEAR_IDS, type GearId, type Loadout, PAINTED, PARTS, PART_IDS, type PartId, SLOTS, powerSupply, powerUse, starterLoadout,
 } from './parts';
+import type { Errand } from './errands';
 import type { Thread } from './stories';
 import type { World } from './world';
 
@@ -18,6 +19,12 @@ export interface Pilot {
   keys: { id: string; name: string }[];
   /** What each faction thinks of this pilot, for those with a reason to have changed their minds. */
   standing: Record<string, number>;
+  /** What factions think of each other, for pairs this pilot has had a hand in. */
+  relations: Record<string, number>;
+  /** Word being carried from one faction to another. */
+  errand: Errand | null;
+  /** Ids of the factions this pilot has come across. */
+  met: string[];
   /** Stories begun, by system and story. */
   stories: Record<string, Thread>;
   /** The story whose next step is on the screen. */
@@ -30,7 +37,7 @@ export interface Pilot {
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, stories: {}, following: null, heard: [], finery: [] };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [] };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -51,6 +58,9 @@ const progressFile = z.object({
     taken: z.array(z.string()).default([]),
     keys: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
     standing: z.record(z.string(), z.number().min(-100).max(100)).default({}),
+    relations: z.record(z.string(), z.number().min(-100).max(100)).default({}),
+    errand: z.object({ kind: z.enum(['peace', 'rumour']), from: z.string(), to: z.string() }).nullable().default(null),
+    met: z.array(z.string()).default([]),
     stories: z.record(z.string(), z.object({ step: z.string(), count, done: z.boolean() })).default({}),
     following: z.string().nullable().default(null),
     heard: z.array(z.string()).default([]),

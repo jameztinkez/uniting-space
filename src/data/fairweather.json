@@ -1,0 +1,291 @@
+{
+  "formatVersion": 1,
+  "id": "fairweather",
+  "name": "Fairweather",
+  "author": "Uniting Space",
+  "description": "Pink clouds, warm light and more balloons than you can count. Keep an eye out for sky pirates.",
+  "theme": "cloud",
+  "sky": { "colour": "#5f86c8", "glow": "#d889ac", "seed": 77 },
+  "spawn": {
+    "position": [-34500, 3500, -39000],
+    "facing": "the-mooring"
+  },
+  "star": {
+    "id": "sunday",
+    "name": "Sunday",
+    "description": "A soft, golden star. The locals say every day here feels like a day off.",
+    "position": [0, 0, 0],
+    "radius": 10000,
+    "colour": "#ffeccc"
+  },
+  "factions": [
+    {
+      "id": "aeronauts",
+      "name": "The Aeronauts",
+      "description": "Balloon pilots who carry post and passengers between the clouds. They like good weather and good manners.",
+      "colour": "#ff9ec4",
+      "starts": 10,
+      "theme": "cloud",
+      "home": true,
+      "ships": "Aeronaut",
+      "rivals": ["squall"],
+      "abroad": [{ "faction": "growers", "feeling": 40 }, { "faction": "foundry-union", "feeling": -30 }, { "faction": "lotus-order", "feeling": 30 }]
+    },
+    {
+      "id": "squall",
+      "name": "The Squall",
+      "description": "Pirates who hide in the clouds and rob slow balloons.",
+      "colour": "#7f8cff",
+      "starts": -60,
+      "theme": "cloud",
+      "home": true,
+      "ships": "Squall Raider"
+    }
+  ],
+  "planets": [
+    {
+      "id": "cirrus",
+      "name": "Cirrus",
+      "description": "A whole planet of cloud, with mountain tops poking through. People live on the mountain tops.",
+      "position": [-52000, 1000, -58000],
+      "kind": "cloud",
+      "radius": 9000,
+      "seed": 4021,
+      "land": {
+        "description": "Green islands in a sea of cloud. Nobody has ever found the bottom.",
+        "wet": 0.25,
+        "rugged": 0.55,
+        "stations": [
+          {
+            "id": "top-landing",
+            "name": "Top Landing",
+            "description": "The biggest town on Cirrus. The streets are steep and the views are free.",
+            "position": [0, 0, 0],
+            "faction": "aeronauts",
+            "design": "port",
+            "turned": 180,
+            "sells": ["water", "food"],
+            "wants": ["machinery", "iron", "medicine"]
+          },
+          {
+            "id": "the-tea-balloon",
+            "name": "The Tea Balloon",
+            "description": "A cafe in an old balloon. It was tied down for one night, years ago, and nobody has untied it.",
+            "position": [6500, 0, 5200],
+            "faction": "aeronauts",
+            "design": "port",
+            "turned": 210,
+            "sells": ["food"],
+            "wants": ["water", "relics"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "low-pressure",
+            "name": "Squall Raider",
+            "faction": "squall",
+            "position": [-9000, 900, 9000],
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "nimbus",
+      "name": "Nimbus",
+      "description": "A gas giant with the biggest storms in the system. The Aeronauts collect hydrogen here for their balloons.",
+      "position": [64000, -6000, 52000],
+      "kind": "gas",
+      "radius": 17000,
+      "seed": 808,
+      "rings": true
+    },
+    {
+      "id": "puddle",
+      "name": "Puddle",
+      "description": "A small, wet planet. All the rain in the system ends up here.",
+      "position": [44000, 3000, -49000],
+      "kind": "terran",
+      "radius": 4600,
+      "seed": 219,
+      "land": {
+        "description": "Lakes, reeds and low hills. Bring a waterproof coat.",
+        "wet": 0.5,
+        "rugged": 0.5,
+        "derelicts": [
+          {
+            "id": "the-first-basket",
+            "name": "The First Basket",
+            "description": "The ship that brought the first Aeronauts here. It came down in the reeds and never got up again.",
+            "position": [4000, 190, 3500],
+            "turned": 40,
+            "leaning": 12,
+            "cargo": ["machinery", "relics", "food"],
+            "credits": 1500,
+            "log": "We have landed in a lake. Everyone is safe and nobody is dry. Tomorrow we will look for somewhere higher up."
+          }
+        ]
+      }
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-mooring",
+      "name": "The Mooring",
+      "description": "Headquarters of the Aeronauts, hanging under three huge balloons. In space the balloons are only for show.",
+      "position": [-31000, 4000, -43500],
+      "faction": "aeronauts",
+      "design": "balloon",
+      "turned": 320,
+      "sells": ["hydrogen", "water", "food"],
+      "wants": ["machinery", "electronics", "medicine"]
+    },
+    {
+      "id": "gas-works",
+      "name": "The Gas Works",
+      "description": "It fills every balloon in Fairweather. Please do not smoke.",
+      "position": [40000, -2000, 34000],
+      "faction": "aeronauts",
+      "design": "refinery",
+      "sells": ["hydrogen", "helium"],
+      "wants": ["alloys", "titanium", "food"]
+    },
+    {
+      "id": "cloud-nine",
+      "name": "Cloud Nine",
+      "description": "A holiday resort. People come for a weekend and stay for years.",
+      "position": [-40000, 9000, 40000],
+      "design": "wheel",
+      "sells": ["food", "electronics"],
+      "wants": ["relics", "crystals", "medicine"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-hailstones",
+      "name": "The Hailstones",
+      "description": "Lumps of dirty ice. They are worth mining if you need water.",
+      "position": [12000, -3000, 56000],
+      "radius": 4600,
+      "count": 380,
+      "rockSize": [12, 110],
+      "yields": ["water", "helium", "silicates"],
+      "colour": "#c9d6e6",
+      "seed": 512
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "orchard-door",
+      "name": "The Orchard Door",
+      "description": "Leads to The Orchard. The Aeronauts use it to fetch apples for the pies.",
+      "position": [-90000, 1000, -22000],
+      "leadsTo": { "system": "the-orchard", "wormhole": "side-gate" }
+    },
+    {
+      "id": "weather-door",
+      "name": "The Weather Door",
+      "description": "It opens and closes with the weather. At the moment it is closed.",
+      "position": [88000, 4000, -40000]
+    }
+  ],
+  "clouds": [
+    {
+      "id": "candyfloss",
+      "name": "Candyfloss",
+      "description": "The pinkest cloud in Fairweather. Children always ask if they can eat it.",
+      "position": [-8000, 6000, -58000],
+      "radius": 6800,
+      "colour": "#ff9ec8",
+      "seed": 61
+    },
+    {
+      "id": "the-duvet",
+      "name": "The Duvet",
+      "description": "Big, white and soft to look at. The Squall like to hide in it.",
+      "position": [58000, 5000, -8000],
+      "radius": 7600,
+      "colour": "#d8e2ff",
+      "seed": 62
+    },
+    {
+      "id": "peach-bank",
+      "name": "Peach Bank",
+      "description": "A quiet cloud, good for hiding from people who are shooting at you.",
+      "position": [-62000, 2000, 14000],
+      "radius": 6400,
+      "colour": "#ffc49a",
+      "seed": 63
+    },
+    {
+      "id": "lilac-bank",
+      "name": "Lilac Bank",
+      "description": "It turns this colour every evening, and it is nearly always evening.",
+      "position": [10000, 12000, 30000],
+      "radius": 5200,
+      "colour": "#c4a4ff",
+      "seed": 64
+    }
+  ],
+  "raiders": [
+    {
+      "id": "thunderheads",
+      "name": "Squall Raider",
+      "faction": "squall",
+      "position": [50000, 6000, -14000],
+      "count": 3
+    },
+    {
+      "id": "gusts",
+      "name": "Squall Raider",
+      "faction": "squall",
+      "position": [6000, 5500, -50500],
+      "count": 2
+    },
+    {
+      "id": "crosswinds",
+      "name": "Squall Raider",
+      "faction": "squall",
+      "position": [2000, -2000, 66000],
+      "count": 3
+    },
+    {
+      "id": "post-round",
+      "name": "Aeronaut Escort",
+      "faction": "aeronauts",
+      "position": [-24000, 17000, -30000],
+      "count": 3,
+      "route": [
+        [-24000, 17000, -30000],
+        [-46000, 18000, -8000],
+        [-30000, 20000, 26000],
+        [-14000, 21000, -6000]
+      ]
+    }
+  ],
+  "freighters": [
+    {
+      "id": "second-post",
+      "name": "Second Post",
+      "description": "It carries letters and parcels. The turrets are for anyone who tries to read them.",
+      "faction": "aeronauts",
+      "route": [
+        [24000, 15000, 20000],
+        [30000, 16000, -24000],
+        [66000, 17000, 14000]
+      ],
+      "cargo": ["food", "medicine", "electronics"]
+    }
+  ],
+  "birds": [
+    {
+      "id": "thunder-nest",
+      "name": "The Nest on the Wind",
+      "description": "It is made of branches, rope and pieces of balloon.",
+      "position": [88000, 14000, -82000],
+      "bird": "Old Thunder",
+      "cargo": ["relics", "crystals", "alloys"],
+      "credits": 3200
+    }
+  ]
+}

@@ -7,8 +7,12 @@ import {
   FINERY, GEAR, GEAR_IDS, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
-import { type Level, TERMS, called, fineFor, isOutlaw, levelWith, ownerOf, payFine, standingWith } from '../sim/factions';
+import { PEACE_PAID, RUMOUR_PRICE, canDeliverTo, deliverErrand, dropErrand, errandNow, offersAt, takeErrand } from '../sim/errands';
+import { type Level, TERMS, called, factionsIn, fineFor, isOutlaw, levelWith, ownerOf, payFine, standingWith } from '../sim/factions';
+import { areFriends, areRivals, metBy, relationLevel } from '../sim/relations';
 import type { FactionDef } from '../sim/system';
+import { homesIn } from '../sim/visitors';
+import { RELATION_NAMES, relationNews } from './names';
 import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow, nodesOf, objective, topicsAt } from '../sim/stories';
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
@@ -200,7 +204,7 @@ export class Station {
   private said(topic: Topic, speak: (events: WorldEvent[]) => NodeDef | null): void {
     const events: WorldEvent[] = [];
     const next = speak(events);
-    this.news = events.flatMap((e) => (e.type === 'story' ? storyNews(e) : e.type === 'standing' ? [`${e.faction.name} is now ${e.level} towards you.`] : []));
+    this.news = events.flatMap((e) => (e.type === 'story' ? storyNews(e) : e.type === 'relation' ? [`${relationNews(e)}.`] : standingNews(e)));
     if (next) this.talk = { topic, node: next };
     else {
       // If the same person has the next thing to say, they carry straight on.
@@ -327,29 +331,94 @@ export class Station {
   }
 
   private factions(): Node[] {
-    const { world } = this;
-    const rows = [...world.def.factions].sort((a, b) => Number(isOutlaw(a)) - Number(isOutlaw(b))).map((faction) => {
+    const { world, place } = this;
+    const here = [...factionsIn(world)].sort((a, b) => Number(isOutlaw(a)) - Number(isOutlaw(b)));
+    const homes = homesIn(world.network);
+    const met = metBy(world);
+    const rows = here.map((faction) => {
       const standing = standingWith(world, faction);
       const level = levelWith(world, faction);
       const fine = fineFor(world, faction);
       const meter = h('i', { className: 'meter', ariaHidden: 'true' }, h('b'));
       meter.style.setProperty('--at', `${(standing + 100) / 2}%`);
-      meter.style.setProperty('--colour', faction.colour);
-      const rivals = world.def.factions.filter((f) => f !== faction && (f.rivals.includes(faction.id) || faction.rivals.includes(f.id)));
+      const known = met.filter((f) => f.id !== faction.id);
+      const names = (all: FactionDef[]): string => (all.length < 2 ? all.map(called).join('') : `${all.slice(0, -1).map(called).join(', ')} and ${called(all.at(-1)!)}`);
+      // Outlaws and everybody else fight wherever they meet, so of those only the ones here are worth a mention.
+      const [foes, friends] = [known.filter((f) => areRivals(world, faction, f) && (here.includes(f) || isOutlaw(f) === isOutlaw(faction))), known.filter((f) => areFriends(world, faction, f))];
+      const home = homes.get(faction.id);
       return h('li', {},
         h('div', {},
           h('strong', {}, swatch(faction), faction.name), h('span', { className: `level ${level}`, textContent: LEVEL_NAMES[level] }),
+          world.guests.includes(faction) ? h('span', { className: 'level', textContent: home ? `Visiting from ${home.system.name}` : 'Visiting' }) : null,
           h('p', { textContent: faction.description }),
           meter,
-          h('p', { className: 'detail', textContent: [MEANING[level], rivals.length > 0 && `At odds with ${rivals.map(called).join(' and ')}.`].filter(Boolean).join(' ') })),
+          h('p', { className: 'detail', textContent: [MEANING[level], friends.length > 0 && `Friends with ${names(friends)}.`, foes.length > 0 && `Fighting ${names(foes)}.`].filter(Boolean).join(' ') })),
         fine === 0 ? null : this.button(`${isOutlaw(faction) ? 'Buy them off' : 'Pay the fine'} ${credits(fine)}`, `fine-${faction.id}`, () => this.act('trade', payFine(world, faction)),
           world.pilot.credits < fine ? 'Not enough credits' : null));
     });
-    if (rows.length === 0) return [h('p', { className: 'note', textContent: 'Nobody in this system has an opinion of you.' })];
+    if (rows.length === 0 && !world.pilot.errand) return [h('p', { className: 'note', textContent: 'Nobody in this system has an opinion of you.' })];
     return [
-      h('ul', { className: 'options wide' }, ...rows),
-      h('p', { className: 'note', textContent: 'Trade with a faction or fight its rivals and it warms to you. Shoot at its ships and it does not. Friends sell parts for less and help you in a fight.' }),
-    ];
+      ...this.newsLines(),
+      this.errand(),
+      rows.length === 0 ? null : h('ul', { className: 'options wide' }, ...rows),
+      h('p', { className: 'note', textContent: 'Trade with a faction or fight its enemies and it will like you more. Shoot at its ships and it will like you less. Friends sell you parts for less and help you in a fight.' }),
+      ...this.offers(ownerOf(world, place.id)),
+    ].filter((x) => x !== null);
+  }
+
+  /** What the pilot is carrying from one faction to another. */
+  private errand(): Node | null {
+    const now = errandNow(this.world);
+    if (!now) return null;
+    const { kind, from, to } = now;
+    const here = canDeliverTo(this.world, this.place.id);
+    const where = `${to.station}, in ${to.system.name}`;
+    return h('div', { className: 'news errand' },
+      h('p', { textContent: kind === 'peace'
+        ? `You are carrying a peace offer from ${called(from)} to ${called(to.faction)}. ${here ? 'You can hand it over here.' : `Take it to any station they run, such as ${where}.`}`
+        : `You have a nasty rumour about ${called(from)} to tell ${called(to.faction)}. ${here ? 'They are listening.' : `Tell it at any station they run, such as ${where}.`}` }),
+      h('div', { className: 'pair' },
+        here ? this.button(kind === 'peace' ? 'Hand over the offer' : 'Tell them the rumour', 'errand-deliver', () => {
+          const events: WorldEvent[] = [];
+          const taken = deliverErrand(this.world, this.place.id, events);
+          if (!taken) return;
+          const level = RELATION_NAMES[relationLevel(this.world, from, to.faction)].toLowerCase();
+          this.news = [{
+            peace: `${to.faction.name} will think about it, and things are better between them. They are now ${level}. Both sides thank you, and you were paid ${credits(PEACE_PAID)}.`,
+            believed: `They believed every word. ${from.name} and ${called(to.faction)} are now ${level}.`,
+            'found-out': `They did not believe you, and they are angry that you tried. ${to.faction.name} will remember this.`,
+          }[taken], ...events.flatMap(standingNews)];
+          this.act('story', true);
+        }) : null,
+        this.button('Forget it', 'errand-drop', () => {
+          dropErrand(this.world);
+          this.draw();
+        })));
+  }
+
+  /** What the people who run this station would have the pilot take to others. */
+  private offers(owner: FactionDef | null): Node[] {
+    const { world, place } = this;
+    const offers = offersAt(world, place.id);
+    if (!owner || offers.length === 0) return [];
+    const take = (kind: 'peace' | 'rumour', to: string): void => {
+      this.news = [];
+      this.act('story', takeErrand(world, place.id, kind, to));
+    };
+    return [h('section', {},
+      h('h3', { textContent: `How ${called(owner)} get on with others` }),
+      h('p', { className: 'note', textContent: `You can change this. If they trust you, they will give you a peace offer to carry. You can also pay ${credits(RUMOUR_PRICE)} for a rumour that will turn another faction against them, but there is a one in four chance that they will not believe you.` }),
+      h('ul', { className: 'options wide' }, ...offers.map(({ door, noPeace, noRumour }) => {
+        const level = relationLevel(world, owner, door.faction);
+        const id = door.faction.id;
+        return h('li', {},
+          h('div', {},
+            h('strong', {}, swatch(door.faction), door.faction.name), h('span', { className: `level ${level}`, textContent: RELATION_NAMES[level] }),
+            h('p', { className: 'detail', textContent: `Find them at ${door.station}, in ${door.system.name}.` })),
+          h('div', { className: 'pair' },
+            this.button('Carry a peace offer', `peace-${id}`, () => take('peace', id), noPeace),
+            this.button('Spread a rumour', `rumour-${id}`, () => take('rumour', id), noRumour)));
+      })))];
   }
 
   private option(
@@ -388,6 +457,8 @@ const MEANING: Record<Level, string> = {
   hostile: 'Attacks you on sight.', wary: 'Leaves you alone, but charges you more.', neutral: 'Has nothing against you.',
   friendly: `Ship parts cost ${TERMS.friendly.off * 100}% less, and its patrols help you.`, allied: `Ship parts cost ${TERMS.allied.off * 100}% less, and its patrols help you.`,
 };
+
+const standingNews = (e: WorldEvent): string[] => (e.type === 'standing' ? [`${e.faction.name} is now ${e.level} towards you.`] : []);
 
 const swatch = (faction: FactionDef): HTMLElement => {
   const dot = h('i', { className: 'swatch', ariaHidden: 'true' });

@@ -198,7 +198,8 @@ describe('saved progress', () => {
     world.places[1]!.charted = true;
     const saved = parseProgress(JSON.parse(JSON.stringify(progressOf(before.worlds.values(), world, null))));
     const after = createUniverse(loadSystems(), 'first-light', saved).current;
-    expect(after.pilot).toEqual(world.pilot);
+    // Who is passing through differs every time, and so does who the pilot has met.
+    expect(after.pilot).toEqual({ ...world.pilot, met: expect.arrayContaining(['concord-league']) });
     expect(after.stats).toEqual(world.stats);
     expect(after.hold).toEqual({ relics: 2 });
     expect(after.arms.mines).toBe(5);

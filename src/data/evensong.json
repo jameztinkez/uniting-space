@@ -31,7 +31,9 @@
       "name": "The Unsung",
       "description": "They heard that there was treasure at the end. They have not found it, and they are getting cross.",
       "colour": "#ff6fa8",
-      "starts": -60
+      "starts": -60,
+      "home": true,
+      "ships": "Unsung"
     }
   ],
   "planets": [

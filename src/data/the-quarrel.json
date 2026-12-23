@@ -4,7 +4,8 @@
   "name": "The Quarrel",
   "author": "Uniting Space",
   "description": "Two families, one war, and nobody left who remembers how it began.",
-  "sky": { "colour": "#7a2338", "seed": 1337 },
+  "theme": "roman",
+  "sky": { "colour": "#7a2338", "glow": "#8a6a3a", "seed": 1337 },
   "spawn": {
     "position": [1500, 4500, -48500],
     "facing": "the-long-table"
@@ -25,6 +26,9 @@
       "description": "They are quite sure that the other side started it.",
       "colour": "#f0588f",
       "starts": 0,
+      "theme": "roman",
+      "home": true,
+      "ships": "Amaranth Legion",
       "rivals": ["house-verdigris", "picked-clean"]
     },
     {
@@ -33,6 +37,9 @@
       "description": "They are quite sure that the other side started it.",
       "colour": "#3fcfb8",
       "starts": 0,
+      "theme": "roman",
+      "home": true,
+      "ships": "Verdigris Legion",
       "rivals": ["house-amaranth", "picked-clean"]
     },
     {
@@ -40,7 +47,10 @@
       "name": "The Picked Clean",
       "description": "They follow the war about, and tidy up after it.",
       "colour": "#b8ae8c",
-      "starts": -60
+      "starts": -60,
+      "theme": "roman",
+      "home": true,
+      "ships": "Picked Clean"
     }
   ],
   "planets": [
@@ -165,7 +175,7 @@
       "description": "Everything in it is red, including the bill.",
       "position": [-48000, 6000, -20000],
       "faction": "house-amaranth",
-      "design": "gantry",
+      "design": "forum",
       "turned": 110,
       "sells": ["machinery", "titanium"],
       "wants": ["food", "medicine", "hydrogen"]
@@ -176,7 +186,7 @@
       "description": "Everything in it is green, apart from the fruit.",
       "position": [52000, 3000, 27000],
       "faction": "house-verdigris",
-      "design": "gantry",
+      "design": "forum",
       "turned": 240,
       "sells": ["medicine", "food"],
       "wants": ["machinery", "alloys", "electronics"]

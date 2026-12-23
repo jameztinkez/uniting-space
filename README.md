@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: ten solar systems joined by wormholes, thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: thirteen solar systems joined by wormholes, some of them with a theme of their own (ice, fire, clouds, forest, Buddhist, Maya and Roman), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -86,9 +86,13 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 `factions` are the people of a system. `starts` is what one thinks of a new pilot, from -100 to 100; below -40 it attacks on sight. `rivals` fight each other wherever they meet. Give a station, a group of `raiders` or a cargo ship a `faction` and it belongs to them. Raiders of a faction that is not hostile are peaceful patrols, and can have a `route` to fly instead of a place to wait. Trade and shooting down rivals raise a pilot's standing, and shooting at a faction's ships lowers it. A faction with the same id in another system is the same one, so its name, colour and `starts` have to match. See `src/sim/factions.ts`.
 
+`theme` gives a system a look: its stations, ships, dust and the buildings on its planets. It can be `ice`, `fire`, `cloud`, `forest`, `buddhist`, `maya` or `roman`. A faction can have a `theme` too, which its ships and stations keep wherever they are. `sky.glow` is a second colour for the sky. Each theme has a grand station, made by setting a station's `design` to `crystal`, `furnace`, `balloon`, `tree`, `pagoda`, `pyramid` or `forum`. See `src/sim/themes.ts`.
+
+A faction with `"home": true` lives in this system, and its ships visit others: up to three groups of visitors are passing through whenever you arrive somewhere. `ships` is what those ships are called. `friends` help each other as `rivals` fight, and `abroad` says how a faction feels about factions in other systems, from -100 to 100. Pilots can change all of this by carrying peace offers or rumours between stations, by who they shoot at, and through a story's `relations` reward. See `src/sim/relations.ts`, `src/sim/errands.ts` and `src/sim/visitors.ts`.
+
 `people`, `conversations` and `stories` give a system its voices. They can go in the system file or in a dialogue file, `src/data/dialogue/<system>.json`, which can be swapped for a new one without touching the system. A person stands at a `station`. A conversation is a list of `nodes`: what they say, and up to five `choices` for the pilot. A choice goes on to another node with `then`, or ends the talk.
 
-A story is a list of `steps`, and each does one thing: `talk` to someone, `go` somewhere, `bring` goods to someone, or `defeat` ships of a `group` or a `faction`. The first is always talk, since that is how the story is offered. In a story's talk, a choice with `leads` moves the story: to the `next` step, to a step by name, or to its `end`. Steps can lead into other systems with ids like `lantern-reach/wick`. Rewards can be credits, standing, goods, a hidden place on the charts, a prize part or something to wear. The game turns down a story with loose ends: talk nobody can reach, steps that lead nowhere, or no way to finish. See `src/sim/story-file.ts` for everything a story can hold.
+A story is a list of `steps`, and each does one thing: `talk` to someone, `go` somewhere, `bring` goods to someone, or `defeat` ships of a `group` or a `faction`. The first is always talk, since that is how the story is offered. In a story's talk, a choice with `leads` moves the story: to the `next` step, to a step by name, or to its `end`. Steps can lead into other systems with ids like `lantern-reach/wick`. Rewards can be credits, standing, how two factions get on, goods, a hidden place on the charts, a prize part or something to wear. The game turns down a story with loose ends: talk nobody can reach, steps that lead nowhere, or no way to finish. See `src/sim/story-file.ts` for everything a story can hold.
 
 To have Claude write something new for a system to talk about:
 

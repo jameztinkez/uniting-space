@@ -235,6 +235,8 @@ body.paused .toast { animation-play-state: paused; }
 #station .level.friendly, #station .level.allied { color: #7fe3a8; }
 #station .meter { position: relative; display: block; height: 4px; margin: 10px 0 8px; border-radius: 2px; background: linear-gradient(90deg, rgb(224 64 44 / 0.55) 30%, rgb(236 231 220 / 0.18) 30% 62.5%, rgb(127 227 168 / 0.45) 62.5%); }
 #station .meter b { position: absolute; left: var(--at); top: -4px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+#station .pair { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#station .errand .pair { margin-top: 10px; justify-content: flex-start; }
 #station .options .problem { font-size: 0.9rem; color: var(--amber); }
 
 #course { color: var(--amber); }

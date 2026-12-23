@@ -7,8 +7,9 @@ import { mendAfterAbsence } from './rings';
 import { returnAfterAbsence } from './raiders';
 import { createShip, forwardOf } from './ship';
 import { statsFor } from './parts';
-import { type Progress, createPilot, restoreFound } from './pilot';
+import { type Pilot, type Progress, createPilot, restoreFound } from './pilot';
 import { type SystemDef, type WormholeDef, arrivalPoint } from './system';
+import { bringVisitors } from './visitors';
 import { type Place, type World, createWorld, launchShip } from './world';
 
 /** Every known system, plus the state of the ones visited so far. */
@@ -22,6 +23,8 @@ export interface Universe {
   bound: string | null;
   /** Systems that are on the galaxy map from the start. */
   known: ReadonlySet<string>;
+  /** Decides who is passing through. From 0 to 1. */
+  roll: () => number;
 }
 
 export interface Exit {
@@ -31,8 +34,10 @@ export interface Exit {
 
 /** Ships leave a wormhole at least this fast, so they always clear its mouth. */
 const EXIT_SPEED = 140;
+/** Seconds that visitors stay in a system after the pilot has left it. */
+const MOVED_ON = 90;
 
-export const createUniverse = (defs: SystemDef[], home: string, saved: Progress | null = null, known: string[] = []): Universe => {
+export const createUniverse = (defs: SystemDef[], home: string, saved: Progress | null = null, known: string[] = [], roll: () => number = Math.random): Universe => {
   const systems = new Map(defs.map((def) => [def.id, def]));
   // The system they were in may have been withdrawn since.
   const def = systems.get(saved?.system ?? home) ?? systems.get(home);
@@ -45,9 +50,17 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
     current.arms.mines = Math.min(saved.mines, current.stats.mineCapacity);
     restoreFound(current, saved);
   }
-  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null, known: new Set(known) };
+  const universe: Universe = { systems, worlds: new Map([[def.id, current]]), current, progress: saved, bound: null, known: new Set(known), roll };
+  // Anyone who was in a system before factions kept count has met whoever lives there.
+  meet(pilot, [def, ...Object.keys(saved?.found ?? {}).flatMap((id) => systems.get(id) ?? [])]);
+  // Nobody has to fight strangers in their first minutes.
+  bringVisitors(current, roll, !saved);
   setCourse(universe, saved?.bound ?? null);
   return universe;
+};
+
+const meet = (pilot: Pilot, systems: SystemDef[]): void => {
+  for (const { id } of systems.flatMap((s) => s.factions)) if (!pilot.met.includes(id)) pilot.met.push(id);
 };
 
 /** Chooses the system that wormholes lead to, or none. Only a discovered one will do. */
@@ -135,6 +148,9 @@ const carry = (universe: Universe, to: World, point: Vec3, heading: Vec3, speed:
   returnAfterAbsence(to, away);
   refitAfterAbsence(to, away);
   mendAfterAbsence(to, away);
+  meet(to.pilot, [to.def]);
+  // Whoever was passing through has had time to move on.
+  if (to.leftAt === null || away > MOVED_ON) bringVisitors(to, universe.roll);
   universe.current = to;
   return to;
 };

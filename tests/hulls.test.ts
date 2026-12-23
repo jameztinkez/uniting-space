@@ -37,6 +37,12 @@ describe('stations you can fly into', () => {
     if (hull.berth) expect(overlap({ position: vec(), orientation: lookRotation(vec(0, 0, 1)), hull }, hull.berth, SHIP_ROOM * 2)).toBeNull();
   });
 
+  it.each(STATION_DESIGNS.filter((d) => STATION_HULLS[d]?.berth))('the way out of the %s is straight ahead', (design) => {
+    const solid = { position: vec(), orientation: lookRotation(vec(0, 0, 1)), hull: STATION_HULLS[design]! };
+    const berth = solid.hull.berth!;
+    for (let z = berth.z; z < STATION_REACH[design]; z += 5) expect(overlap(solid, vec(berth.x, berth.y, z), SHIP_ROOM * 1.5)).toBeNull();
+  });
+
   it('a hangar lets a ship in at the front and stops it at the back wall', () => {
     const { world, station } = approach('haven-freight', 0, 200);
     let deepest = Infinity;

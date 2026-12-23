@@ -24,6 +24,9 @@
       "description": "They look after the animals. It is less clear who looks after the wardens.",
       "colour": "#7ddb9b",
       "starts": 5,
+      "home": true,
+      "ships": "Warden",
+      "abroad": [{ "faction": "growers", "feeling": 20 }],
       "rivals": ["poachers"]
     },
     {
@@ -31,7 +34,9 @@
       "name": "The Poachers",
       "description": "They only ever take one. There are a great many of them.",
       "colour": "#d08a4b",
-      "starts": -60
+      "starts": -60,
+      "home": true,
+      "ships": "Poacher"
     }
   ],
   "planets": [
@@ -199,8 +204,9 @@
     {
       "id": "empty-pen",
       "name": "The Empty Pen",
-      "description": "The sign says Coming Soon. The sign is older than the zoo.",
-      "position": [96400, 0, 85100]
+      "description": "It was meant for a new animal. It turned out to lead to The Long Count instead.",
+      "position": [96400, 0, 85100],
+      "leadsTo": { "system": "long-count", "wormhole": "jaguar-door" }
     }
   ],
   "raiders": [

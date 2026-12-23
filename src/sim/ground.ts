@@ -1,9 +1,10 @@
 import type { Vec3 } from './math';
 import { add, clamp, dot, normalize, scale, sub, vec } from './math';
 import { createRng } from './rng';
+import type { Theme } from './themes';
 import { type Scenery, createScenery } from './scenery';
 
-export const GROUND_KINDS = ['terran', 'desert', 'ice', 'lava'] as const;
+export const GROUND_KINDS = ['terran', 'desert', 'ice', 'lava', 'cloud'] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
 
 /** What a planet's surface is made from. The same numbers always give the same hills. */
@@ -13,6 +14,8 @@ export interface GroundDef {
   planet: string;
   kind: GroundKind;
   seed: number;
+  /** Decides what people have built there, and what grows. */
+  theme?: Theme | undefined;
   /** The share of it under the sea, and how high its mountains stand, both 0 to 1. */
   wet: number;
   rugged: number;
@@ -117,6 +120,12 @@ export const createGround = (def: GroundDef): Ground => {
       const cone = noise(x / 5600 + 60, z / 5600);
       const mountain = smooth(0.35, 0.85, cone) * 1700 - smooth(0.82, 0.95, cone) * 900;
       return land * 600 + smooth(0, 0.15, land) * crags * 420 * def.rugged + mountain * def.rugged;
+    },
+    // Tall islands of rock, standing in a sea of cloud.
+    cloud: (x, z) => {
+      const land = layers(x / 3400, z / 3400, 4) + 0.06 - def.wet * 0.3;
+      const wall = smooth(0.02, 0.09, land);
+      return -90 + land * 160 + wall * (260 + 700 * def.rugged * (0.55 + 0.45 * noise(x / 4100 + 20, z / 4100))) + wall * layers(x / 700, z / 700 + 5, 4) * 90;
     },
   };
 

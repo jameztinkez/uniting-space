@@ -48,6 +48,7 @@ import { HoleModel } from './hole';
 import { RingModel } from './ring';
 import { buildSphere } from './sphere';
 import { buildStationOf } from './station';
+import { STYLES } from './styles';
 import { Surface } from './surface';
 import { noiseTexture, ringTexture, sphereTexture } from './textures';
 
@@ -68,6 +69,7 @@ const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
   desert: { colour: '#e0a070', depth: 0.03 },
   ice: { colour: '#a0d0f0', depth: 0.025 },
   lava: { colour: '#ff6030', depth: 0.03 },
+  cloud: { colour: '#ffd0e4', depth: 0.05 },
   gas: { colour: '#e8c090', depth: 0.03 },
 };
 
@@ -181,8 +183,9 @@ export class View {
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const place of world.places) {
       if (place.kind === 'station') {
-        const { design } = world.def.stations.find((s) => s.id === place.id)!;
-        const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise);
+        const { design, faction } = world.def.stations.find((s) => s.id === place.id)!;
+        const theme = world.def.factions.find((f) => f.id === faction)?.theme ?? world.def.theme;
+        const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise, theme);
         this.anchors.push({ node: root, position: place.position });
         this.surfaces.push(...surfaces);
         const { x, y, z, w } = place.orientation;
@@ -216,7 +219,7 @@ export class View {
     this.dockLight.intensity = 0.6;
     this.dockLight.groundColor = new Color3(0.35, 0.35, 0.42);
     this.dockLight.setEnabled(false);
-    this.dust = new Dust(this.scene);
+    this.dust = new Dust(this.scene, 'dust', world.def.theme && !world.ground ? STYLES[world.def.theme].dust : undefined);
     this.flecks = new Dust(this.scene, 'flecks', [0.75, 0.95, 1]);
     this.embers = new Dust(this.scene, 'embers', [1, 0.72, 0.34]);
     this.combat = new CombatView(this.scene, world);

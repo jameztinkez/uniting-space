@@ -1,7 +1,8 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
-import { buildCrate, buildMine, buildRaider, buildRock, buildWreckage, raiderPaint } from '../src/render/models';
+import { buildRaider } from '../src/render/fleet';
+import { buildCrate, buildMine, buildRock, buildWreckage, raiderPaint } from '../src/render/models';
 import { buildShip } from '../src/render/ship-model';
 import { FreighterModel } from '../src/render/freighter';
 import { CometModel } from '../src/render/comet';
@@ -15,7 +16,8 @@ import { GateModel } from '../src/render/gate';
 import { HoleModel } from '../src/render/hole';
 import { RingModel } from '../src/render/ring';
 import { buildStationOf } from '../src/render/station';
-import { STATION_DESIGNS } from '../src/sim/hulls';
+import { STATION_DESIGNS, STATION_REACH } from '../src/sim/hulls';
+import { THEMES } from '../src/sim/themes';
 import { buildSphere } from '../src/render/sphere';
 import { noiseTexture } from '../src/render/textures';
 import { loadSystems } from '../src/data/systems';
@@ -37,7 +39,20 @@ describe('models', () => {
     new FreighterModel(scene, light.freighters[0]!, noise);
     new DerelictModel(scene, light.derelicts[0]!, noise);
   });
-  it.each(STATION_DESIGNS)('of a %s', (design) => { buildStationOf(scene, design, design, noise); });
+  it.each(THEMES)('of the %s ships and stations', (theme) => {
+    const { root } = buildRaider(scene, theme, raiderPaint(scene, '#6fb4ff', theme), theme);
+    // Shots land within 20 m or so of the middle, whatever the shape.
+    for (const mesh of root.getChildMeshes()) expect(mesh.getBoundingInfo().boundingBox.extendSize.length()).toBeLessThan(16);
+    for (const design of ['wheel', 'hangar'] as const) buildStationOf(scene, `${theme}-${design}`, design, noise, theme);
+  });
+  it.each(STATION_DESIGNS)('of a %s, no bigger than ships expect', (design) => {
+    const { root } = buildStationOf(scene, design, design, noise);
+    for (const mesh of root.getChildMeshes()) {
+      mesh.computeWorldMatrix(true);
+      const { minimumWorld, maximumWorld } = mesh.getBoundingInfo().boundingBox;
+      for (const n of [...minimumWorld.asArray(), ...maximumWorld.asArray()]) expect(Math.abs(n)).toBeLessThanOrEqual(STATION_REACH[design] + 1);
+    }
+  });
   it('of a sphere', () => { buildSphere(scene, light.places.find(isHollow)!, '#888888', '#ffaa66', noise); });
   it('of a fortress', () => { new FortressModel(scene, dark.fortresses[0]!, noise); });
   it('of the rings, gates and ruins', () => {

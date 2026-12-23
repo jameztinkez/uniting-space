@@ -8,9 +8,12 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { type Hull, STATION_HULLS, type StationDesign } from '../sim/hulls';
+import { type Hull, STATION_HULLS, type StationDesign, isLandmark } from '../sim/hulls';
+import type { Theme } from '../sim/themes';
 import { buildCity } from './city';
+import { buildLandmark } from './landmarks';
 import { buildStation, glow, paint } from './models';
+import { STYLES } from './styles';
 import { type Gloom, Surface, type SurfaceKind } from './surface';
 
 type Size = [number, number, number];
@@ -64,17 +67,19 @@ export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour:
 };
 
 export const buildStationOf = (
-  scene: Scene, name: string, design: StationDesign, noise: BaseTexture,
+  scene: Scene, name: string, design: StationDesign, noise: BaseTexture, theme?: Theme,
 ): { root: TransformNode; surfaces: Surface[]; spins: boolean; tick?: (time: number) => void } => {
   if (design === 'city') return { ...buildCity(scene, name, noise), spins: false };
   const hull = STATION_HULLS[design];
-  if (!hull) return { root: buildStation(scene, name), surfaces: [], spins: true };
+  if (!hull) return { root: buildStation(scene, name, theme), surfaces: [], spins: true };
   const root = new TransformNode(name, scene);
-  const { kit, surfaces } = buildHull(scene, root, hull, design === 'refinery' ? '#a39a8a' : '#a4a6a8', noise);
-  const amber = glow(scene, `${name}-amber`, '#ffb45e');
+  if (isLandmark(design)) return { root, surfaces: buildLandmark(scene, root, design, noise), spins: false };
+  const style = theme && STYLES[theme];
+  const { kit, surfaces } = buildHull(scene, root, hull, style ? style.plates : design === 'refinery' ? '#a39a8a' : '#a4a6a8', noise);
+  const amber = glow(scene, `${name}-amber`, style?.lamp ?? '#ffb45e');
   const white = glow(scene, `${name}-white`, '#e8f0ff');
   const red = glow(scene, `${name}-red`, '#ff5a3c');
-  const orange = paint(scene, `${name}-orange`, '#c9702c', 0.2);
+  const orange = paint(scene, `${name}-orange`, style?.paint ?? '#c9702c', 0.2);
   const blue = paint(scene, `${name}-blue`, '#3f6d8f', 0.2);
   for (const m of [orange, blue]) m.emissiveColor = m.diffuseColor.scale(0.12);
 

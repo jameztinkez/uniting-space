@@ -53,6 +53,9 @@ const WORDS: Record<string, Words> = {
   leaning: ['Leaning', 'Degrees to one side.'], credits: 'Credits', log: ['Last thing in the log', 'Pilots read it when they get to the bridge.'],
   'derelicts.credits': 'Credits in the safe', 'ruins.credits': 'Worth of what is inside', bounty: 'Bounty for destroying it', words: ['Words on the wall', 'Cut there a very long time ago.'],
   key: ['Key', 'Opens an ancient gate.'], bird: 'Name of the bird', field: 'Lives in', doors: ['Doors', 'Round holes in the shell.'], core: ['Small star inside', 'It lights the inside, and burns.'],
+  theme: ['Theme', 'Sets how ships, stations and planets look.'], 'factions.theme': ['Theme', 'Their ships and stations keep this look wherever they go.'], glow: 'Second colour',
+  home: ['This is their home', 'Their ships travel from here to other systems.'], ships: ['Name for one of their ships', 'Used when they are travelling.'],
+  friends: ['Gets on with', 'They help each other.'], relations: 'Changes what factions think of each other', with: 'And',
   starts: ['Likes strangers', 'Below -40 they attack on sight.'], rivals: ['Fights with', 'Each side attacks the other.'],
   land: ['Can be landed on', 'Pilots can fly down and round it.'], wet: 'Sea', rugged: 'Mountains', rows: ['Trees in rows', 'As if somebody planted them.'], rings: 'Rings',
   role: ['Who they are', 'A few words.'], station: 'Found at', who: 'Who with', about: ['About', 'A few words, shown before pilots choose it.'],
@@ -62,12 +65,14 @@ const WORDS: Record<string, Words> = {
   steps: ['Steps', 'The first is always a talk, where the story is offered.'], task: ['Task', 'What the pilot has to do.'], next: 'Afterwards', do: 'What to do', to: 'Where', group: 'This group of ships', 'defeat.faction': 'Or any ships of',
 };
 /** Handled by the designer itself, or of no interest to players. */
-const HIDDEN = new Set(['id', 'formatVersion', 'leadsTo', 'stations', 'raiders', 'derelicts', 'ruins']);
+const HIDDEN = new Set(['id', 'formatVersion', 'leadsTo', 'abroad', 'stations', 'raiders', 'derelicts', 'ruins']);
 const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 
 const NAMES: Record<string, string> = {
   wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
-  rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', gas: 'Gas, nowhere to land',
+  crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
+  fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman',
+  rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', cloud: 'Cloud, with islands of rock', gas: 'Gas, nowhere to land',
   friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships',
 };
 const titled = (text: string): string => text[0]!.toUpperCase() + text.slice(1).replace(/-/g, ' ');
@@ -90,7 +95,7 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
   const lands = draft.planets.flatMap((p) => p.land ?? []);
   switch (key) {
     case 'facing': return options([draft.star, ...spaces]);
-    case 'faction': case 'rivals': return options(draft.factions.filter((f) => !(key === 'rivals' && path[0] === 'factions' && draft.factions[path[1] as number] === f)));
+    case 'faction': case 'with': case 'rivals': case 'friends': return options(draft.factions.filter((f) => !((key === 'rivals' || key === 'friends') && path[0] === 'factions' && draft.factions[path[1] as number] === f)));
     case 'station': return options(stationsIn(draft));
     case 'field': return options(draft.fields.filter((f) => f.kind === 'rock' && f.radius >= 3000));
     case 'who': return options(draft.people);
@@ -113,8 +118,8 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
   }
 };
 
-const NONE: Record<string, string> = { faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
-const ONE: Record<string, string> = { doors: 'door', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', route: 'point' };
+const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
+const ONE: Record<string, string> = { doors: 'door', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', relations: 'pair', route: 'point' };
 
 const wordsFor = (key: string, trail: string[]): { label: string; note?: string } => {
   const words = WORDS[`${trail.at(-1)}.${key}`] ?? WORDS[key] ?? titled(key);
@@ -160,6 +165,7 @@ const newItem = (key: string, at: At, list: unknown): unknown => {
   if (key === 'choices') return { says: 'Go on.' };
   if (key === 'doors') return { towards: [1, 0, 0], radius: 1500 };
   if (key === 'standing') return draft.factions[0] && { faction: draft.factions[0].id, by: 5 };
+  if (key === 'relations') return draft.factions[1] && { faction: draft.factions[0]!.id, with: draft.factions[1].id, by: 20 };
   if (key === 'steps') return { id: freshId(list, 'step'), task: `Fly to ${draft.star.name}`, do: 'go', to: draft.star.id };
   if (key === 'route') {
     const points = (Array.isArray(list) ? list : []) as number[][];
@@ -257,7 +263,7 @@ const STEP_ORDER = ['do', 'task', 'who', 'to', 'good', 'group', 'faction', 'coun
 export const formFor = (draft: SystemDef, pick: Pick, path: Path): Field[] => {
   const { shape } = systemSchema as unknown as { shape: Record<string, Schema> };
   const at: At = { draft, pick, path, trail: [pick.list] };
-  if (pick.list === 'system') return ['name', 'author', 'description', 'sky', 'storms'].flatMap((key) => fieldOf(key, shape[key]!, at) ?? []);
+  if (pick.list === 'system') return ['name', 'author', 'description', 'theme', 'sky', 'storms'].flatMap((key) => fieldOf(key, shape[key]!, at) ?? []);
   if (pick.list === 'star' || pick.list === 'spawn') return fieldsOf(shape[pick.list]!, at);
   const list = (pick.ground === null ? shape[pick.list]! : landShape(shape)[pick.list]!);
   let schema = list;

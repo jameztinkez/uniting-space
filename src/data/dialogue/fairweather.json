@@ -1,0 +1,290 @@
+{
+  "formatVersion": 1,
+  "system": "fairweather",
+  "theme": "A letter that should have been delivered years ago.",
+  "author": "Claude",
+  "people": [
+    { "id": "odile", "name": "Odile Marsh", "role": "Postmaster of Fairweather", "station": "the-mooring" },
+    { "id": "wren", "name": "Captain Wren Hale", "role": "Says he is on holiday", "station": "cloud-nine" },
+    { "id": "bea", "name": "Bea Hale", "role": "Retired balloon maker", "station": "top-landing" },
+    { "id": "jun", "name": "Jun Park", "role": "Runs the tea balloon", "station": "the-tea-balloon" }
+  ],
+  "conversations": [
+    {
+      "id": "odile-post",
+      "who": "odile",
+      "about": "Working for the post",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to The Mooring! If you have a letter, I'll take it. If you want a balloon ride, there's a queue.",
+          "choices": [
+            { "says": "Is it hard to deliver post here?", "then": "hard" },
+            { "says": "Why use balloons in space?", "then": "balloons" },
+            { "says": "Just looking round, thanks." }
+          ]
+        },
+        {
+          "id": "hard",
+          "says": "The clouds are lovely, but pirates called the Squall hide in them. They can't lock on to you inside a cloud, but you can't see them coming either. If you see one, shoot first and post your letter later.",
+          "choices": [{"says": "I'll be careful."}]
+        },
+        {
+          "id": "balloons",
+          "says": "They don't do anything up here. We just like how they look. Down on Cirrus they're the real thing, though.",
+          "choices": [{"says": "Fair enough."}]
+        }
+      ]
+    },
+    {
+      "id": "wren-holiday",
+      "who": "wren",
+      "about": "His holiday",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hello. I'm on holiday. I sell carpets. That's all there is to know about me.",
+          "choices": [{"says": "What kind of carpets?", "then": "carpets"}, {"says": "Enjoy your holiday."}]
+        },
+        {
+          "id": "carpets",
+          "says": "Flat ones. Look, do you mind? I come here to get away from people asking me questions about carpets.",
+          "choices": [{"says": "You don't sell carpets, do you?", "then": "caught"}, {"says": "Sorry to bother you."}]
+        },
+        {
+          "id": "caught",
+          "says": "No, I don't. But the food here is good and nobody shoots at me, so please keep that to yourself.",
+          "choices": [{"says": "Your secret is safe."}]
+        }
+      ]
+    },
+    {
+      "id": "bea-balloons",
+      "who": "bea",
+      "about": "Making balloons",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Come in, dear, and mind the silk on the floor. I made balloons for forty years. My hands are too stiff for it now, but I can still tell a good one from a bad one.",
+          "choices": [
+            { "says": "What makes a good balloon?", "then": "good" },
+            { "says": "Do you have family here?", "then": "family" },
+            { "says": "It was nice to meet you." }
+          ]
+        },
+        {
+          "id": "good",
+          "says": "Tidy stitching and a brave pilot. If you only have one of those, make sure it's the stitching.",
+          "choices": [{"says": "I'll remember that."}]
+        },
+        {
+          "id": "family",
+          "says": "One son. He left six years ago after a silly argument. I write to him every month, but he has never written back. I expect he's busy.",
+          "choices": [{"says": "I hope you hear from him."}]
+        }
+      ]
+    },
+    {
+      "id": "jun-gossip",
+      "who": "jun",
+      "about": "The latest gossip",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Sit down, the kettle's on. You look like someone who enjoys a bit of gossip.",
+          "choices": [
+            { "says": "Go on, then.", "then": "birds" },
+            { "says": "How do I make friends round here?", "then": "friends" },
+            { "says": "Just the tea, please." }
+          ]
+        },
+        {
+          "id": "birds",
+          "says": "There's a giant bird called Old Thunder out past Puddle. She's built a nest out of wrecked balloons, and there's treasure in it. If she dives at you, turn hard and don't fly in a straight line.",
+          "choices": [{"says": "Thanks for the warning."}]
+        },
+        {
+          "id": "friends",
+          "says": "Trade with people and get rid of the pirates who bother them. Once they trust you, you can carry peace offers between factions too. Look under Factions at any station that belongs to somebody.",
+          "choices": [{"says": "Can I really stop a war like that?", "then": "war"}, {"says": "Good tip."}]
+        },
+        {
+          "id": "war",
+          "says": "Not in one trip. But I've seen people who hated each other end up sharing a table, and it usually started with somebody carrying a message.",
+          "choices": [{"says": "I might try it."}]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "lost-post",
+      "name": "Lost Post",
+      "description": "Pirates have stolen a bag of post, and Odile Marsh wants it back.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Odile Marsh about the stolen post",
+          "do": "talk",
+          "who": "odile",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I'm glad you're here. The Squall robbed one of our balloons this morning and took a whole bag of post. There are birthday cards in there, and medicine orders. Could you help me get it back?",
+              "choices": [
+                { "says": "Of course. Where are they?", "then": "where" },
+                { "says": "What's in it for me?", "then": "pay" },
+                { "says": "Sorry, not today." }
+              ]
+            },
+            {
+              "id": "pay",
+              "says": "I can pay you properly when it's over, and you'll have friends here. We look after our friends.",
+              "choices": [{"says": "All right. Where are they?", "then": "where"}, {"says": "I'll think about it."}]
+            },
+            {
+              "id": "where",
+              "says": "They fly in small groups near the clouds. I don't know which ship has the bag, so you may have to shoot down a few of them. Bring back whatever you find.",
+              "choices": [{"says": "I'll get your post back.", "leads": "next"}, {"says": "That sounds too dangerous."}]
+            }
+          ]
+        },
+        {
+          "id": "pirates",
+          "task": "Shoot down 4 Squall ships to find the post bag",
+          "reward": { "credits": 600 },
+          "do": "defeat",
+          "faction": "squall",
+          "count": 4
+        },
+        {
+          "id": "letter",
+          "task": "Take the post bag back to Odile Marsh",
+          "do": "talk",
+          "who": "odile",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You found it! Let me see. Cards, orders, a seed catalogue... oh. This one is for Captain Wren Hale. He's the leader of the Squall.",
+              "choices": [{"says": "Who writes to a pirate?", "then": "who"}]
+            },
+            {
+              "id": "who",
+              "says": "His mother, Bea. She lives on Cirrus and she's written to him every month for six years. We've never delivered any of them, because nobody wanted to go looking for him. I'm not proud of that.",
+              "choices": [{"says": "I'll take it to him.", "then": "take"}, {"says": "He's a pirate. Leave it.", "then": "leave"}]
+            },
+            {
+              "id": "take",
+              "says": "Then you should know he stays at Cloud Nine sometimes and tells people he sells carpets. Be kind to him. And be careful.",
+              "choices": [{"says": "I'll go and find him.", "leads": "next"}]
+            },
+            {
+              "id": "leave",
+              "says": "I understand. You've done what I asked, and here's your money. If you change your mind, I'd still like someone to deliver it.",
+              "choices": [
+                { "says": "I've changed my mind. Give me the letter.", "then": "take" },
+                { "says": "No, I'm done here.", "leads": "end", "reward": { "credits": 900, "standing": [{"faction": "aeronauts", "by": 8}] } }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "deliver",
+          "task": "Give the letter to Captain Wren Hale at Cloud Nine",
+          "do": "talk",
+          "who": "wren",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "If this is about carpets, I've just sold the last one.",
+              "choices": [{"says": "I have a letter for you, Captain Hale.", "then": "letter"}]
+            },
+            {
+              "id": "letter",
+              "says": "Keep your voice down! Wait. That's my mum's handwriting. Where did you get this?",
+              "choices": [{"says": "The post office. There are six years of them.", "then": "years"}]
+            },
+            {
+              "id": "years",
+              "says": "Six years? I thought she'd stopped speaking to me. She says her hands hurt all the time now, and that she kept my room the way it was. I didn't know. I should have gone home years ago.",
+              "choices": [{"says": "Go and see her.", "then": "cannot"}, {"says": "Can I do anything to help?", "then": "cannot"}]
+            },
+            {
+              "id": "cannot",
+              "says": "I can't just land on Cirrus. The Aeronauts would arrest me before I got to the door. But you could go. Take her some medicine for her hands, and tell her I got the letter. Please.",
+              "choices": [{"says": "I'll take it to her.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "medicine",
+          "task": "Bring 4 medicine to Bea Hale at Top Landing, on Cirrus",
+          "do": "bring",
+          "who": "bea",
+          "good": "medicine",
+          "count": 4
+        },
+        {
+          "id": "mother",
+          "task": "Tell Bea Hale about her son",
+          "do": "talk",
+          "who": "bea",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Is all this for me? That's very kind, dear. Who sent you?",
+              "choices": [{"says": "Your son. He got your letter.", "then": "son"}]
+            },
+            {
+              "id": "son",
+              "says": "Wren did? Oh, my goodness. Is he well? Is he eating? They tell me he's a pirate, and I tell them he was always a very good boy until somebody was rude to him.",
+              "choices": [{"says": "He wants to come home, but he's afraid of being arrested.", "then": "home"}]
+            },
+            {
+              "id": "home",
+              "says": "Then you tell Odile Marsh that I made half the balloons she's using. If she won't let my boy visit his mother, I'll come up there and let the air out of them myself.",
+              "choices": [{"says": "I'll tell her exactly that.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "truce",
+          "task": "Ask Odile Marsh to let Wren Hale come home",
+          "reward": {
+            "finery": "balloon",
+            "credits": 2200,
+            "standing": [{"faction": "aeronauts", "by": 14}, {"faction": "squall", "by": 20}],
+            "relations": [{"faction": "aeronauts", "with": "squall", "by": 35}]
+          },
+          "do": "talk",
+          "who": "odile",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You've got the look of someone with a big favour to ask.",
+              "choices": [{"says": "Wren Hale wants to visit his mother.", "then": "ask"}]
+            },
+            {
+              "id": "ask",
+              "says": "After everything he's stolen? He'd have to stop robbing our balloons, for a start.",
+              "choices": [
+                { "says": "I think he would, if you let him land.", "then": "deal" },
+                { "says": "Bea says she'll let the air out of yours.", "then": "bea" }
+              ]
+            },
+            {
+              "id": "bea",
+              "says": "She said that? She would, too. All right, all right.",
+              "choices": [{"says": "So he can come home?", "then": "deal"}]
+            },
+            {
+              "id": "deal",
+              "says": "Tell him he can visit every Sunday, and nobody will touch him as long as his ships leave the post alone. It isn't friendship yet, but it's a start. And this is for you. We only give them to people we like.",
+              "choices": [{"says": "Thank you. I'll wear it with pride.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

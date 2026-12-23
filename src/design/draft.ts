@@ -121,7 +121,7 @@ export const idFrom = (name: string, taken: ReadonlySet<string> = new Set()): st
 
 /** The parts of a file that name something else in it by its id. */
 const REFERENCES: Record<'place' | 'faction' | 'person' | 'story' | 'key', string[]> = {
-  place: ['facing', 'field', 'station', 'to', 'group', 'reveals'], faction: ['faction', 'rivals'], person: ['who'], story: ['after'], key: ['key'],
+  place: ['facing', 'field', 'station', 'to', 'group', 'reveals'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after'], key: ['key'],
 };
 const sortOf = (list: Pick['list']): keyof typeof REFERENCES =>
   list === 'factions' ? 'faction' : list === 'people' ? 'person' : list === 'stories' ? 'story' : 'place';
@@ -160,7 +160,12 @@ export const remove = (draft: SystemDef, pick: Pick): SystemDef => {
     const forget = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(forget);
       if (typeof value !== 'object' || value === null) return value;
-      return Object.fromEntries(Object.entries(value).flatMap(([k, x]) => (k === 'faction' && x === id ? [] : [[k, k === 'rivals' ? (x as string[]).filter((r) => r !== id) : forget(x)]])));
+      return Object.fromEntries(Object.entries(value).flatMap(([k, x]) => {
+        if (k === 'faction' && x === id) return [];
+        if (k === 'rivals' || k === 'friends') return [[k, (x as string[]).filter((r) => r !== id)]];
+        if (k === 'abroad') return [[k, (x as { faction: string }[]).filter((a) => a.faction !== id)]];
+        return [[k, forget(x)]];
+      }));
     };
     // Stories say who to fight and please, which only their writer can put right.
     const { stories, conversations, ...rest } = next;

@@ -1,5 +1,6 @@
 import { FROM } from './standing';
 import { changeStanding, factionOf, standingWith } from './factions';
+import { changeRelation } from './relations';
 import { GOODS, adjustHold, holdSpace } from './goods';
 import { distance } from './math';
 import { FINERY, PARTS } from './parts';
@@ -125,6 +126,10 @@ const give = (world: World, reward: RewardDef | undefined, tale: Tale | null, ev
   for (const { faction, by } of reward.standing ?? []) {
     const def = tale?.system.factions.find((f) => f.id === faction) ?? factionOf(world, faction);
     if (def) changeStanding(world, def, by, events);
+  }
+  for (const { faction, with: other, by } of reward.relations ?? []) {
+    const [a, b] = [faction, other].map((id) => tale?.system.factions.find((f) => f.id === id) ?? factionOf(world, id));
+    if (a && b) changeRelation(world, a, b, by, events);
   }
   if (reward.reveals && (!tale || tale.system.id === world.def.id)) {
     const place = world.places.find((p) => p.id === reward.reveals);

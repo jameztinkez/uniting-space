@@ -137,6 +137,9 @@ export const FINERY = {
   claws: { name: 'Claws', note: 'So that they know you are one of theirs.' },
   pennants: { name: 'Pennants', note: 'Meant for a wedding. They have been in a box for ninety years.' },
   constellation: { name: 'Constellation', note: 'Every light that you passed on the way.' },
+  balloon: { name: 'Little balloon', note: 'It bobs along behind you. The Aeronauts tie one to every friend.' },
+  flags: { name: 'Prayer flags', note: 'A string of small flags, given to you by the Lotus Order.' },
+  crest: { name: 'Feather crest', note: 'A fan of long feathers, worn by the Sky Watchers on special days.' },
   halo: { name: 'Halo', note: 'A ring of light behind the cockpit. Rings seem to approve.' },
 } as const;
 export type FineryId = keyof typeof FINERY;
