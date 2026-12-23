@@ -53,6 +53,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
 - [x] Save your game to a file on your computer, and load it back, there or on another computer
