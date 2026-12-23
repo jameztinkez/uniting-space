@@ -17,6 +17,8 @@ const spoken = z.string().min(1).max(600);
 const reward = z.strictObject({
   credits: z.int().min(0).max(10_000).optional(),
   standing: z.array(z.strictObject({ faction: id, by: z.number().min(-40).max(40) })).max(3).optional(),
+  /** Changes what two factions think of each other. At -60 they are at war, and above -40 they no longer are. */
+  relations: z.array(z.strictObject({ faction: id, with: id, by: z.number().min(-100).max(100) })).max(3).optional(),
   goods: z.strictObject({ good: z.enum(GOOD_IDS), count: z.int().min(1).max(20) }).optional(),
   /** Parts that are never sold. */
   part: z.enum(PRIZE_IDS).optional(),
@@ -156,6 +158,7 @@ export const storyProblems = (system: string, cast: Cast, known: { stations: str
   };
   const rewardProblems = (label: string, given: RewardDef | undefined): void => {
     for (const { faction } of given?.standing ?? []) missing(label, faction, known.factions, 'faction');
+    for (const { faction, with: other } of given?.relations ?? []) for (const id of [faction, other]) missing(label, id, known.factions, 'faction');
     if (given?.reveals && !known.hidden.includes(given.reveals)) problems.push(`${label}: ${given.reveals} is not a hidden place in this system`);
   };
   for (const c of cast.conversations) {

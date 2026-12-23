@@ -9,6 +9,14 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
+## Being built
+
+- [ ] Themed solar systems: ice, heat, clouds, forest, Buddhist, Maya and Roman to begin with
+- [ ] Factions that belong to a theme, each with a home system, whose ships wander into other systems as enemies, neutrals or friends
+- [ ] Let the pilot change how factions get on with each other
+- [ ] Rewrite every story and conversation in direct, simple, natural English with a touch of personality. Brief, and never more than a minute to read before the pilot can answer
+- [ ] Teach the dialogue tool the same style, so new stories come out that way too
+
 ## Later
 
 - [ ] Fly together in real time

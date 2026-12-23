@@ -218,13 +218,113 @@ const port: Hull = {
   berth: vec(0, 56, 170),
 };
 
-export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city', 'port'] as const;
+/** Shards of ice round a frozen hall, open at the front. Each is [x, z, width, bottom, top]. */
+export const SHARDS = [
+  [0, -120, 84, -190, 260], [-96, -84, 60, -140, 170], [100, -90, 64, -160, 205], [-146, 10, 50, -110, 110], [150, 0, 46, -100, 130], [-120, 104, 36, -80, 62], [124, 98, 38, -90, 74],
+] as const;
+const crystal: Hull = {
+  blocks: [box(0, -52, 0, 210, 16, 230), ...SHARDS.map(([x, z, w, low, high]) => box(x, (low + high) / 2, z, w, high - low, w))],
+  balls: [],
+  berth: vec(0, -6, 40),
+};
+
+/** A crucible hung between four chimneys, with a bay underneath. */
+const furnace: Hull = {
+  blocks: [
+    box(0, -92, 0, 330, 44, 330), box(0, -130, 0, 220, 40, 220),
+    ...[-125, 125].flatMap((x) => [-125, 125].map((z) => box(x, 50, z, 58, 250, 58))),
+    box(0, 118, -125, 192, 24, 24), box(-125, 118, 0, 24, 24, 192), box(125, 118, 0, 24, 24, 192),
+    box(0, -30, -125, 192, 80, 40),
+  ],
+  balls: [{ at: vec(0, 96, 0), radius: 78 }],
+  berth: vec(0, -38, 60),
+};
+
+/** A long deck slung under three balloons. */
+const balloon: Hull = {
+  blocks: [
+    box(0, -118, 0, 130, 18, 330), box(0, -146, -10, 84, 38, 240), box(0, -88, -110, 96, 42, 90), box(0, -58, -122, 60, 20, 50),
+    box(-96, -118, -60, 62, 10, 90), box(96, -118, -60, 62, 10, 90),
+  ],
+  balls: [{ at: vec(0, 92, -40), radius: 108 }, { at: vec(-150, 40, -70), radius: 62 }, { at: vec(150, 40, -70), radius: 62 }],
+  berth: vec(0, -78, 80),
+};
+
+/** A tree far too large for any planet. Ships land on a platform at its foot, under the leaves. */
+const tree: Hull = {
+  blocks: [
+    box(0, -20, -50, 62, 320, 62), box(0, -74, 80, 170, 12, 170), box(0, -100, 10, 40, 40, 90),
+    box(-74, -160, -50, 90, 34, 40), box(74, -160, -50, 90, 34, 40), box(0, -160, -120, 40, 34, 90), box(0, -160, 20, 40, 34, 90),
+    box(-70, 96, -60, 90, 20, 20), box(70, 96, -60, 90, 20, 20),
+  ],
+  balls: [
+    { at: vec(0, 178, -50), radius: 96 }, { at: vec(-122, 124, -70), radius: 70 }, { at: vec(122, 118, -72), radius: 72 },
+    { at: vec(10, 116, -160), radius: 66 }, { at: vec(-60, 140, 40), radius: 58 }, { at: vec(66, 148, 36), radius: 56 },
+  ],
+  berth: vec(0, -26, 90),
+};
+
+/** A tower with five roofs, standing in a courtyard with a great wheel behind it. */
+export const ROOFS = Array.from({ length: 5 }, (_, i) => ({ y: -68 + i * 54, body: 118 - i * 16, eaves: 190 - i * 22 }));
+const pagoda: Hull = {
+  blocks: [
+    box(0, -118, 0, 420, 20, 420), box(0, -138, 0, 330, 20, 330), box(0, -156, 0, 230, 16, 230),
+    ...ROOFS.flatMap(({ y, body, eaves }) => [box(0, y - 16, -80, body, 44, body), box(0, y + 12, -80, eaves, 10, eaves)]),
+    box(0, 186, -80, 10, 60, 10),
+    box(0, 36, -196, 270, 270, 12),
+    box(-150, -92, 90, 56, 32, 56), box(150, -92, 90, 56, 32, 56), box(-150, -58, 90, 78, 8, 78), box(150, -58, 90, 78, 8, 78),
+  ],
+  balls: [],
+  berth: vec(0, -66, 110),
+};
+
+/** A stepped pyramid with a passage right through its foot. */
+export const TIERS = Array.from({ length: 7 }, (_, i) => ({ y: -110 + i * 40, wide: 440 - i * 52 }));
+/** How far to each side of the middle the passage reaches, and how many tiers it cuts through. */
+export const PASSAGE = { half: 50, tiers: 2 };
+const pyramid: Hull = {
+  blocks: [
+    box(0, -140, 0, 480, 20, 480),
+    ...TIERS.flatMap(({ y, wide }, i) => {
+      if (i >= PASSAGE.tiers) return [box(0, y, 0, wide, 40, wide)];
+      const side = wide / 2 - PASSAGE.half;
+      return [-1, 1].map((s) => box(s * (PASSAGE.half + side / 2), y, 0, side, 40, wide));
+    }),
+    box(0, 176, 0, 104, 52, 80), box(0, 224, -8, 84, 48, 18),
+  ],
+  balls: [],
+  berth: vec(0, -90, 0),
+};
+
+/** A street of columns between a triumphal arch and a temple. */
+export const COLUMNS = [-96, -48, 0, 48, 96, 144, 192].flatMap((z) => [-112, 112].map((x) => ({ x, z })));
+const forum: Hull = {
+  blocks: [
+    box(0, -82, 0, 320, 24, 640), box(0, -104, 0, 260, 20, 560),
+    ...COLUMNS.map(({ x, z }) => box(x, -2, z, 18, 136, 18)),
+    ...[-112, 112].map((x) => box(x, 76, 48, 34, 20, 330)),
+    // The arch.
+    ...[-92, 92].map((x) => box(x, 14, 282, 72, 168, 52)), box(0, 126, 282, 256, 56, 56),
+    // The temple, up its steps.
+    box(0, -56, -226, 270, 28, 170), box(0, 14, -250, 180, 112, 110), box(0, 80, -228, 262, 20, 164), box(0, 102, -228, 170, 24, 160), box(0, 122, -228, 70, 16, 158),
+    ...[-116, -70, -24, 24, 70, 116].map((x) => box(x, 14, -154, 14, 112, 14)),
+  ],
+  balls: [],
+  berth: vec(0, -28, 90),
+};
+
+/** One for each theme, for a faction to be proud of. */
+export const LANDMARKS = ['crystal', 'furnace', 'balloon', 'tree', 'pagoda', 'pyramid', 'forum'] as const;
+export type Landmark = (typeof LANDMARKS)[number];
+export const isLandmark = (design: StationDesign): design is Landmark => (LANDMARKS as readonly string[]).includes(design);
+
+export const STATION_DESIGNS = ['wheel', 'hangar', 'gantry', 'refinery', 'city', 'port', ...LANDMARKS] as const;
 export type StationDesign = (typeof STATION_DESIGNS)[number];
 
 /** The wheel spins, so ships are simply kept away from it. */
-export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port };
+export const STATION_HULLS: Record<StationDesign, Hull | null> = { wheel: null, hangar, gantry, refinery, city: CITY_HULL, port, crystal, furnace, balloon, tree, pagoda, pyramid, forum };
 /** How far each station reaches from its middle. */
-export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540 };
+export const STATION_REACH: Record<StationDesign, number> = { wheel: 150, hangar: 330, gantry: 320, refinery: 200, city: CITY_REACH, port: 540, crystal: 312, furnace: 285, balloon: 235, tree: 285, pagoda: 326, pyramid: 374, forum: 374 };
 
 /** Something with a hull, somewhere in space. */
 export interface Solid {

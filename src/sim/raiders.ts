@@ -4,12 +4,13 @@ import {
   normalize, normalizeQuat, rotate, scale, slerp, sub, vec,
 } from './math';
 import { isCloaked } from './gear';
-import { areRivals, factionOf, isAgainst, levelWith } from './factions';
+import { factionOf, isAgainst, levelWith } from './factions';
+import { areRivals, relationLevel } from './relations';
 import { drift as coast } from './salvage';
 import { forwardOf } from './ship';
 import { walledOff } from './shell';
 import { collide } from './solids';
-import { RAIDER_SIGHT, type SystemDef, toVec } from './system';
+import { type FactionDef, type GroupDef, RAIDER_SIGHT, type SystemDef, toVec } from './system';
 import { carriedBy } from './comets';
 import type { World, WorldEvent } from './world';
 
@@ -105,48 +106,51 @@ const RETURN_AFTER = 120;
 const RETURN_RANGE = 15_000;
 
 export const createRaiders = (def: SystemDef): Raider[] =>
-  def.raiders.flatMap((group) => {
-    const route = group.route ? measure(group.route.map(toVec)) : null;
-    return Array.from({ length: group.count }, (_, i) => {
-      const raider: Raider = {
-        kind: 'raider',
-        id: `${group.id}-${i + 1}`,
-        groupId: group.id,
-        name: group.name,
-        home: route?.points[0] ?? toVec(group.position),
-        route,
-        faction: group.faction ?? null,
-        angry: false,
-        provocation: 0,
-        foe: null,
-        position: vec(),
-        previousPosition: vec(),
-        orientation: identity(),
-        previousOrientation: identity(),
-        velocity: vec(),
-        matched: vec(),
-        drift: vec(),
-        defences: { shield: 0, hull: 0, sinceHit: 0 },
-        mode: 'patrol',
-        alive: true,
-        deadFor: 0,
-        phase: i * 2.1,
-        breakFor: 0,
-        breakHeading: vec(0, 0, 1),
-        shotsLeft: RAIDER.burst,
-        cooldown: 1,
-        lostFor: 0,
-        stunnedFor: 0,
-        searchingFor: 0,
-        mines: 0,
-        mineCooldown: 0,
-        waryFor: 0,
-        lastSeen: { position: vec(), velocity: vec() },
-      };
-      sendHome(raider);
-      return raider;
-    });
+  def.raiders.flatMap(({ position, route, ...group }: GroupDef) => createGroup({ ...group, position: toVec(position), route: route?.map(toVec) }));
+
+/** The ships of one group, flying together. */
+export const createGroup = (group: { id: string; name: string; faction?: string | undefined; count: number; position: Vec3; route?: Vec3[] | undefined }): Raider[] => {
+  const route = group.route ? measure(group.route) : null;
+  return Array.from({ length: group.count }, (_, i) => {
+    const raider: Raider = {
+      kind: 'raider',
+      id: `${group.id}-${i + 1}`,
+      groupId: group.id,
+      name: group.name,
+      home: route?.points[0] ?? group.position,
+      route,
+      faction: group.faction ?? null,
+      angry: false,
+      provocation: 0,
+      foe: null,
+      position: vec(),
+      previousPosition: vec(),
+      orientation: identity(),
+      previousOrientation: identity(),
+      velocity: vec(),
+      matched: vec(),
+      drift: vec(),
+      defences: { shield: 0, hull: 0, sinceHit: 0 },
+      mode: 'patrol',
+      alive: true,
+      deadFor: 0,
+      phase: i * 2.1,
+      breakFor: 0,
+      breakHeading: vec(0, 0, 1),
+      shotsLeft: RAIDER.burst,
+      cooldown: 1,
+      lostFor: 0,
+      stunnedFor: 0,
+      searchingFor: 0,
+      mines: 0,
+      mineCooldown: 0,
+      waryFor: 0,
+      lastSeen: { position: vec(), velocity: vec() },
+    };
+    sendHome(raider);
+    return raider;
   });
+};
 
 const measure = (points: Vec3[]): NonNullable<Raider['route']> => {
   const lengths = points.map((p, i) => distance(p, points[(i + 1) % points.length]!));
@@ -243,7 +247,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
 /** Ships only fight each other where the player might see it. */
 const DUEL_RANGE = 9000;
 
-/** The nearest rival, or whoever is attacking a pilot they like. Sticks with the one it has. */
+/** The nearest rival, or whoever is attacking an ally or a pilot they like. Sticks with the one it has. */
 const chooseFoe = (world: World, raider: Raider, range: number): Raider | null => {
   if (range > DUEL_RANGE) return null;
   const near = (r: Raider): number => distance(r.position, raider.position);
@@ -252,8 +256,15 @@ const chooseFoe = (world: World, raider: Raider, range: number): Raider | null =
   if (!mine) return null;
   const likes = ['friendly', 'allied'].includes(levelWith(world, mine)) && !raider.angry;
   const worth = (r: Raider): boolean => r !== raider && r.alive && r.groupId !== raider.groupId && near(r) < RAIDER_SIGHT
-    && (areRivals(mine, factionOf(world, r.faction)) || (likes && r.mode === 'attack' && r.faction !== raider.faction));
+    && (areRivals(world, mine, factionOf(world, r.faction)) || isHurtingAlly(world, mine, r) || (likes && r.mode === 'attack' && r.faction !== raider.faction));
   return world.raiders.filter(worth).sort((a, b) => near(a) - near(b))[0] ?? null;
+};
+
+/** True for somebody shooting at the allies of a faction, unless they are friends of it too. */
+const isHurtingAlly = (world: World, mine: FactionDef, r: Raider): boolean => {
+  const [victim, attacker] = [factionOf(world, r.foe?.faction), factionOf(world, r.faction)];
+  return Boolean(victim && attacker && victim !== mine && attacker !== mine && relationLevel(world, mine, victim) === 'allied'
+    && !['friendly', 'allied'].includes(relationLevel(world, mine, attacker)));
 };
 
 /** True once the player has thrust hard enough away from their course to throw off a pursuer. */

@@ -131,6 +131,8 @@ export type WorldEvent =
   | { type: 'story'; phase: 'begun' | 'step' | 'over' | 'given'; name: string; task: string | null; got: string[] }
   /** A faction has changed its mind about the pilot. */
   | { type: 'standing'; faction: FactionDef; level: Level; better: boolean }
+  /** Two factions have changed their minds about each other. */
+  | { type: 'relation'; between: [FactionDef, FactionDef]; level: Level; better: boolean }
   | { type: 'unwelcome'; faction: FactionDef; fine: number }
   | { type: 'provoked'; faction: FactionDef }
   | { type: 'dock-refused'; reason: 'speed' | 'range' | 'outside' }
@@ -206,6 +208,8 @@ export interface World {
   /** What the player's weapons are tracking. */
   lock: Target | null;
   raiders: Raider[];
+  /** Factions from other systems with ships here at the moment. */
+  guests: FactionDef[];
   freighters: Freighter[];
   derelicts: Derelict[];
   fortresses: Fortress[];
@@ -340,6 +344,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     mines: [],
     lock: null,
     raiders: createRaiders(def),
+    guests: [],
     freighters: createFreighters(def, places),
     derelicts,
     ruins,

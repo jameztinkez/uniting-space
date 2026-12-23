@@ -8,6 +8,7 @@ import type { GroundDef } from './ground';
 import { canLand, surfaceOf } from './surface';
 import { conversation, person, readRef, story, storyProblems } from './story-file';
 import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
+import { THEMES } from './themes';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -45,8 +46,18 @@ const faction = z.strictObject({
   description: common.description,
   colour,
   starts: z.number().min(-100).max(50).default(0),
-  /** Factions of this system they fight. It works both ways. */
+  /** How its ships and stations look. */
+  theme: z.enum(THEMES).optional(),
+  /** This is where they come from. Their ships travel from here to other systems. */
+  home: z.boolean().default(false),
+  /** What one of their ships is called when it is travelling. */
+  ships: common.name.optional(),
+  /** Factions of this system they fight. It works both ways, until a pilot makes peace between them. */
   rivals: z.array(common.id).max(6).default([]),
+  /** Factions of this system they get on with. */
+  friends: z.array(common.id).max(6).default([]),
+  /** What they think of factions from other systems, from -100 to 100. Ones that are not in the game do no harm. */
+  abroad: z.array(z.strictObject({ faction: common.id, feeling: z.number().min(-100).max(100) })).max(12).default([]),
 });
 
 const station = z.strictObject({
@@ -270,7 +281,10 @@ export const systemSchema = z.strictObject({
   name: common.name,
   author: z.string().min(1).max(40),
   description: common.description,
-  sky: z.strictObject({ colour, seed }),
+  /** How it looks, and how anything in it looks that belongs to nobody with a look of their own. */
+  theme: z.enum(THEMES).optional(),
+  /** `glow` is a second colour for the drifts behind the stars. */
+  sky: z.strictObject({ colour, glow: colour.optional(), seed }),
   spawn: z.strictObject({ position, facing: common.id }),
   star,
   factions: z.array(faction).max(6).default([]),
@@ -302,6 +316,7 @@ export const systemSchema = z.strictObject({
 export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
 export type LandDef = z.infer<typeof land>;
 export type FactionDef = z.infer<typeof faction>;
+export type GroupDef = z.infer<typeof raiders>;
 export type PlanetDef = z.infer<typeof planetSchema>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
@@ -426,6 +441,7 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
   const known = new Set(def.factions.map((f) => f.id));
   for (const { id, faction } of [...def.stations, ...def.raiders, ...def.freighters]) if (faction && !known.has(faction)) problems.push(`${id}: there is no faction called ${faction}`);
   for (const f of def.factions) for (const rival of f.rivals) if (!known.has(rival) || rival === f.id) problems.push(`${f.id}: cannot be a rival of ${rival}`);
+  for (const f of def.factions) for (const friend of f.friends) if (!known.has(friend) || friend === f.id || f.rivals.includes(friend)) problems.push(`${f.id}: cannot be a friend of ${friend}`);
   if (known.size < def.factions.length) problems.push('two factions share an id');
   for (const r of def.raiders) {
     if (!r.route) continue;
@@ -615,7 +631,8 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     for (const f of def.factions) {
       const known = factions.get(f.id);
       if (known && (known.name !== f.name || known.colour !== f.colour || known.starts !== f.starts)) problems.push(`${def.id}: ${f.id} is not the same there as in another system`);
-      factions.set(f.id, f);
+      if (known?.home && f.home) problems.push(`${def.id}: ${f.id} already has a home in another system`);
+      factions.set(f.id, known?.home ? known : f);
     }
   }
   for (const def of systems) {

@@ -1,5 +1,6 @@
 import { FROM, type Level, levelAt } from './standing';
 import type { FactionDef } from './system';
+import { areFriends, areRivals, shareBlame } from './relations';
 import type { World, WorldEvent } from './world';
 
 export { LEVELS, type Level, levelAt } from './standing';
@@ -7,8 +8,8 @@ export { LEVELS, type Level, levelAt } from './standing';
 export const PROVOKED = -8;
 export const KILLED = -12;
 export const GUN_SHOT_OFF = -4;
-/** What the rivals of a faction think of whoever does it harm, as a share of what it loses. */
-const RIVAL_SHARE = -0.3;
+/** What the rivals of a faction think of whoever does it harm, as a share of what it loses. Its friends feel the opposite. */
+const SHARE = 0.3;
 /** Standing earned for each unit traded, which goes no further than this. */
 const TRADE = 0.05;
 const TRADE_LIMIT = 45;
@@ -18,7 +19,10 @@ const [POINT_PRICE, OUTLAW_PRICE] = [40, 160];
 /** Its name as it reads in the middle of a sentence. */
 export const called = ({ name }: FactionDef): string => (/^The /.test(name) ? name.replace('The', 'the') : `the ${name}`);
 
-export const factionOf = (world: World, id: string | null | undefined): FactionDef | null => world.def.factions.find((f) => f.id === id) ?? null;
+export const factionOf = (world: World, id: string | null | undefined): FactionDef | null => factionsIn(world).find((f) => f.id === id) ?? null;
+
+/** Everybody here: those who belong, and those passing through. */
+export const factionsIn = (world: World): FactionDef[] => (world.guests.length === 0 ? world.def.factions : [...world.def.factions, ...world.guests]);
 
 export const standingWith = (world: World, faction: FactionDef): number => world.pilot.standing[faction.id] ?? faction.starts;
 
@@ -27,9 +31,6 @@ export const levelWith = (world: World, faction: FactionDef): Level => levelAt(s
 /** True for people who are after everybody until they are given a reason not to be. */
 export const isOutlaw = (faction: FactionDef | null): boolean => !faction || levelAt(faction.starts) === 'hostile';
 
-export const areRivals = (a: FactionDef | null, b: FactionDef | null): boolean =>
-  Boolean(a && b && a !== b && (a.rivals.includes(b.id) || b.rivals.includes(a.id)));
-
 export const changeStanding = (world: World, faction: FactionDef, by: number, events: WorldEvent[]): void => {
   const before = standingWith(world, faction);
   const after = Math.max(-100, Math.min(100, before + by));
@@ -37,11 +38,15 @@ export const changeStanding = (world: World, faction: FactionDef, by: number, ev
   if (levelAt(after) !== levelAt(before)) events.push({ type: 'standing', faction, level: levelAt(after), better: after > before });
 };
 
-/** The pilot has hurt a faction. Its rivals enjoy that. */
+/** The pilot has hurt a faction. Its rivals enjoy that, and its friends do not. */
 export const wrong = (world: World, faction: FactionDef | null, by: number, events: WorldEvent[]): void => {
   if (!faction) return;
   changeStanding(world, faction, by, events);
-  for (const other of world.def.factions) if (areRivals(faction, other)) changeStanding(world, other, by * RIVAL_SHARE, events);
+  for (const other of factionsIn(world)) {
+    if (areRivals(world, faction, other)) changeStanding(world, other, -by * SHARE, events);
+    else if (areFriends(world, faction, other)) changeStanding(world, other, by * SHARE, events);
+  }
+  shareBlame(world, faction, by, events);
 };
 
 /** Trade makes friends, up to a point. */
@@ -84,7 +89,6 @@ export const termsAt = (world: World, station: string | undefined): { cut: numbe
 };
 
 /** True if whoever flies for this faction shoots at the pilot on sight. */
-export const isAgainst = (world: World, { faction, angry }: { faction: string | null; angry: boolean }): boolean => {
-  const def = factionOf(world, faction);
+export const isAgainst = (world: World, { faction, angry }: { faction: string | null; angry: boolean }, def = factionOf(world, faction)): boolean => {
   return angry || !def || levelWith(world, def) === 'hostile';
 };
