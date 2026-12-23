@@ -249,6 +249,28 @@
           "choices": [{"says": "I'll have to try it."}]
         }
       ]
+    },
+    {
+      "id": "nub-lions",
+      "who": "nub",
+      "about": "The door that purrs",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Been through The Lion's Door yet? It's not far from here, and it's a good first trip. Nobody in there wants to eat you.",
+          "choices": [
+            {"says": "Are there really lions?", "then": "lions"},
+            {"says": "I'll go and have a look."}
+          ]
+        },
+        {
+          "id": "lions",
+          "says": "Dozens. They're lovely. Say hello to the little one, and bow if you can. He's the king.",
+          "choices": [
+            {"says": "I'll work on my bow."}
+          ]
+        }
+      ]
     }
   ],
   "stories": [

@@ -204,6 +204,18 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
       { y: 0.5, wide: 3, tall: 5, top: 0.7, tint: post!, sides: 12 },
     ];
   },
+  // Flat rocks to lie on, a tree to lie under, and a stone lion on a block.
+  lions: (roll) => {
+    const [rock, gold, mane]: Tint[] = [[0.66, 0.46, 0.28], [0.8, 0.58, 0.26], [0.45, 0.24, 0.1]];
+    return [
+      ...[[-40, 26, 34], [34, -34, 26]].flatMap(([x, z, wide]) => [
+        { x: x!, z: z!, wide: wide!, tall: 7 + roll() * 4, top: 0.84, tint: rock!, sides: 8 }, { x: x! + 3, z: z! - 2, y: 6, wide: wide! * 0.66, tall: 7 + roll() * 5, top: 0.86, tint: rock!, sides: 7 },
+      ]),
+      { x: -30, z: -40, wide: 2.6, tall: 30, top: 0.6, tint: [0.36, 0.26, 0.18] as Tint, tree: true }, { x: -30, z: -40, y: 27, wide: 28, tall: 7, top: 0.72, tint: [0.42, 0.44, 0.15] as Tint, tree: true, sides: 9 },
+      { x: 36, z: 34, wide: 22, tall: 12, top: 0.92, tint: rock!, sides: 4 }, { x: 36, z: 34, y: 12, wide: 11, tall: 14, top: 0.8, tint: gold!, sides: 8 },
+      { x: 36, z: 34, y: 23, wide: 17, tall: 13, top: 0.8, tint: mane!, sides: 9 }, { x: 36, z: 39, y: 25, wide: 9, tall: 9, top: 0.9, tint: gold!, sides: 8 },
+    ];
+  },
   // Scratching posts, and wool that has been played with.
   cats: (roll) => {
     const [white, black, rope]: Tint[] = [[0.95, 0.95, 0.94], [0.06, 0.06, 0.07], [0.6, 0.58, 0.54]];

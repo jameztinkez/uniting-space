@@ -183,6 +183,7 @@ export const FINERY = {
   'wing-mirrors': { name: 'Wing mirrors', note: 'Bandits in the mirror are closer than they look.' },
   'rubber-ring': { name: 'Rubber ring', note: 'For pilots who have been to the bottom and back.' },
   'half-and-half-scarf': { name: 'Half-and-half scarf', note: 'Half red and half blue. You will not be thanked for it at either end.' },
+  'lion-cub': { name: 'Leo', note: 'A lion cub, in a very small ship. He bounces along beside you, and he thinks that you are following him.' },
   bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

@@ -298,6 +298,13 @@
       "name": "The Spare Door",
       "description": "Built in case of visitors. It has a lamp over it, and somebody keeps changing the bulb.",
       "position": [-84000, 0, 6000]
+    },
+    {
+      "id": "lions-door",
+      "name": "The Lion’s Door",
+      "description": "It is warm to stand next to, and it purrs.",
+      "position": [62000, -5000, -15000],
+      "leadsTo": { "system": "leo", "wormhole": "the-cub-flap" }
     }
   ],
   "clouds": [
