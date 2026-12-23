@@ -26,12 +26,16 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 
 Still being refined, so nothing here gets built until James says so. The idea is one game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper.
 
-- [ ] First, see how it runs on real phones and tablets. This decides how much of the graphics has to be turned down
-- [ ] Touch controls: the left thumb steers, the right thumb fires, with buttons for torpedoes, thrusters, engine cut and warp, and a slider for speed. Tap an enemy to swing round to it, and tap a place to fly there. Everything else goes behind one menu button
+- [ ] See how it runs on more phones and tablets. A Pixel 9 ran the website well on 23 December 2026, and dragging a thumb already aims and fires
+- [ ] Right hand: drag anywhere on that side to steer and aim. Buttons for next enemy (which swings the ship round to it), torpedo, warp and engine cut
+- [ ] Left hand: a switch that keeps the lasers firing, a button for the thrusters, and a slider for speed, forward and in reverse. The lasers switch themselves off when you dock or go to warp
+- [ ] Tilt the phone to slide the ship up, down, left and right without turning it, for dodging. However you are holding it when you start counts as level, and it can be switched off
+- [ ] Reverse, which the ship doesn't have yet. Slow, and on computers too
+- [ ] One menu button for the map, inventory, story and settings. Tap a place to pick it, and tap again to fly there
 - [ ] A little help with aiming, because a thumb is less exact than a mouse
 - [ ] Change the words that name keys, such as "Press L to dock", into buttons to tap
-- [ ] Tablets first, because the screens we have nearly fit
-- [ ] Then phones, held sideways. They need a smaller display: today it covers more than half of the screen, and the title of the game doesn't fit
+- [ ] Phones first, held sideways, starting with the Pixel 9. They need a smaller display: today it covers more than half of the screen, and the title of the game doesn't fit
+- [ ] Then tablets, with the same controls spread out. The screens we have nearly fit already
 - [ ] Game controllers, which would work on computers too
 - [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
 - [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
