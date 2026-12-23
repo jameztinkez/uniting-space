@@ -72,6 +72,10 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 `holes` are black holes. `radius` is the point nothing comes back from, and the pull reaches nine times as far: from half way in an ordinary engine cannot get out, and closer still not even thrusters can. A ship that cuts its engine falls past freely, which bends its path. Nothing else may sit within the pull. See `src/sim/holes.ts`.
 
+Every wormhole sits in a bubble 1000 metres across each way. Nothing can be fired inside it, and nothing fired from outside gets in, so nobody can lie in wait there. See `src/sim/bubble.ts`.
+
+Bandits can strike in any system, on trips through empty space. How often, how many and what they do to the warp drive is at the top of `src/sim/bandits.ts`. New pilots are left alone for their first few minutes.
+
 `storms` make the star flare now and then: about `minutes` apart, lasting `seconds`. They strip the shield off every ship in the open, raiders included. A planet between you and the star keeps one off, and so does a station, a Dyson sphere or the inside of a wreck. See `src/sim/storms.ts`.
 
 `ruins` are what an ancient people left: a `temple` or a `colossus`, with standing stones round it. Wake every stone by flying close, before the first falls quiet again, and the way in opens for good. `cargo` and `credits` lie inside, `words` are cut into the wall, and a ruin can hold the `key` to a gate. See `src/sim/ruins.ts`.

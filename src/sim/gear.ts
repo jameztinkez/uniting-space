@@ -1,3 +1,4 @@
+import { bubbleAt } from './bubble';
 import { type Target, enemies, isAttacking, leadPoint, targets } from './combat';
 import { type Vec3, add, distance, normalize, rotate, scale, sub, vec } from './math';
 import { type GearId, SINGLE_USE } from './parts';
@@ -49,8 +50,8 @@ const SHIELDS = ['aegis', 'aegisOnce'] as const;
 /** The battleship shield that is up, if any. Weapons do not pass through it, either way. */
 export const raisedShield = ({ gear }: World): (typeof SHIELDS)[number] | null => SHIELDS.find((id) => gear.timers[id].phase === 'active') ?? null;
 /** Why nothing aboard can fire. */
-export const weaponsBlocked = (world: World): 'warp' | 'shield' | null =>
-  world.ship.drive === 'warp' ? 'warp' : raisedShield(world) ? 'shield' : null;
+export const weaponsBlocked = (world: World): 'warp' | 'shield' | 'bubble' | null =>
+  world.ship.drive === 'warp' ? 'warp' : world.bubble ? 'bubble' : raisedShield(world) ? 'shield' : null;
 
 const enter = (world: World, id: TimedGear, phase: Timer['phase'], events: WorldEvent[]): void => {
   world.gear.timers[id] = { phase, left: phase === 'ready' ? 0 : GEAR_TIMES[id][phase] };
@@ -89,7 +90,7 @@ export const stepGear = (world: World, controls: Controls, dt: number, events: W
   return controls;
 };
 
-export type GearRefusal = 'missing' | 'recharging' | 'warp' | 'debris' | 'shield';
+export type GearRefusal = 'missing' | 'recharging' | 'warp' | 'debris' | 'shield' | 'bubble';
 
 const consume = ({ pilot }: World, id: GearId): void => {
   pilot.gear = pilot.gear.filter((g) => g !== id);
@@ -134,10 +135,11 @@ const use = (world: World, id: GearId, events: WorldEvent[]): void => {
       world.autopilot = null;
       return enter(world, id, 'cooling', events);
     case 'emp':
+      if (world.bubble) return refuse('bubble');
       if (raisedShield(world)) return refuse('shield');
       breakCloak(world, events);
       for (const target of enemies(world)) {
-        if (target.alive && distance(target.position, ship.position) < EMP_RANGE) target.stunnedFor = EMP_STUN;
+        if (target.alive && distance(target.position, ship.position) < EMP_RANGE && !bubbleAt(world, target.position)) target.stunnedFor = EMP_STUN;
       }
       world.mines = world.mines.filter((m) => m.from === 'player' || distance(m.position, ship.position) > EMP_RANGE);
       return enter(world, id, 'cooling', events);

@@ -33,7 +33,8 @@ import type { Frame } from './frame';
 import { type PlayerShip, buildShip } from './ship-model';
 import { FreighterModel } from './freighter';
 import { buildRock, buildWreckage, paint } from './models';
-import { atmosphereMaterial, wormholeMaterial } from './shaders';
+import { BUBBLE_RADIUS } from '../sim/bubble';
+import { atmosphereMaterial, bubbleMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
 import { DerelictModel } from './derelict';
@@ -121,7 +122,7 @@ export class View {
   private readonly tickers: ((time: number) => void)[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
-  private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
+  private readonly wormholes: { material: ShaderMaterial; bubble: ShaderMaterial; place: Place }[] = [];
   /** The land and sky, on the surface of a planet. */
   private readonly land: GroundView | null;
   private readonly start: Vec3;
@@ -309,13 +310,21 @@ export class View {
     }
     this.land?.draw(position, this.camera.position, this.time);
     this.clouds.update(relative, this.camera.position, position, this.time);
-    for (const { material, place } of this.wormholes) {
+    for (const { material, bubble, place } of this.wormholes) {
       material.setFloat('time', this.time);
       // A hidden wormhole only shimmers into view around the distance where it gets charted.
       const distance = length(sub(place.position, position));
       const range = distance / place.chartRadius;
       const presence = place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1;
-      material.setFloat('presence', presence * (place.seal ? clamp(place.seal.open * 2 - 1, 0, 1) : 1) * (place.cloud ? this.clouds.clarity(distance) : 1));
+      const clarity = place.cloud ? this.clouds.clarity(distance) : 1;
+      material.setFloat('presence', presence * (place.seal ? clamp(place.seal.open * 2 - 1, 0, 1) : 1) * clarity);
+      const centre = relative(place.position);
+      // From within, only the far side is in view.
+      bubble.cullBackFaces = Vector3.Distance(centre, this.camera.position) > BUBBLE_RADIUS;
+      bubble.setVector3('eye', this.camera.position);
+      bubble.setVector3('centre', centre);
+      bubble.setFloat('time', this.calm ? 0 : this.time);
+      bubble.setFloat('presence', presence * clarity);
     }
 
     const moved = sub(position, this.lastPosition);
@@ -568,7 +577,11 @@ export class View {
     plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
     plane.material = material;
     plane.parent = root;
-    this.wormholes.push({ material, place });
+    const bubble = bubbleMaterial(`${id}-bubble`, this.scene);
+    const skin = CreateSphere(`${id}-bubble`, { diameter: BUBBLE_RADIUS * 2, segments: 24 }, this.scene);
+    skin.material = bubble;
+    skin.parent = root;
+    this.wormholes.push({ material, bubble, place });
   }
 
   private buildFields(world: World): void {

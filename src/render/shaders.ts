@@ -303,6 +303,31 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
+// The skin of the bubble round a wormhole. Brightest where it is seen edge on.
+const BUBBLE = `
+precision highp float;
+varying vec3 vWorld;
+varying vec2 vUV;
+uniform vec3 eye;
+uniform vec3 centre;
+uniform float time;
+uniform float presence;
+#include<logDepthDeclaration>
+void main() {
+  vec3 normal = normalize(vWorld - centre);
+  float facing = abs(dot(normal, normalize(vWorld - eye)));
+  float rim = pow(1.0 - facing, 3.0);
+  // Three sets of fine lines that cross, drifting slowly.
+  vec3 way = vec3(dot(normal, vec3(0.94, 0.1, 0.33)), dot(normal, vec3(-0.3, 0.9, 0.3)), dot(normal, vec3(0.1, -0.35, 0.93)));
+  vec3 lines = smoothstep(0.985, 1.0, abs(cos(way * 26.0 + time * vec3(0.05, 0.04, -0.045))));
+  float web = max(lines.x, max(lines.y, lines.z));
+  // Faint from within, where it is all around.
+  web *= distance(eye, centre) < distance(vWorld, centre) ? 0.35 : 1.0;
+  float light = rim * 0.5 + web * (0.035 + rim * 0.35);
+  gl_FragColor = vec4(vec3(0.3, 0.68, 1.0) * light * presence, 1.0);
+  #include<logDepthFragment>
+}`;
+
 // Looks down a twisting tube: the closer to the middle of the screen, the further along it.
 const TUNNEL = `
 precision highp float;
@@ -353,6 +378,7 @@ Effect.ShadersStore['tunnelFragmentShader'] = TUNNEL;
 Effect.ShadersStore['spaceVertexShader'] = VERTEX;
 Effect.ShadersStore['atmosphereFragmentShader'] = ATMOSPHERE;
 Effect.ShadersStore['wormholeFragmentShader'] = WORMHOLE;
+Effect.ShadersStore['bubbleFragmentShader'] = BUBBLE;
 Effect.ShadersStore['cloudFragmentShader'] = CLOUD;
 Effect.ShadersStore['cometFragmentShader'] = COMET;
 Effect.ShadersStore['holeFragmentShader'] = HOLE;
@@ -377,6 +403,18 @@ export const wormholeMaterial = (name: string, scene: Scene): ShaderMaterial => 
     needAlphaBlending: true,
   });
   material.backFaceCulling = false;
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+/** The safe bubble round a wormhole: a clear skin that catches the light at its edge. */
+export const bubbleMaterial = (name: string, scene: Scene): ShaderMaterial => {
+  const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'bubble' }, {
+    attributes: ['position', 'uv'],
+    uniforms: ['world', 'worldViewProjection', 'eye', 'centre', 'time', 'presence'],
+    needAlphaBlending: true,
+  });
+  material.alphaMode = Constants.ALPHA_ADD;
   material.useLogarithmicDepth = true;
   return material;
 };

@@ -1,6 +1,7 @@
 import {
   type Vec3, add, angleBetween, approach, closestToOrigin, distance, length, normalize, rotate, scale, sub, turnTowards, vec,
 } from './math';
+import { bubbleAt } from './bubble';
 import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
 import type { Beast } from './beasts';
@@ -203,6 +204,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
       bolt.own = scale(normalize(way), speed);
     }
     moveShot(world, bolt, dt);
+    if (fizzles(world, bolt, events)) return false;
     // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
     if (bolt.duel) {
       const { by, at } = bolt.duel;
@@ -236,6 +238,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     torpedo.own = scale(heading, approach(length(torpedo.own), stats.speed, 0.7, dt));
     moveShot(world, torpedo, dt);
+    if (fizzles(world, torpedo, events)) return false;
     const target = hostile.find((t) => t.alive && lands(torpedo, t, Math.max(TORPEDO_HIT_RADIUS, hitRadius(t))));
     if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
     events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
@@ -252,6 +255,13 @@ const moveShot = (world: World, shot: Shot, dt: number): void => {
   shot.previousPosition = shot.position;
   shot.position = add(shot.position, scale(add(shot.carry, shot.own), dt));
   shot.life -= dt;
+};
+
+/** Nothing fired gets into the bubble round a wormhole. */
+const fizzles = (world: World, shot: Shot, events: WorldEvent[]): boolean => {
+  if (!bubbleAt(world, shot.position)) return false;
+  events.push({ type: 'fizzled', position: shot.position });
+  return true;
 };
 
 /** Checks the whole path of the last step, so fast shots cannot jump through a target. */
@@ -304,6 +314,7 @@ export const damageTarget = (world: World, target: Target, damage: number, event
   provoke(world, target, damage, events);
   if (target.kind === 'raider' && isAgainst(world, target)) {
     target.mode = 'attack';
+    target.leaving = false;
     target.foe = null;
   }
   // A beast is so large that the spark has to be on the near side of it.
@@ -333,6 +344,7 @@ export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[]
 
 export const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
   const { ship } = world;
+  if (world.bubble) return;
   breakCloak(world, events);
   if (raisedShield(world)) {
     events.push({ type: 'hit', layer: 'shield', onPlayer: true, position: ship.position, velocity: ship.velocity });

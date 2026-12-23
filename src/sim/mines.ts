@@ -1,3 +1,4 @@
+import { bubbleAt } from './bubble';
 import { damagePlayer, damageTarget, strikes } from './combat';
 import { weaponsBlocked } from './gear';
 import { isAgainst } from './factions';
@@ -64,7 +65,7 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
   const { ship } = world;
   for (const raider of world.raiders) {
     raider.mineCooldown -= dt;
-    if (!raider.alive || raider.mines <= 0 || raider.mineCooldown > 0 || raider.stunnedFor > 0 || raider.lostFor > 0 || raider.mode !== 'attack' || world.relaunchIn > 0) continue;
+    if (!raider.alive || raider.mines <= 0 || raider.mineCooldown > 0 || raider.stunnedFor > 0 || raider.lostFor > 0 || raider.mode !== 'attack' || world.relaunchIn > 0 || bubbleAt(world, raider.position)) continue;
     const forward = rotate(raider.orientation, vec(0, 0, 1));
     const back = sub(ship.position, raider.position);
     const tailed = distance(ship.position, raider.position) < TAILED_RANGE && angleBetween(normalize(back), scale(forward, -1)) < 0.6;
@@ -84,6 +85,10 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
     mine.arming -= dt;
     mine.life -= dt;
     if (mine.life <= 0) return false;
+    if (bubbleAt(world, mine.position)) {
+      events.push({ type: 'fizzled', position: mine.position });
+      return false;
+    }
     // The player can shoot them. Raiders cannot, or their fire at the player would clear every mine between them.
     const shot = mine.from === 'raider' && world.bolts.find((b) => b.from === 'player' && strikes(b, mine, 12));
     if (shot) shot.life = 0;
@@ -95,7 +100,7 @@ export const stepMines = (world: World, dt: number, events: WorldEvent[]): void 
       return false;
     }
     for (const raider of world.raiders) {
-      if (raider.alive && isAgainst(world, raider) && distance(raider.position, mine.position) < BLAST_RANGE) damageTarget(world, raider, DAMAGE.player, events);
+      if (raider.alive && isAgainst(world, raider) && distance(raider.position, mine.position) < BLAST_RANGE && !bubbleAt(world, raider.position)) damageTarget(world, raider, DAMAGE.player, events);
     }
     return false;
   });

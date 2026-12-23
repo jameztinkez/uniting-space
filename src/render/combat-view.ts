@@ -189,6 +189,7 @@ export class CombatView {
       const size = (shield ? 26 : 14) * (event.onPlayer ? 0.6 : 1);
       this.flash(relative(event.position), event.velocity, shield ? 'shield' : 'spark', size, 0.22);
     }
+    if (event.type === 'fizzled') this.flash(relative(event.position), vec(), 'shield', 46, 0.35);
     if (event.type === 'explosion') {
       const at = relative(event.position);
       this.flash(at, event.velocity, 'spark', event.size * 2.4, 0.3);

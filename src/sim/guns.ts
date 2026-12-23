@@ -105,7 +105,7 @@ export const fireAtPlayer = (world: World, armed: Armed, dt: number, events: Wor
   const { ship } = world;
   const range = distance(armed.place.position, ship.position);
   const reach = GUN.range + armed.place.radius;
-  const blind = world.haven !== null || world.relaunchIn > 0 || world.cloud !== null || armed.place.enclosure !== (world.sphere?.id ?? null) || isCloaked(world);
+  const blind = world.haven !== null || world.bubble !== null || world.relaunchIn > 0 || world.cloud !== null || armed.place.enclosure !== (world.sphere?.id ?? null) || isCloaked(world);
   let started = false;
   if (range > reach * 2) armed.firing = false;
   for (const gun of armed.guns) {

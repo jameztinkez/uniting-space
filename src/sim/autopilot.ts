@@ -180,7 +180,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   steer(world, controls, course, 2);
   controls.thruster = angle < 0.3 && remaining > 1500;
   if (ship.drive === 'charging') return controls;
-  if (worthWarping && !world.gravitySource && angle < CHARGE_ANGLE) return { ...controls, toggleWarp: true };
+  if (worthWarping && !world.gravitySource && world.jammed <= 0 && angle < CHARGE_ANGLE) return { ...controls, toggleWarp: true };
 
   // Leftover warp speed in the right direction is faster than the engine, so ride it while it lasts.
   const coasting =

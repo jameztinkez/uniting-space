@@ -107,8 +107,13 @@ export class Sound {
         this.play(event.layer === 'shield' ? 'shieldHit' : 'hullHit');
         if (event.layer === 'shield' && world.defences.shield === 0) this.play('shieldDown');
         return;
+      case 'fizzled':
+        return this.playAt('targetHit', world, event.position, HEARD_FROM.targetHit);
       case 'explosion':
         return this.playAt('explosion', world, event.position, HEARD_FROM.explosion);
+      case 'jammed':
+        return this.play(event.on ? 'emp' : 'gearReady', event.on ? 0.4 : 0);
+      case 'bandits':
       case 'under-attack':
         return this.play('hostile');
       case 'scan':
