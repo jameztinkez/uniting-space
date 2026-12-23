@@ -124,8 +124,19 @@ export const broken = (radius: number, heart: number, seed: number): Carve => {
 /** How many clouds of fire an explosion throws out, and how softly the parts of one run into each other. */
 const PLUMES = 17;
 
-/** A star in the middle of blowing up: clouds of fire on narrow stalks, all pointing away from a white-hot core. */
+const bursts = new Map<string, Carve>();
+/**
+ * A star in the middle of blowing up: clouds of fire on narrow stalks, all pointing away from a white-hot core. Each size
+ * is only made once, because finding all the ways through takes a while.
+ */
 export const burst = (radius: number, heart: number): Carve => {
+  const key = `${radius} ${heart}`;
+  const made = bursts.get(key) ?? blowUp(radius, heart);
+  bursts.set(key, made);
+  return made;
+};
+
+const blowUp = (radius: number, heart: number): Carve => {
   const roll = createRng(Math.round(radius + heart));
   const soft = radius * 0.045;
   const plumes = Array.from({ length: PLUMES }, (_, i) => {
