@@ -60,15 +60,15 @@
     {
       "id": "the-long-grass",
       "name": "The Long Grass",
-      "description": "Golden plains, flat rocks, and somebody small hiding in every other bush.",
+      "description": "Wide plains, flat rocks, and somebody small hiding in every other bush.",
       "position": [42000, -2000, 14000],
-      "kind": "desert",
+      "kind": "terran",
       "radius": 8500,
       "seed": 52,
       "land": {
         "description": "Warm wind and long grass. If you hear a very small roar, act scared. It is only polite.",
-        "wet": 0.2,
-        "rugged": 0.35,
+        "wet": 0.05,
+        "rugged": 0.3,
         "stations": [
           {
             "id": "small-paws",
