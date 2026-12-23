@@ -98,8 +98,9 @@ export const tunnelsAround = (places: Place[], point: Vec3): CarvedPlace | null 
 
 // Finding the way -------------------------------------------------------------------------------
 
-interface Crossing { at: Vec3; ways: { to: Crossing; bore: number }[] }
-interface Network { crossings: Crossing[]; legs: { a: Crossing; b: Crossing; bore: number }[]; mouths: Crossing[] }
+interface Crossing { index: number; at: Vec3; ways: { to: Crossing; bore: number }[] }
+/** `far` is how long the shortest way is from each crossing to each other one, and `via` is where to go first. */
+interface Network { legs: { a: Crossing; b: Crossing; bore: number }[]; mouths: Crossing[]; far: number[][]; via: (Crossing | null)[][] }
 
 const networks = new WeakMap<Carve, Network>();
 /** Joins the tunnels up wherever they share a point. Those that end at the surface are the ways in. */
@@ -109,7 +110,7 @@ const networkOf = (carve: Carve): Network => {
   const crossings: Crossing[] = [];
   const crossingAt = (at: Vec3): Crossing => {
     let found = crossings.find((c) => distance(c.at, at) < 1);
-    if (!found) crossings.push((found = { at, ways: [] }));
+    if (!found) crossings.push((found = { index: crossings.length, at, ways: [] }));
     return found;
   };
   const legs = carve.tunnels.flatMap(({ path, bore }) => path.slice(1).map((p, i) => ({ a: crossingAt(path[i]!), b: crossingAt(p), bore })));
@@ -117,7 +118,20 @@ const networkOf = (carve: Carve): Network => {
     a.ways.push({ to: b, bore });
     b.ways.push({ to: a, bore });
   }
-  const made = { crossings, legs, mouths: crossings.filter((c) => length(c.at) > carve.reach - 1) };
+  // Worked out once for every pair, because the autopilot asks sixty times a second.
+  const far = crossings.map((a) => crossings.map((b) => (a === b ? 0 : Infinity)));
+  const via: (Crossing | null)[][] = crossings.map(() => crossings.map(() => null));
+  for (const a of crossings) for (const { to } of a.ways) {
+    far[a.index]![to.index] = distance(a.at, to.at);
+    via[a.index]![to.index] = to;
+  }
+  for (const { index: k } of crossings) for (const { index: i } of crossings) for (const { index: j } of crossings) {
+    const long = far[i]![k]! + far[k]![j]!;
+    if (long >= far[i]![j]!) continue;
+    far[i]![j] = long;
+    via[i]![j] = via[i]![k]!;
+  }
+  const made = { legs, far, via, mouths: crossings.filter((c) => length(c.at) > carve.reach - 1) };
   networks.set(carve, made);
   return made;
 };
@@ -132,7 +146,7 @@ export const isReachable = (carve: Carve, o: Vec3): boolean => {
 export const mouthsOf = (carve: Carve): Vec3[] => networkOf(carve).mouths.map((m) => m.at);
 
 /** The shortest way between two points in the middle of the tunnels, or null if none leads there. */
-const pathBetween = ({ crossings, legs }: Network, from: Vec3, to: Vec3): Vec3[] | null => {
+const pathBetween = ({ legs, far, via }: Network, from: Vec3, to: Vec3): Vec3[] | null => {
   const nearest = (p: Vec3): { leg: Network['legs'][number]; at: Vec3 } => {
     let best = { leg: legs[0]!, at: legs[0]!.a.at, depth: -Infinity };
     for (const leg of legs) {
@@ -143,27 +157,19 @@ const pathBetween = ({ crossings, legs }: Network, from: Vec3, to: Vec3): Vec3[]
   };
   const [start, end] = [nearest(from), nearest(to)];
   if (start.leg === end.leg) return [start.at, end.at];
-  const cost = new Map<Crossing, number>([[start.leg.a, distance(start.at, start.leg.a.at)], [start.leg.b, distance(start.at, start.leg.b.at)]]);
-  const before = new Map<Crossing, Crossing>();
-  const open = new Set(crossings);
-  while (open.size > 0) {
-    let next: Crossing | null = null;
-    for (const c of open) if (cost.has(c) && (!next || cost.get(c)! < cost.get(next)!)) next = c;
-    if (!next) break;
-    open.delete(next);
-    for (const { to: c } of next.ways) {
-      const total = cost.get(next)! + distance(next.at, c.at);
-      if (total >= (cost.get(c) ?? Infinity)) continue;
-      cost.set(c, total);
-      before.set(c, next);
-    }
+  let [best, out, back]: [number, Crossing | null, Crossing | null] = [Infinity, null, null];
+  for (const a of [start.leg.a, start.leg.b]) for (const b of [end.leg.a, end.leg.b]) {
+    const long = distance(start.at, a.at) + far[a.index]![b.index]! + distance(b.at, end.at);
+    if (long < best) [best, out, back] = [long, a, b];
   }
-  const whole = (c: Crossing): number => (cost.get(c) ?? Infinity) + distance(c.at, end.at);
-  let last: Crossing | undefined = whole(end.leg.a) < whole(end.leg.b) ? end.leg.a : end.leg.b;
-  if (whole(last) === Infinity) return null;
-  const path = [end.at];
-  for (; last; last = before.get(last)) path.unshift(last.at);
-  return [start.at, ...path];
+  if (!out || !back) return null;
+  const path = [start.at];
+  for (let c = out; ; c = via[c.index]![back.index]!) {
+    path.push(c.at);
+    if (c === back) break;
+  }
+  path.push(end.at);
+  return path;
 };
 
 /** The point this far along a path. */

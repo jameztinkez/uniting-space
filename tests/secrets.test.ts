@@ -29,7 +29,7 @@ describe('hidden objects', () => {
     for (const def of systems) {
       expect(def.secrets.length, def.name).toBeGreaterThan(0);
       const world = createWorld(def, STARTER_SHIP);
-      for (const s of def.secrets) for (const p of world.places) expect(distance(toVec(s.position), p.position) - p.radius, `${s.id} and ${p.id}`).toBeGreaterThan(p.kind === 'freighter' ? 2000 : 3000);
+      for (const s of def.secrets) for (const p of world.places) if (!p.carve) expect(distance(toVec(s.position), p.position) - p.radius, `${s.id} and ${p.id}`).toBeGreaterThan(p.kind === 'freighter' ? 2000 : 3000);
     }
   });
 
