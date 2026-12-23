@@ -120,7 +120,7 @@ export type WorldEvent =
   | { type: 'charted'; place: Place }
   | { type: 'wormhole'; place: Place }
   | { type: 'cloud'; place: Place; inside: boolean }
-  | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
+  | { type: 'scan'; nearby: Place[]; ships: Raider[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider' | 'ring'; position: Vec3 }
   | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost' | 'stopped'; place: Place }
   | { type: 'bubble'; place: Place; inside: boolean }

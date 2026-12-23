@@ -237,6 +237,19 @@ describe('a story', () => {
     expect(pilot.loadout.finery).toEqual(['halo']);
   });
 
+  it('points at the ships to shoot down, and a scan finds them', () => {
+    const leo = SYSTEMS.find((s) => s.id === 'leo')!;
+    const world = createWorld(leo, S, createPilot(), SYSTEMS);
+    const story = world.tales.find((t) => t.key === 'leo/the-little-king')!;
+    world.pilot.stories[story.key] = { step: 'hyenas', count: 0, done: false };
+    world.ship.position = { ...world.places.find((p) => p.id === 'the-scratchings')!.position };
+    expect(objective(world, story)).toMatchObject({ quarry: { groupId: 'lunch-thieves' }, away: false });
+    const scan = stepWorld(world, { ...NO_CONTROLS, scan: true }, 1 / 60).find((e) => e.type === 'scan');
+    expect(scan?.type === 'scan' && scan.ships.map((r) => r.groupId)).toEqual(['lunch-thieves', 'lunch-thieves']);
+    for (const r of world.raiders) if (r.groupId === 'lunch-thieves') r.alive = false;
+    expect(objective(world, story)).toMatchObject({ quarry: null, away: true });
+  });
+
   it('can be finished, every one of them, by every pilot', () => {
     for (const { def, system } of start().tales) {
       const world = createWorld(system, S, createPilot(), SYSTEMS);
@@ -250,6 +263,8 @@ describe('a story', () => {
         const inSystem = [...system.raiders, ...system.planets.flatMap((p) => p.land?.raiders ?? [])];
         const ships = inSystem.filter((r) => (at.group ? r.id === readRef(at.group, system.id).id : r.faction === at.faction));
         expect(ships.length, `${def.id}, ${at.id}`).toBeGreaterThan(0);
+        // The pilot is shown the way: to a ship, or to the planet they are over.
+        expect(now.quarry !== null || now.place !== null, `${def.id}, ${at.id} has nothing to follow`).toBe(true);
       }
     }
   });

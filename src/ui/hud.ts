@@ -109,6 +109,7 @@ export class Hud {
   /** Called when the pilot picks a target, but not when a scan does. */
   onChoose: (place: Place) => void = () => {};
   private highlighted: Place[] = [];
+  private scanned: Target[] = [];
   private highlightUntil = 0;
   private readonly rows = new Map<string, { button: HTMLButtonElement; name: HTMLElement; range: HTMLElement }>();
   private readonly root = el('hud');
@@ -151,6 +152,7 @@ export class Hud {
     el('system-name').textContent = world.def.name;
     this.target = world.places.find((p) => p.id === world.def.spawn.facing) ?? null;
     this.highlighted = [];
+    this.scanned = [];
     this.highlightUntil = 0;
     this.rows.clear();
     this.list.replaceChildren();
@@ -233,6 +235,7 @@ export class Hud {
     const now = tale && objective(this.world, tale);
     if (!now) return this.toast('', 'You are not following a story. People at stations have them.');
     if (now.place) return this.choose(now.place);
+    if (now.quarry) return this.toast(tale.def.name, `${now.task}. The nearest is ${formatDistance(distance(now.quarry.position, this.world.ship.position))} away. Follow the marker.`);
     const where = now.isLost ? 'It is not on your charts yet' : this.elsewhere(now.system);
     this.toast(tale.def.name, `${now.task}.${where ? ` ${where}.` : ''}`);
   }
@@ -248,7 +251,7 @@ export class Hud {
   private updateStory(frame: Frame, toScreen: ToScreen): void {
     const tale = followed(this.world);
     const now = tale && objective(this.world, tale);
-    const details = now && [now.progress, now.place ? null : now.isLost ? 'Not on your charts yet' : this.elsewhere(now.system)].filter(Boolean).join(', ');
+    const details = now && [now.progress, now.place || now.quarry ? null : now.isLost ? 'Not on your charts yet' : now.away ? 'They will be back. Fly off for a couple of minutes' : this.elsewhere(now.system)].filter(Boolean).join(', ');
     const line = now ? [tale.def.name, now.task, details].join('\n') : '';
     if (line !== this.storyShown) {
       this.storyShown = line;
@@ -256,6 +259,14 @@ export class Hud {
       el('story-name').textContent = tale?.def.name ?? '';
       el('story-task').textContent = now?.task ?? '';
       el('story-details').textContent = details ?? '';
+    }
+    const quarry = now?.quarry;
+    if (quarry) {
+      const offset = frame.offsetOf(quarry);
+      // Up close, or just after a scan, it has a marker of its own.
+      const isScanned = this.world.time < this.highlightUntil && this.scanned.includes(quarry);
+      if (quarry === this.world.lock || isScanned || length(offset) < hostileRange(quarry)) return this.storyMarker.hide();
+      return this.storyMarker.show(toScreen(offset), `${quarry.name}  ${formatDistance(length(offset))}`);
     }
     if (!now?.place || now.place === this.target) return this.storyMarker.hide();
     const offset = frame.offsetTo(now.place.position);
@@ -751,8 +762,9 @@ export class Hud {
     [...el('torpedoes').children].forEach((pip, i) => pip.classList.toggle('loaded', i < arms.torpedoes));
   }
 
-  private showScan({ nearby, revealed, faintNear }: Extract<WorldEvent, { type: 'scan' }>): void {
+  private showScan({ nearby, ships, revealed, faintNear }: Extract<WorldEvent, { type: 'scan' }>): void {
     this.highlighted = nearby;
+    this.scanned = ships;
     this.highlightUntil = this.world.time + HIGHLIGHT_SECONDS;
     const found = revealed[0];
     if (found) {
@@ -764,7 +776,7 @@ export class Hud {
       const name = faintNear.charted ? faintNear.name : `an ${UNCHARTED[faintNear.kind].toLowerCase()}`;
       this.toast('Faint signal', `Strongest near ${name}, now your target. Fly there and scan again.`);
     } else {
-      this.toast('', nearby.length > 0 ? 'Scan complete. Nearby places are marked in blue.' : 'Scan complete. Nothing in range.');
+      this.toast('', `Scan complete. ${nearby.length > 0 ? `Nearby places are marked in blue${ships.length > 0 ? ', and enemy ships in red' : ''}.` : ships.length > 0 ? 'Enemy ships are marked in red.' : 'Nothing in range.'}`);
     }
   }
 
@@ -895,6 +907,7 @@ export class Hud {
     const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
     const label = (t: Target): string => (t.kind === 'raider' && t.role === 'rival' ? `${t.name}  ${formatDistance(distance(t.position, ship.position))}` : lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
     const awake = new Set(targets(this.world));
+    const scanned = this.world.time < this.highlightUntil ? this.scanned : [];
     const peaceful = (t: Target): string | null => {
       const ship = t.kind === 'raider' ? t : t.kind === 'gun' ? this.world.freighters.find((f) => f.guns.includes(t)) : undefined;
       if (t.kind === 'raider' && t.role) return DUEL_COLOURS[t.role];
@@ -903,7 +916,8 @@ export class Hud {
     for (const [target, marker] of this.hostileMarkers) {
       marker.tint(peaceful(target));
       const offset = frame.offsetOf(target);
-      if (target.alive && awake.has(target) && target !== lock && length(offset) < hostileRange(target)) marker.show(toScreen(offset), label(target));
+      const isFar = length(offset) >= hostileRange(target);
+      if (target.alive && awake.has(target) && target !== lock && (!isFar || scanned.includes(target))) marker.show(toScreen(offset), isFar ? `${target.name}  ${formatDistance(length(offset))}` : label(target));
       else marker.hide();
     }
     this.lead.hidden = true;
