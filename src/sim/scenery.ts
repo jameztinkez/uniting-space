@@ -1,0 +1,212 @@
+import { type Vec3, add, dot, normalize, scale, vec } from './math';
+import type { Ground, GroundDef } from './ground';
+import { createRng } from './rng';
+import type { Theme } from './themes';
+
+/** Scenery is made for one square of land at a time, this many metres wide. */
+export const PLOT = 800;
+/** Trees or rocks tried for in each. */
+const TRIES = 150;
+/** Plots kept in memory. More than are ever drawn at once. */
+const KEPT = 600;
+/** Nothing stands taller than this, so ships any higher need not look. */
+const TALLEST = 125;
+/** Room a ship needs beside a trunk or a rock. */
+const ROOM = 8;
+
+export type Tint = [number, number, number];
+
+/** A tree, spire, boulder or part of something built: a cone standing up, perhaps with its point cut off, perhaps leaning. */
+export interface Prop {
+  /** Its foot, a little under the ground. */
+  foot: Vec3;
+  wide: number;
+  tall: number;
+  /** How wide its top is, as a share of its foot, and how far that leans over. */
+  top: number;
+  lean: number;
+  tree: boolean;
+  /** From 0 to 1, for small differences in colour. */
+  shade: number;
+  /** For anything that is not the colour of the trees and rocks around it. Above 1 it shines. */
+  tint?: Tint;
+  /** How many sides it has, if not five. */
+  sides?: number;
+  /** Drawn as this many steps instead of a smooth slope. */
+  steps?: number;
+}
+
+export type Scenery = (px: number, pz: number) => Prop[];
+
+/** Slow changes over the land: how wet it is, from 0 to 1. */
+export const damp = (x: number, z: number): number =>
+  0.5 + 0.25 * Math.sin(x / 1130 + 1.7 * Math.sin(z / 1710)) + 0.25 * Math.sin(z / 890 + 1.3 * Math.sin(x / 2030 + 2));
+
+/** Plots with something built or grown on them that belongs to the theme, out of one. */
+const LANDMARKED = 0.55;
+
+type Part = Omit<Prop, 'foot' | 'top' | 'lean' | 'tree' | 'shade'> & { x?: number; y?: number; z?: number; top?: number; lean?: number; tree?: boolean };
+
+const [MARBLE, GOLD, WHITE, RED]: Tint[] = [[0.86, 0.82, 0.74], [1.05, 0.72, 0.2], [0.95, 0.93, 0.88], [0.62, 0.16, 0.1]];
+const FLAGS: Tint[] = [[0.2, 0.42, 0.85], [0.95, 0.95, 0.95], [0.85, 0.2, 0.14], [0.2, 0.6, 0.26], [0.95, 0.75, 0.15]];
+
+/** What people of each theme leave about the land. Everything is beside the middle of the plot, in metres. */
+const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
+  ice: (roll) => Array.from({ length: 5 }, (_, i) => ({
+    x: Math.cos(i * 1.9) * i * 9, z: Math.sin(i * 1.9) * i * 9, wide: 8 + roll() * 8, tall: 40 + roll() * 75, lean: (roll() - 0.5) * 50, sides: 6,
+    tint: i % 2 ? [0.5, 0.85, 1.1] : [0.72, 0.74, 1.1],
+  })),
+  fire: (roll) => Array.from({ length: 4 }, (_, i) => {
+    const [x, z, tall] = [Math.cos(i * 2.2) * i * 22, Math.sin(i * 2.2) * i * 22, 34 + roll() * 60];
+    return [
+      { x, z, wide: 17, tall, top: 0.34, tint: [0.16, 0.12, 0.11] as Tint, sides: 7 },
+      { x, z, y: tall - 6, wide: 5.4, tall: 12 + roll() * 12, tint: [2.6, 0.9, 0.2] as Tint },
+    ];
+  }).flat(),
+  cloud: (roll) => Array.from({ length: 4 }, (_, i) => {
+    const [x, z, tall] = [Math.cos(i * 2) * i * 26, Math.sin(i * 2) * i * 26, 45 + roll() * 55];
+    return [
+      { x, z, wide: 13, tall, top: 0.8, tint: [0.66, 0.6, 0.6] as Tint, sides: 7 },
+      { x, z, y: tall - 4, wide: 15, tall: 12, top: 0.4, tint: [0.42, 0.62, 0.36] as Tint, tree: true },
+      { x: x + 4, z, y: tall + 4, wide: 6, tall: 14, tint: [0.95, 0.62, 0.74] as Tint, tree: true },
+    ];
+  }).flat(),
+  forest: (roll) => Array.from({ length: 4 }, (_, i) => {
+    const [x, z, tall] = [Math.cos(i * 1.8) * i * 24, Math.sin(i * 1.8) * i * 24, 78 + roll() * 40];
+    const leaf: Tint = [0.1 + roll() * 0.12, 0.26 + roll() * 0.14, 0.09];
+    return [
+      { x, z, wide: 5.5, tall, top: 0.4, tint: [0.3, 0.2, 0.13] as Tint, tree: true },
+      ...[0.32, 0.52, 0.72].map((up, n) => ({ x, z, y: tall * up, wide: 25 - n * 6, tall: 34 - n * 4, tint: leaf, tree: true, sides: 7 })),
+    ];
+  }).flat(),
+  // A white dome on its terraces, with a gold spire, and poles of coloured flags round it.
+  buddhist: () => [
+    { wide: 40, tall: 9, top: 0.86, tint: [0.7, 0.62, 0.5], sides: 4, steps: 2 },
+    { y: 9, wide: 26, tall: 5, top: 0.96, tint: MARBLE!, sides: 12 }, { y: 14, wide: 23, tall: 13, top: 0.86, tint: WHITE!, sides: 12 },
+    { y: 27, wide: 19.8, tall: 10, top: 0.42, tint: WHITE!, sides: 12 }, { y: 37, wide: 6, tall: 7, top: 1, tint: GOLD!, sides: 4 }, { y: 44, wide: 6, tall: 24, tint: GOLD!, sides: 8 },
+    ...Array.from({ length: 10 }, (_, i) => ({ x: Math.sin(i * 0.628) * 66, z: Math.cos(i * 0.628) * 66, wide: 1.3, tall: 26, top: 0.9, tint: FLAGS[i % 5]! })),
+  ],
+  // A stepped pyramid with a painted house on top, and two carved stones before it.
+  maya: (roll) => {
+    const tall = 38 + roll() * 22;
+    return [
+      { wide: 50, tall, top: 0.3, tint: [0.66, 0.6, 0.47], sides: 4, steps: 7 }, { y: tall, wide: 12, tall: 11, top: 0.92, tint: RED!, sides: 4 },
+      { y: tall + 11, wide: 9, tall: 12, top: 0.8, tint: [0.76, 0.7, 0.56], sides: 4 },
+      ...[-22, 22].map((x) => ({ x, z: 72, wide: 5, tall: 17, top: 0.85, tint: [0.4, 0.62, 0.5] as Tint, sides: 4 })),
+    ];
+  },
+  // Two rows of columns, some of them broken, leading to an obelisk.
+  roman: (roll) => [
+    ...Array.from({ length: 12 }, (_, i) => {
+      const [x, z, whole] = [i % 2 ? 24 : -24, (Math.floor(i / 2) - 2.5) * 24, roll() < 0.72];
+      const tall = whole ? 32 : 7 + roll() * 16;
+      return [{ x, z, wide: 3.4, tall, top: 0.84, tint: MARBLE!, sides: 8 }, ...(whole ? [{ x, z, y: tall, wide: 4.6, tall: 3, top: 1, tint: MARBLE!, sides: 4 }] : [])];
+    }).flat(),
+    { z: -98, wide: 12, tall: 8, top: 0.8, tint: MARBLE!, sides: 4, steps: 2 }, { z: -98, y: 8, wide: 5, tall: 52, top: 0.6, tint: [0.7, 0.42, 0.34], sides: 4 },
+    { z: -98, y: 60, wide: 3, tall: 6, tint: GOLD!, sides: 4 },
+  ],
+};
+
+const works = ({ theme, seed, pads }: GroundDef, height: Ground['height'], px: number, pz: number): Prop[] => {
+  if (!theme) return [];
+  const roll = createRng(seed ^ Math.imul(px + 911, 83_492_791) ^ Math.imul(pz - 377, 29_986_577));
+  if (roll() > LANDMARKED) return [];
+  const [x, z] = [(px + 0.2 + roll() * 0.6) * PLOT, (pz + 0.2 + roll() * 0.6) * PLOT];
+  const h = height(x, z);
+  if (h < 14 || pads.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius * 1.5 + 100)) return [];
+  if ([-60, 60].some((d) => Math.abs(height(x + d, z) - h) > 26 || Math.abs(height(x, z + d) - h) > 26)) return [];
+  // Nothing is built out in the water.
+  const isDry = ({ x: dx = 0, z: dz = 0 }: Part): boolean => height(x + dx, z + dz) > 9;
+  return WORKS[theme](roll).filter(isDry).map(({ x: dx = 0, y = 0, z: dz = 0, top = 0, lean = 0, tree = false, ...part }) => {
+    // What stands on the ground goes down into it, as the ground is not quite flat.
+    const sunk = y === 0 ? 5 : 0;
+    const foot = vec(x + dx, height(x + dx, z + dz) + y - sunk, z + dz);
+    return { ...part, foot, tall: part.tall + sunk, top, lean, tree, shade: 0.5 };
+  });
+};
+
+const plant = ({ kind, rows, seed, pads, theme }: GroundDef, height: Ground['height'], px: number, pz: number): Prop[] => {
+  const props: Prop[] = [];
+  const green = kind === 'terran' || kind === 'cloud';
+  const roll = createRng(seed ^ Math.imul(px, 73_856_093) ^ Math.imul(pz, 19_349_663));
+  for (let n = 0; n < TRIES; n++) {
+    const [a, b, c, d] = [roll(), roll(), roll(), roll()];
+    // An orchard is planted in lines. Everything else grows where it likes.
+    const x = (px + (rows ? (Math.floor(n / 25) + 0.5) / 6 : a)) * PLOT;
+    const z = (pz + (rows ? ((n % 25) + 0.5) / 25 : b)) * PLOT;
+    if (green ? !rows && damp(x, z) < (theme === 'forest' ? 0.12 : 0.35) + c * 0.4 : c > (kind === 'ice' ? 0.22 : 0.28)) continue;
+    if (pads.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius * 1.15)) continue;
+    const h = height(x, z);
+    if (h < 9 || (kind === 'terran' && h > 760)) continue;
+    const steep = Math.hypot(height(x + 10, z) - h, height(x, z + 10) - h) / 10;
+    if (steep > (green ? 0.5 : 0.9)) continue;
+    const stand = (wide: number, tall: number, top: number, lean: number): void => void props.push({ foot: vec(x, h - 3, z), wide, tall, top, lean, tree: green, shade: a });
+    if (green) {
+      // Forests grow tall, and the trees along Roman roads grow thin.
+      const tall = rows ? 24 : theme === 'forest' ? 24 + d * d * 46 : theme === 'roman' ? 20 + d * 16 : 15 + d * 17;
+      stand(tall * (theme === 'roman' ? 0.15 : 0.3), tall, 0, 0);
+    } else if (kind === 'desert') stand(8 + d * 16, 18 + d * d * 95, 0.45, (a - 0.5) * 12);
+    else if (kind === 'ice') stand(5 + d * 9, 22 + d * d * 80, 0, (a - 0.5) * 36);
+    else stand(9 + d * 12, 14 + d * 60, 0.8, 0);
+  }
+  return props;
+};
+
+/** What stands on each plot of land. The same every time, for drawing as well as for flying into. */
+export const createScenery = (def: GroundDef, height: Ground['height']): Scenery => {
+  const plots = new Map<string, Prop[]>();
+  return (px, pz) => {
+    const key = `${px},${pz}`;
+    let props = plots.get(key);
+    if (!props) {
+      props = [...works(def, height, px, pz), ...plant(def, height, px, pz)];
+      plots.set(key, props);
+      if (plots.size > KEPT) plots.delete(plots.keys().next().value!);
+    }
+    return props;
+  };
+};
+
+interface Mover {
+  position: Vec3;
+  velocity: Vec3;
+}
+
+/**
+ * Keeps something out of the scenery. A rock turns it aside and takes most of its speed; a treetop throws it up and
+ * over, and takes less. Returns how fast it was going into whatever it hit.
+ */
+export const brush = (ground: Ground, mover: Mover): number => {
+  const { x, y, z } = mover.position;
+  if (y > ground.surface(x, z) + TALLEST + ROOM + 60) return 0;
+  const reach = 45;
+  let worst = 0;
+  for (let px = Math.floor((x - reach) / PLOT); px <= Math.floor((x + reach) / PLOT); px++) {
+    for (let pz = Math.floor((z - reach) / PLOT); pz <= Math.floor((z + reach) / PLOT); pz++) {
+      for (const prop of ground.scenery(px, pz)) worst = Math.max(worst, strike(prop, mover));
+    }
+  }
+  return worst;
+};
+
+const strike = ({ foot, wide, tall, top, lean, tree }: Prop, mover: Mover): number => {
+  const { x, y, z } = mover.position;
+  if (Math.abs(x - foot.x) > 60 || Math.abs(z - foot.z) > 60) return 0;
+  const over = foot.y + tall + ROOM - y;
+  if (over <= 0) return 0;
+  const up = Math.min(1, Math.max(0, (y - foot.y) / tall));
+  const [dx, dz] = [x - foot.x - lean * up, z - foot.z - lean * 0.4 * up];
+  const range = Math.hypot(dx, dz);
+  const deep = wide * (1 + (top - 1) * up) + ROOM - range;
+  if (deep <= 0) return 0;
+  // Dead centre, the way out is the way in.
+  const { velocity } = mover;
+  const [sx, sz] = range > 0.01 ? [dx / range, dz / range] : [-velocity.x, -velocity.z];
+  const flat = Math.hypot(sx, sz) || 1;
+  const [along, rise] = tree ? [0.5, 0.86] : [0.88, 0.47];
+  const out = normalize(vec((sx / flat) * along, rise, (sz / flat) * along));
+  const inward = Math.max(0, -dot(velocity, out));
+  mover.position = add(mover.position, scale(out, Math.min(deep * along, over / rise)));
+  mover.velocity = add(velocity, scale(out, inward));
+  return inward;
+};

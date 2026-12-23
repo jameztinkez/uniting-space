@@ -8,14 +8,22 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
-import { type ShipModel, buildShip } from './models';
+import type { Loadout } from '../sim/parts';
+import { type PlayerShip, buildShip } from './ship-model';
+import { entryMaterial } from './land-shaders';
 import { tunnelMaterial } from './shaders';
 
-/** What the pilot sees between two solar systems. */
+/** Through a wormhole, down to a planet or back up from one. */
+export type Passage = 'wormhole' | 'down' | 'up';
+
+/** What the pilot sees between two places. */
 export class Tunnel {
   private readonly scene: Scene;
   private readonly material: ShaderMaterial;
-  private readonly ship: ShipModel;
+  private readonly entry: ShaderMaterial;
+  private readonly screen: Mesh;
+  private passage: Passage = 'wormhole';
+  private ship: PlayerShip | null = null;
   private readonly glow: PointLight;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private time = 0;
@@ -37,7 +45,8 @@ export class Tunnel {
     this.glow = new PointLight('tunnel', new Vector3(-30, 60, -70), this.scene);
 
     this.material = tunnelMaterial(this.scene);
-    const screen = new Mesh('screen', this.scene);
+    this.entry = entryMaterial(this.scene);
+    const screen = (this.screen = new Mesh('screen', this.scene));
     const data = new VertexData();
     data.positions = [-1, -1, 0, 3, -1, 0, -1, 3, 0];
     data.indices = [0, 1, 2];
@@ -45,18 +54,26 @@ export class Tunnel {
     screen.material = this.material;
     screen.alwaysSelectAsActiveMesh = true;
 
-    this.ship = buildShip(this.scene);
-    this.ship.root.rotationQuaternion = Quaternion.Identity();
-    for (const mesh of this.scene.meshes) mesh.renderingGroupId = mesh === screen ? 0 : 1;
   }
 
-  /** Starts a journey between stars of these colours. */
-  begin(from: string, to: string): void {
+  /** Starts a journey between stars of these colours, or into air of the second colour. */
+  begin(passage: Passage, from: string, to: string, loadout: Loadout): void {
+    this.passage = passage;
+    this.screen.material = passage === 'wormhole' ? this.material : this.entry;
+    this.ship?.dispose();
+    this.ship = buildShip(this.scene, loadout);
+    this.ship.root.rotationQuaternion = Quaternion.Identity();
+    // The tunnel itself is group 0, so it stays behind.
+    for (const mesh of this.ship.root.getChildMeshes()) mesh.renderingGroupId = 1;
     this.time = this.travel = 0;
     const [near, far] = [Color3.FromHexString(from), Color3.FromHexString(to)];
     this.material.setColor3('from', near);
     this.material.setColor3('to', far);
     this.glow.diffuse = Color3.Lerp(far, Color3.White(), 0.4);
+    this.entry.setColor3('air', far);
+    this.entry.setColor3('fire', new Color3(1, 0.42, 0.1));
+    this.entry.setFloat('down', passage === 'down' ? 1 : 0);
+    if (passage !== 'wormhole') this.glow.diffuse = new Color3(1, 0.6, 0.3);
   }
 
   /** `progress` runs from 0 at the entrance to 1 at the exit. */
@@ -64,13 +81,20 @@ export class Tunnel {
     const pace = this.calm ? 0.25 : 1;
     this.time += seconds * pace;
     this.travel += seconds * (2 + progress * 5) * pace;
+    if (this.passage !== 'wormhole') {
+      this.entry.setFloat('time', this.time);
+      this.entry.setFloat('progress', progress);
+      this.entry.setFloat('aspect', this.engine.getAspectRatio(this.scene.activeCamera ?? this.scene.cameras[0]!));
+    }
     this.material.setFloat('time', this.time);
     this.material.setFloat('travel', this.travel);
     this.material.setFloat('progress', progress);
     this.material.setFloat('aspect', this.engine.getAspectRatio(this.scene.activeCamera ?? this.scene.cameras[0]!));
     this.glow.intensity = 0.7 + progress;
 
-    const sway = this.calm ? 0 : 1;
+    // The air shakes a ship far more than a wormhole does.
+    const sway = this.calm ? 0 : this.passage === 'wormhole' ? 1 : 1.5;
+    if (!this.ship) return;
     const { root } = this.ship;
     root.position.set(Math.sin(this.time * 1.1) * 2.2 * sway, Math.sin(this.time * 1.7) * 1.2 * sway, 0);
     Quaternion.FromEulerAnglesToRef(

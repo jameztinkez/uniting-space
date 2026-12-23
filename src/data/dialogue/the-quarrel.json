@@ -1,0 +1,282 @@
+{
+  "formatVersion": 1,
+  "system": "the-quarrel",
+  "theme": "How a fight gets started, and who will stop it.",
+  "author": "Claude",
+  "people": [
+    { "id": "sabine", "name": "Sabine Okoro", "role": "Runs the only restaurant both sides will eat in", "station": "the-long-table" },
+    { "id": "lucan", "name": "Lord Lucan Amaranth", "role": "Head of House Amaranth. Sure that the others started it", "station": "amaranth-hold" },
+    {
+      "id": "ysolde",
+      "name": "Lady Ysolde Verdigris",
+      "role": "Head of House Verdigris. Sure that the others started it",
+      "station": "verdigris-hold"
+    },
+    { "id": "fenn", "name": "Fenn", "role": "A sergeant guarding a hill", "station": "high-ground" }
+  ],
+  "conversations": [
+    {
+      "id": "sabine-table",
+      "who": "sabine",
+      "about": "Keeping the peace",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to The Long Table! Sit wherever you like, but not on the left if you're wearing green, and not on the right if you're wearing red. What can I get you?",
+          "choices": [{"says": "How do you stop them fighting in here?", "then": "peace"}, {"says": "Something hot, please."}]
+        },
+        {
+          "id": "peace",
+          "says": "I feed them. It's hard to shout at somebody when your mouth is full of soup. And if anyone does start a fight, they have to do the washing up. Generals hate washing up.",
+          "choices": [{"says": "Whose side are you on?", "then": "side"}, {"says": "I'll have the soup, please."}]
+        },
+        {
+          "id": "side",
+          "says": "Nobody's. I have friends on both sides. But be careful out there, because if you shoot at one family's ships, the other family will like you for it, and the first one won't forget.",
+          "choices": [{"says": "Can I be friends with both of them?", "then": "both"}, {"says": "I'll be careful."}]
+        },
+        {
+          "id": "both",
+          "says": "Yes, but you have to work at it. Trade with both of them, and don't shoot at either. If you want to fight somebody, fight the Picked Clean. They rob both sides, so everybody will thank you.",
+          "choices": [{"says": "Do the two families agree on anything else?", "then": "other"}, {"says": "Good to know."}]
+        },
+        {
+          "id": "other",
+          "says": "They both like my soup. I've been trying to build on that for eleven years.",
+          "choices": [{"says": "It's a good start."}]
+        }
+      ]
+    },
+    {
+      "id": "lucan-started",
+      "who": "lucan",
+      "about": "Who started the war?",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you've come to ask who started this war, they did. House Verdigris. Everybody knows that.",
+          "choices": [{"says": "What did they do?", "then": "how"}, {"says": "I wasn't going to ask."}]
+        },
+        {
+          "id": "how",
+          "says": "Well, they attacked us. There was... I think there was some kind of attack. My grandmother could tell you more, but she gets so angry about it that she throws things.",
+          "choices": [{"says": "So you don't really know.", "then": "know"}, {"says": "I'll take your word for it."}]
+        },
+        {
+          "id": "know",
+          "says": "No, I suppose I don't. My father died in this war. He was a good man, so I always thought that there must have been a good reason for it. I don't like to think that there wasn't.",
+          "choices": [{"says": "What was he like?", "then": "wanted"}, {"says": "I'm sorry about your father."}]
+        },
+        {
+          "id": "wanted",
+          "says": "He was funny, and he was always late. He promised me a pony when he came home. I'm fifty-three, and I still look at ponies. Now, if you'll excuse me, I have some work to do.",
+          "choices": [{"says": "Of course. Thank you for telling me."}]
+        }
+      ]
+    },
+    {
+      "id": "ysolde-started",
+      "who": "ysolde",
+      "about": "Who started the war?",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Please, sit down. I know what you're going to ask, and it was House Amaranth. They started it.",
+          "choices": [{"says": "Lord Lucan says that you started it.", "then": "says"}, {"says": "Thank you. That's all I wanted to know."}]
+        },
+        {
+          "id": "says",
+          "says": "Does he? How is he? I met him once, when we were both six. Our parents were having peace talks, and we were told to sit still and be quiet. So we made silly faces at each other for four hours. It's one of the best days I can remember.",
+          "choices": [{"says": "Have you seen him since then?", "then": "since"}, {"says": "I could take him a message.", "then": "message"}]
+        },
+        {
+          "id": "since",
+          "says": "Only on a screen, when we're threatening each other. We're both very good at it. But sometimes I look at him and I can still see that little boy with his tongue out.",
+          "choices": [{"says": "I could take him a message.", "then": "message"}, {"says": "That's a shame."}]
+        },
+        {
+          "id": "message",
+          "says": "Oh, no. I couldn't. What would people say? But if you happen to see him, you could pull a silly face at him and see if he remembers.",
+          "choices": [{"says": "I'll think about it."}]
+        }
+      ]
+    },
+    {
+      "id": "fenn-orders",
+      "who": "fenn",
+      "about": "Guarding the hill",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Stop! Who goes there? Sorry, I have to say that. Go wherever you like, really.",
+          "choices": [{"says": "What are you guarding?", "then": "orders"}, {"says": "I'm a friend.", "then": "friend"}]
+        },
+        {
+          "id": "friend",
+          "says": "Oh, good. We don't get many of those. I'm supposed to write down everyone who comes past, but I only have a box for enemies. I'll just leave you out.",
+          "choices": [{"says": "What are you guarding?", "then": "orders"}, {"says": "Thanks. Carry on, sergeant."}]
+        },
+        {
+          "id": "orders",
+          "says": "This hill. My orders are to hold it, so I'm holding it. I've been here for six years, and nobody has ever tried to take it. To be honest, I don't think the other side wants it.",
+          "choices": [{"says": "What will you do when the war is over?", "then": "after"}, {"says": "Good luck with your hill."}]
+        },
+        {
+          "id": "after",
+          "says": "Do you know, nobody has ever asked me that. I think I'd put a bench up here. There's a lovely view if you turn round, but we've always had to face the other way.",
+          "choices": [{"says": "I'd come and sit on that bench."}]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-wedding",
+      "name": "The Wedding",
+      "description": "Sabine Okoro has found an old wedding invitation with the names of both families on it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Sabine Okoro what she has found",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Have a look at this. I found it in a box in the cellar, behind the old pans. It's a wedding invitation, and it's ninety years old. Read the names on it.",
+              "choices": [{"says": "Amaranth and Verdigris. They were getting married?", "then": "read"}, {"says": "I'd rather not get involved."}]
+            },
+            {
+              "id": "read",
+              "says": "Yes! One from each family. The wedding was going to be right here, on the very same day that the war started. I've heard a hundred stories about how this war began, and nobody has ever mentioned a wedding.",
+              "choices": [{"says": "Somebody must know what happened.", "then": "record"}]
+            },
+            {
+              "id": "record",
+              "says": "Maybe. There's an old wreck out past the front line called The First Shot. It has been there since the first day of the war. If its log still works, it might tell us. Would you go and look?",
+              "choices": [{"says": "Yes, I'll find out.", "leads": "next"}, {"says": "I think it's best left alone."}]
+            }
+          ]
+        },
+        { "id": "shot", "task": "Find The First Shot", "do": "go", "to": "the-first-shot" },
+        {
+          "id": "tell",
+          "task": "Tell Sabine Okoro what was in the log",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You're back. You look as if you've had bad news. Sit down and tell me what it said.",
+              "choices": [{"says": "It was testing a new weapon, and it hit the wedding by mistake.", "then": "accident"}]
+            },
+            {
+              "id": "accident",
+              "says": "By mistake? So nobody started it. Each family thought that the other one had attacked them, and the people who really did it kept quiet. Ninety years of war, because somebody was too scared to own up.",
+              "choices": [{"says": "We have to tell them.", "then": "now"}]
+            },
+            {
+              "id": "now",
+              "says": "We do. But they won't believe it from me, because I tell them to make peace every single day. You found the log, so it should come from you. Which of them do you want to tell first?",
+              "choices": [
+                { "says": "Lord Lucan.", "leads": "lucan" },
+                { "says": "Lady Ysolde.", "leads": "ysolde" },
+                { "says": "Neither. I don't want to get involved.", "leads": "end" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lucan",
+          "task": "Tell Lord Lucan Amaranth, at Amaranth Hold",
+          "reward": { "standing": [{"faction": "house-amaranth", "by": 10}] },
+          "do": "talk",
+          "who": "lucan",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You look serious. If this is about the war, I'm rather busy with it.",
+              "choices": [{"says": "Nobody started it. It was an accident.", "then": "accident"}]
+            },
+            {
+              "id": "accident",
+              "says": "Let me read that log... So we've been fighting for ninety years over a mistake. My father died because of a mistake. Give me a moment, please. Does Ysolde know about this?",
+              "choices": [{"says": "Not yet.", "then": "yet"}]
+            },
+            {
+              "id": "yet",
+              "says": "Then I have to tell her, and I don't want to do it on a screen. Would you ask Sabine to set the table for tonight? And no opposite ends this time. I'd like us to sit in the middle, across from each other, like we did when we were six.",
+              "choices": [{"says": "I'll tell her.", "leads": "scavengers"}]
+            }
+          ]
+        },
+        {
+          "id": "ysolde",
+          "task": "Tell Lady Ysolde Verdigris, at Verdigris Hold",
+          "reward": { "standing": [{"faction": "house-verdigris", "by": 10}] },
+          "do": "talk",
+          "who": "ysolde",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Please close the door behind you. I can tell this is something important.",
+              "choices": [{"says": "Nobody started the war. It was an accident.", "then": "accident"}]
+            },
+            {
+              "id": "accident",
+              "says": "Show me the log... Oh, how stupid. All those people. We've been so proud, and so angry, and it was all for nothing. Has anybody told Lucan?",
+              "choices": [{"says": "Not yet.", "then": "yet"}]
+            },
+            {
+              "id": "yet",
+              "says": "He'll take it badly, because of his father. I don't want him to hear it on a screen. Tell Sabine that I'm coming to dinner tonight, and that I want to sit across from him, in the middle of the table. I'm not going to shout. I might pull a face.",
+              "choices": [{"says": "I'll tell her.", "leads": "scavengers"}]
+            }
+          ]
+        },
+        {
+          "id": "scavengers",
+          "task": "The Picked Clean make money out of the war, and want to stop the dinner. Shoot down 5 of them",
+          "do": "defeat",
+          "count": 5,
+          "faction": "picked-clean",
+          "reward": { "credits": 1800 }
+        },
+        {
+          "id": "end",
+          "task": "Go to dinner at The Long Table",
+          "reward": {
+            "finery": "pennants",
+            "credits": 2600,
+            "standing": [{"faction": "house-amaranth", "by": 14}, {"faction": "house-verdigris", "by": 14}],
+            "relations": [{"faction": "house-amaranth", "with": "house-verdigris", "by": 50}]
+          },
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Come in, quickly, and stand here with me, where they can't see us. They've both been sitting there for an hour, and neither of them has said a word.",
+              "choices": [{"says": "What are they doing now?", "then": "doing"}]
+            },
+            {
+              "id": "doing",
+              "says": "Look at Ysolde! She's sticking her tongue out at him. Oh, he's seen it. He's trying not to laugh... he's really trying...",
+              "choices": [{"says": "He's laughing!", "then": "gone"}]
+            },
+            {
+              "id": "gone",
+              "says": "They both are! I've worked here for eleven years, and I've never heard anybody laugh at that table. The war won't stop overnight, you know. Too many people are still angry. But the two of them are talking, and they've already agreed to put a bench on somebody's hill.",
+              "choices": [{"says": "I think I know whose hill that is.", "then": "bench"}, {"says": "Then it was all worth it.", "leads": "end"}]
+            },
+            {
+              "id": "bench",
+              "says": "These flags were in the box with the invitation. They were for the wedding, so they're red and green. I think you should fly them on your ship, so that everyone can see the two colours together.",
+              "choices": [{"says": "I'd love to. Thank you, Sabine.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

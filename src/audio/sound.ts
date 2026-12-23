@@ -1,4 +1,5 @@
 import type { Vec3 } from '../sim/math';
+import { SINGLE_USE } from '../sim/parts';
 import type { ShipEvent } from '../sim/ship';
 import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
@@ -74,6 +75,16 @@ export class Sound {
     if (stage === 'enter') this.loops?.set(SILENT);
   }
 
+  /** Quiets the ship while the game is held on another screen. The next update brings it back. */
+  hush(): void {
+    this.loops?.set(SILENT);
+  }
+
+  /** Plays a sound for something that happened on a screen rather than in flight. */
+  cue(name: EffectName): void {
+    this.play(name);
+  }
+
   update(world: World): void {
     if (!this.kit || !this.loops) return;
     this.loops.set(loopLevels(world));
@@ -89,7 +100,7 @@ export class Sound {
   react(event: WorldEvent, world: World): void {
     switch (event.type) {
       case 'shot':
-        if (event.from === 'raider') return this.playAt('raiderLaser', world, event.position, HEARD_FROM.raiderLaser);
+        if (event.from !== 'player') return this.playAt('raiderLaser', world, event.position, HEARD_FROM.raiderLaser);
         return this.play(event.weapon);
       case 'hit':
         if (!event.onPlayer) return this.playAt('targetHit', world, event.position, HEARD_FROM.targetHit);
@@ -109,6 +120,58 @@ export class Sound {
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');
+      case 'ring':
+        return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
+      case 'freighter':
+        return this.play(event.phase === 'firing' ? 'hostile' : event.phase === 'open' ? 'discovery' : 'collected');
+      case 'storm':
+        return this.play(event.phase === 'calm' ? 'collected' : 'hostile');
+      case 'gate':
+        return this.play(event.phase === 'sealed' ? 'refused' : event.phase === 'opening' ? 'wormholeEnter' : 'discovery');
+      case 'fortress':
+        if (event.phase === 'gone') this.play('discovery', 1.2);
+        return this.play(event.phase === 'mast' ? 'collected' : event.phase === 'open' ? 'discovery' : event.phase === 'charging' ? 'emp' : event.phase === 'fired' || event.phase === 'gone' ? 'explosion' : 'hostile');
+      case 'derelict':
+        return this.play(event.phase === 'awake' ? 'hostile' : event.phase === 'entered' ? 'debris' : 'discovery');
+      case 'story':
+        return this.play(event.phase === 'over' ? 'discovery' : 'charted');
+      case 'crashed':
+        return this.play('debris');
+      case 'beast':
+        return this.play(event.phase === 'swallowed' || event.phase === 'spat-out' ? 'gulp' : event.beast.species === 'worm' && (event.phase === 'seen' || event.phase === 'strike') ? 'roar' : event.phase === 'caught' ? 'hullHit' : event.phase === 'lost' ? 'collected' : event.phase === 'driven-off' ? 'discovery' : 'screech');
+      case 'ruin':
+        return this.play(event.phase === 'quiet' ? 'refused' : event.phase === 'opening' ? 'wormholeEnter' : event.phase === 'stone' ? 'collected' : 'discovery');
+      case 'comet':
+      case 'hole':
+        return event.inside ? this.play('hostile') : this.play('collected');
+      case 'swallowed':
+        return this.play('wormholeEnter');
+      case 'sphere':
+        return this.play(event.inside ? 'discovery' : 'collected');
+      case 'debris':
+        return event.inside ? this.play('debris') : undefined;
+      case 'docked':
+        this.loops?.set(SILENT);
+        return this.play('docked');
+      case 'dock-refused':
+      case 'gear-refused':
+        return this.play('refused');
+      case 'turret':
+        return this.play(event.on ? 'autopilotOn' : 'autopilotOff');
+      case 'gear':
+        return this.gear(event);
+      case 'salvaged':
+        return this.play('salvaged');
+      case 'no-mines':
+        return this.play('refused');
+      case 'mine-dropped':
+        return event.from === 'player' ? this.play('mineDropped') : this.playAt('mineDropped', world, event.position, 700);
+      case 'collected':
+        return this.play('collected');
+      case 'hold-full':
+        return this.play('refused');
+      case 'autopilot':
+        return this.play(event.status === 'engaged' ? 'autopilotOn' : 'autopilotOff');
       case 'relaunched':
         return this.play('relaunched');
       case 'ship': {
@@ -117,6 +180,13 @@ export class Sound {
         if (name) this.play(name);
       }
     }
+  }
+
+  private gear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
+    if (phase === 'ready') return SINGLE_USE.includes(id) ? undefined : this.play('gearReady');
+    if (id === 'cloak') return this.play(phase === 'engaging' ? 'cloakOn' : phase === 'cooling' ? 'cloakOff' : 'autopilotOn');
+    if (id === 'aegis' || id === 'aegisOnce') return this.play(phase === 'active' ? 'aegisOn' : 'shieldDown');
+    this.play(id === 'emp' ? 'emp' : 'slingshot');
   }
 
   private play(name: EffectName, delay = 0, out?: AudioNode): void {

@@ -1,0 +1,313 @@
+{
+  "formatVersion": 1,
+  "id": "long-count",
+  "name": "The Long Count",
+  "author": "Uniting Space",
+  "description": "Home of the Sky Watchers, who took the Maya calendar to the stars. They know what day it is better than anyone.",
+  "theme": "maya",
+  "sky": { "colour": "#1f7a68", "glow": "#9a6a1c", "seed": 1312 },
+  "spawn": {
+    "position": [-42000, 3500, 33500],
+    "facing": "the-observatory"
+  },
+  "star": {
+    "id": "kin",
+    "name": "Kin",
+    "description": "Kin is the Maya word for both sun and day. This one is bright, hot and never late.",
+    "position": [0, 0, 0],
+    "radius": 12500,
+    "colour": "#ffc765"
+  },
+  "storms": { "minutes": 13, "seconds": 35 },
+  "factions": [
+    {
+      "id": "sky-watchers",
+      "name": "The Sky Watchers",
+      "description": "Astronomers who trace their families back to the old Maya cities. They keep the calendar and the star charts.",
+      "colour": "#4fe0b0",
+      "starts": 5,
+      "theme": "maya",
+      "home": true,
+      "ships": "Sky Watcher",
+      "rivals": ["looters"],
+      "friends": ["ballplayers"],
+      "abroad": [{ "faction": "the-scholars", "feeling": 65 }, { "faction": "night-shift", "feeling": -80 }, { "faction": "wardens", "feeling": 30 }]
+    },
+    {
+      "id": "ballplayers",
+      "name": "The Ballplayers",
+      "description": "Two teams, thousands of fans and one very old game. They take it seriously and themselves less so.",
+      "colour": "#ff8a4a",
+      "starts": 0,
+      "theme": "maya",
+      "home": true,
+      "ships": "Ballplayer",
+      "rivals": ["looters"],
+      "friends": ["sky-watchers"],
+      "abroad": [{ "faction": "house-amaranth", "feeling": -30 }, { "faction": "concord-league", "feeling": 25 }]
+    },
+    {
+      "id": "looters",
+      "name": "The Looters",
+      "description": "They dig up old places at night and sell what they find. They never write down where it came from.",
+      "colour": "#c84a4a",
+      "starts": -60,
+      "theme": "maya",
+      "home": true,
+      "ships": "Looter"
+    }
+  ],
+  "planets": [
+    {
+      "id": "ceiba",
+      "name": "Ceiba",
+      "description": "A jungle planet, named after the great tree that holds up the sky in the old stories.",
+      "position": [-60000, 1000, 51000],
+      "kind": "terran",
+      "radius": 9200,
+      "seed": 819,
+      "land": {
+        "description": "Thick jungle, warm rain and stone pyramids above the trees.",
+        "wet": 0.35,
+        "rugged": 0.45,
+        "stations": [
+          {
+            "id": "cacao-landing",
+            "name": "Cacao Landing",
+            "description": "They grow cacao here and make the best hot chocolate in the network.",
+            "position": [0, 0, 0],
+            "faction": "sky-watchers",
+            "design": "port",
+            "turned": 180,
+            "sells": ["food", "medicine"],
+            "wants": ["machinery", "water", "electronics"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "night-diggers",
+            "name": "Looter",
+            "faction": "looters",
+            "position": [8500, 800, 8000],
+            "count": 3
+          }
+        ],
+        "ruins": [
+          {
+            "id": "house-of-the-count",
+            "name": "The House of the Count",
+            "description": "Nobody knows who built it. The Sky Watchers have asked visitors to look after it.",
+            "position": [-3500, 755, 9000],
+            "design": "temple",
+            "turned": 180,
+            "cargo": ["crystals", "relics", "relics"],
+            "credits": 2400,
+            "words": "COUNT THE DAYS, AND YOU WILL ALWAYS KNOW WHERE YOU ARE."
+          }
+        ]
+      }
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "description": "A lava planet with fields of black glass. Wear thick boots.",
+      "position": [52000, -2000, -48000],
+      "kind": "lava",
+      "radius": 6400,
+      "seed": 404,
+      "land": {
+        "description": "Black glass, red rivers and a very old path up the mountain.",
+        "wet": 0.3,
+        "rugged": 0.7,
+        "raiders": [
+          {
+            "id": "glass-cutters",
+            "name": "Looter",
+            "faction": "looters",
+            "position": [6000, 800, 8000],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-collector",
+            "name": "The Collector",
+            "description": "A Looter ship full of stolen carvings. The heat brought it down.",
+            "position": [-5500, 190, 5000],
+            "turned": -50,
+            "leaning": 14,
+            "cargo": ["relics", "electronics", "alloys"],
+            "credits": 2300,
+            "log": "Engine two is on fire. The boss says we have to save the statues first. I have told the boss what I think of the statues."
+          }
+        ]
+      }
+    },
+    {
+      "id": "quetzal",
+      "name": "Quetzal",
+      "description": "A bright green gas giant, named after a bird with a very long tail.",
+      "position": [58000, 6000, 62000],
+      "kind": "gas",
+      "radius": 17000,
+      "seed": 1519,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-observatory",
+      "name": "The Observatory",
+      "description": "A stepped pyramid with the best telescopes in the network at the top. Fly in at the bottom.",
+      "position": [-46000, 4000, 30500],
+      "faction": "sky-watchers",
+      "design": "pyramid",
+      "turned": 50,
+      "sells": ["electronics", "crystals"],
+      "wants": ["silicates", "food", "helium"]
+    },
+    {
+      "id": "the-ball-court",
+      "name": "The Ball Court",
+      "description": "There is a match most nights. The hoop outside is for ships.",
+      "position": [40000, 3000, 26000],
+      "faction": "ballplayers",
+      "design": "gantry",
+      "turned": 200,
+      "sells": ["machinery", "food"],
+      "wants": ["water", "medicine", "alloys"]
+    },
+    {
+      "id": "market-day",
+      "name": "Market Day",
+      "description": "Every fifth day is market day. In between, they get ready for market day.",
+      "position": [-20000, -1000, -54000],
+      "design": "hangar",
+      "turned": 200,
+      "sells": ["silicates", "food", "water"],
+      "wants": ["iron", "machinery", "hydrogen"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-glass-field",
+      "name": "The Glass Field",
+      "description": "Black volcanic glass, thrown up from Obsidian a long time ago.",
+      "position": [14000, 1000, -62000],
+      "radius": 4700,
+      "count": 420,
+      "rockSize": [12, 120],
+      "yields": ["silicates", "crystals", "titanium"],
+      "colour": "#4a4d55",
+      "seed": 260
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "jaguar-door",
+      "name": "The Jaguar Door",
+      "description": "Leads to The Menagerie. There are no jaguars there either, but they do have worms.",
+      "position": [-92000, 2000, 4000],
+      "leadsTo": { "system": "the-menagerie", "wormhole": "empty-pen" }
+    },
+    {
+      "id": "monks-door",
+      "name": "The Monks' Door",
+      "description": "Leads to Lotus Rise. The monks bring tea and take back chocolate.",
+      "position": [90000, 3000, 2000],
+      "leadsTo": { "system": "lotus-rise", "wormhole": "star-door" }
+    },
+    {
+      "id": "zero-door",
+      "name": "The Zero Door",
+      "description": "It leads to nothing, so they named it after zero. They are proud of having thought of zero.",
+      "position": [0, 0, 99000]
+    }
+  ],
+  "clouds": [
+    {
+      "id": "cenote",
+      "name": "The Cenote",
+      "description": "A deep pool of blue-green gas. Ships go in to hide or to think.",
+      "position": [-24000, 5000, 62000],
+      "radius": 6200,
+      "colour": "#38d0b4",
+      "seed": 20
+    }
+  ],
+  "raiders": [
+    {
+      "id": "grave-robbers",
+      "name": "Looter",
+      "faction": "looters",
+      "position": [24000, 2000, -54000],
+      "count": 3
+    },
+    {
+      "id": "buyers",
+      "name": "Looter",
+      "faction": "looters",
+      "position": [-56000, 3000, -24000],
+      "count": 2
+    },
+    {
+      "id": "lookouts",
+      "name": "Looter",
+      "faction": "looters",
+      "position": [-14000, 5000, 72000],
+      "count": 2
+    },
+    {
+      "id": "home-team",
+      "name": "Ballplayer",
+      "faction": "ballplayers",
+      "position": [30000, 18000, 10000],
+      "count": 3,
+      "route": [
+        [30000, 18000, 10000],
+        [24000, 19000, 40000],
+        [-10000, 23000, 30000],
+        [6000, 25000, -4000]
+      ]
+    },
+    {
+      "id": "star-counters",
+      "name": "Sky Watcher",
+      "faction": "sky-watchers",
+      "position": [-36000, 16000, 12000],
+      "count": 2,
+      "route": [
+        [-36000, 16000, 12000],
+        [-34000, 17000, -30000],
+        [-60000, 17000, -6000]
+      ]
+    }
+  ],
+  "rings": [
+    {
+      "id": "the-great-hoop",
+      "name": "The Great Hoop",
+      "description": "In the old ball game, a shot through the stone hoop won the match. This one is big enough for your ship.",
+      "position": [36000, 4000, 34000],
+      "mood": "friendly",
+      "towards": [0.3, 0, 1]
+    }
+  ],
+  "comets": [
+    {
+      "id": "feathered-star",
+      "name": "The Feathered Star",
+      "description": "The Sky Watchers can tell you to the minute when it will be back.",
+      "position": [2000, -26000, -26000],
+      "towards": [1, 0.1, -0.1],
+      "furthest": 88000,
+      "minutes": 13,
+      "startsAt": 0.3,
+      "radius": 420,
+      "tail": 16000,
+      "colour": "#6dffcf",
+      "yields": ["water", "crystals", "helium"],
+      "seed": 584
+    }
+  ]
+}

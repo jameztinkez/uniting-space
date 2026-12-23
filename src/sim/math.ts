@@ -17,8 +17,14 @@ export const add = (a: Vec3, b: Vec3): Vec3 => vec(a.x + b.x, a.y + b.y, a.z + b
 export const sub = (a: Vec3, b: Vec3): Vec3 => vec(a.x - b.x, a.y - b.y, a.z - b.z);
 export const scale = (a: Vec3, s: number): Vec3 => vec(a.x * s, a.y * s, a.z * s);
 export const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
-export const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
-export const distance = (a: Vec3, b: Vec3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+// Math.hypot guards against overflow that never happens here, and costs several times as much.
+export const length = (a: Vec3): number => Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+export const distance = (a: Vec3, b: Vec3): number => {
+  const x = a.x - b.x;
+  const y = a.y - b.y;
+  const z = a.z - b.z;
+  return Math.sqrt(x * x + y * y + z * z);
+};
 export const normalize = (a: Vec3): Vec3 => {
   const l = length(a);
   return l > 1e-9 ? scale(a, 1 / l) : vec(0, 0, 1);

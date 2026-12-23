@@ -12,7 +12,17 @@
     <div id="hud" hidden>
       <header class="where">
         <h2 id="system-name"></h2>
+        <p id="course" hidden></p>
+        <p id="weather" hidden></p>
         <p id="chart-count"></p>
+        <p id="credits"></p>
+        <p id="hold-count"></p>
+        <ul id="hold"></ul>
+        <div id="story" hidden>
+          <strong id="story-name"></strong>
+          <p id="story-task"></p>
+          <p id="story-details"></p>
+        </div>
       </header>
 
       <nav class="contacts" aria-label="Contacts">
@@ -25,13 +35,19 @@
       <div id="lead" class="lead" aria-hidden="true"></div>
       <div id="reticle" class="reticle" aria-hidden="true"></div>
       <div class="centre" aria-hidden="true"></div>
+      <div id="heat" aria-hidden="true"></div>
+      <div id="gale" aria-hidden="true"></div>
       <div id="hurt" aria-hidden="true"></div>
 
+      <div class="bottom">
+      <p id="prompt" hidden></p>
+      <ul id="gadgets" aria-label="Equipment"></ul>
       <section class="flight" aria-label="Flight instruments">
         <div class="side">
           <div class="gauge shield"><label>Shield</label><div><i id="shield"></i></div></div>
           <div class="gauge hull"><label>Hull</label><div><i id="hull"></i></div></div>
           <div class="gauge"><label>Throttle</label><div><i id="throttle"></i></div></div>
+          <div class="gauge cloak" id="cloak-gauge" hidden><label>Cloak</label><div><i id="cloak"></i></div></div>
         </div>
         <div class="middle">
           <p id="mode"></p>
@@ -43,8 +59,9 @@
           <div class="gauge thruster"><label>Thruster</label><div><i id="thruster"></i></div></div>
         </div>
       </section>
+      </div>
 
-      <p class="hint"><kbd>H</kbd> controls <kbd>O</kbd> settings <kbd>M</kbd> <span id="sound-state">sound on</span></p>
+      <p class="hint"><button id="pause" type="button"><kbd>I</kbd> pause</button> <kbd>H</kbd> controls <kbd>M</kbd> map <kbd>O</kbd> settings <kbd>U</kbd> full screen <kbd>K</kbd> <span id="sound-state">sound on</span></p>
 
       <aside id="help" class="panel" hidden>
         <h3>Controls</h3>
@@ -52,7 +69,11 @@
           <dt>Mouse</dt><dd>Steer and aim</dd>
           <dt>Left button</dt><dd>Lasers (or hold <kbd>G</kbd>)</dd>
           <dt>Right button</dt><dd>Torpedo (or <kbd>B</kbd>)</dd>
-          <dt><kbd>Tab</kbd></dt><dd>Next enemy</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Next enemy, and swing round to face it</dd>
+          <dt><kbd>1</kbd></dt><dd>Drop a mine behind you</dd>
+          <dt><kbd>2</kbd> to <kbd>7</kbd></dt><dd>EMP, battleship shield, slingshot, turret, cloak, one-shot shield, once fitted</dd>
+          <dt><kbd>L</kbd></dt><dd>Dock at a station to trade, talk and upgrade</dd>
+          <dt><kbd>N</kbd></dt><dd>Beam (hold): pull in wreckage, or mine a rock or planet</dd>
           <dt><kbd>V</kbd></dt><dd>Scan for places nearby</dd>
           <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Throttle up, down</dd>
           <dt><kbd>Shift</kbd></dt><dd>Thruster (hold). Turn hard with it to shake off raiders</dd>
@@ -62,7 +83,13 @@
           <dt><kbd>Z</kbd></dt><dd>Cut engine and coast</dd>
           <dt><kbd>C</kbd></dt><dd>Warp drive on, off</dd>
           <dt><kbd>T</kbd></dt><dd>Next place to fly to</dd>
-          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off</dd>
+          <dt><kbd>P</kbd></dt><dd>Autopilot to that place</dd>
+          <dt><kbd>Y</kbd></dt><dd>Point at the next step of your story</dd>
+          <dt><kbd>M</kbd> <kbd>J</kbd></dt><dd>Solar system map, galaxy map</dd>
+          <dt><kbd>Space</kbd></dt><dd>Mouse steering on, off. Off frees the mouse</dd>
+          <dt><kbd>I</kbd> <kbd>Esc</kbd></dt><dd>Pause, continue</dd>
+          <dt><kbd>K</kbd></dt><dd>Sound on, off</dd>
+          <dt><kbd>U</kbd></dt><dd>Full screen on, off</dd>
           <dt>Arrows</dt><dd>Steer without a mouse</dd>
           <dt><kbd>O</kbd></dt><dd>Settings</dd>
         </dl>
@@ -70,6 +97,7 @@
 
       <aside id="settings" class="panel" hidden>
         <h3>Settings</h3>
+        <button class="full-screen" hidden>Full screen</button>
         <label for="sensitivity">Mouse sensitivity <output id="sensitivity-value"></output></label>
         <input id="sensitivity" type="range" step="0.1" aria-describedby="sensitivity-note" />
         <p id="sensitivity-note">Higher turns the ship faster for less movement.</p>
@@ -83,13 +111,29 @@
       </aside>
     </div>
 
+    <section id="station" aria-label="Station" hidden></section>
+    <section id="map" aria-label="Map" hidden></section>
+
+    <section id="paused" role="dialog" aria-modal="true" aria-labelledby="paused-title" hidden>
+      <h2 id="paused-title">Paused</h2>
+      <button id="continue" type="button">Continue <kbd>I</kbd></button>
+      <button class="full-screen" type="button" hidden>Full screen</button>
+    </section>
+
     <div id="flash" aria-hidden="true"></div>
 
     <main id="title">
       <h1>Uniting Space</h1>
       <p id="title-status">Charting the system</p>
-      <button id="start" hidden>Launch</button>
+      <div class="actions">
+        <button id="start" hidden>Launch</button>
+        <button class="full-screen" hidden>Full screen</button>
+      </div>
+      <a id="design" href="./designer.html">Design a solar system</a>
+      <button id="others" hidden>Systems from other players</button>
+      <button id="restart" hidden>Start again as a new pilot</button>
     </main>
+    <dialog id="repos" aria-label="Systems from other players"></dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

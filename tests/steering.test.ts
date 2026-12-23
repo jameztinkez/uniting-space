@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { savedNumber } from '../src/storage';
-import { MOUSE_DEFAULTS, type MouseSettings, steerFrom } from '../src/ui/steering';
+import { MOUSE_DEFAULTS, type MouseSettings, nudge, steerFrom } from '../src/ui/steering';
 
 const [WIDTH, HEIGHT] = [1600, 1000];
 /** Steering with the mouse this many pixels right of and above the centre. */
@@ -37,4 +37,13 @@ describe('mouse steering', () => {
 it('ignores saved numbers that are out of range or not numbers', () => {
   expect(savedNumber(2, 0.3, 3, 1)).toBe(2);
   for (const bad of [0, 50, NaN, '2', null, undefined]) expect(savedNumber(bad, 0.3, 3, 1)).toBe(1);
+});
+
+it('keeps a held mouse on the view, however far it is pushed', () => {
+  let at = nudge({ x: 800, y: 500 }, 40, -25, WIDTH, HEIGHT);
+  expect(at).toEqual({ x: 840, y: 475 });
+  for (let i = 0; i < 100; i++) at = nudge(at, 300, 300, WIDTH, HEIGHT);
+  expect(at).toEqual({ x: WIDTH, y: HEIGHT });
+  // It comes straight back, rather than having to undo all that first.
+  expect(nudge(at, -100, 0, WIDTH, HEIGHT).x).toBe(WIDTH - 100);
 });

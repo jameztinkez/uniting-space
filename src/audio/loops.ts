@@ -11,6 +11,18 @@ export interface LoopLevels {
   /** Speed left over from warp while coasting with the engine cut. */
   coast: number;
   wormhole: number;
+  /** Crackle of the plasma around the ship. */
+  plasma: number;
+  /** The mining beam. */
+  beam: number;
+  /** Fire licking at the hull near a star. */
+  heat: number;
+  /** The gas of a comet blowing past. */
+  gas: number;
+  /** The groan of a black hole pulling at the ship. */
+  pull: number;
+  /** Hiss and crackle on every surface of the ship. */
+  storm: number;
 }
 
 const SETTLE = 0.09;
@@ -24,6 +36,12 @@ export class Loops {
   private readonly warp;
   private readonly coast;
   private readonly wormhole;
+  private readonly plasma;
+  private readonly beam;
+  private readonly heat;
+  private readonly gas;
+  private readonly pull;
+  private readonly storm;
 
   constructor(private readonly kit: Kit) {
     const hum = this.filter('lowpass', 200, 1.4);
@@ -63,10 +81,72 @@ export class Loops {
     const shimmer = this.filter('lowpass', 900, 0.7);
     for (const note of [69.3, 103.8, 138.9, 207.4]) this.oscillator('sine', note, shimmer);
     this.wormhole = this.fader(shimmer);
+
+    const fizz = this.filter('bandpass', 1900, 1.1);
+    this.noise(fizz);
+    const swell = this.filter('lowpass', 150, 0.8);
+    this.noise(swell);
+    this.oscillator('triangle', 61, swell);
+    this.oscillator('triangle', 61.7, swell);
+    this.plasma = { fizz: this.fader(fizz), swell: this.fader(swell) };
+
+    const buzz = this.filter('bandpass', 740, 2.2);
+    this.oscillator('sawtooth', 92, buzz);
+    this.oscillator('sawtooth', 93.7, buzz);
+    this.oscillator('square', 368, buzz);
+    this.noise(buzz);
+    this.beam = this.fader(buzz);
+
+    const blaze = this.filter('lowpass', 480, 1);
+    this.noise(blaze);
+    this.oscillator('sine', 48, blaze);
+    const alarm = this.filter('lowpass', 1500, 0.8);
+    // Swings between silent and full, twice a second.
+    const pulse = kit.ctx.createGain();
+    const half = kit.ctx.createGain();
+    pulse.gain.value = half.gain.value = 0.5;
+    const beat = kit.ctx.createOscillator();
+    beat.type = 'square';
+    beat.frequency.value = 2.2;
+    this.oscillator('triangle', 620, alarm);
+    alarm.connect(pulse);
+    beat.connect(half).connect(pulse.gain);
+    beat.start();
+    this.heat = { blaze: this.fader(blaze), alarm: this.fader(pulse), tone: blaze };
+
+    const gale = this.filter('bandpass', 1150, 0.7);
+    this.noise(gale);
+    const drift = kit.ctx.createOscillator();
+    const span = kit.ctx.createGain();
+    drift.frequency.value = 0.13;
+    span.gain.value = 420;
+    drift.connect(span).connect(gale.frequency);
+    drift.start();
+    // Thin, glassy notes for the ice.
+    const chime = this.filter('bandpass', 1250, 0.5);
+    for (const note of [830.6, 1244.5, 1247.9, 1661.2]) this.oscillator('sine', note, chime);
+    const groan = this.filter('lowpass', 160, 1.6);
+    this.oscillator('sawtooth', 31, groan);
+    this.oscillator('sawtooth', 31.4, groan);
+    this.oscillator('sine', 46.5, groan);
+    this.noise(groan);
+    this.pull = { level: this.fader(groan), tone: groan };
+    const hiss = this.filter('highpass', 2600, 0.4);
+    this.noise(hiss);
+    const gust = kit.ctx.createOscillator();
+    const surge = kit.ctx.createGain();
+    gust.frequency.value = 0.31;
+    surge.gain.value = 1100;
+    gust.connect(surge).connect(hiss.frequency);
+    gust.start();
+    const rumble = this.filter('lowpass', 210, 0.9);
+    this.noise(rumble);
+    this.storm = { hiss: this.fader(hiss), roar: this.fader(rumble) };
+    this.gas = { gale: this.fader(gale), chime: this.fader(chime) };
   }
 
   set(levels: LoopLevels): void {
-    const { engine, thruster, charge, warp, coast, wormhole } = levels;
+    const { engine, thruster, charge, warp, coast, wormhole, plasma, beam, heat, gas, pull, storm } = levels;
     this.glide(this.engine.hum.gain, engine > 0 ? 0.014 + engine * 0.024 : 0);
     this.glide(this.engine.breath.gain, engine * 0.034);
     this.glide(this.engine.low.frequency, 42 + engine * 26);
@@ -82,6 +162,18 @@ export class Loops {
     this.glide(this.coast.level.gain, coast * 0.15);
     this.glide(this.coast.tone.frequency, 240 + coast * 500);
     this.glide(this.wormhole.gain, wormhole * 0.036);
+    this.glide(this.plasma.fizz.gain, plasma * 0.012);
+    this.glide(this.plasma.swell.gain, plasma * 0.06);
+    this.glide(this.beam.gain, beam * 0.05);
+    this.glide(this.heat.blaze.gain, heat * 0.22);
+    this.glide(this.heat.tone.frequency, 260 + heat * 700);
+    this.glide(this.pull.level.gain, pull * 0.2);
+    this.glide(this.storm.hiss.gain, storm * 0.018);
+    this.glide(this.storm.roar.gain, storm * 0.22);
+    this.glide(this.pull.tone.frequency, 90 + pull * 260);
+    this.glide(this.gas.gale.gain, gas * 0.045);
+    this.glide(this.gas.chime.gain, gas * 0.005);
+    this.glide(this.heat.alarm.gain, heat > 0 ? 0.012 + heat * 0.02 : 0);
   }
 
   private glide(param: AudioParam, value: number): void {

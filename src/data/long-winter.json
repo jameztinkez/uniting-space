@@ -1,0 +1,290 @@
+{
+  "formatVersion": 1,
+  "id": "long-winter",
+  "name": "Long Winter",
+  "author": "Uniting Space",
+  "description": "A white star the size of a small moon, and the people who keep each other warm beside it.",
+  "theme": "ice",
+  "sky": { "colour": "#5f86a8", "glow": "#7fb8a8", "seed": 1816 },
+  "spawn": {
+    "position": [-31000, 2500, 23500],
+    "facing": "warm-hands"
+  },
+  "star": {
+    "id": "pale-sister",
+    "name": "Pale Sister",
+    "description": "What is left when a star has finished. She gives very little heat, and a good deal of light.",
+    "position": [0, 0, 0],
+    "radius": 5000,
+    "colour": "#eaf2ff"
+  },
+  "storms": { "minutes": 5, "seconds": 60 },
+  "factions": [
+    {
+      "id": "warm-hands",
+      "name": "The Warm Hands",
+      "description": "Doctors, mostly. They will mend anybody, and then tell them off.",
+      "colour": "#ff9a8f",
+      "starts": 20,
+      "theme": "ice",
+      "home": true,
+      "ships": "House Call",
+      "abroad": [{ "faction": "growers", "feeling": 40 }, { "faction": "wardens", "feeling": 25 }],
+      "rivals": ["frostbitten"]
+    },
+    {
+      "id": "frostbitten",
+      "name": "The Frostbitten",
+      "description": "They were turned away from somewhere warm once, and have not forgotten.",
+      "colour": "#6fb7ff",
+      "starts": -60,
+      "theme": "ice",
+      "home": true,
+      "ships": "Frostbitten"
+    }
+  ],
+  "planets": [
+    {
+      "id": "hearth",
+      "name": "Hearth",
+      "description": "The only green thing for a very long way. They take turns to stand on it.",
+      "position": [-39000, 1000, 37000],
+      "kind": "terran",
+      "radius": 6000,
+      "seed": 1901,
+      "land": {
+        "description": "Hot springs, moss, and a wind that would take your hat and then your head.",
+        "wet": 0.4,
+        "rugged": 0.6,
+        "stations": [
+          {
+            "id": "kettle",
+            "name": "Kettle",
+            "description": "The town was built round one hot spring. The rest of the map just says cold.",
+            "position": [0, 0, 0],
+            "faction": "warm-hands",
+            "design": "port",
+            "turned": 200,
+            "sells": ["food", "water"],
+            "wants": ["machinery", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "chilblains",
+            "name": "Chilblain",
+            "faction": "frostbitten",
+            "position": [8000, 900, 7000],
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "shiver",
+      "name": "Shiver",
+      "description": "The ground here is never quite still. The doctors say it is only the ice. They say it quite often.",
+      "position": [48000, -3000, -31000],
+      "kind": "ice",
+      "radius": 7200,
+      "seed": 65,
+      "land": {
+        "description": "Blue ice, split from end to end, and something booming underneath it.",
+        "wet": 0.35,
+        "rugged": 0.75,
+        "raiders": [
+          {
+            "id": "long-night",
+            "name": "Long Night",
+            "faction": "frostbitten",
+            "position": [-6500, 900, 7000],
+            "count": 4
+          }
+        ],
+        "ruins": [
+          {
+            "id": "the-warm-room",
+            "name": "The Warm Room",
+            "description": "Snow does not settle on it. It never has.",
+            "position": [500, 755, 3500],
+            "design": "temple",
+            "turned": 180,
+            "cargo": ["medicine", "crystals", "relics"],
+            "credits": 2800,
+            "words": "WE HAD ONE FIRE. WE LEFT IT HERE, BECAUSE YOU ARE LATER THAN WE ARE."
+          }
+        ]
+      }
+    },
+    {
+      "id": "numb",
+      "name": "Numb",
+      "description": "Nothing has happened here for four thousand million years. There is a small museum about it.",
+      "position": [5000, 3000, -84000],
+      "kind": "ice",
+      "radius": 4600,
+      "seed": 2
+    },
+    {
+      "id": "the-old-cold",
+      "name": "The Old Cold",
+      "description": "The storms on it stopped moving long ago. They froze like that.",
+      "position": [-98000, -5000, -38000],
+      "kind": "gas",
+      "radius": 21000,
+      "seed": 333,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "warm-hands",
+      "name": "Warm Hands",
+      "description": "A hospital with a station round it. Visiting hours are always.",
+      "position": [-26000, 3000, 27000],
+      "faction": "warm-hands",
+      "design": "crystal",
+      "turned": 40,
+      "sells": ["medicine", "food"],
+      "wants": ["hydrogen", "helium", "electronics", "water"]
+    },
+    {
+      "id": "stovepipe",
+      "name": "Stovepipe",
+      "description": "It burns whatever comes down from The Old Cold, and pretends that is the same as sunshine.",
+      "position": [-70000, 3500, -9000],
+      "faction": "warm-hands",
+      "design": "refinery",
+      "sells": ["hydrogen", "helium"],
+      "wants": ["food", "machinery", "medicine"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-hail",
+      "name": "The Hail",
+      "description": "Ice, going round and round, looking for a roof.",
+      "position": [22000, 4000, 58000],
+      "radius": 5000,
+      "count": 460,
+      "rockSize": [12, 120],
+      "yields": ["water", "crystals", "helium"],
+      "colour": "#b9d3e2",
+      "seed": 48
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "thaw-door",
+      "name": "The Thaw Door",
+      "description": "People put their hands out to it. It is not really warm, but the light is a better colour on the other side.",
+      "position": [58000, 4000, 40000],
+      "leadsTo": { "system": "the-narrows", "wormhole": "cold-door" }
+    },
+    {
+      "id": "ice-cellar",
+      "name": "The Ice Cellar",
+      "description": "Something has worn the edges smooth, going in and out.",
+      "position": [-38000, -14000, -74000],
+      "hidden": true,
+      "leadsTo": { "system": "the-menagerie", "wormhole": "burrow-door" }
+    },
+    {
+      "id": "draughty-door",
+      "name": "The Draughty Door",
+      "description": "It does not lead anywhere, but there is a warm breeze coming under it.",
+      "position": [90000, 0, -8000]
+    }
+  ],
+  "clouds": [
+    {
+      "id": "white-out",
+      "name": "White Out",
+      "description": "Snow, near enough. You cannot see your own nose in it, and nor can anybody else.",
+      "position": [36000, 9000, -74000],
+      "radius": 7000,
+      "colour": "#cfe4f2",
+      "seed": 12
+    }
+  ],
+  "raiders": [
+    {
+      "id": "the-turned-away",
+      "name": "Frostbitten",
+      "faction": "frostbitten",
+      "position": [17000, 5500, 51000],
+      "count": 3
+    },
+    {
+      "id": "icicles",
+      "name": "Icicle",
+      "faction": "frostbitten",
+      "position": [37000, 8000, -68000],
+      "count": 2
+    },
+    {
+      "id": "cold-shoulder",
+      "name": "Cold Shoulder",
+      "faction": "frostbitten",
+      "position": [-55000, -4000, -50000],
+      "count": 3
+    },
+    {
+      "id": "house-call",
+      "name": "House Call",
+      "faction": "warm-hands",
+      "position": [-20000, 12000, 8000],
+      "count": 2,
+      "route": [
+        [-20000, 12000, 8000],
+        [-50000, 13000, -4000],
+        [-50000, 14000, 20000]
+      ]
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-second-blanket",
+      "name": "The Second Blanket",
+      "description": "A relief ship. It was carrying everything they needed, and it was nearly here.",
+      "position": [28000, -9000, -6000],
+      "turned": -60,
+      "leaning": 10,
+      "cargo": ["food", "medicine", "machinery"],
+      "credits": 1700,
+      "log": "We can see the light of the hospital from here. I have told everyone to put on both their coats and sing."
+    }
+  ],
+  "comets": [
+    {
+      "id": "first-snow",
+      "name": "First Snow",
+      "description": "The children race to be the one who sees it.",
+      "position": [1000, -14000, -9000],
+      "towards": [1, 0.05, -0.1],
+      "furthest": 66000,
+      "minutes": 11,
+      "startsAt": 0.1,
+      "radius": 350,
+      "tail": 14000,
+      "colour": "#dff3ff",
+      "yields": ["water", "hydrogen", "crystals"],
+      "seed": 21
+    },
+    {
+      "id": "second-snow",
+      "name": "Second Snow",
+      "description": "Nobody races to see this one.",
+      "position": [2000, 16000, -6000],
+      "towards": [1, 0, -0.1],
+      "furthest": 84000,
+      "minutes": 14,
+      "startsAt": 0.45,
+      "radius": 420,
+      "tail": 16000,
+      "colour": "#bfe4ff",
+      "yields": ["water", "helium"],
+      "seed": 22
+    }
+  ]
+}

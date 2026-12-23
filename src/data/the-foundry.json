@@ -1,0 +1,317 @@
+{
+  "formatVersion": 1,
+  "id": "the-foundry",
+  "name": "The Foundry",
+  "author": "Uniting Space",
+  "description": "If it has rivets in it, it was made here. The sky has been orange for two hundred years.",
+  "theme": "fire",
+  "sky": { "colour": "#8a4418", "glow": "#b8301c", "seed": 1889 },
+  "spawn": {
+    "position": [38000, 3000, -41500],
+    "facing": "works-number-one"
+  },
+  "star": {
+    "id": "crucible",
+    "name": "Crucible",
+    "description": "It was yellow when they arrived. Nobody will say what they did.",
+    "position": [0, 0, 0],
+    "radius": 13000,
+    "colour": "#ff9a5a"
+  },
+  "storms": { "minutes": 12, "seconds": 45 },
+  "factions": [
+    {
+      "id": "foundry-union",
+      "name": "The Foundry Union",
+      "description": "Eight hours of work, eight hours of rest, and eight hours of meetings.",
+      "colour": "#ff9d4d",
+      "starts": 0,
+      "theme": "fire",
+      "home": true,
+      "ships": "Foundry Union",
+      "rivals": ["undercutters"]
+    },
+    {
+      "id": "undercutters",
+      "name": "The Undercutters",
+      "description": "The same goods for half the price. Do not ask which half.",
+      "colour": "#b26bff",
+      "starts": -60,
+      "theme": "fire",
+      "home": true,
+      "ships": "Undercutter"
+    }
+  ],
+  "planets": [
+    {
+      "id": "anvil",
+      "name": "Anvil",
+      "description": "They drop asteroids on it and collect what splashes out.",
+      "position": [-31000, -1500, -46000],
+      "kind": "lava",
+      "radius": 8000,
+      "seed": 1212,
+      "land": {
+        "description": "Rivers of iron, and a town that has learnt to stand very still.",
+        "wet": 0.35,
+        "rugged": 0.6,
+        "stations": [
+          {
+            "id": "cold-corner",
+            "name": "Cold Corner",
+            "description": "The coolest place on Anvil. You can nearly touch the walls.",
+            "position": [0, 0, 0],
+            "faction": "foundry-union",
+            "design": "port",
+            "turned": 180,
+            "sells": ["iron", "alloys"],
+            "wants": ["water", "food", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "slag-rats",
+            "name": "Slag Rat",
+            "faction": "undercutters",
+            "position": [-7500, 900, 7500],
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "slag",
+      "name": "Slag",
+      "description": "Two hundred years of leftovers, in one place. It has its own weather now.",
+      "position": [74000, 1000, -25000],
+      "kind": "desert",
+      "radius": 7000,
+      "seed": 404,
+      "land": {
+        "description": "Hills of clinker and broken castings. Some of them are still warm.",
+        "wet": 0,
+        "rugged": 0.8,
+        "raiders": [
+          {
+            "id": "pickers",
+            "name": "Picker",
+            "faction": "undercutters",
+            "position": [6500, 900, 6500],
+            "count": 4
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "employee-of-the-month",
+            "name": "Employee of the Month",
+            "description": "It went on hauling for a year after the crew had left. Nobody had told it.",
+            "position": [-2000, 190, 3500],
+            "turned": 120,
+            "leaning": 14,
+            "cargo": ["alloys", "machinery", "electronics"],
+            "credits": 2100,
+            "log": "The crew went off shift at six. I have continued. There has been no further instruction. I have continued."
+          }
+        ]
+      }
+    },
+    {
+      "id": "quench",
+      "name": "Quench",
+      "description": "Where they put things that need to cool down. This has included three managers.",
+      "position": [-54000, 4000, 68000],
+      "kind": "ice",
+      "radius": 5600,
+      "seed": 273,
+      "land": {
+        "description": "Steam over the ice, and dark shapes under it.",
+        "wet": 0.55,
+        "rugged": 0.4,
+        "derelicts": [
+          {
+            "id": "batch-nine",
+            "name": "Batch Nine",
+            "description": "A whole ship cast in one piece. The door was forgotten.",
+            "position": [3000, 190, 5000],
+            "turned": -40,
+            "leaning": -12,
+            "cargo": ["titanium", "alloys", "relics"],
+            "credits": 2600,
+            "log": "Strongest hull we have ever poured. Not a seam in it. We are now looking for the crew."
+          }
+        ]
+      }
+    },
+    {
+      "id": "bellows",
+      "name": "Bellows",
+      "description": "It breathes. In for a day, out for a day, and the whole system smells of matches.",
+      "position": [33000, -7000, 104000],
+      "kind": "gas",
+      "radius": 20000,
+      "seed": 808
+    }
+  ],
+  "stations": [
+    {
+      "id": "works-number-one",
+      "name": "Works Number One",
+      "description": "There is no Works Number Two. They kept adding to this one. Fly in at either end.",
+      "position": [34000, 2000, -52000],
+      "faction": "foundry-union",
+      "design": "city",
+      "turned": 60,
+      "sells": ["machinery", "alloys", "titanium", "iron"],
+      "wants": ["food", "crystals", "helium", "silicates"]
+    },
+    {
+      "id": "the-tally-office",
+      "name": "The Tally Office",
+      "description": "Everything made here is counted here. They have been one bolt short since the beginning.",
+      "position": [-45000, 5000, 12000],
+      "faction": "foundry-union",
+      "design": "furnace",
+      "turned": 100,
+      "sells": ["machinery", "electronics"],
+      "wants": ["scrap", "alloys", "food"]
+    },
+    {
+      "id": "bellows-intake",
+      "name": "Bellows Intake",
+      "description": "You can only work here between breaths.",
+      "position": [12000, 3000, 79000],
+      "faction": "foundry-union",
+      "design": "refinery",
+      "sells": ["hydrogen", "helium"],
+      "wants": ["machinery", "medicine", "water"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-clinker",
+      "name": "The Clinker",
+      "description": "Ore, waiting its turn.",
+      "position": [48000, 3000, 29000],
+      "radius": 5500,
+      "count": 520,
+      "rockSize": [14, 130],
+      "yields": ["iron", "titanium", "alloys"],
+      "colour": "#8b6a58",
+      "seed": 99
+    },
+    {
+      "id": "the-offcuts",
+      "name": "The Offcuts",
+      "description": "Two hundred years of bits that did not fit. The autopilot thinks it is empty space.",
+      "position": [-7000, 2000, -83000],
+      "kind": "debris",
+      "radius": 5000,
+      "count": 420,
+      "rockSize": [8, 60],
+      "yields": ["scrap", "alloys", "titanium"],
+      "colour": "#a08a7c",
+      "seed": 71
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "delivery-door",
+      "name": "The Delivery Door",
+      "description": "Boxes come out of it, with straw round them. The straw gets everywhere.",
+      "position": [70000, 7000, -70000],
+      "leadsTo": { "system": "the-orchard", "wormhole": "the-chute" }
+    },
+    {
+      "id": "loading-door",
+      "name": "The Loading Door",
+      "description": "A sign beside it says to mind the gap. The gap is eleven light years.",
+      "position": [-84000, 3000, -20000],
+      "leadsTo": { "system": "the-narrows", "wormhole": "north-door" }
+    },
+    {
+      "id": "picket-door",
+      "name": "The Picket Door",
+      "description": "Somebody is always standing beside it with a sign. The sign is blank. They are open to ideas.",
+      "position": [88000, -4000, 40000],
+      "leadsTo": { "system": "the-quarrel", "wormhole": "west-door" }
+    },
+    {
+      "id": "blank-door",
+      "name": "The Blank Door",
+      "description": "Finished, polished and stamped, with the space for the destination left empty.",
+      "position": [-90000, 0, 90000]
+    }
+  ],
+  "raiders": [
+    {
+      "id": "discounters",
+      "name": "Undercutter",
+      "faction": "undercutters",
+      "position": [41000, 6500, 36000],
+      "count": 3
+    },
+    {
+      "id": "fire-sale",
+      "name": "Undercutter",
+      "faction": "undercutters",
+      "position": [-21000, 4000, -77000],
+      "count": 2
+    },
+    {
+      "id": "closing-down",
+      "name": "Undercutter",
+      "faction": "undercutters",
+      "position": [-40000, 9000, 55000],
+      "count": 3
+    },
+    {
+      "id": "shop-stewards",
+      "name": "Shop Steward",
+      "faction": "foundry-union",
+      "position": [-20000, 18000, -20000],
+      "count": 3,
+      "route": [
+        [-20000, 18000, -20000],
+        [20000, 19000, -30000],
+        [40000, 18000, 0],
+        [0, 24000, 20000]
+      ]
+    }
+  ],
+  "freighters": [
+    {
+      "id": "overtime",
+      "name": "Overtime",
+      "description": "Always late, always full, and always paid double.",
+      "faction": "foundry-union",
+      "route": [
+        [-60000, 15000, -20000],
+        [-60000, 16000, 30000],
+        [-20000, 20000, 40000]
+      ],
+      "cargo": ["machinery", "alloys", "titanium"]
+    },
+    {
+      "id": "cheap-at-the-price",
+      "name": "Cheap at the Price",
+      "description": "Six turrets, no receipts.",
+      "faction": "undercutters",
+      "route": [
+        [60000, 14000, 6000],
+        [60000, 15000, 60000],
+        [90000, 16000, 10000]
+      ],
+      "cargo": ["machinery", "electronics", "alloys", "scrap"]
+    }
+  ],
+  "rings": [
+    {
+      "id": "clocking-off",
+      "name": "Clocking Off",
+      "description": "It was built to test rivets. It took up guarding people in its spare time.",
+      "position": [5000, 6000, -52000],
+      "mood": "friendly",
+      "towards": [1, 0.1, 0.3]
+    }
+  ]
+}

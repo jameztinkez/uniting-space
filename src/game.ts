@@ -1,16 +1,27 @@
 import { Sound } from './audio/sound';
-import { createEngine } from './render/engine';
+import type { Progress } from './sim/pilot';
+import { Pace } from './render/pace';
+import { FrameQueue } from './render/queue';
+import { createEngine, setSharpness } from './render/engine';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
-import { Tunnel } from './render/tunnel';
+import { type Passage, Tunnel } from './render/tunnel';
+import { airOf } from './render/ground';
 import { View } from './render/view';
 import { distance } from './sim/math';
+import { undock } from './sim/docking';
+import { progressOf } from './sim/pilot';
 import type { Controls } from './sim/ship';
-import { type Exit, type Universe, exitOf, jump, neighbours } from './sim/travel';
+import type { SystemDef } from './sim/system';
+import { type Universe, ascend, descend, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
+import { MapScreen, type MapTab } from './ui/map';
 import { Input } from './ui/input';
+import { PauseScreen } from './ui/pause';
+import { Station } from './ui/station';
+import { bindFullScreen } from './ui/full-screen';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
@@ -19,12 +30,20 @@ const STEP = 1 / 60;
 const MAX_CATCH_UP = 0.25;
 /** The shortest a trip between systems takes. It lasts longer only if the next one is still being painted. */
 const TUNNEL_SECONDS = 3.4;
+/** The longest to wait for shaders. Past this, whatever is ready will do. */
+const SHADER_PATIENCE = 12;
+const SAVE_EVERY = 10;
+/** The least time between frames while a station or the title fills the screen. The mouse needs the computer more than the view does. */
+const CALM_FRAME = 1 / 31;
 
 interface Journey {
-  exit: Exit;
+  /** Moves the ship to the other end. */
+  arrive: () => World;
   elapsed: number;
   /** Set once the next system is ready to show. */
   painting: SystemPainting | null;
+  /** Set while waiting for the browser to get the next system's shaders ready. */
+  landing: boolean;
 }
 
 /** Runs the game: steps the simulation and hands each moment to the screen, instruments and speakers. */
@@ -33,14 +52,31 @@ export class Game {
   readonly input: Input;
   readonly sound = new Sound();
   private readonly engine;
+  private readonly pace = new Pace();
   private readonly tunnel: Tunnel;
+  private readonly queue: FrameQueue;
   private readonly hud: Hud;
+  private readonly station: Station;
+  private readonly map: MapScreen;
+  private readonly pauseScreen = new PauseScreen(() => this.unpause());
+  /** Time since the last frame drawn. */
+  private waited = 0;
+  /** Set when the window changed size, which wipes the picture. */
+  private wiped = false;
+  private saveIn = SAVE_EVERY;
   private journey: Journey | null = null;
   private pending = 0;
+  private started = false;
+  /** Place to hand the autopilot at the next step, if the pilot asked. */
+  private course: string | null = null;
 
-  static async create(canvas: HTMLCanvasElement, universe: Universe): Promise<Game> {
+  /** `keep` is given the pilot's progress every so often, to store. */
+  static async create(canvas: HTMLCanvasElement, universe: Universe, keep: (progress: Progress) => void): Promise<Game> {
     const painter = new Painter();
-    return new Game(canvas, universe, painter, await painter.prepare(universe.current.def));
+    const game = new Game(canvas, universe, painter, await painter.prepare(universe.current.def), keep);
+    const giveUp = performance.now() + SHADER_PATIENCE * 1000;
+    while (!game.view.ready && performance.now() < giveUp) await new Promise((done) => setTimeout(done, 50));
+    return game;
   }
 
   private constructor(
@@ -48,19 +84,67 @@ export class Game {
     readonly universe: Universe,
     private readonly painter: Painter,
     painting: SystemPainting,
+    private readonly keep: (progress: Progress) => void,
   ) {
     this.engine = createEngine(canvas);
+    this.queue = new FrameQueue(this.engine);
+    window.addEventListener('resize', () => {
+      this.wiped = true;
+    });
+    document.getElementById('pause')!.addEventListener('click', () => this.pause());
     this.view = new View(this.engine, canvas, this.world, painting);
     this.tunnel = new Tunnel(this.engine);
     this.hud = new Hud(this.world);
     const toggleMute = bindSoundControls(this.sound);
+    const toggleFullScreen = bindFullScreen(() => this.hud.explainFullScreen());
     this.input = new Input(canvas, (command) => {
       if (command === 'next-target') this.hud.nextTarget();
+      else if (command === 'story') this.hud.targetStory();
       else if (command === 'mute') toggleMute();
-      else if (command === 'settings') this.hud.toggleSettings();
-      else this.hud.toggleHelp();
+      else if (command === 'autopilot') this.toggleAutopilot();
+      else if (command === 'full-screen') toggleFullScreen();
+      else if (command === 'pause') this.pause();
+      else if (command === 'map' || command === 'galaxy') this.openMap(command === 'map' ? 'system' : 'galaxy');
+      else {
+        if (command === 'settings') this.hud.toggleSettings();
+        else this.hud.toggleHelp();
+        // Settings need the mouse. Everything else can be read while flying.
+        if (this.hud.panelOpen) this.input.release();
+        else this.input.hold();
+      }
     });
     bindMouseControls(this.input);
+    // Choosing somewhere else with the autopilot on changes course.
+    this.hud.onChoose = (place) => {
+      if (this.world.autopilot && this.world.autopilot !== place) this.course = place.id;
+    };
+    this.station = new Station({
+      onChange: (kind) => {
+        this.sound.cue(kind === 'trade' ? 'traded' : kind === 'fit' ? 'fitted' : kind === 'story' ? 'discovery' : 'collected');
+        this.save();
+      },
+      onLeave: () => this.leaveStation(),
+    });
+    this.map = new MapScreen({
+      onChoose: (place) => this.hud.choose(place),
+      onFly: (place) => {
+        this.hud.choose(place);
+        this.closeMap();
+        // The same request again would switch the autopilot off.
+        if (this.world.autopilot !== place) this.course = place.id;
+      },
+      onCourse: (id) => {
+        setCourse(this.universe, id);
+        this.showCourse();
+        this.prepareNeighbours();
+        this.save();
+      },
+      onClose: () => this.closeMap(),
+    });
+    this.showCourse();
+    window.addEventListener('pagehide', () => {
+      if (this.started) this.save();
+    });
     this.prepareNeighbours();
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
   }
@@ -70,14 +154,38 @@ export class Game {
   }
 
   start(): void {
+    this.started = true;
     this.input.enabled = true;
+    this.input.hold();
     this.sound.start();
     this.hud.show();
   }
 
   private frame(seconds: number): void {
-    if (this.journey) this.travel(this.journey, seconds);
-    else this.fly(seconds);
+    // Everything waits while the pilot reads the map.
+    if (this.map.isOpen) return;
+    if (this.pauseScreen.isOpen) {
+      if (this.wiped) this.redraw();
+      return;
+    }
+    this.waited += seconds;
+    // Frames queueing for the graphics chip hold up the mouse pointer and every button. While steering, one may wait.
+    if (this.queue.length > (this.input.holding ? 1 : 0)) return;
+    if (!this.input.enabled && this.waited < CALM_FRAME) return;
+    const passed = this.waited;
+    this.waited = 0;
+    this.wiped = false;
+    this.queue.add(() => {
+      if (this.journey) this.travel(this.journey, passed);
+      else this.fly(passed);
+    });
+  }
+
+  /** Paints the same moment again. */
+  private redraw(): void {
+    this.wiped = false;
+    if (this.journey) this.tunnel.render(Math.min(1, this.journey.elapsed / TUNNEL_SECONDS), 0);
+    else this.view.render(new Frame(this.world, this.pending / STEP), 0);
   }
 
   private fly(seconds: number): void {
@@ -86,8 +194,13 @@ export class Game {
       this.pending -= STEP;
       if (!this.input.enabled) continue;
       for (const event of stepWorld(this.world, this.readControls(), STEP)) this.announce(event);
+      if (this.world.swing) this.input.centre();
       if (this.journey) return;
     }
+    this.saveIn -= seconds;
+    if (this.input.enabled && this.saveIn <= 0) this.save();
+    // Changing the sharpness wipes the picture, so do it just before drawing a new one.
+    if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);
     this.view.render(frame, seconds);
@@ -97,10 +210,77 @@ export class Game {
   }
 
   private announce(event: WorldEvent): void {
-    if (event.type === 'wormhole' && this.enter(event.place)) return;
+    if (this.departs(event)) return;
     this.hud.announce(event);
     this.view.react(event, this.world);
     this.sound.react(event, this.world);
+    if (event.type === 'docked') this.enterStation(event.place);
+  }
+
+  private pause(): void {
+    if (!this.input.enabled) return;
+    this.input.pause();
+    this.sound.hush();
+    document.body.classList.remove('steering');
+    this.pauseScreen.open();
+    this.save();
+  }
+
+  private unpause(): void {
+    this.pauseScreen.close();
+    this.resume();
+  }
+
+  private openMap(tab: MapTab): void {
+    if (this.journey) return;
+    this.input.pause();
+    // The map covers everything, so the browser need not keep the view underneath up to date.
+    this.canvas.style.visibility = 'hidden';
+    this.hud.setAside(true);
+    this.sound.hush();
+    this.map.open(this.universe, this.hud.target, tab);
+  }
+
+  private closeMap(): void {
+    this.map.close();
+    this.canvas.style.visibility = '';
+    this.hud.setAside(false);
+    this.resume();
+  }
+
+  private showCourse(): void {
+    const { bound, systems } = this.universe;
+    this.hud.showCourse((bound && systems.get(bound)?.name) || null);
+  }
+
+  private enterStation(place: Place): void {
+    this.input.pause();
+    this.course = null;
+    this.hud.setAside(true);
+    this.station.open(this.world, place);
+    this.save();
+  }
+
+  private leaveStation(): void {
+    undock(this.world);
+    this.station.close();
+    this.hud.setAside(false);
+    this.sound.cue('undocked');
+    this.resume();
+    this.save();
+  }
+
+  /** Hands the controls back after another screen. Anything pressed there should not take effect now. */
+  private resume(): void {
+    this.input.enabled = true;
+    this.input.forget();
+    this.input.hold();
+  }
+
+  private save(): void {
+    this.saveIn = SAVE_EVERY;
+    this.universe.progress = progressOf(this.universe.worlds.values(), this.world, this.universe.progress, this.universe.bound);
+    this.keep(this.universe.progress);
   }
 
   /** Hands the simulation the pilot's controls, aimed at whatever is under the mouse. */
@@ -109,46 +289,80 @@ export class Game {
     const range = lock ? distance(lock.position, ship.position) : 800;
     const { pointer } = this.input;
     const aim = pointer ? this.view.aimPoint(pointer.x, pointer.y, range) : null;
-    return { ...this.input.take(), aim };
+    const { course } = this;
+    this.course = null;
+    return { ...this.input.take(), autopilot: course, aim };
   }
 
-  /** Begins the trip through a wormhole. Returns false if it leads nowhere. */
-  private enter(wormhole: Place): boolean {
-    const exit = exitOf(this.universe, wormhole);
-    if (!exit) return false;
-    const journey: Journey = { exit, elapsed: 0, painting: null };
+  private toggleAutopilot(): void {
+    // A scan may have moved the target since, but the same key must still turn it off.
+    this.course = (this.world.autopilot ?? this.hud.target)?.id ?? null;
+  }
+
+  /** Begins a trip somewhere else, if that is what the event means. */
+  private departs(event: WorldEvent): boolean {
+    const { universe, world } = this;
+    const here = world.def.star.colour;
+    if (event.type === 'wormhole') {
+      const exit = exitOf(universe, event.place);
+      if (!exit) return false;
+      this.depart('wormhole', exit.system, here, exit.system.star.colour, () => jump(universe, exit));
+      return true;
+    }
+    if (event.type === 'atmosphere') {
+      const surface = surfaceBelow(universe, event.place);
+      if (!surface) return false;
+      this.depart('down', surface, here, airOf(surface.ground!), () => descend(universe, surface));
+      return true;
+    }
+    if (event.type === 'skyward') {
+      this.depart('up', neighbours(universe)[0]!, here, airOf(world.def.ground!), () => ascend(universe));
+      return true;
+    }
+    return false;
+  }
+
+  private depart(passage: Passage, to: SystemDef, from: string, towards: string, arrive: () => World): void {
+    const journey: Journey = { arrive, elapsed: 0, painting: null, landing: false };
     this.journey = journey;
-    void this.painter.prepare(exit.system).then((painting) => {
+    void this.painter.prepare(to).then((painting) => {
       journey.painting = painting;
     });
-    this.tunnel.begin(this.world.def.star.colour, exit.system.star.colour);
+    this.tunnel.begin(passage, from, towards, this.world.pilot.loadout);
     this.hud.setTravelling(true);
     this.sound.travel('enter');
     flash(500);
-    return true;
   }
 
   private travel(journey: Journey, seconds: number): void {
     journey.elapsed += Math.min(seconds, MAX_CATCH_UP);
     const progress = Math.min(1, journey.elapsed / TUNNEL_SECONDS);
-    if (progress === 1 && journey.painting) this.arrive(journey.exit, journey.painting);
+    if (progress === 1 && journey.painting && !journey.landing) {
+      // Building the scene takes a moment too. The bright end of the tunnel covers it.
+      const world = journey.arrive();
+      this.view.dispose();
+      this.view = new View(this.engine, this.canvas, world, journey.painting);
+      journey.landing = true;
+      journey.elapsed = TUNNEL_SECONDS;
+    }
+    if (journey.landing && (this.view.ready || journey.elapsed > TUNNEL_SECONDS + SHADER_PATIENCE)) this.arrive();
     else this.tunnel.render(progress, seconds);
   }
 
-  private arrive(exit: Exit, painting: SystemPainting): void {
-    // Building the scene takes a moment. The flash covers it.
-    const world = jump(this.universe, exit);
-    this.view.dispose();
-    this.view = new View(this.engine, this.canvas, world, painting);
-    this.hud.enter(world);
+  private arrive(): void {
+    this.pace.forgive();
+    this.hud.enter(this.world);
+    this.showCourse();
     this.hud.setTravelling(false);
     this.sound.travel('exit');
     flash(1100);
     // Anything pressed in the tunnel should not take effect now.
-    this.input.take();
+    this.input.forget();
+    this.course = null;
     this.pending = 0;
     this.journey = null;
     this.prepareNeighbours();
+    this.save();
   }
 
   private prepareNeighbours(): void {

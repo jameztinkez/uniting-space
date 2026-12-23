@@ -1,0 +1,268 @@
+{
+  "formatVersion": 1,
+  "system": "long-count",
+  "theme": "Getting the date right, and being big enough to admit when it is wrong.",
+  "author": "Claude",
+  "people": [
+    { "id": "itzel", "name": "Dr Itzel Cano", "role": "Chief astronomer", "station": "the-observatory" },
+    { "id": "balam", "name": "Balam Ortiz", "role": "Captain of the home team", "station": "the-ball-court" },
+    { "id": "nicte", "name": "Nicte Pech", "role": "Grows cacao, gives advice", "station": "cacao-landing" },
+    { "id": "tomas", "name": "Tomas Reed", "role": "Sells almost anything", "station": "market-day" }
+  ],
+  "conversations": [
+    {
+      "id": "itzel-calendar",
+      "who": "itzel",
+      "about": "The calendar",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Come in, come in. Don't touch the big telescope, it's just got comfortable. Did you want to know about the calendar?",
+          "choices": [
+            { "says": "What is the Long Count?", "then": "count" },
+            { "says": "Is it true the world was meant to end?", "then": "end" },
+            { "says": "I was only passing." }
+          ]
+        },
+        {
+          "id": "count",
+          "says": "It's how the Maya counted days over very long stretches of time. Instead of starting again every year, you just keep counting. It's wonderful for astronomy, and terrible for remembering birthdays.",
+          "choices": [{"says": "What day is it today, then?", "then": "today"}, {"says": "Clever."}]
+        },
+        {
+          "id": "today",
+          "says": "I could tell you exactly, but it takes five numbers and you'd miss lunch.",
+          "choices": [{"says": "Never mind, then."}]
+        },
+        {
+          "id": "end",
+          "says": "In 2012? No. One long cycle finished and the next one started, that's all. It was like the numbers turning over on an old car. My family had a party.",
+          "choices": [{"says": "I'm glad we're still here."}]
+        }
+      ]
+    },
+    {
+      "id": "balam-game",
+      "who": "balam",
+      "about": "The ball game",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Are you here for the match? You're early. Or very late, I can't tell with pilots.",
+          "choices": [{"says": "How do you play?", "then": "how"}, {"says": "Who's winning?", "then": "who"}, {"says": "I'm just here to trade."}]
+        },
+        {
+          "id": "how",
+          "says": "You keep a heavy rubber ball in the air with your hips. No hands and no feet. If you get it through the stone hoop you win straight away, but that hardly ever happens. My grandfather did it once and talked about it for fifty years.",
+          "choices": [{"says": "Can I try?", "then": "try"}, {"says": "It sounds painful."}]
+        },
+        {
+          "id": "try",
+          "says": "Start with the big hoop outside. Fly your ship through it. If you miss, the whole station will see, but nobody will say anything. Not to your face.",
+          "choices": [{"says": "No pressure, then."}]
+        },
+        {
+          "id": "who",
+          "says": "We are. Well, we were. The other side scored while I was talking to you.",
+          "choices": [{"says": "Sorry!"}]
+        }
+      ]
+    },
+    {
+      "id": "nicte-cacao",
+      "who": "nicte",
+      "about": "Hot chocolate",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You look tired. Sit down and drink this. It's proper chocolate, with chilli in it, so go slowly.",
+          "choices": [{"says": "That's delicious.", "then": "good"}, {"says": "Is it safe in the jungle?", "then": "jungle"}, {"says": "No time, sorry."}]
+        },
+        {
+          "id": "good",
+          "says": "Of course it is. My family has been growing cacao for longer than anyone has been growing coffee, and I'd like you to tell people that.",
+          "choices": [{"says": "I'll tell everyone."}]
+        },
+        {
+          "id": "jungle",
+          "says": "The jungle is fine. It's the Looters you need to watch. They dig up old places at night and sell what they find to rich people. When they take a carving, nobody ever finds out what it was trying to tell us.",
+          "choices": [{"says": "I'll keep an eye out for them."}]
+        }
+      ]
+    },
+    {
+      "id": "tomas-market",
+      "who": "tomas",
+      "about": "What is for sale",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Morning! Everything you see is for sale, except the dog. The dog works here.",
+          "choices": [{"says": "Where do you get it all?", "then": "where"}, {"says": "Heard anything useful?", "then": "useful"}, {"says": "Hello, dog."}]
+        },
+        {
+          "id": "where",
+          "says": "Honest traders, mostly. If someone offers me an old carving and can't tell me where it came from, I say no and call the Sky Watchers. The dog bites them as well, but that's his own idea.",
+          "choices": [{"says": "Good dog."}]
+        },
+        {
+          "id": "useful",
+          "says": "There's a comet called the Feathered Star. If you ride along in its tail you can fill your hold with ice and crystals. And you'll see more visitors about these days. Ships come in from all over, and some of them are friendlier than others.",
+          "choices": [{"says": "Thanks, Tomas."}]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-missing-day",
+      "name": "The Missing Day",
+      "description": "Dr Itzel Cano's storm warnings keep coming a day late, and she can't work out why.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Dr Itzel Cano about the late storm warnings",
+          "do": "talk",
+          "who": "itzel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I have a problem, and it's embarrassing. All our storm warnings are wrong by exactly one day. Ships are getting caught in the open because of me, and I've checked my sums forty times.",
+              "choices": [{"says": "What could cause that?", "then": "cause"}, {"says": "I'm no good at maths.", "then": "maths"}]
+            },
+            {
+              "id": "maths",
+              "says": "That's all right, I have plenty of maths. What I need is a pilot.",
+              "choices": [{"says": "What for?", "then": "cause"}, {"says": "Sorry, I'm busy."}]
+            },
+            {
+              "id": "cause",
+              "says": "Our calendar starts from a date carved in the House of the Count, down on Ceiba. We've used an old copy of it for years. If the copy is wrong, then everything else is wrong too. Will you go and look at the real one?",
+              "choices": [{"says": "I'll go and check it.", "leads": "next"}, {"says": "Can't you go yourself?", "then": "self"}]
+            },
+            {
+              "id": "self",
+              "says": "Someone has to stay here and tell ships to add a day. I've been doing it for a week and I've lost my voice twice.",
+              "choices": [{"says": "All right, I'll go.", "leads": "next"}, {"says": "I'd rather not."}]
+            }
+          ]
+        },
+        { "id": "house", "task": "Fly to the House of the Count, on Ceiba", "do": "go", "to": "house-of-the-count" },
+        {
+          "id": "nicte",
+          "task": "Ask Nicte Pech at Cacao Landing what happened to the carving",
+          "do": "talk",
+          "who": "nicte",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You've been up to the House, haven't you? Then you've seen the hole in the wall. Looters cut the date stone out last year. It broke my heart.",
+              "choices": [{"says": "Do you know where it went?", "then": "where"}]
+            },
+            {
+              "id": "where",
+              "says": "They sold it to the Ballplayers. I don't think Balam knows it was stolen. He thinks it's a lucky charm, and he's put it above the door of the changing room.",
+              "choices": [{"says": "I'll go and talk to him.", "then": "chocolate"}]
+            },
+            {
+              "id": "chocolate",
+              "says": "Be nice about it. They've won every match since they got it, so he won't want to give it up.",
+              "choices": [{"says": "I'll do my best.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "balam",
+          "task": "Talk to Balam Ortiz about the stone at the Ball Court",
+          "do": "talk",
+          "who": "balam",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You want my lucky stone? No chance. We've won nineteen matches in a row with that over the door.",
+              "choices": [
+                { "says": "It was stolen from the House of the Count.", "then": "stolen" },
+                { "says": "Ships are flying into storms because it's missing.", "then": "storms" }
+              ]
+            },
+            {
+              "id": "stolen",
+              "says": "Stolen? The man who sold it to me said it came from his grandmother's garden. I paid a lot of money for that. Oh, I feel sick.",
+              "choices": [{"says": "Will you give it back?", "then": "back"}]
+            },
+            {
+              "id": "storms",
+              "says": "Because of my stone? People could get hurt. Why didn't anyone tell me?",
+              "choices": [{"says": "It was stolen, and nobody knew where it was.", "then": "back"}]
+            },
+            {
+              "id": "back",
+              "says": "Yes, of course. But the team will want something over that door, or they'll say I've cursed us. And I'd like a word with the people who sold it to me.",
+              "choices": [
+                { "says": "I'll find you a new lucky charm.", "leads": "charm" },
+                { "says": "I'll have that word with the Looters for you.", "leads": "looters" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "charm",
+          "task": "Bring Balam Ortiz 5 crystals for a new lucky charm",
+          "next": "return",
+          "do": "bring",
+          "who": "balam",
+          "good": "crystals",
+          "count": 5
+        },
+        {
+          "id": "looters",
+          "task": "Shoot down 4 Looters for Balam Ortiz",
+          "next": "return",
+          "reward": { "credits": 700 },
+          "do": "defeat",
+          "faction": "looters",
+          "count": 4
+        },
+        {
+          "id": "return",
+          "task": "Take the date stone to Dr Itzel Cano",
+          "reward": {
+            "finery": "crest",
+            "credits": 2300,
+            "standing": [{"faction": "sky-watchers", "by": 14}, {"faction": "ballplayers", "by": 8}],
+            "relations": [{"faction": "sky-watchers", "with": "ballplayers", "by": 25}]
+          },
+          "do": "talk",
+          "who": "itzel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You found it! Put it here, under the lamp. Gently. Let me read it... oh no.",
+              "choices": [{"says": "What's wrong?", "then": "wrong"}]
+            },
+            {
+              "id": "wrong",
+              "says": "There's a dot. One little dot. It means one day, and whoever made our copy missed it. We've had the wrong date for sixty years. I sent out a birthday card this morning, and it was a day late.",
+              "choices": [{"says": "At least you know now.", "then": "know"}, {"says": "So whose fault is it?", "then": "fault"}]
+            },
+            {
+              "id": "fault",
+              "says": "My grandmother made the copy. I'm going to tell everyone it was me. She'd have done the same.",
+              "choices": [{"says": "That's kind of you.", "then": "know"}]
+            },
+            {
+              "id": "know",
+              "says": "I'll send out a correction tonight, and the storm warnings will be right from now on. The stone is going home to Ceiba. Balam called, by the way. He's asked if the whole team can come and look at the stars.",
+              "choices": [{"says": "Will you let them?", "then": "team"}]
+            },
+            {
+              "id": "team",
+              "says": "As long as they leave the ball outside. Here, take this. We wear them on the first day of the new year, and it turns out that's tomorrow.",
+              "choices": [{"says": "Happy new year, Itzel.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

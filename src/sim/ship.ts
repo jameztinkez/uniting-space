@@ -11,8 +11,10 @@ import {
   normalizeQuat,
   rotate,
   scale,
+  sub,
   vec,
 } from './math';
+import type { GearId } from './parts';
 
 /** Everything a ship part could one day change lives here. Distances are metres, times are seconds. */
 export interface ShipStats {
@@ -23,8 +25,8 @@ export interface ShipStats {
   /** Time constant for reaching the speed you asked for. */
   engineResponse: number;
   brakeResponse: number;
-  /** Time constant for losing sideways speed. Higher means the ship drifts wider in turns. */
-  driftResponse: number;
+  /** Time constant for moving sideways when asked to. Turning needs none: under power the ship goes where it points. */
+  strafeResponse: number;
   /** Acceleration available while the engine is cut and the ship is coasting. */
   coastAcceleration: number;
   pitchRate: number;
@@ -49,11 +51,14 @@ export interface ShipStats {
   /** Seconds without a hit before the shield starts to recharge. */
   shieldDelay: number;
   hull: number;
+  /** Units of cargo it can carry. */
+  holdSize: number;
   /** Lasers draw on this; it refills by itself. */
   weaponPower: number;
   weaponRecharge: number;
   laser: LaserStats;
   torpedo: TorpedoStats;
+  mineCapacity: number;
 }
 
 export interface LaserStats {
@@ -77,14 +82,14 @@ export interface TorpedoStats {
 }
 
 export const STARTER_SHIP: ShipStats = {
-  maxSpeed: 120,
-  reverseSpeed: 40,
-  thrusterSpeed: 260,
-  strafeSpeed: 70,
-  engineResponse: 0.8,
-  brakeResponse: 0.5,
-  driftResponse: 1.1,
-  coastAcceleration: 70,
+  maxSpeed: 500,
+  reverseSpeed: 120,
+  thrusterSpeed: 1000,
+  strafeSpeed: 160,
+  engineResponse: 0.4,
+  brakeResponse: 0.3,
+  strafeResponse: 0.12,
+  coastAcceleration: 100,
   pitchRate: 1.15,
   yawRate: 1.25,
   rollRate: 2.2,
@@ -103,10 +108,12 @@ export const STARTER_SHIP: ShipStats = {
   shieldRecharge: 14,
   shieldDelay: 4,
   hull: 100,
+  holdSize: 30,
   weaponPower: 100,
   weaponRecharge: 18,
   laser: { damage: 8, speed: 1400, range: 1500, interval: 0.13, power: 3.5 },
-  torpedo: { damage: 150, speed: 480, turnRate: 1.9, life: 9, interval: 1.5, capacity: 6 },
+  torpedo: { damage: 150, speed: 700, turnRate: 2.2, life: 9, interval: 1.5, capacity: 6 },
+  mineCapacity: 6,
 };
 
 export type Drive = 'normal' | 'charging' | 'warp';
@@ -120,6 +127,8 @@ export interface ShipState {
   previousOrientation: Quat;
   /** Turn rate in the ship's own frame, radians per second. */
   angularVelocity: Vec3;
+  /** Sideways and upward speed the pilot has asked for, while under power. */
+  slide: Vec3;
   throttle: number;
   engineCut: boolean;
   drive: Drive;
@@ -148,6 +157,17 @@ export interface Controls {
   nextLock: boolean;
   fireLaser: boolean;
   fireTorpedo: boolean;
+  dropMine: boolean;
+  /** Runs the beam that mines, or pulls in wreckage if there is any. */
+  useBeam: boolean;
+  /** One-shot: come in to land at the station nearby. */
+  dock: boolean;
+  /** One-shot: equipment to use, or switch on and off. */
+  useGear: GearId | null;
+  /** One-shot: the id of a place to fly to by autopilot. The same place again turns it off. */
+  autopilot: string | null;
+  /** One-shot: the pilot touched a flight control, which takes over from the autopilot. */
+  manual: boolean;
   /** Point to shoot at, relative to the ship. Null shoots straight ahead. */
   aim: Vec3 | null;
 }
@@ -167,6 +187,12 @@ export const NO_CONTROLS: Readonly<Controls> = {
   nextLock: false,
   fireLaser: false,
   fireTorpedo: false,
+  dropMine: false,
+  useBeam: false,
+  dock: false,
+  useGear: null,
+  autopilot: null,
+  manual: false,
   aim: null,
 };
 
@@ -181,8 +207,26 @@ export type ShipEvent =
   | 'engine-restored';
 
 const THROTTLE_RATE = 0.9;
+const ARRIVAL_THROTTLE = 0.3;
 const THRUSTER_RESTART = 0.2;
 const LEVEL_RATE = 0.9;
+/** Time constants for losing speed to debris, engine cut or not: warp speed at once, the rest unless you keep thrusting. */
+const DEBRIS_STOP_TIME = 0.35;
+const DEBRIS_DRAG_TIME = 3;
+const DEBRIS_SPEED = 260;
+/** Time constant for a drifting ship to settle into the gas around it. Ships much faster than the gas punch through. */
+const STREAM_TIME = 0.9;
+const STREAM_SPEED = 1000;
+const NO_DRAG = { steady: 0, perSpeed: 0 };
+
+/** Moving gas that carries a ship along: everything the ship does is then relative to it. */
+export interface Stream {
+  velocity: Vec3;
+  /** 0 to 1. How firmly it holds a ship that is only drifting. */
+  grip: number;
+  /** Gravity rather than gas: speed a drifting ship gains each second, instead of settling in. */
+  pull?: Vec3;
+}
 
 export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats): ShipState => ({
   position,
@@ -191,6 +235,7 @@ export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats):
   previousOrientation: orientation,
   velocity: vec(),
   angularVelocity: vec(),
+  slide: vec(),
   throttle: 0,
   engineCut: false,
   drive: 'normal',
@@ -202,21 +247,37 @@ export const createShip = (position: Vec3, orientation: Quat, stats: ShipStats):
 
 export const forwardOf = (ship: ShipState): Vec3 => rotate(ship.orientation, vec(0, 0, 1));
 
-/** Advances the ship by one step, changing it in place. `gravityLocked` stops the warp drive working. */
+/**
+ * Advances the ship by one step, changing it in place. `gravityLocked` stops the warp drive working;
+ * `hindrance` stops the main engine too: 'debris' drags on the ship, 'adrift' leaves it coasting.
+ */
 export const stepShip = (
   ship: ShipState,
   controls: Controls,
   stats: ShipStats,
   gravityLocked: boolean,
   dt: number,
+  hindrance: 'debris' | 'adrift' | null = null,
+  stream?: Stream,
 ): ShipEvent[] => {
   const events: ShipEvent[] = [];
   ship.previousPosition = ship.position;
   ship.previousOrientation = ship.orientation;
+  // Adrift under gravity alone, a ship simply falls. Nothing drags on it, so it can swing past and away.
+  const falling = stream?.pull && (ship.engineCut || hindrance !== null) ? stream.pull : null;
+  if (stream && !falling) ship.velocity = sub(ship.velocity, stream.velocity);
   updateDrive(ship, controls, stats, gravityLocked, dt, events);
   updateThruster(ship, controls, stats, dt);
   updateRotation(ship, controls, stats, dt);
-  updateVelocity(ship, controls, stats, dt);
+  updateVelocity(ship, controls, falling ? { ...stats, coastDrag: NO_DRAG } : stats, dt, hindrance);
+  if (falling) ship.velocity = add(ship.velocity, scale(falling, dt));
+  else if (stream) {
+    if (!stream.pull && (ship.engineCut || hindrance)) {
+      const time = STREAM_TIME * Math.max(1, (length(ship.velocity) / STREAM_SPEED) ** 2);
+      ship.velocity = scale(ship.velocity, Math.exp((-dt / time) * stream.grip));
+    }
+    ship.velocity = add(ship.velocity, stream.velocity);
+  }
   ship.position = add(ship.position, scale(ship.velocity, dt));
   return events;
 };
@@ -258,7 +319,10 @@ const updateDrive = (
   if (ship.drive !== 'normal' && gravityLocked) {
     // Losing a charge must not cost the speed you were coasting at.
     if (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed) ship.engineCut = true;
+    const arriving = ship.drive === 'warp';
     leaveWarp('warp-interrupted', 'warp-interrupted');
+    // Something large is close ahead, so come in gently.
+    if (arriving) ship.throttle = ARRIVAL_THROTTLE;
   }
 
   if (ship.drive === 'charging') {
@@ -310,7 +374,7 @@ const updateRotation = (ship: ShipState, controls: Controls, stats: ShipStats, d
  */
 export const coastDown = (speed: number, floor: number, drag: ShipStats['coastDrag'], dt: number): number => {
   const excess = speed - floor;
-  if (excess <= 0) return speed;
+  if (excess <= 0 || drag.steady === 0) return speed;
   const fade = Math.exp(-drag.steady * dt);
   return floor + (drag.steady * excess * fade) / (drag.steady + drag.perSpeed * excess * (1 - fade));
 };
@@ -320,6 +384,7 @@ const updateVelocity = (
   controls: Controls,
   stats: ShipStats,
   dt: number,
+  hindrance: 'debris' | 'adrift' | null,
 ): void => {
   const right = rotate(ship.orientation, vec(1, 0, 0));
   const up = rotate(ship.orientation, vec(0, 1, 0));
@@ -329,12 +394,11 @@ const updateVelocity = (
   let z = dot(ship.velocity, forward);
   // Charging keeps the momentum too, so you can go from coasting straight back into warp.
   const coasting =
-    ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
+    hindrance !== null || ship.engineCut || (ship.drive === 'charging' && length(ship.velocity) > stats.thrusterSpeed);
 
   if (ship.drive === 'warp') {
-    x = approach(x, 0, stats.warpSpoolTime / 4, dt);
-    y = approach(y, 0, stats.warpSpoolTime / 4, dt);
-    z = approach(z, stats.warpSpeed, stats.warpSpoolTime, dt);
+    x = y = 0;
+    z = approach(Math.max(0, z), stats.warpSpeed, stats.warpSpoolTime, dt);
   } else if (coasting) {
     const push = stats.coastAcceleration * dt;
     x += controls.strafeX * push;
@@ -346,19 +410,24 @@ const updateVelocity = (
       : controls.brake
         ? -stats.reverseSpeed
         : ship.throttle * stats.maxSpeed;
-    x = approach(x, controls.strafeX * stats.strafeSpeed, stats.driftResponse, dt);
-    y = approach(y, controls.strafeY * stats.strafeSpeed, stats.driftResponse, dt);
-    z = approach(z, target, controls.brake ? stats.brakeResponse : stats.engineResponse, dt);
+    // Under power there is no inertia to fight: all speed is along the nose at once, plus what the pilot strafes.
+    x = ship.slide.x = approach(ship.slide.x, controls.strafeX * stats.strafeSpeed, stats.strafeResponse, dt);
+    y = ship.slide.y = approach(ship.slide.y, controls.strafeY * stats.strafeSpeed, stats.strafeResponse, dt);
+    z = approach(Math.max(z, controls.brake ? -stats.reverseSpeed : 0), target, controls.brake ? stats.brakeResponse : stats.engineResponse, dt);
   }
 
+  if (coasting || ship.drive === 'warp') ship.slide = vec();
   let velocity = add(add(scale(right, x), scale(up, y)), scale(forward, z));
   const speed = length(velocity);
-  if (ship.drive !== 'warp' && speed > stats.thrusterSpeed) {
+  const most = hindrance === 'debris' ? DEBRIS_SPEED : stats.thrusterSpeed;
+  if (ship.drive !== 'warp' && speed > most) {
     const limited =
-      coasting
+      hindrance === 'debris'
+        ? approach(speed, most, DEBRIS_STOP_TIME, dt)
+        : coasting
         ? coastDown(speed, stats.thrusterSpeed, stats.coastDrag, dt)
-        : approach(speed, stats.thrusterSpeed, stats.warpExitTime, dt);
+        : approach(speed, stats.maxSpeed, stats.warpExitTime, dt);
     velocity = scale(velocity, limited / speed);
   }
-  ship.velocity = velocity;
+  ship.velocity = hindrance === 'debris' ? scale(velocity, Math.exp(-dt / DEBRIS_DRAG_TIME)) : velocity;
 };

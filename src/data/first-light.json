@@ -5,50 +5,150 @@
   "author": "Uniting Space",
   "description": "A quiet system at the edge of the network, where new pilots earn their wings.",
   "sky": { "colour": "#5a4a86", "seed": 71 },
-  "spawn": { "position": [21300, 950, 9600], "facing": "concord-station" },
+  "spawn": { "position": [38300, 2350, 16700], "facing": "concord-station" },
+  "factions": [
+    { "id": "concord-league", "name": "Concord League", "description": "The towns of First Light, who keep the lanes open and the lights on.", "colour": "#6fb4ff", "starts": 5, "home": true, "ships": "League Envoy", "abroad": [{ "faction": "growers", "feeling": 30 }, { "faction": "lamp-keepers", "feeling": 35 }], "rivals": ["shoal-crew"] },
+    { "id": "deep-drillers", "name": "Deep Drillers", "description": "Miners and refiners. They mind their own business, and would like you to mind yours.", "colour": "#ffc76a", "starts": 0, "home": true, "ships": "Driller", "rivals": ["shoal-crew"] },
+    { "id": "shoal-crew", "name": "Shoal Crew", "description": "They live in the wrecks, and off everybody else.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Shoal Crew" }
+  ],
   "star": {
     "id": "solace",
     "name": "Solace",
     "description": "A mild yellow star. Its gravity reaches a long way, so warp drives cut out early.",
     "position": [0, 0, 0],
-    "radius": 5000,
+    "radius": 12000,
     "colour": "#ffd9a0"
   },
+  "storms": { "minutes": 9, "seconds": 40 },
   "planets": [
     {
       "id": "haven",
       "name": "Haven",
       "description": "Shallow seas and long summers. Most people in this system were born here.",
-      "position": [26000, 0, 14000],
+      "position": [49400, 0, 26600],
       "kind": "terran",
-      "radius": 2600,
-      "seed": 12
+      "radius": 9000,
+      "seed": 12,
+      "land": {
+        "description": "Warm rain and long grass. The sea is never far away, and neither is somebody who knew your mother.",
+        "wet": 0.35,
+        "rugged": 0.55,
+        "stations": [
+          {
+            "id": "landfall",
+            "name": "Landfall",
+            "faction": "concord-league",
+            "description": "Where the first ship came down. They built the town around it, then on top of it.",
+            "position": [0, 0, 0],
+            "design": "port",
+            "turned": 180,
+            "sells": ["food", "medicine"],
+            "wants": ["machinery", "crystals"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "cloud-rustlers",
+            "name": "Cloud Rustler",
+            "faction": "shoal-crew",
+            "position": [8500, 650, 6500],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-early-arrival",
+            "name": "The Early Arrival",
+            "description": "It landed a week before the others, and somewhat faster.",
+            "position": [-7500, 190, 5200],
+            "turned": 35,
+            "leaning": 12,
+            "cargo": ["machinery", "alloys", "relics"],
+            "credits": 1600,
+            "log": "Descent going well. The captain has asked for the engine to be cut, to save fuel. I have asked the captain how."
+          }
+        ]
+      }
     },
     {
       "id": "cinder",
       "name": "Cinder",
       "description": "The crust splits every few days. Nobody has landed twice.",
-      "position": [-16000, -800, 9000],
+      "position": [-30400, -1500, 17100],
       "kind": "lava",
-      "radius": 1700,
-      "seed": 5
+      "radius": 5500,
+      "seed": 5,
+      "land": {
+        "description": "The ground is mostly on fire. Whoever landed twice did not write about it.",
+        "wet": 0.5,
+        "rugged": 0.7,
+        "raiders": [
+          {
+            "id": "ash-runners",
+            "name": "Ash Runner",
+            "faction": "shoal-crew",
+            "position": [5000, 900, 7000],
+            "count": 4
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-second-landing",
+            "name": "The Second Landing",
+            "description": "So somebody did land twice, after all.",
+            "position": [0, 190, 2500],
+            "turned": 160,
+            "leaning": -9,
+            "cargo": ["titanium", "crystals", "electronics"],
+            "credits": 2600,
+            "log": "First landing, no trouble at all. I do not see what the fuss is about. Will do another tomorrow to be sure."
+          }
+        ]
+      }
     },
     {
       "id": "ochre",
       "name": "Ochre",
       "description": "Dust storms the size of oceans, and the best copper this side of the jump network.",
-      "position": [12000, 1500, -34000],
+      "position": [22800, 2800, -64600],
       "kind": "desert",
-      "radius": 2200,
-      "seed": 33
+      "radius": 7500,
+      "seed": 33,
+      "land": {
+        "description": "Red mesas, and the dust between them. The best copper this side of the jump network is still down here somewhere.",
+        "wet": 0,
+        "rugged": 0.6,
+        "stations": [
+          {
+            "id": "copperhead",
+            "name": "Copperhead",
+            "faction": "deep-drillers",
+            "description": "A mining town. Every roof has been replaced twice, and every street once.",
+            "position": [1500, 0, 1000],
+            "design": "port",
+            "turned": 200,
+            "sells": ["iron", "titanium"],
+            "wants": ["food", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "dust-devils",
+            "name": "Dust Devil",
+            "faction": "shoal-crew",
+            "position": [-9000, 700, 5000],
+            "count": 3
+          }
+        ]
+      }
     },
     {
       "id": "goliath",
       "name": "Goliath",
       "description": "Fuel skimmers work the upper clouds. The rings are what is left of a moon.",
-      "position": [-52000, 3000, -30000],
+      "position": [-98800, 5700, -57000],
       "kind": "gas",
-      "radius": 6500,
+      "radius": 19000,
       "seed": 8,
       "rings": true
     },
@@ -56,24 +156,80 @@
       "id": "rime",
       "name": "Rime",
       "description": "Ice all the way down, or so the only survey claims.",
-      "position": [-61000, 4500, -14000],
+      "position": [-115900, 8600, -26600],
       "kind": "ice",
-      "radius": 1500,
-      "seed": 21
+      "radius": 5000,
+      "seed": 21,
+      "land": {
+        "description": "Ice all the way down. The survey was right about that. It did not mention what is standing on it.",
+        "wet": 0.45,
+        "rugged": 0.65,
+        "ruins": [
+          {
+            "id": "the-cold-king",
+            "name": "The Cold King",
+            "description": "It sits looking at the place where the sun comes up, and has done since there was nobody to ask why.",
+            "design": "colossus",
+            "position": [0, 1330, 3500],
+            "turned": 180,
+            "cargo": ["relics", "crystals", "titanium"],
+            "credits": 3200,
+            "words": "We asked how long we should wait for you. It said it did not mind."
+          }
+        ]
+      }
     }
   ],
   "stations": [
     {
+      "id": "haven-freight",
+      "name": "Haven Freight",
+      "faction": "concord-league",
+      "description": "A cargo hold with a town bolted to the roof. Fly straight in.",
+      "position": [41600, -1500, 9800],
+      "design": "hangar",
+      "turned": 334,
+      "sells": ["machinery", "food"],
+      "wants": ["iron", "silicates", "scrap"]
+    },
+    {
       "id": "concord-station",
       "name": "Concord Station",
+      "faction": "concord-league",
       "description": "The meeting place for every crew in First Light.",
-      "position": [21800, 900, 10400]
+      "position": [38800, 2300, 17500],
+      "sells": ["food", "medicine", "electronics"],
+      "wants": ["iron", "titanium", "helium"]
     },
     {
       "id": "tarn-refinery",
       "name": "Tarn Refinery",
+      "faction": "deep-drillers",
       "description": "Turns Goliath's clouds into fuel, day and night.",
-      "position": [-42000, 3800, -24000]
+      "position": [-78300, 7300, -44700],
+      "design": "refinery",
+      "sells": ["hydrogen", "helium", "alloys"],
+      "wants": ["food", "machinery", "water"]
+    },
+    {
+      "id": "hollow-harbour",
+      "name": "Hollow Harbour",
+      "description": "The only port in the system with a roof. They dig relics out of the walls and never ask whose.",
+      "position": [22000, 3500, 100500],
+      "design": "hangar",
+      "sells": ["relics", "crystals"],
+      "wants": ["food", "medicine", "electronics"]
+    },
+    {
+      "id": "unison",
+      "name": "Unison",
+      "faction": "concord-league",
+      "description": "A city four kilometres long. Every road in First Light was meant to end here, and for once the plan worked. Fly in at either end.",
+      "position": [40000, 8000, 50000],
+      "design": "city",
+      "turned": 205,
+      "sells": ["food", "medicine", "machinery", "titanium"],
+      "wants": ["relics", "crystals", "alloys", "scrap", "helium"]
     }
   ],
   "fields": [
@@ -81,12 +237,25 @@
       "id": "the-shoals",
       "name": "The Shoals",
       "description": "Instruments drift here. Something further out, directly away from the star, is pulling at them.",
-      "position": [44000, -1000, -18000],
+      "position": [83600, -1900, -34200],
       "radius": 4500,
       "count": 420,
       "rockSize": [10, 170],
+      "yields": ["iron", "silicates", "titanium"],
       "colour": "#8d7f72",
       "seed": 404
+    },
+    {
+      "id": "meridian-wreck",
+      "name": "Wreck of the Meridian",
+      "description": "Forty ships in one convoy. The autopilot still calls this open space.",
+      "kind": "debris",
+      "position": [-56000, 9900, -38600],
+      "radius": 2200,
+      "count": 260,
+      "rockSize": [8, 90],
+      "colour": "#8c929c",
+      "seed": 1911
     }
   ],
   "wormholes": [
@@ -94,14 +263,137 @@
       "id": "quiet-door",
       "name": "The Quiet Door",
       "description": "A stable wormhole that appears on no chart. The light coming through it is the wrong colour.",
-      "position": [62000, -4000, -27000],
+      "position": [101600, -4900, -43200],
       "hidden": true,
       "leadsTo": { "system": "lantern-reach", "wormhole": "lantern-door" }
+    },
+    {
+      "id": "short-way",
+      "name": "The Short Way",
+      "description": "Someone welded a marker beside it, then scratched the name off.",
+      "position": [-57000, 2800, 68400],
+      "hidden": true,
+      "leadsTo": { "system": "lantern-reach", "wormhole": "drowned-door" }
+    },
+    {
+      "id": "masons-gate",
+      "name": "The Mason's Gate",
+      "description": "It was here before the star was lit, or so the writing says. Nobody has asked who wrote it.",
+      "position": [78000, -16000, 84000],
+      "leadsTo": { "system": "the-hush", "wormhole": "hushed-gate" },
+      "gate": { "key": "masons-key", "hint": "Carved beside the seal: two figures back to back in one ship, and a key between them." }
+    },
+    {
+      "id": "garden-door",
+      "name": "The Garden Door",
+      "description": "It smells of apples. Sensors insist that this is impossible, and then ask if anybody else is hungry.",
+      "position": [6000, 4000, 58000],
+      "leadsTo": { "system": "the-orchard", "wormhole": "green-door" }
+    },
+    {
+      "id": "spare-door",
+      "name": "The Spare Door",
+      "description": "Built in case of visitors. It has a lamp over it, and somebody keeps changing the bulb.",
+      "position": [-84000, 0, 6000]
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-veil",
+      "name": "The Veil",
+      "description": "A drift of charged gas. Warp drives die in it, and so does every targeting lock.",
+      "position": [72200, 6600, 6600],
+      "radius": 4500,
+      "colour": "#d9508f",
+      "seed": 12
+    }
+  ],
+  "spheres": [
+    {
+      "id": "the-hollow",
+      "name": "The Hollow",
+      "description": "Somebody built a shell around a small star, left three doors in it, and went away. It is warm inside.",
+      "position": [16000, 9000, 104000],
+      "radius": 15000,
+      "colour": "#8d8a86",
+      "doors": [
+        { "towards": [0.25, 0.05, -1], "radius": 2200 },
+        { "towards": [-1, 0.2, 0.35], "radius": 1700 },
+        { "towards": [0.5, 0.75, 0.8], "radius": 1700 }
+      ],
+      "core": {
+        "id": "ember",
+        "name": "Ember",
+        "description": "Small, red and very old. The shell has kept its warmth in for longer than anyone can date.",
+        "radius": 2400,
+        "colour": "#ffb070"
+      }
+    }
+  ],
+  "freighters": [
+    {
+      "id": "the-fat-magpie",
+      "name": "The Fat Magpie",
+      "faction": "shoal-crew",
+      "description": "A raider cargo ship with six turrets and a hold full of other people's goods.",
+      "route": [[22000, 6000, 30000], [52000, 12000, -14000]],
+      "cargo": ["alloys", "machinery", "crystals", "electronics"]
+    }
+  ],
+  "rings": [
+    {
+      "id": "the-kind-halo",
+      "name": "The Kind Halo",
+      "description": "A robot older than the colony. It dislikes bullies, and it has excellent aim.",
+      "position": [46500, 4500, 8000],
+      "mood": "friendly",
+      "towards": [0.5, -0.4, -0.9]
+    },
+    {
+      "id": "the-grudge",
+      "name": "The Grudge",
+      "description": "A robot ring that has never forgiven anyone for anything.",
+      "position": [-44000, 3000, 34000],
+      "mood": "hostile",
+      "towards": [-0.4, 0, 1]
     }
   ],
   "raiders": [
-    { "id": "lone-raider", "name": "Lone Raider", "position": [30400, 200, -1400], "count": 1 },
-    { "id": "shoal-runners", "name": "Shoal Runners", "position": [38500, -300, -14000], "count": 2 },
-    { "id": "ring-wolves", "name": "Ring Wolves", "position": [-40500, 8500, -34000], "count": 3 }
+    { "id": "doorkeepers", "name": "Doorkeeper", "position": [-2100, 15600, 110300], "count": 2 },
+    { "id": "lone-raider", "name": "Lone Raider", "position": [49300, 1400, 2900], "count": 1 },
+    { "id": "shoal-runners", "name": "Shoal Runners", "faction": "shoal-crew", "position": [78100, -1200, -30200], "count": 2 },
+    { "id": "ring-wolves", "name": "Ring Wolves", "faction": "shoal-crew", "position": [-76000, 16600, -64900], "count": 3 },
+    { "id": "league-patrol", "name": "League Patrol", "faction": "concord-league", "position": [56000, 12000, -2000], "count": 3, "route": [[56000, 12000, -2000], [68000, 6000, -18000], [70000, 5000, -40000], [50000, 9000, -20000]] },
+    { "id": "drillers-watch", "name": "Driller Escort", "faction": "deep-drillers", "position": [-70000, 12000, -30000], "count": 2, "route": [[-70000, 12000, -30000], [-88000, 14000, -28000], [-72000, 24000, -62000], [-60000, 10000, -52000]] }
+  ],
+  "comets": [
+    {
+      "id": "old-faithless",
+      "name": "Old Faithless",
+      "description": "Leaves every few minutes swearing never to return. It has been back forty thousand times.",
+      "position": [-9300, 4900, -34200],
+      "towards": [0.97, 0.26, -0.26],
+      "furthest": 103000,
+      "minutes": 13,
+      "startsAt": 0.08,
+      "radius": 420,
+      "tail": 14000,
+      "colour": "#7fd0ff",
+      "yields": ["water", "crystals", "helium"],
+      "seed": 77
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-long-patience",
+      "name": "The Long Patience",
+      "description": "A colony ship that never arrived. Nobody has found the rest of her crew.",
+      "position": [-38000, -12000, -92000],
+      "turned": 30,
+      "leaning": 12,
+      "cargo": ["alloys", "electronics", "relics"],
+      "credits": 1500,
+      "log": "Day 2,190. Goliath is no closer. I have told the children that we meant to stop here, and that the lights outside are other ships."
+    }
   ]
 }

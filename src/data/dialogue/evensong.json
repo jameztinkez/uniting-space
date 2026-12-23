@@ -1,0 +1,216 @@
+{
+  "formatVersion": 1,
+  "system": "evensong",
+  "theme": "Being made welcome somewhere new.",
+  "author": "Claude",
+  "people": [
+    { "id": "ada", "name": "Ada Lindgren", "role": "Says that she came through the gate first", "station": "the-porch" },
+    { "id": "tobias", "name": "Tobias Crane", "role": "Says that he came through the gate first", "station": "the-porch" },
+    { "id": "hush", "name": "Sister Hush", "role": "Looks after the candles", "station": "candle-end" },
+    { "id": "rafe", "name": "Rafe Quill", "role": "The professor's nephew. Waters the trees", "station": "the-watering-can" }
+  ],
+  "conversations": [
+    {
+      "id": "ada-first",
+      "who": "ada",
+      "about": "Who was first?",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I want you to know that I was the first person ever to come through that gate. Tobias will tell you that it was him, but he was behind me, holding the lamp.",
+          "choices": [{"says": "What did you find here?", "then": "see"}, {"says": "I'm not taking sides."}]
+        },
+        {
+          "id": "see",
+          "says": "A long table, laid for dinner. There were forty places, and hot tea in the cups. There were exactly forty of us, and we hadn't told anybody that we were coming.",
+          "choices": [{"says": "Somebody was expecting you?", "then": "warm"}, {"says": "I hope you said thank you."}]
+        },
+        {
+          "id": "warm",
+          "says": "It looked that way. It was the strangest moment of my life. That's when Tobias dropped the lamp and screamed. He'll say that was me.",
+          "choices": [{"says": "I won't mention it."}]
+        }
+      ]
+    },
+    {
+      "id": "tobias-first",
+      "who": "tobias",
+      "about": "Who was first?",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You're talking to the first person who ever came through that gate. I don't like to boast about it. I've only had a small sign made.",
+          "choices": [{"says": "Ada says that she was first.", "then": "ada"}, {"says": "Congratulations."}]
+        },
+        {
+          "id": "ada",
+          "says": "Ada was a very close second. We've each written a book about it. Hers is longer, but mine has pictures.",
+          "choices": [{"says": "Does it really matter who was first?", "then": "matter"}, {"says": "I'd like to see the pictures."}]
+        },
+        {
+          "id": "matter",
+          "says": "Not at all, but please don't tell Ada. We've been arguing with each other for eleven years, and it's the best part of my day. If you want some peace and quiet, visit Sister Hush at Candle End. It's inside the big sphere, so you'll have to fly in through the door.",
+          "choices": [{"says": "You two are lovely."}]
+        }
+      ]
+    },
+    {
+      "id": "hush-whisper",
+      "who": "hush",
+      "about": "Why everybody whispers",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hello. It's nice to see a new face.",
+          "choices": [{"says": "Why is everybody whispering?", "then": "why"}, {"says": "Hello. Why are you whispering?", "then": "why"}]
+        },
+        {
+          "id": "why",
+          "says": "Nobody told us to. It's just so big and quiet in here that it feels rude to shout. I sneezed last week, and I apologised to the whole room.",
+          "choices": [{"says": "Who lit all the lights?", "then": "who"}, {"says": "I see what you mean."}]
+        },
+        {
+          "id": "who",
+          "says": "The people who lived here. They left them on when they went away. They also left a stone book, out past the sphere, with the name of everyone who ever visited. The last page is empty, and there's a chisel next to it.",
+          "choices": [{"says": "Maybe the page is for you.", "then": "meant"}, {"says": "I wouldn't know what to write."}]
+        },
+        {
+          "id": "meant",
+          "says": "We've thought about that. But we've been here for a year, and nobody wants to be the one who makes a spelling mistake.",
+          "choices": [{"says": "I can understand that. Goodnight, Sister."}]
+        }
+      ]
+    },
+    {
+      "id": "rafe-tap",
+      "who": "rafe",
+      "about": "Watering the trees",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My uncle sent me here. He's a famous professor, and he said that it would be an adventure. I water the trees. That's it. I turn a tap on in the morning, and I turn it off at night.",
+          "choices": [{"says": "Do the trees need it?", "then": "need"}, {"says": "Somebody has to do it."}]
+        },
+        {
+          "id": "need",
+          "says": "That's the odd thing. When I get up in the morning, they're already wet. Somebody else is watering them at night. I haven't told the others, in case they don't need me any more.",
+          "choices": [{"says": "Who do you think it is?", "then": "think"}, {"says": "Have you stayed up to see who it is?", "then": "stay"}]
+        },
+        {
+          "id": "think",
+          "says": "I think the people who planted them are still here, and they're too polite to tell me that I'm doing it wrong.",
+          "choices": [{"says": "I'm sure you're doing fine."}]
+        },
+        {
+          "id": "stay",
+          "says": "I tried once, but I fell asleep under a tree. When I woke up, there was a blanket over me, and it wasn't one of ours.",
+          "choices": [{"says": "Then I think they like you."}]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-empty-seat",
+      "name": "The Empty Seat",
+      "description": "A place has been laid at the end of a row of trees, with a warm cup in front of it. Sister Hush thinks that it's for you.",
+      "needs": { "after": "the-hush/one-star-too-many" },
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Sister Hush why she wanted to see you",
+          "do": "talk",
+          "who": "hush",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It's you! You're the pilot who found out about the old lamp at Lantern Station. Professor Quill wrote to us about it. Do you have a minute? I think I've found out something important.",
+              "choices": [{"says": "What is it?", "then": "what"}, {"says": "Sorry, I can't stay."}]
+            },
+            {
+              "id": "what",
+              "says": "That old engine you were given came from here. The people who lived here put it under the lamp, so that somebody could follow it back to them. Then they came home and laid the table. We thought that the table was for us. But we didn't follow the engine. You did.",
+              "choices": [{"says": "So they were waiting for me?", "then": "who"}]
+            },
+            {
+              "id": "who",
+              "says": "I think so. For you, or for anyone who was curious enough to come and find them. There's a stone figure sitting at the end of a row of trees, on the planet Compline. The seat next to it is empty. Will you go and see it?",
+              "choices": [{"says": "I'll go.", "leads": "next"}, {"says": "I'm not ready yet."}]
+            }
+          ]
+        },
+        { "id": "host", "task": "Go and see The Host, on Compline", "do": "go", "to": "the-host" },
+        {
+          "id": "rafe",
+          "task": "Ask Rafe Quill, at The Watering Can, what he has seen",
+          "do": "talk",
+          "who": "rafe",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did you see the cup in front of the empty seat? I put tea in it every evening. It started as a joke. But every morning the cup is empty, and it has been washed.",
+              "choices": [{"says": "Who drinks it?", "then": "whom"}]
+            },
+            {
+              "id": "whom",
+              "says": "I don't know. I left a note once that said, who are you? The next morning somebody had written underneath, tell us about yourself first. I didn't know what to say. I only turn a tap on and off.",
+              "choices": [{"says": "What do you think they want to hear?", "then": "write"}]
+            },
+            {
+              "id": "write",
+              "says": "I think they'd like to hear your story. How you found the lamp, how you got here, and who you met on the way. They've waited a very long time for somebody to come. There's that stone book with the empty page. You could write it there.",
+              "choices": [{"says": "That's a good idea. I'll do it.", "leads": "next"}]
+            }
+          ]
+        },
+        { "id": "book", "task": "Go to The Guest Book", "do": "go", "to": "the-guest-book" },
+        {
+          "id": "unsung",
+          "task": "The Unsung have followed you, looking for treasure. Shoot down 4 of them",
+          "do": "defeat",
+          "count": 4,
+          "faction": "unsung",
+          "reward": { "credits": 1600, "standing": [{"faction": "the-scholars", "by": 6}] }
+        },
+        {
+          "id": "end",
+          "task": "Tell Sister Hush what you wrote",
+          "reward": { "finery": "constellation", "credits": 4000, "standing": [{"faction": "the-scholars", "by": 25}] },
+          "do": "talk",
+          "who": "hush",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You've got stone dust all over your hands! So you did it. You wrote in the book. Can I ask what you put?",
+              "choices": [
+                { "says": "The names of everyone who helped me.", "then": "names" },
+                { "says": "I said thank you for waiting.", "then": "thank" },
+                { "says": "I wrote, Professor Quill was wrong about everything.", "then": "theory" }
+              ]
+            },
+            {
+              "id": "names",
+              "says": "That's lovely. I don't think they ever cared about who came first. I think they'd want to know about all of you.",
+              "choices": [{"says": "What happens now?", "then": "now"}]
+            },
+            {
+              "id": "thank",
+              "says": "That's just right. They waited for sixty thousand years. It's about time somebody thanked them for it.",
+              "choices": [{"says": "What happens now?", "then": "now"}]
+            },
+            {
+              "id": "theory",
+              "says": "He'll be furious! And then he'll tell everybody that he's in the book. It'll be the best day of his life.",
+              "choices": [{"says": "What happens now?", "then": "now"}]
+            },
+            {
+              "id": "now",
+              "says": "Come and look. There's a new page in the book, and it wasn't there yesterday. And these were on the empty seat this morning, with your name on them. They're little lights, one for every star that you passed on your way here. I think it means that you can come back whenever you like.",
+              "choices": [{"says": "I will. Thank you, Sister.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,20 +3,19 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, clamp, length, normalize } from '../sim/math';
 import { createRng } from '../sim/rng';
 import type { SystemDef } from '../sim/system';
-import type { Pixels } from './painting';
-import { sphereTexture } from './textures';
 
 /** Stars and nebula that never get closer. Returns the meshes so they can be drawn first. */
-export const buildSky = (scene: Scene, sky: SystemDef['sky'], nebula: Pixels, pixelRatio: number): Mesh[] => {
+export const buildSky = (scene: Scene, sky: SystemDef['sky'], nebula: Texture, pixelRatio: number): Mesh[] => {
   const dome = CreateSphere('nebula', { diameter: 2000, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
   const domeMaterial = new StandardMaterial('nebula', scene);
-  domeMaterial.emissiveTexture = sphereTexture(scene, nebula);
+  domeMaterial.emissiveTexture = nebula;
   domeMaterial.disableLighting = true;
   domeMaterial.disableDepthWrite = true;
   dome.material = domeMaterial;
@@ -67,10 +66,10 @@ export class Dust {
   private readonly positions = new Float32Array(DUST_COUNT * 6);
   private readonly colors = new Float32Array(DUST_COUNT * 8);
 
-  constructor(scene: Scene) {
-    const rng = createRng(99);
+  constructor(scene: Scene, name = 'dust', private readonly tint = [0.85, 0.88, 1]) {
+    const rng = createRng(99 + name.length);
     this.specks = Float32Array.from({ length: DUST_COUNT * 3 }, () => (rng() * 2 - 1) * DUST_RANGE);
-    this.mesh = new Mesh('dust', scene);
+    this.mesh = new Mesh(name, scene);
     const data = new VertexData();
     data.positions = this.positions;
     data.colors = this.colors;
@@ -78,7 +77,7 @@ export class Dust {
     data.applyToMesh(this.mesh, true);
     this.mesh.hasVertexAlpha = true;
     this.mesh.alwaysSelectAsActiveMesh = true;
-    const material = new StandardMaterial('dust', scene);
+    const material = new StandardMaterial(name, scene);
     material.emissiveColor = Color3.White();
     material.disableLighting = true;
     material.useLogarithmicDepth = true;
@@ -88,11 +87,14 @@ export class Dust {
   }
 
   /** `moved` is how far the ship travelled since the last frame. */
-  update(moved: Vec3, velocity: Vec3): void {
+  update(moved: Vec3, velocity: Vec3, presence = 1): void {
+    this.mesh.setEnabled(presence > 0);
+    if (presence <= 0) return;
+    const [red, green, blue] = this.tint as [number, number, number];
     const speed = length(velocity);
     const streak = clamp(speed * 0.028, 0.7, 150);
     const direction = speed > 0.01 ? normalize(velocity) : { x: 0, y: 0, z: 1 };
-    const brightness = clamp(0.35 + speed / 700, 0.35, 0.95);
+    const brightness = clamp(0.35 + speed / 700, 0.35, 0.95) * presence;
     const step = [moved.x, moved.y, moved.z];
     const tail = [direction.x * streak, direction.y * streak, direction.z * streak];
     for (let i = 0; i < DUST_COUNT; i++) {
@@ -109,7 +111,7 @@ export class Dust {
       }
       // Fade out at the edge of the box so specks never pop when they wrap round.
       const alpha = clamp(1.15 - Math.sqrt(far) / DUST_RANGE, 0, 1) * brightness;
-      this.colors.set([0.85, 0.88, 1, alpha, 0.85, 0.88, 1, alpha * 0.2], i * 8);
+      this.colors.set([red, green, blue, alpha, red, green, blue, alpha * 0.2], i * 8);
     }
     this.mesh.updateVerticesData(VertexBuffer.PositionKind, this.positions);
     this.mesh.updateVerticesData(VertexBuffer.ColorKind, this.colors);

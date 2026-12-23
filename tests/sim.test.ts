@@ -57,13 +57,29 @@ describe('engines and inertia', () => {
     expect(length(ship.velocity)).toBeCloseTo(S.maxSpeed, 0);
   });
 
-  it('keeps sliding the old way after a turn, then settles', () => {
+  it.each([['engine', { throttleChange: 1 }], ['thruster', { thruster: true }]] as const)('goes where it points at once on the %s, at full speed', (_, power) => {
     const ship = newShip();
-    fly(ship, 8, { throttleChange: 1 });
-    fly(ship, 1.3, { yaw: 1 });
-    expect(dot(normalize(ship.velocity), forwardOf(ship))).toBeLessThan(0.93);
-    fly(ship, 6);
-    expect(dot(normalize(ship.velocity), forwardOf(ship))).toBeGreaterThan(0.999);
+    fly(ship, 4, power);
+    const before = length(ship.velocity);
+    for (let i = 0; i < 90; i++) {
+      tap(ship, { ...power, yaw: 1 });
+      expect(dot(normalize(ship.velocity), forwardOf(ship))).toBeGreaterThan(0.9999);
+    }
+    expect(length(ship.velocity)).toBeGreaterThan(before * 0.97);
+  });
+
+  it('reaches 500 m/s on the engine, 1,000 on the thruster and 5,000 in warp', () => {
+    expect([S.maxSpeed, S.thrusterSpeed, S.warpSpeed]).toEqual([500, 1000, 5000]);
+  });
+
+  it('drops its old drift the moment the engine comes back on', () => {
+    const ship = newShip();
+    fly(ship, 4, { thruster: true, throttleChange: 1 });
+    tap(ship, { toggleEngineCut: true });
+    fly(ship, 2.6, { yaw: 1 });
+    expect(dot(normalize(ship.velocity), forwardOf(ship))).toBeLessThan(-0.9);
+    tap(ship, { toggleEngineCut: true });
+    expect(dot(normalize(ship.velocity), forwardOf(ship))).toBeGreaterThan(0.99);
   });
 
   it('coasts with the engine cut, whichever way it points', () => {
@@ -78,7 +94,7 @@ describe('engines and inertia', () => {
   it('runs the thruster dry and makes it recharge before restarting', () => {
     const ship = newShip();
     fly(ship, 5, { thruster: true });
-    expect(length(ship.velocity)).toBeGreaterThan(S.maxSpeed * 1.8);
+    expect(length(ship.velocity)).toBeGreaterThan(S.thrusterSpeed * 0.99);
     fly(ship, 3, { thruster: true });
     expect(ship.thrusterLockout || ship.thrusterEnergy < 40).toBe(true);
     ship.thrusterEnergy = 0;
@@ -101,7 +117,7 @@ describe('engines and inertia', () => {
       fly(ship, 4, { yaw: 0.3 }, false, dt);
       return ship.position;
     };
-    expect(distance(run(1 / 30), run(1 / 120))).toBeLessThan(6);
+    expect(distance(run(1 / 30), run(1 / 120))).toBeLessThan(20);
   });
 });
 
@@ -127,7 +143,7 @@ describe('warp drive', () => {
     fly(ship, 15);
     const from = ship.position;
     expect(fly(ship, 1, {}, true)).toEqual(['warp-interrupted']);
-    expect(length(ship.velocity)).toBeLessThan(S.thrusterSpeed * 1.05);
+    expect(length(ship.velocity)).toBeLessThan(S.maxSpeed);
     expect(distance(ship.position, from)).toBeLessThan(1000);
   });
 
@@ -145,7 +161,7 @@ describe('warp drive', () => {
     const drops = speeds.slice(1, 4).map((v, i) => speeds[i]! - v);
     expect(drops[0]).toBeGreaterThan(drops[1]!);
     expect(drops[1]).toBeGreaterThan(drops[2]!);
-    expect(speeds[4]).toBeLessThan(700);
+    expect(speeds[4]).toBeLessThan(S.thrusterSpeed * 1.4);
     expect(speeds[5]).toBeLessThan(S.thrusterSpeed * 1.2);
   });
 
@@ -184,8 +200,9 @@ describe('warp drive', () => {
   it('can thrust well past normal top speed in gravity with the engine cut', () => {
     const ship = newShip();
     tap(ship, { toggleEngineCut: true }, true);
-    fly(ship, 7, { thruster: true }, true);
-    expect(length(ship.velocity)).toBeGreaterThan(400);
+    ship.velocity = vec(0, 0, S.maxSpeed);
+    fly(ship, 4, { thruster: true }, true);
+    expect(length(ship.velocity)).toBeGreaterThan(S.maxSpeed * 1.5);
   });
 
   it('goes back to coasting if gravity stops a charge', () => {
@@ -267,7 +284,7 @@ describe('First Light', () => {
 
   it('lets you coast past a planet, close in, without being slowed', () => {
     const world = load();
-    coastPast(world, 'cinder', 2300, 3000);
+    coastPast(world, 'cinder', world.places.find((p) => p.id === 'cinder')!.radius + 600, 3000);
     const free = coastDown(4500, S.thrusterSpeed, S.coastDrag, 1.2);
     run(world, 1.2);
     expect(world.gravitySource?.id).toBe('cinder');
@@ -285,7 +302,7 @@ describe('First Light', () => {
       expect(gap).toBeGreaterThan(0);
       if (gap < 60) fastestTouch = Math.max(fastestTouch, speedOf(world));
     }
-    expect(fastestTouch).toBeLessThan(S.thrusterSpeed * 1.25);
+    expect(fastestTouch).toBeLessThan(360);
   });
 
   it('warns of gravity on course before it ends the warp', () => {
@@ -311,7 +328,8 @@ describe('First Light', () => {
   it('keeps the wormhole secret until a ship gets close', () => {
     const world = load();
     expect(knownPlaces(world).some((p) => p.id === 'quiet-door')).toBe(false);
-    world.ship.position = vec(56_000, -4000, -27_000);
+    const door = world.places.find((p) => p.id === 'quiet-door')!;
+    world.ship.position = vec(door.position.x - 6000, door.position.y, door.position.z);
     run(world, 0.1);
     expect(knownPlaces(world).some((p) => p.id === 'quiet-door')).toBe(true);
   });

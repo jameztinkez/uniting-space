@@ -1,0 +1,325 @@
+{
+  "formatVersion": 1,
+  "id": "the-quarrel",
+  "name": "The Quarrel",
+  "author": "Uniting Space",
+  "description": "Two families, one war, and nobody left who remembers how it began.",
+  "theme": "roman",
+  "sky": { "colour": "#7a2338", "glow": "#8a6a3a", "seed": 1337 },
+  "spawn": {
+    "position": [1500, 4500, -48500],
+    "facing": "the-long-table"
+  },
+  "star": {
+    "id": "grievance",
+    "name": "Grievance",
+    "description": "It has been red for as long as they have been fighting. They blame each other for that as well.",
+    "position": [0, 0, 0],
+    "radius": 14000,
+    "colour": "#ff6f4d"
+  },
+  "storms": { "minutes": 10, "seconds": 40 },
+  "factions": [
+    {
+      "id": "house-amaranth",
+      "name": "House Amaranth",
+      "description": "They are quite sure that the other side started it.",
+      "colour": "#f0588f",
+      "starts": 0,
+      "theme": "roman",
+      "home": true,
+      "ships": "Amaranth Legion",
+      "rivals": ["house-verdigris", "picked-clean"]
+    },
+    {
+      "id": "house-verdigris",
+      "name": "House Verdigris",
+      "description": "They are quite sure that the other side started it.",
+      "colour": "#3fcfb8",
+      "starts": 0,
+      "theme": "roman",
+      "home": true,
+      "ships": "Verdigris Legion",
+      "rivals": ["house-amaranth", "picked-clean"]
+    },
+    {
+      "id": "picked-clean",
+      "name": "The Picked Clean",
+      "description": "They follow the war about, and tidy up after it.",
+      "colour": "#b8ae8c",
+      "starts": -60,
+      "theme": "roman",
+      "home": true,
+      "ships": "Picked Clean"
+    }
+  ],
+  "planets": [
+    {
+      "id": "casus",
+      "name": "Casus",
+      "description": "House Amaranth holds the north. House Verdigris says that it holds the north.",
+      "position": [-62000, 2000, -40000],
+      "kind": "desert",
+      "radius": 8200,
+      "seed": 1914,
+      "land": {
+        "description": "Trenches as wide as rivers, and rivers that used to be trenches.",
+        "wet": 0,
+        "rugged": 0.55,
+        "stations": [
+          {
+            "id": "high-ground",
+            "name": "The High Ground",
+            "description": "House Amaranth has it. It is quite proud of that.",
+            "position": [0, 0, 0],
+            "faction": "house-amaranth",
+            "design": "port",
+            "turned": 180,
+            "sells": ["iron", "machinery"],
+            "wants": ["food", "medicine"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "gleaners",
+            "name": "Gleaner",
+            "faction": "picked-clean",
+            "position": [8000, 800, 7500],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-olive-branch",
+            "name": "The Olive Branch",
+            "description": "It was bringing a peace treaty. Both sides shot at it.",
+            "position": [-7000, 190, 5500],
+            "turned": 80,
+            "leaning": 15,
+            "cargo": ["relics", "medicine", "electronics"],
+            "credits": 2600,
+            "log": "They are both firing at us, which I think is a good sign. It is the first thing they have agreed on for years."
+          }
+        ]
+      }
+    },
+    {
+      "id": "belli",
+      "name": "Belli",
+      "description": "Green hills, blue lakes, and very well guarded.",
+      "position": [64000, -1500, 43000],
+      "kind": "terran",
+      "radius": 7600,
+      "seed": 1918,
+      "land": {
+        "description": "Soft hills with guns on them. The sheep have learnt which way to run.",
+        "wet": 0.35,
+        "rugged": 0.5,
+        "stations": [
+          {
+            "id": "the-moral-high-ground",
+            "name": "Moral High Ground",
+            "description": "House Verdigris has it. You will be told so.",
+            "position": [0, 0, 0],
+            "faction": "house-verdigris",
+            "design": "port",
+            "turned": 190,
+            "sells": ["food", "medicine"],
+            "wants": ["machinery", "titanium"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "crows",
+            "name": "Crow",
+            "faction": "picked-clean",
+            "position": [-8000, 800, 7000],
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "truce",
+      "name": "Truce",
+      "description": "It is very small, and nobody has fought over it yet.",
+      "position": [-6000, 3000, -91000],
+      "kind": "ice",
+      "radius": 3200,
+      "seed": 11
+    },
+    {
+      "id": "the-spoils",
+      "name": "The Spoils",
+      "description": "Whoever wins gets it. It would rather they did not.",
+      "position": [66000, -8000, -83000],
+      "kind": "gas",
+      "radius": 17000,
+      "seed": 1648,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-long-table",
+      "name": "The Long Table",
+      "description": "The only place where both sides will sit down. They sit at opposite ends.",
+      "position": [3000, 4000, -53000],
+      "design": "wheel",
+      "sells": ["food", "electronics", "water"],
+      "wants": ["relics", "alloys", "scrap"]
+    },
+    {
+      "id": "amaranth-hold",
+      "name": "Amaranth Hold",
+      "description": "Everything in it is red, including the bill.",
+      "position": [-48000, 6000, -20000],
+      "faction": "house-amaranth",
+      "design": "forum",
+      "turned": 110,
+      "sells": ["machinery", "titanium"],
+      "wants": ["food", "medicine", "hydrogen"]
+    },
+    {
+      "id": "verdigris-hold",
+      "name": "Verdigris Hold",
+      "description": "Everything in it is green, apart from the fruit.",
+      "position": [52000, 3000, 27000],
+      "faction": "house-verdigris",
+      "design": "forum",
+      "turned": 240,
+      "sells": ["medicine", "food"],
+      "wants": ["machinery", "alloys", "electronics"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-front-line",
+      "name": "The Front Line",
+      "description": "It has moved four hundred metres in ninety years. There is not a whole ship in it.",
+      "position": [6000, 2000, 58000],
+      "kind": "debris",
+      "radius": 6000,
+      "count": 480,
+      "rockSize": [8, 70],
+      "yields": ["scrap", "alloys", "electronics"],
+      "colour": "#9a8a86",
+      "seed": 1916
+    },
+    {
+      "id": "no-mans-land",
+      "name": "No Man's Land",
+      "description": "Both sides mine it. Not that sort of mine. Well, both sorts.",
+      "position": [-28000, -3000, 48000],
+      "radius": 4600,
+      "count": 400,
+      "rockSize": [14, 120],
+      "yields": ["titanium", "iron", "crystals"],
+      "colour": "#8f7a72",
+      "seed": 1917
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "west-door",
+      "name": "The West Door",
+      "description": "House Amaranth charges a toll to use it. House Verdigris charges another to have used it.",
+      "position": [-97000, 3000, 6000],
+      "leadsTo": { "system": "the-foundry", "wormhole": "picket-door" }
+    },
+    {
+      "id": "east-door",
+      "name": "The East Door",
+      "description": "There is a queue on both sides, for different reasons.",
+      "position": [98000, 2000, -14000],
+      "leadsTo": { "system": "the-menagerie", "wormhole": "service-door" }
+    },
+    {
+      "id": "neutral-door",
+      "name": "The Neutral Door",
+      "description": "Both sides have agreed not to argue about it, which took nine years.",
+      "position": [-96300, 0, -85200]
+    }
+  ],
+  "raiders": [
+    {
+      "id": "ragpickers",
+      "name": "Picked Clean",
+      "faction": "picked-clean",
+      "position": [-21000, 1000, 44000],
+      "count": 3
+    },
+    {
+      "id": "magpies",
+      "name": "Picked Clean",
+      "faction": "picked-clean",
+      "position": [22000, 9000, -88000],
+      "count": 2
+    },
+    {
+      "id": "amaranth-guard",
+      "name": "Amaranth Guard",
+      "faction": "house-amaranth",
+      "position": [-40000, 18000, -30000],
+      "count": 3,
+      "route": [
+        [-40000, 18000, -30000],
+        [-10000, 19000, -34000],
+        [20000, 20000, -28000],
+        [-10000, 24000, -10000]
+      ]
+    },
+    {
+      "id": "verdigris-guard",
+      "name": "Verdigris Guard",
+      "faction": "house-verdigris",
+      "position": [44000, 17000, 14000],
+      "count": 3,
+      "route": [
+        [44000, 17000, 14000],
+        [30000, 18000, -24000],
+        [4000, 18000, -38000],
+        [20000, 24000, 0]
+      ]
+    }
+  ],
+  "freighters": [
+    {
+      "id": "war-profits",
+      "name": "War Profits",
+      "description": "It sells to both sides. It is the only thing they have in common.",
+      "faction": "picked-clean",
+      "route": [
+        [30000, -16000, -30000],
+        [-30000, -16000, -30000],
+        [-30000, -18000, 24000],
+        [34000, -18000, 20000]
+      ],
+      "cargo": ["alloys", "machinery", "electronics", "medicine"]
+    }
+  ],
+  "fortresses": [
+    {
+      "id": "the-last-word",
+      "name": "The Last Word",
+      "description": "Each side built half of it, by accident. Now it belongs to nobody, and fires on everybody.",
+      "position": [-52000, -12000, 96000],
+      "turned": 150,
+      "bounty": 11000,
+      "cargo": ["electronics", "relics", "alloys", "titanium", "machinery"]
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-first-shot",
+      "name": "The First Shot",
+      "description": "It was here before the war. In a way it was here just before the war.",
+      "position": [26000, -14000, 88000],
+      "turned": -100,
+      "leaning": 18,
+      "cargo": ["electronics", "alloys", "relics"],
+      "credits": 2900,
+      "log": "Weapons test, a small one. Nobody will notice. There is only a wedding on."
+    }
+  ]
+}

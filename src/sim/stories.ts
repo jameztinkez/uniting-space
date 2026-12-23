@@ -1,0 +1,225 @@
+import { FROM } from './standing';
+import { changeStanding, factionOf, standingWith } from './factions';
+import { changeRelation } from './relations';
+import { GOODS, adjustHold, holdSpace } from './goods';
+import { distance } from './math';
+import { FINERY, PARTS } from './parts';
+import { type ChoiceDef, type ConversationDef, type NodeDef, type PersonDef, type RewardDef, type StepDef, type StoryDef, readRef } from './story-file';
+import type { SystemDef } from './system';
+import { type Place, type World, type WorldEvent, knownPlaces } from './world';
+
+/** How far along one pilot is with one story. */
+export interface Thread {
+  step: string;
+  /** For steps with something to count. */
+  count: number;
+  done: boolean;
+}
+
+/** A story, and the system it belongs to. */
+export interface Tale {
+  key: string;
+  system: SystemDef;
+  def: StoryDef;
+}
+
+/** Something a person at a station has to say. */
+export type Topic =
+  | { kind: 'story'; person: PersonDef; tale: Tale; step: StepDef; isNew: boolean }
+  | { kind: 'chat'; person: PersonDef; conversation: ConversationDef; key: string };
+
+/** Where the pilot is for the purposes of a story: on a planet still counts as being in its system. */
+export const systemOf = (world: World): string => world.def.ground?.system ?? world.def.id;
+
+export const talesOf = (systems: Iterable<SystemDef>): Tale[] =>
+  [...systems].flatMap((system) => system.stories.map((def) => ({ key: `${system.id}/${def.id}`, system, def })));
+
+const threadOf = (world: World, tale: Tale): Thread | undefined => world.pilot.stories[tale.key];
+
+/** The step the pilot is on, or null if the story is not under way. A step may have gone since if the story was rewritten. */
+export const stepNow = (world: World, tale: Tale): StepDef | null => {
+  const thread = threadOf(world, tale);
+  return thread && !thread.done ? tale.def.steps.find((s) => s.id === thread.step) ?? tale.def.steps[1]! : null;
+};
+
+export const activeTales = (world: World): Tale[] => world.tales.filter((tale) => stepNow(world, tale) !== null);
+
+const isOnOffer = (world: World, tale: Tale): boolean => {
+  if (threadOf(world, tale)) return false;
+  const { after, standing } = tale.def.needs ?? {};
+  if (after) {
+    const { system, id } = readRef(after, tale.system.id);
+    if (!world.pilot.stories[`${system}/${id}`]?.done) return false;
+  }
+  const faction = standing && tale.system.factions.find((f) => f.id === standing.faction);
+  return !faction || standingWith(world, faction) >= FROM[standing!.level];
+};
+
+/** The person a step is about, wherever they are. */
+export const personIn = (world: World, tale: Tale, step: StepDef): { system: string; person: PersonDef } | null => {
+  if (step.do !== 'talk' && step.do !== 'bring') return null;
+  const { system, id } = readRef(step.who, tale.system.id);
+  const person = world.network.find((s) => s.id === system)?.people.find((p) => p.id === id);
+  return person ? { system, person } : null;
+};
+
+const isAt = (world: World, station: string, found: { system: string; person: PersonDef } | null): found is { system: string; person: PersonDef } =>
+  found !== null && found.system === systemOf(world) && found.person.station === station;
+
+/** Everyone at a station with something to say, and what it is. Stories come before small talk. */
+export const topicsAt = (world: World, station: string): Topic[] => {
+  const topics: Topic[] = [];
+  for (const tale of world.tales) {
+    const step = stepNow(world, tale);
+    const at = step ?? (isOnOffer(world, tale) ? tale.def.steps[0]! : null);
+    const found = at && personIn(world, tale, at);
+    if (at && isAt(world, station, found)) topics.push({ kind: 'story', person: found.person, tale, step: at, isNew: step === null });
+  }
+  const here = systemOf(world);
+  for (const person of world.def.people.filter((p) => p.station === station)) {
+    const all = world.def.conversations.filter((c) => c.who === person.id).map((conversation) => ({ conversation, key: `${here}/${conversation.id}` }));
+    // Something new if there is anything, or else whatever they said longest ago.
+    const next = all.find(({ key }) => !world.pilot.heard.includes(key)) ?? all.sort((a, b) => world.pilot.heard.lastIndexOf(a.key) - world.pilot.heard.lastIndexOf(b.key))[0];
+    if (next) topics.push({ kind: 'chat', person, ...next });
+  }
+  return topics;
+};
+
+/** What the pilot has to do now, and where, if that is somewhere they can see from here. It `isLost` if it is here but still has to be found. */
+export const objective = (world: World, tale: Tale): { task: string; progress: string | null; system: string; place: Place | null; isLost: boolean } | null => {
+  const step = stepNow(world, tale);
+  if (!step) return null;
+  const target = step.do === 'go' ? readRef(step.to, tale.system.id)
+    : step.do === 'defeat' ? { system: readRef(step.group ?? '', tale.system.id).system, id: '' }
+    : (() => { const found = personIn(world, tale, step); return { system: found?.system ?? tale.system.id, id: found?.person.station ?? '' }; })();
+  const progress = step.do === 'defeat' ? `${threadOf(world, tale)!.count} of ${step.count}`
+    : step.do === 'bring' ? `${Math.min(step.count, world.hold[step.good] ?? 0)} of ${step.count} ${GOODS[step.good].name.toLowerCase()} aboard` : null;
+  const near = target.system === systemOf(world);
+  // From space, something on a planet is reached through the planet.
+  const planet = near && !world.def.ground ? world.def.planets.find((p) => p.land && [...p.land.stations, ...p.land.derelicts, ...p.land.ruins].some((x) => x.id === target.id)) : undefined;
+  const place = near ? knownPlaces(world).find((p) => p.id === (planet?.id ?? target.id)) ?? null : null;
+  return { task: step.task, progress, system: target.system, place, isLost: near && !place && world.places.some((p) => p.id === target.id) };
+};
+
+/** Gives the reward, as far as there is room for it. Returns what was given, in words. */
+const give = (world: World, reward: RewardDef | undefined, tale: Tale | null, events: WorldEvent[]): string[] => {
+  if (!reward) return [];
+  const { pilot, hold, stats } = world;
+  const got: string[] = [];
+  if (reward.credits) {
+    pilot.credits += reward.credits;
+    got.push(`${reward.credits.toLocaleString('en-GB')} credits`);
+  }
+  if (reward.goods) {
+    const count = Math.min(reward.goods.count, holdSpace(hold, stats));
+    adjustHold(hold, reward.goods.good, count);
+    if (count > 0) got.push(`${count} ${GOODS[reward.goods.good].name.toLowerCase()}`);
+  }
+  if (reward.part && !pilot.parts.includes(reward.part)) {
+    pilot.parts.push(reward.part);
+    got.push(PARTS[reward.part].name);
+  }
+  if (reward.finery && !pilot.finery.includes(reward.finery)) {
+    pilot.finery.push(reward.finery);
+    got.push(FINERY[reward.finery].name);
+  }
+  for (const { faction, by } of reward.standing ?? []) {
+    const def = tale?.system.factions.find((f) => f.id === faction) ?? factionOf(world, faction);
+    if (def) changeStanding(world, def, by, events);
+  }
+  for (const { faction, with: other, by } of reward.relations ?? []) {
+    const [a, b] = [faction, other].map((id) => tale?.system.factions.find((f) => f.id === id) ?? factionOf(world, id));
+    if (a && b) changeRelation(world, a, b, by, events);
+  }
+  if (reward.reveals && (!tale || tale.system.id === world.def.id)) {
+    const place = world.places.find((p) => p.id === reward.reveals);
+    if (place && !place.detected) {
+      place.detected = true;
+      got.push(`the way to ${place.name}`);
+    }
+  }
+  return got;
+};
+
+/** Finishes the step the pilot is on and starts another. */
+const moveOn = (world: World, tale: Tale, from: StepDef, to: string | undefined, events: WorldEvent[]): void => {
+  const { steps } = tale.def;
+  const isNew = !threadOf(world, tale);
+  const name = to === undefined || to === 'next' ? from.next : to;
+  const next = name === 'end' ? undefined : name === undefined ? steps[steps.indexOf(from) + 1] : steps.find((s) => s.id === name);
+  const got = give(world, from.reward, tale, events);
+  world.pilot.stories[tale.key] = { step: next?.id ?? from.id, count: 0, done: !next };
+  if (next) world.pilot.following = tale.key;
+  else if (world.pilot.following === tale.key) world.pilot.following = activeTales(world)[0]?.key ?? null;
+  events.push({ type: 'story', phase: !next ? 'over' : isNew ? 'begun' : 'step', name: tale.def.name, task: next?.task ?? null, got });
+};
+
+export const nodesOf = (topic: Topic): NodeDef[] => (topic.kind === 'chat' ? topic.conversation.nodes : topic.step.do === 'talk' ? topic.step.nodes : []);
+
+/** Says something to them. Returns what they say back, or null if that was the end of it. */
+export const answer = (world: World, topic: Topic, choice: ChoiceDef | null, events: WorldEvent[]): NodeDef | null => {
+  const { heard } = world.pilot;
+  if (choice?.reward) {
+    // Small talk pays once, however often it is had.
+    const receipt = topic.kind === 'chat' ? `${topic.key}!` : null;
+    if (!receipt || !heard.includes(receipt)) {
+      const got = give(world, choice.reward, topic.kind === 'story' ? topic.tale : null, events);
+      if (got.length > 0) events.push({ type: 'story', phase: 'given', name: topic.person.name, task: null, got });
+      if (receipt) heard.push(receipt);
+    }
+  }
+  const next = choice?.then ? nodesOf(topic).find((n) => n.id === choice.then) ?? null : null;
+  if (next) return next;
+  if (topic.kind === 'chat') {
+    // Kept short: only the order matters, and only for things that could be said again.
+    world.pilot.heard = [...heard.filter((key) => key !== topic.key), topic.key].slice(-400);
+  } else if (choice?.leads) moveOn(world, topic.tale, topic.step, choice.leads, events);
+  return null;
+};
+
+/** True if the pilot has everything this person asked for. */
+export const canDeliver = (world: World, topic: Topic): boolean =>
+  topic.kind === 'story' && topic.step.do === 'bring' && (world.hold[topic.step.good] ?? 0) >= topic.step.count;
+
+export const deliver = (world: World, topic: Topic, events: WorldEvent[]): boolean => {
+  if (!canDeliver(world, topic) || topic.kind !== 'story' || topic.step.do !== 'bring') return false;
+  adjustHold(world.hold, topic.step.good, -topic.step.count);
+  moveOn(world, topic.tale, topic.step, undefined, events);
+  return true;
+};
+
+/** Puts a story's next step on the screen, or takes it off. Nothing is lost by leaving one for later. */
+export const follow = (world: World, tale: Tale | null): void => {
+  world.pilot.following = tale?.key ?? null;
+};
+
+/** The story the pilot is following, if there is one. */
+export const followed = (world: World): Tale | null => {
+  const tale = world.tales.find((t) => t.key === world.pilot.following);
+  return tale && stepNow(world, tale) ? tale : null;
+};
+
+/** Watches for steps that are finished by flying somewhere or shooting somebody down. */
+export const stepStories = (world: World, events: WorldEvent[]): void => {
+  const here = systemOf(world);
+  const happened = [...events];
+  for (const tale of world.tales) {
+    const step = stepNow(world, tale);
+    if (step?.do === 'go') {
+      const { system, id } = readRef(step.to, tale.system.id);
+      const place = system === here ? world.places.find((p) => p.id === id) : undefined;
+      // Close enough to have a proper look, and not from the other side of a wall.
+      if (place && world.relaunchIn <= 0 && (!place.enclosure || place.enclosure === world.sphere?.id)
+        && distance(place.position, world.ship.position) < Math.min(place.chartRadius, place.radius + 3000)) moveOn(world, tale, step, undefined, events);
+    } else if (step?.do === 'defeat') {
+      const group = step.group ? readRef(step.group, tale.system.id) : null;
+      if (group && group.system !== here) continue;
+      const thread = threadOf(world, tale)!;
+      for (const event of happened) {
+        if (event.type !== 'raider-destroyed' || event.bounty === null) continue;
+        if (group ? event.raider.groupId === group.id : event.raider.faction === step.faction) thread.count += 1;
+      }
+      if (thread.count >= step.count) moveOn(world, tale, step, undefined, events);
+    }
+  }
+};

@@ -1,4 +1,14 @@
 import { z } from 'zod';
+import { GOOD_IDS } from './goods';
+import { hasDirection, orbitPoint, orbitSamples } from './comets';
+import { HOLE_REACH } from './holes';
+import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
+import { NEST_REACH, TERRITORY } from './birds';
+import type { GroundDef } from './ground';
+import { canLand, surfaceOf } from './surface';
+import { conversation, person, readRef, story, storyProblems } from './story-file';
+import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
+import { THEMES } from './themes';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 
 /**
@@ -9,11 +19,11 @@ import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 export const FORMAT_VERSION = 1;
 
 /** Furthest anything may be from the centre. */
-export const MAX_EXTENT = 150_000;
+export const MAX_EXTENT = 250_000;
 
 const coordinate = z.number().min(-MAX_EXTENT).max(MAX_EXTENT);
-const position = z.tuple([coordinate, coordinate, coordinate]);
-const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a colour like #ffcc88');
+export const position = z.tuple([coordinate, coordinate, coordinate]);
+export const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a colour like #ffcc88');
 const seed = z.int().min(0).max(0xffffffff);
 
 const common = {
@@ -24,26 +34,85 @@ const common = {
   position,
 };
 
-const star = z.strictObject({ ...common, radius: z.number().min(1000).max(12_000), colour });
+const star = z.strictObject({ ...common, radius: z.number().min(1000).max(30_000), colour });
 
-const planet = z.strictObject({
-  ...common,
-  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'gas']),
-  radius: z.number().min(500).max(9000),
-  seed,
-  rings: z.boolean().default(false),
+/**
+ * People who own stations, fly patrols and have an opinion of the pilot. A faction with the same id in another system
+ * is the same faction. `starts` is what they think of someone new, from -100 to 100: below -40 they attack on sight.
+ */
+const faction = z.strictObject({
+  id: common.id,
+  name: common.name,
+  description: common.description,
+  colour,
+  starts: z.number().min(-100).max(50).default(0),
+  /** How its ships and stations look. */
+  theme: z.enum(THEMES).optional(),
+  /** This is where they come from. Their ships travel from here to other systems. */
+  home: z.boolean().default(false),
+  /** What one of their ships is called when it is travelling. */
+  ships: common.name.optional(),
+  /** Factions of this system they fight. It works both ways, until a pilot makes peace between them. */
+  rivals: z.array(common.id).max(6).default([]),
+  /** Factions of this system they get on with. */
+  friends: z.array(common.id).max(6).default([]),
+  /** What they think of factions from other systems, from -100 to 100. Ones that are not in the game do no harm. */
+  abroad: z.array(z.strictObject({ faction: common.id, feeling: z.number().min(-100).max(100) })).max(12).default([]),
 });
 
-const station = z.strictObject({ ...common });
+const station = z.strictObject({
+  ...common,
+  /** Who runs it. */
+  faction: common.id.optional(),
+  /** Ships can fly into a hangar and through a gantry. */
+  design: z.enum(STATION_DESIGNS).default('wheel'),
+  /** Degrees it is turned from facing +Z, for the way in. */
+  turned: z.number().min(0).max(360).default(0),
+  /** Goods on sale here, at a low price. */
+  sells: z.array(z.enum(GOOD_IDS)).max(8).optional(),
+  /** Goods it pays extra for. */
+  wants: z.array(z.enum(GOOD_IDS)).max(8).optional(),
+});
+
+/**
+ * A Dyson sphere: a hollow shell that ships fly into through its doors. Stations, raiders and more can sit inside,
+ * where nobody sees them until they go in.
+ */
+const sphere = z.strictObject({
+  ...common,
+  radius: z.number().min(8000).max(30_000),
+  colour,
+  /** Round holes in the shell. `towards` points at each from the centre; only its direction matters. */
+  doors: z.array(z.strictObject({
+    towards: z.tuple([z.number(), z.number(), z.number()]), radius: z.number().min(800).max(4000),
+  })).min(1).max(6),
+  /** The small star at its heart, which lights the inside and burns like any other. */
+  core: z.strictObject({
+    id: common.id, name: common.name, description: common.description, radius: z.number().min(1000).max(8000), colour,
+  }).optional(),
+});
 
 const field = z.strictObject({
   ...common,
+  /**
+   * Debris knocks ships out of warp and chokes their engines, leaving only thrusters. It is on nobody's
+   * charts: the autopilot flies straight into it, and it is not a contact until scanned or found.
+   */
+  kind: z.enum(['rock', 'debris']).default('rock'),
   radius: z.number().min(500).max(8000),
   count: z.int().min(10).max(800),
   rockSize: z.tuple([z.number().min(4), z.number().max(200)]),
+  /** What the rocks are made of, most common first. */
+  yields: z.array(z.enum(GOOD_IDS)).min(1).max(4).optional(),
   colour,
   seed,
 });
+
+/**
+ * Glowing gas to hide in: raiders lose track of anyone inside, the warp drive will not run and nobody sees far.
+ * Anything may sit inside one. Something hidden there can only be found by searching the cloud itself.
+ */
+const cloud = z.strictObject({ ...common, radius: z.number().min(1000).max(9000), colour, seed });
 
 const wormhole = z.strictObject({
   ...common,
@@ -51,41 +120,228 @@ const wormhole = z.strictObject({
   hidden: z.boolean().default(false),
   /** The wormhole at the other end. Without it, or if that system is not available, the way is closed. */
   leadsTo: z.strictObject({ system: common.id, wormhole: common.id }).optional(),
+  /**
+   * Puts an ancient stone gate round it. With a `key`, the gate stays shut until a pilot brings that key, which has
+   * to be aboard a derelict somewhere. `hint` is what the gate shows those who come without.
+   */
+  gate: z.strictObject({ key: common.id.optional(), hint: z.string().min(1).max(160).optional() }).optional(),
 });
 
-/** A group of hostile ships that circles a spot and attacks pilots who come near. */
+/**
+ * A group of armed ships that circles a spot. Without a `faction`, or with a hostile one, they attack pilots who come
+ * near. With a `route` they patrol round it instead of staying put.
+ */
 const raiders = z.strictObject({
   id: common.id,
   name: common.name,
+  faction: common.id.optional(),
   position,
+  route: z.array(position).min(2).max(8).optional(),
   count: z.int().min(1).max(5),
 });
 
-const systemSchema = z.strictObject({
+/** An armed cargo ship that sails round its route for ever. Shoot its turrets away to get at the hold. */
+const freighter = z.strictObject({
+  /** Without one, or with a hostile one, it fires at anyone in range. */
+  faction: common.id.optional(),
+  id: common.id,
+  name: common.name,
+  description: common.description,
+  route: z.array(position).min(2).max(8),
+  /** What it carries, most first. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'machinery', 'crystals']),
+});
+
+/** A robot ring to fly through. Friendly ones shoot whoever attacks the player, hostile ones shoot the player. */
+const ring = z.strictObject({
+  ...common,
+  mood: z.enum(['friendly', 'hostile']),
+  /** The way through points along this. */
+  towards: z.tuple([z.number(), z.number(), z.number()]).refine((d) => d.some((n) => n !== 0), 'needs a direction'),
+});
+
+/**
+ * A comet on a long orbit round the star. `position` is its closest point to the star and `towards` the way it is
+ * going there; `furthest` is how far from the star the other end of the orbit is.
+ */
+const comet = z.strictObject({
+  ...common,
+  towards: z.tuple([z.number(), z.number(), z.number()]),
+  furthest: z.number().max(MAX_EXTENT),
+  /** Time to go round once. */
+  minutes: z.number().min(3).max(120),
+  /** How far round it is at the start, from 0 to 1. */
+  startsAt: z.number().min(0).max(1).default(0),
+  radius: z.number().min(150).max(1000),
+  /** How long its tail is. */
+  tail: z.number().min(4000).max(30_000).default(12_000),
+  colour,
+  /** What the ice holds besides the gas of its tail, most common first. */
+  yields: z.array(z.enum(GOOD_IDS)).min(1).max(4).default(['water', 'crystals']),
+  seed,
+});
+
+/** A black hole. `radius` is the point nothing comes back from; its pull reaches nine times as far. */
+const hole = z.strictObject({
+  ...common,
+  radius: z.number().min(600).max(3000),
+  /** The colour of the hot gas circling it. */
+  colour: colour.default('#ffb066'),
+  /** Which way is up for that disc of gas. */
+  tilt: z.tuple([z.number(), z.number(), z.number()]).refine((v) => v.some((n) => n !== 0), 'must point somewhere').default([0.35, 1, 0.1]),
+});
+
+/** A giant wreck to fly inside. Its old guns wake when somebody touches the cargo, which is there to be taken once. */
+const derelict = z.strictObject({
+  ...common,
+  /** Degrees it is turned around, clockwise from above. At 0 its open end points along +Z. */
+  turned: z.number().min(-180).max(180).default(0),
+  /** Degrees it leans to one side. */
+  leaning: z.number().min(-25).max(25).default(10),
+  /** What it was carrying, most first. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
+  /** What is left in the captain's safe, and the last thing written in the log beside it. */
+  credits: z.int().min(0).max(5000).default(1500),
+  log: z.string().min(1).max(240),
+  /** Something that opens an ancient gate. */
+  key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
+});
+
+/** An enemy station the size of a small moon. Destroying it pays `bounty`, once, and spills its cargo. */
+const fortress = z.strictObject({
+  ...common,
+  /** Degrees it is turned around. At 0 the shaft to its core points along +Z. */
+  turned: z.number().min(-180).max(180).default(0),
+  bounty: z.int().min(0).max(20_000).default(8000),
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'machinery']),
+});
+
+/** Something an ancient people left. It opens for a pilot who wakes all of its standing stones before the first falls quiet. */
+const ruin = z.strictObject({
+  ...common,
+  design: z.enum(RUIN_DESIGNS),
+  /** Degrees it is turned around. At 0 its way in faces +Z. */
+  turned: z.number().min(-180).max(180).default(0),
+  /** What was left inside, the best last. */
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['crystals', 'relics']),
+  credits: z.int().min(1).max(10_000).default(2500),
+  /** What is cut into the wall. */
+  words: z.string().min(1).max(240),
+  /** Something that opens an ancient gate. */
+  key: z.strictObject({ id: common.id, name: common.name, description: common.description }).optional(),
+});
+
+/** A giant nest, and the bird that made it. `name` and `description` are the nest's, `bird` is what its owner is called. */
+const bird = z.strictObject({
+  ...common,
+  bird: common.name,
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'crystals', 'relics']),
+  credits: z.int().min(0).max(10_000).default(3000),
+});
+
+/** A giant worm that lives in a field of rocks. `cargo` and `credits` are what it brings up when it is driven off. */
+const worm = z.strictObject({
+  id: common.id,
+  name: common.name,
+  field: common.id,
+  cargo: z.array(z.enum(GOOD_IDS)).min(1).max(6).default(['alloys', 'electronics', 'relics']),
+  credits: z.int().min(0).max(10_000).default(3000),
+});
+
+/**
+ * What is down on a planet that ships can land on. Positions here are metres from where ships come out of the clouds,
+ * and the second number is the height above the ground.
+ */
+const land = z.strictObject({
+  description: common.description,
+  /** The share of it under the sea, and how high its mountains stand, both 0 to 1. */
+  wet: z.number().min(0).max(1).default(0.4),
+  rugged: z.number().min(0).max(1).default(0.5),
+  /** Trees stand in straight lines. */
+  rows: z.boolean().default(false),
+  stations: z.array(station).max(4).default([]),
+  raiders: z.array(raiders).max(4).default([]),
+  derelicts: z.array(derelict).max(2).default([]),
+  ruins: z.array(ruin).max(2).default([]),
+});
+
+export const planetSchema = z.strictObject({
+  ...common,
+  kind: z.enum(['terran', 'desert', 'ice', 'lava', 'cloud', 'gas']),
+  radius: z.number().min(500).max(30_000),
+  seed,
+  rings: z.boolean().default(false),
+  /** Set for planets with a surface to fly over. Gas planets have none. */
+  land: land.optional(),
+});
+
+export const systemSchema = z.strictObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id: common.id,
   name: common.name,
   author: z.string().min(1).max(40),
   description: common.description,
-  sky: z.strictObject({ colour, seed }),
+  /** How it looks, and how anything in it looks that belongs to nobody with a look of their own. */
+  theme: z.enum(THEMES).optional(),
+  /** `glow` is a second colour for the drifts behind the stars. */
+  sky: z.strictObject({ colour, glow: colour.optional(), seed }),
   spawn: z.strictObject({ position, facing: common.id }),
   star,
-  planets: z.array(planet).max(16),
+  factions: z.array(faction).max(6).default([]),
+  /** Storms from the star knock out shields in the open: `minutes` between them, roughly, and `seconds` they last. */
+  storms: z.strictObject({ minutes: z.number().min(3).max(60), seconds: z.number().min(15).max(120) }).optional(),
+  planets: z.array(planetSchema).max(16),
   stations: z.array(station).max(16),
   fields: z.array(field).max(8),
   wormholes: z.array(wormhole).max(8),
   raiders: z.array(raiders).max(6).default([]),
+  freighters: z.array(freighter).max(4).default([]),
+  rings: z.array(ring).max(6).default([]),
+  clouds: z.array(cloud).max(6).default([]),
+  spheres: z.array(sphere).max(2).default([]),
+  comets: z.array(comet).max(3).default([]),
+  holes: z.array(hole).max(2).default([]),
+  derelicts: z.array(derelict).max(3).default([]),
+  fortresses: z.array(fortress).max(1).default([]),
+  ruins: z.array(ruin).max(3).default([]),
+  birds: z.array(bird).max(2).default([]),
+  worms: z.array(worm).max(2).default([]),
+  /** Who there is to talk to at the stations, what they say, and the stories they are part of. */
+  people: z.array(person).max(24).default([]),
+  conversations: z.array(conversation).max(80).default([]),
+  stories: z.array(story).max(8).default([]),
 });
 
-export type SystemDef = z.infer<typeof systemSchema>;
-export type PlanetDef = z.infer<typeof planet>;
+/** A solar system, or the surface of a planet dressed as one. Only a surface has `ground`. */
+export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
+export type LandDef = z.infer<typeof land>;
+export type FactionDef = z.infer<typeof faction>;
+export type GroupDef = z.infer<typeof raiders>;
+export type PlanetDef = z.infer<typeof planetSchema>;
+export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
+export type CloudDef = z.infer<typeof cloud>;
+export type DerelictDef = z.infer<typeof derelict>;
+export type FortressDef = z.infer<typeof fortress>;
+export type RuinDef = z.infer<typeof ruin>;
+export type BirdDef = z.infer<typeof bird>;
+export type WormDef = z.infer<typeof worm>;
+export type HoleDef = z.infer<typeof hole>;
+export type CometDef = z.infer<typeof comet>;
 export type WormholeDef = z.infer<typeof wormhole>;
 
 /** Raiders attack anyone this close to them. */
 export const RAIDER_SIGHT = 4500;
-export const STATION_RADIUS = 150;
+/** How thick the wall of a Dyson sphere is. */
+export const SHELL_THICKNESS = 500;
 export const WORMHOLE_RADIUS = 220;
+/** Nobody should appear within reach of a hostile ring. */
+const RING_SAFETY = 4000;
+/** Nor within reach of a fortress. */
+const FORTRESS_SAFETY = 14_000;
+
+/** How far above a star's surface its heat starts to hurt ships. */
+export const heatReach = (radius: number): number => Math.min(8000, Math.max(1500, radius * 0.4));
 
 export const toVec = (p: readonly [number, number, number]): Vec3 => vec(p[0], p[1], p[2]);
 
@@ -109,30 +365,94 @@ export class SystemFileError extends Error {
   }
 }
 
-export const parseSystem = (input: unknown): SystemDef => {
+/** Reads a file that has the right shape, without asking whether everything in it fits together. */
+export const readSystem = (input: unknown): SystemDef => {
   const result = systemSchema.safeParse(input);
-  if (!result.success) {
-    throw new SystemFileError(
-      result.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`),
-    );
-  }
-  const problems = findLayoutProblems(result.data);
-  if (problems.length > 0) throw new SystemFileError(problems);
+  if (!result.success) throw new SystemFileError(result.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`));
   return result.data;
 };
 
-const findLayoutProblems = (def: SystemDef): string[] => {
+/** Everything about a system that would not work in the game. */
+export const problemsWith = (def: SystemDef): string[] => {
+  const problems = findLayoutProblems(def);
+  for (const planet of def.planets) {
+    if (!planet.land) continue;
+    if (!canLand(planet)) problems.push(`${planet.id}: nobody can land on a gas planet`);
+    else problems.push(...findLayoutProblems(surfaceOf(def, planet)).map((problem) => `on ${planet.id}: ${problem}`));
+  }
+  return [...problems, ...storyProblems(def.id, def, namesIn(def))];
+};
+
+export const parseSystem = (input: unknown): SystemDef => {
+  const def = readSystem(input);
+  const problems = problemsWith(def);
+  if (problems.length > 0) throw new SystemFileError(problems);
+  return def;
+};
+
+/** Everything in a system and on its planets that a story can mention. */
+const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden: string[]; groups: string[]; factions: string[] } => {
+  const lands = def.planets.flatMap((p) => p.land ?? []);
+  const ids = (list: { id: string }[]): string[] => list.map((x) => x.id);
+  const stations = ids([...def.stations, ...lands.flatMap((l) => l.stations)]);
+  return {
+    stations,
+    places: [...stations, ...ids([
+      def.star, ...def.planets, ...def.fields, ...def.wormholes, ...def.clouds, ...def.spheres, ...def.rings, ...def.comets, ...def.holes,
+      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
+    ])],
+    hidden: ids([...def.wormholes.filter((w) => w.hidden), ...def.fields.filter((f) => f.kind === 'debris')]),
+    groups: ids([...def.raiders, ...lands.flatMap((l) => l.raiders)]),
+    factions: ids(def.factions),
+  };
+};
+
+/** What does not fit in one place: open space, or the surface of one planet. */
+export const findLayoutProblems = (def: SystemDef): string[] => {
   const problems: string[] = [];
   const solids = [
     def.star,
     ...def.planets,
-    ...def.stations.map((s) => ({ ...s, radius: STATION_RADIUS })),
+    ...def.stations.map((s) => ({ ...s, radius: STATION_REACH[s.design] })),
     ...def.wormholes.map((w) => ({ ...w, radius: WORMHOLE_RADIUS })),
+    ...def.rings.map((r) => ({ ...r, radius: RING_REACH })),
+    ...def.derelicts.map((d) => ({ ...d, radius: DERELICT_REACH })),
+    ...def.fortresses.map((f) => ({ ...f, radius: FORTRESS.radius })),
+    ...def.ruins.map((r) => ({ ...r, radius: RUIN_REACH })),
+    ...def.birds.map((b) => ({ ...b, radius: NEST_REACH })),
+    // Everything keeps right out of the pull.
+    ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
-  const all = [...solids, ...def.fields, ...def.raiders];
+  const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));
+  const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders, ...def.spheres, ...cores];
+  problems.push(...def.spheres.flatMap((s) => sphereProblems(def, s, solids)));
 
+  for (const { id, radius, position } of solids.filter((x) => def.holes.some((o) => o.id === x.id))) {
+    for (const other of [...def.fields, ...def.clouds, ...def.spheres, ...def.raiders.map((r) => ({ ...r, radius: 1500 }))]) {
+      if (distance(toVec(other.position), toVec(position)) < radius + other.radius) problems.push(`${other.id}: within the pull of ${id}`);
+    }
+  }
+
+  for (const s of def.stations) {
+    if (s.design === 'port' && !def.ground) problems.push(`${s.id}: a port has to stand on a planet`);
+    const both = s.sells?.find((good) => s.wants?.includes(good));
+    if (both) problems.push(`${s.id}: cannot both sell and want ${both}`);
+  }
+  const known = new Set(def.factions.map((f) => f.id));
+  for (const { id, faction } of [...def.stations, ...def.raiders, ...def.freighters]) if (faction && !known.has(faction)) problems.push(`${id}: there is no faction called ${faction}`);
+  for (const f of def.factions) for (const rival of f.rivals) if (!known.has(rival) || rival === f.id) problems.push(`${f.id}: cannot be a rival of ${rival}`);
+  for (const f of def.factions) for (const friend of f.friends) if (!known.has(friend) || friend === f.id || f.rivals.includes(friend)) problems.push(`${f.id}: cannot be a friend of ${friend}`);
+  if (known.size < def.factions.length) problems.push('two factions share an id');
+  for (const r of def.raiders) {
+    if (!r.route) continue;
+    const owner = def.factions.find((f) => f.id === r.faction);
+    if (!owner || owner.starts < -40) problems.push(`${r.id}: only the ships of a faction that is not hostile can have a route`);
+    problems.push(...routeProblems(def, { id: r.id, route: r.route }, [...solids, ...def.fields, ...def.clouds, ...def.spheres]));
+  }
+  problems.push(...def.freighters.flatMap((f) => routeProblems(def, f, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
+  problems.push(...def.comets.flatMap((c) => orbitProblems(def, c, [...solids, ...def.fields, ...def.clouds, ...def.spheres])));
   const seen = new Set<string>();
-  for (const { id } of all) {
+  for (const { id } of [...all, ...def.freighters, ...def.comets]) {
     if (seen.has(id)) problems.push(`${id}: this id is used more than once`);
     seen.add(id);
   }
@@ -152,13 +472,44 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       problems.push(`spawn: players would start inside ${f.id}`);
     }
   }
+  for (const w of def.worms) {
+    if (!def.fields.some((f) => f.id === w.field && f.kind === 'rock' && f.radius >= 3000)) problems.push(`${w.id}: ${w.field} has to be a field of rocks at least 3000 across the middle`);
+  }
   for (const r of def.raiders) {
     if (distance(toVec(r.position), toVec(def.spawn.position)) < RAIDER_SIGHT * 1.5) {
       problems.push(`${r.id}: raiders are too close to where players start`);
     }
   }
+  const cool = [
+    ...def.stations, ...def.raiders, ...def.rings, { id: 'spawn', position: def.spawn.position },
+    ...def.wormholes.map((w) => ({ id: w.id, position: w.position })),
+  ];
+  for (const { id, position } of cool) {
+    for (const sun of [def.star, ...cores]) {
+      if (distance(toVec(sun.position), toVec(position)) < sun.radius + heatReach(sun.radius) + 1500) {
+        problems.push(`${id}: too close to the heat of ${sun.id}`);
+      }
+    }
+  }
+  for (const f of [...def.fortresses, ...def.birds]) {
+    const [safety, why] = 'bird' in f ? [TERRITORY + 1500, `too close to the nest of ${f.bird}`] : [FORTRESS_SAFETY, `within reach of the guns of ${f.id}`];
+    const peaceful = [
+      { id: 'spawn', position: def.spawn.position }, ...def.stations,
+      ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number] })),
+    ];
+    for (const { id, position } of peaceful) {
+      if (distance(toVec(position), toVec(f.position)) < safety) problems.push(`${id}: ${why}`);
+    }
+  }
+  const hostile = def.rings.filter((r) => r.mood === 'hostile');
+  for (const r of hostile) {
+    if (distance(toVec(r.position), toVec(def.spawn.position)) < RING_SAFETY) problems.push(`${r.id}: a hostile ring is too close to where players start`);
+  }
   for (const w of def.wormholes) {
     const { point } = arrivalPoint(def, w);
+    for (const r of hostile) {
+      if (distance(toVec(r.position), point) < RING_SAFETY) problems.push(`${r.id}: a hostile ring is too close to where ships arrive from ${w.id}`);
+    }
     const blocked = [...solids, ...def.fields].find(
       (s) => s.id !== w.id && distance(toVec(s.position), point) < s.radius + ARRIVAL_CLEARANCE,
     );
@@ -169,7 +520,101 @@ const findLayoutProblems = (def: SystemDef): string[] => {
       }
     }
   }
-  if (![...solids, ...def.fields].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  if (![...solids, ...def.fields, ...def.clouds, ...def.spheres].some((place) => place.id === def.spawn.facing)) problems.push(`spawn.facing: nothing here has the id ${def.spawn.facing}`);
+  return problems;
+};
+
+/** Room a cargo ship needs on both sides of its route, for wide turns. */
+const ROUTE_CLEARANCE = 3000;
+
+const routeProblems = (
+  def: SystemDef, { id, route }: { id: string; route: [number, number, number][] }, solids: { id: string; position: [number, number, number]; radius: number }[],
+): string[] => {
+  const problems = new Set<string>();
+  const others = [
+    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatReach(s.radius) } : s)),
+    { id: 'spawn', position: def.spawn.position, radius: 3000 },
+  ];
+  route.forEach((point, i) => {
+    const from = toVec(point);
+    const leg = sub(toVec(route[(i + 1) % route.length]!), from);
+    const long = distance(leg, vec());
+    if (long < 6000) problems.add(`${id}: points on its route are too close together`);
+    for (const other of others) {
+      const to = sub(toVec(other.position), from);
+      const along = Math.min(1, Math.max(0, (to.x * leg.x + to.y * leg.y + to.z * leg.z) / Math.max(1, long * long)));
+      if (distance(to, scale(leg, along)) < other.radius + FREIGHTER_REACH + ROUTE_CLEARANCE) problems.add(`${id}: its route passes too close to ${other.id}`);
+    }
+  });
+  return [...problems];
+};
+
+/** Room a comet needs on every side, so its gas sweeps over nobody who is not looking for it. */
+const ORBIT_CLEARANCE = 3500;
+const FASTEST_COMET = 1200;
+
+const orbitProblems = (def: SystemDef, comet: CometDef, solids: { id: string; position: [number, number, number]; radius: number }[]): string[] => {
+  const star = toVec(def.star.position);
+  if (!hasDirection(comet, star)) return [`${comet.id}: towards must point across the line to the star`];
+  if (comet.furthest < distance(toVec(comet.position), star)) return [`${comet.id}: furthest is closer to the star than its closest point`];
+  const problems = new Set<string>();
+  const path = orbitSamples(comet, star);
+  const lap = comet.minutes * 60;
+  // It is at its quickest closest to the star.
+  if (distance(orbitPoint({ ...comet, startsAt: 0 }, star, 0), orbitPoint({ ...comet, startsAt: 0 }, star, lap / 2000)) / (lap / 2000) > FASTEST_COMET) {
+    problems.add(`${comet.id}: too fast to catch, so give it more minutes`);
+  }
+  const others = [
+    ...solids.map((s) => (s.id === def.star.id ? { ...s, radius: s.radius + heatReach(s.radius) } : s)),
+    { id: 'spawn', position: def.spawn.position, radius: 0 },
+    ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number], radius: 0 })),
+  ];
+  path.forEach((from, i) => {
+    const leg = sub(path[(i + 1) % path.length]!, from);
+    const long = distance(leg, vec());
+    for (const other of others) {
+      const to = sub(toVec(other.position), from);
+      const along = Math.min(1, Math.max(0, (to.x * leg.x + to.y * leg.y + to.z * leg.z) / (long * long)));
+      if (distance(to, scale(leg, along)) < other.radius + comet.radius + ORBIT_CLEARANCE) problems.add(`${comet.id}: its orbit passes too close to ${other.id}`);
+    }
+  });
+  return [...problems];
+};
+
+/** Everything must be clear of the shell, inside or out, and leave its doors open. */
+const sphereProblems = (def: SystemDef, sphere: SphereDef, solids: { id: string; position: [number, number, number]; radius: number }[]): string[] => {
+  const problems: string[] = [];
+  const centre = toVec(sphere.position);
+  const inner = sphere.radius - SHELL_THICKNESS;
+  const others = [
+    ...solids, ...def.fields, ...def.clouds,
+    ...def.raiders.map((r) => ({ ...r, radius: 1000 })),
+    { id: 'spawn', position: def.spawn.position, radius: 100 },
+    ...def.wormholes.map((w) => ({ id: `${w.id} arrivals`, position: [...Object.values(arrivalPoint(def, w).point)] as [number, number, number], radius: ARRIVAL_CLEARANCE })),
+    ...def.spheres.filter((s) => s !== sphere),
+  ];
+  const doors = sphere.doors.map((d) => ({ axis: normalize(vec(...d.towards)), radius: d.radius }));
+  for (const other of others) {
+    const offset = sub(toVec(other.position), centre);
+    const range = distance(offset, vec());
+    if (range + other.radius > inner && range - other.radius < sphere.radius) problems.push(`${other.id}: touches the shell of ${sphere.id}`);
+    else if (other.id !== 'spawn' && !def.raiders.some((r) => r.id === other.id)) {
+      const blocking = doors.some(({ axis, radius }) => {
+        const along = offset.x * axis.x + offset.y * axis.y + offset.z * axis.z;
+        const off = distance(offset, scale(axis, along));
+        return off < radius + other.radius && along > inner - 3000 - other.radius && along < sphere.radius + 3000 + other.radius;
+      });
+      if (blocking) problems.push(`${other.id}: blocks a door of ${sphere.id}`);
+    }
+  }
+  if (sphere.doors.some((d) => d.towards.every((n) => n === 0))) problems.push(`${sphere.id}: a door needs a direction`);
+  if (sphere.doors.some((d) => d.radius > sphere.radius * 0.35)) problems.push(`${sphere.id}: a door is too big for the shell`);
+  doors.forEach((a, i) => {
+    for (const b of doors.slice(i + 1)) {
+      if (distance(scale(a.axis, inner), scale(b.axis, inner)) < (a.radius + b.radius) * 1.3) problems.push(`${sphere.id}: two doors are too close together`);
+    }
+  });
+  if (sphere.core && sphere.core.radius + heatReach(sphere.core.radius) + 3500 > inner) problems.push(`${sphere.core.id}: too big for ${sphere.id}`);
   return problems;
 };
 
@@ -181,8 +626,35 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
     if (byId.has(def.id)) problems.push(`${def.id}: two systems share this id`);
     byId.set(def.id, def);
   }
+  const factions = new Map<string, FactionDef>();
   for (const def of systems) {
-    for (const { id, leadsTo } of def.wormholes) {
+    for (const f of def.factions) {
+      const known = factions.get(f.id);
+      if (known && (known.name !== f.name || known.colour !== f.colour || known.starts !== f.starts)) problems.push(`${def.id}: ${f.id} is not the same there as in another system`);
+      factions.set(f.id, f);
+    }
+  }
+  for (const def of systems) {
+    for (const tale of def.stories) {
+      const check = (text: string | undefined, what: string, list: (other: SystemDef) => string[]): void => {
+        if (!text) return;
+        const at = readRef(text, def.id);
+        const other = byId.get(at.system);
+        if (!other) problems.push(`${def.id}, ${tale.id}: there is no system called ${at.system}`);
+        else if (!list(other).includes(at.id)) problems.push(`${def.id}, ${tale.id}: ${at.system} has no ${what} called ${at.id}`);
+      };
+      check(tale.needs?.after, 'story', (x) => x.stories.map((t) => t.id));
+      for (const at of tale.steps) {
+        if (at.do === 'talk' || at.do === 'bring') check(at.who, 'person', (x) => x.people.map((p) => p.id));
+        if (at.do === 'go') check(at.to, 'place', (x) => namesIn(x).places);
+        if (at.do === 'defeat') check(at.group, 'group of ships', (x) => namesIn(x).groups);
+      }
+    }
+  }
+  const keys = new Set(systems.flatMap((def) => [def, ...def.planets.flatMap((p) => p.land ?? [])].flatMap((x) => [...x.derelicts, ...x.ruins]).map((d) => d.key?.id)));
+  for (const def of systems) {
+    for (const { id, leadsTo, gate } of def.wormholes) {
+      if (gate?.key && !keys.has(gate.key)) problems.push(`${def.id}, ${id}: no derelict or ruin anywhere has the key ${gate.key}`);
       if (!leadsTo) continue;
       const here = `${def.id}, ${id}`;
       const other = byId.get(leadsTo.system)?.wormholes.find((w) => w.id === leadsTo.wormhole);

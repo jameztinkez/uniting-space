@@ -1,0 +1,361 @@
+{
+  "formatVersion": 1,
+  "system": "lantern-reach",
+  "theme": "Doing a job properly, even when nobody is watching.",
+  "author": "Claude",
+  "people": [
+    { "id": "wick", "name": "Old Wick", "role": "Keeper of the lamp. Younger than the name suggests", "station": "lantern-station" },
+    { "id": "june", "name": "June Adeyemi", "role": "Counts the ships that come through the wormhole", "station": "lantern-station" },
+    { "id": "dov", "name": "Dov", "role": "Has been waiting four years for a holiday", "station": "dun-skimworks" },
+    { "id": "sefa", "name": "Sefa Moana", "role": "Trader. Knows everyone on Saltmere", "station": "saltmere-anchorage" },
+    { "id": "tui", "name": "Tui", "role": "Fishes all day. Has never caught anything", "station": "low-tide" }
+  ],
+  "conversations": [
+    {
+      "id": "wick-lamp",
+      "who": "wick",
+      "about": "The lamp",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to Lantern Reach! I saw you come out of the wormhole. We keep a lamp lit next to it, so that pilots can see where they are. Did it help?",
+          "choices": [{"says": "It did. Thank you.", "then": "thanks"}, {"says": "Sorry, I didn't notice a lamp.", "then": "notice"}]
+        },
+        {
+          "id": "thanks",
+          "says": "You're very welcome. Hardly anybody says that, you know. Here, take something from the tin. Visitors leave us money for new bulbs, and we have far more than we need.",
+          "choices": [{"says": "Are you sure?", "then": "tin"}, {"says": "That's kind. Thank you.", "reward": {"credits": 150}}]
+        },
+        {
+          "id": "notice",
+          "says": "That's fine. If you didn't notice it, you weren't lost, so it did its job.",
+          "choices": [{"says": "Why do you keep it lit?", "then": "why"}, {"says": "I'll look out for it next time."}]
+        },
+        {
+          "id": "tin",
+          "says": "Quite sure. We have enough bulbs to last eighty years, and nowhere left to put them.",
+          "choices": [{"says": "Well, thank you.", "reward": {"credits": 150}}]
+        },
+        {
+          "id": "why",
+          "says": "One night the keeper fell asleep and it went out. A ship hit the rocks in the dark, and everyone on board died. That was before my time, but we all think about it. So there's always somebody awake here now.",
+          "choices": [{"says": "I'm sorry."}]
+        }
+      ]
+    },
+    {
+      "id": "wick-storm",
+      "who": "wick",
+      "about": "Solar storms",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Let me give you some advice. The star here has storms. Your ship will warn you when one is coming, so don't ignore it.",
+          "choices": [{"says": "What should I do?", "then": "do"}, {"says": "I'm not afraid of a bit of weather.", "then": "afraid"}]
+        },
+        {
+          "id": "do",
+          "says": "Hide behind something big. A planet is best, but a station will do. Your shields won't help, because the storm knocks them out.",
+          "choices": [{"says": "Thanks for the warning."}]
+        },
+        {
+          "id": "afraid",
+          "says": "That's what the last pilot said. We had to tow them home, and they were very quiet all the way.",
+          "choices": [{"says": "All right, what should I do?", "then": "do"}, {"says": "I see."}]
+        }
+      ]
+    },
+    {
+      "id": "june-count",
+      "who": "june",
+      "about": "Counting ships",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hello! You're ship number four thousand, one hundred and six. I've counted every one that has come through since I started. Would you like a card with your number on it?",
+          "choices": [{"says": "Yes, please.", "then": "card"}, {"says": "How many of them go home again?", "then": "back"}]
+        },
+        {
+          "id": "card",
+          "says": "Here you are. I draw them all myself. That's meant to be your ship in the corner. I know it looks like a fish.",
+          "choices": [{"says": "It's lovely. Does everyone go home again?", "then": "back"}, {"says": "I'll keep it safe."}]
+        },
+        {
+          "id": "back",
+          "says": "Most of them. There are eighty-seven that I'm still waiting for. I expect some of them have settled down somewhere nice and forgotten to tell me.",
+          "choices": [{"says": "I hope so, June."}]
+        }
+      ]
+    },
+    {
+      "id": "dov-queue",
+      "who": "dov",
+      "about": "The queue for a holiday",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you got a spare seat on your ship? No, don't tell me. If I leave the station, I lose my place in the queue.",
+          "choices": [{"says": "What are you queueing for?", "then": "place"}, {"says": "I do have a seat, actually.", "then": "seat"}]
+        },
+        {
+          "id": "place",
+          "says": "A holiday. Only a few people can be away at once, so there's a list. I've been on it for four years, and I want to see the beach on Saltmere before I'm old.",
+          "choices": [{"says": "Is it moving at all?", "then": "lot"}, {"says": "Good luck."}]
+        },
+        {
+          "id": "seat",
+          "says": "Please don't tempt me. If I go now and somebody finds out, I'll be back at the bottom of the list, and there are two hundred names on it.",
+          "choices": [{"says": "Who's at the top?", "then": "lot"}, {"says": "Sorry, Dov."}]
+        },
+        {
+          "id": "lot",
+          "says": "You won't believe this. I looked at the list last week, and one of the names above mine is the station cat. It's been to Saltmere twice.",
+          "choices": [{"says": "That's outrageous."}]
+        }
+      ]
+    },
+    {
+      "id": "sefa-hole",
+      "who": "sefa",
+      "about": "The black hole",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you seen the black hole yet? It's called The Undertow. It looks dangerous, and it is, but it can be useful if you know what you're doing.",
+          "choices": [{"says": "How is a black hole useful?", "then": "hole"}, {"says": "I'm staying well away from it."}]
+        },
+        {
+          "id": "hole",
+          "says": "Fly past it with your engine off, and don't go too close. It'll swing you round and throw you out much faster than you went in. My aunt used to cross the whole system like that to save fuel.",
+          "choices": [{"says": "What if I get too close?", "then": "lot"}, {"says": "Your aunt sounds wonderful."}]
+        },
+        {
+          "id": "lot",
+          "says": "Then you won't come out again. So if you start to fall in, forget about saving fuel. Turn away from it and use everything you've got.",
+          "choices": [{"says": "I'll be careful."}]
+        }
+      ]
+    },
+    {
+      "id": "tui-fish",
+      "who": "tui",
+      "about": "Fishing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Shh, keep your voice down, please. You'll scare the fish.",
+          "choices": [{"says": "Sorry. Are you catching much?", "then": "what"}, {"says": "Sorry. I'll go."}]
+        },
+        {
+          "id": "what",
+          "says": "Nothing yet. I've been coming here for nine years. A scientist told me there aren't any fish in this sea, but I think they're just very good at hiding.",
+          "choices": [{"says": "Maybe the scientist was right.", "then": "none"}, {"says": "They must be clever fish."}]
+        },
+        {
+          "id": "none",
+          "says": "Maybe. But I get to sit by the sea all day, and nobody asks me to do anything, because I'm busy fishing. Please don't tell my wife what the scientist said.",
+          "choices": [{"says": "I won't say a word."}]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-lamp-is-low",
+      "name": "The Lamp Is Failing",
+      "description": "The lamp at Lantern Station is wearing out, and pirates are stopping the parts that would fix it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Old Wick what is wrong",
+          "do": "talk",
+          "who": "wick",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Can I trust you with something? The lamp is wearing out. The lens is nearly finished, and if it breaks, ships will be flying in here blind. I haven't told the others yet, because I don't want to worry them.",
+              "choices": [{"says": "What do you need to fix it?", "then": "need"}, {"says": "I'm sure it'll be fine."}]
+            },
+            {
+              "id": "need",
+              "says": "Crystals, so that I can make a new lens. We used to have them delivered, but a gang called the Toll Keepers stops every shipment and takes them. If you could bring me eight, I could start tonight.",
+              "choices": [{"says": "I'll find some for you.", "leads": "next"}, {"says": "Sorry, I can't help right now."}]
+            }
+          ]
+        },
+        {
+          "id": "crystals",
+          "task": "Bring Old Wick 8 crystals",
+          "reward": { "credits": 900, "standing": [{"faction": "lamp-keepers", "by": 6}] },
+          "do": "bring",
+          "who": "wick",
+          "good": "crystals",
+          "count": 8
+        },
+        {
+          "id": "tolls",
+          "task": "Talk to Old Wick",
+          "do": "talk",
+          "who": "wick",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "These are perfect! I can make a good lens out of these. But it'll wear out one day, and then the Toll Keepers will still be there, robbing whoever brings the next lot. I'm tired of it.",
+              "choices": [{"says": "Then let's do something about it.", "then": "stop"}, {"says": "What do you want to do?", "then": "stop"}]
+            },
+            {
+              "id": "stop",
+              "says": "I'd like them to leave our shipments alone. If somebody shot down four of their ships, I think they'd go and bother somebody else. I don't like asking, but talking to them hasn't worked.",
+              "choices": [{"says": "I'll take care of it.", "leads": "next"}, {"says": "I don't want to fight them. Sorry.", "leads": "letter"}]
+            }
+          ]
+        },
+        {
+          "id": "keepers",
+          "task": "Shoot down 4 ships of the Toll Keepers",
+          "do": "defeat",
+          "count": 4,
+          "faction": "toll-keepers",
+          "reward": { "credits": 1400, "standing": [{"faction": "lamp-keepers", "by": 8}] }
+        },
+        {
+          "id": "letter",
+          "task": "Talk to Old Wick at Lantern Station",
+          "do": "talk",
+          "who": "wick",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The new lens is in, and it's twice as bright as the old one. Can I ask you for one more favour? It'll sound a bit strange. I need somebody to post a letter into the black hole.",
+              "choices": [{"says": "What does the letter say?", "then": "say"}, {"says": "Why would you write to a black hole?", "then": "why"}]
+            },
+            {
+              "id": "say",
+              "says": "It has the names of everyone who died flying here this year, and it says that the lamp is still lit. We send one every year. It helps us to remember them.",
+              "choices": [{"says": "I'll take it for you.", "leads": "next"}]
+            },
+            {
+              "id": "why",
+              "says": "Because of Marta, who was the keeper before me. She thought she saw a ship in trouble near it. She went out to help, and she never came back. We've written to her every year since then.",
+              "choices": [{"says": "I'll take it for you.", "leads": "next"}]
+            }
+          ]
+        },
+        { "id": "post", "task": "Take the letter to the edge of The Undertow", "do": "go", "to": "the-undertow" },
+        {
+          "id": "end",
+          "task": "Tell Old Wick that you have sent the letter",
+          "reward": { "part": "hold-lamplighter", "credits": 800, "standing": [{"faction": "lamp-keepers", "by": 12}] },
+          "do": "talk",
+          "who": "wick",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "June was watching through the telescope. She says the letter lit up just before it disappeared, as if somebody had switched on a lamp. I know that's only the heat. But it was nice.",
+              "choices": [{"says": "Maybe it was an answer.", "then": "answer"}, {"says": "I'm glad I could help.", "leads": "end"}]
+            },
+            {
+              "id": "answer",
+              "says": "I'd like to think so. Listen, I want you to have this cargo hold. Marta built it. It's small on the outside, but you can fit a year's worth of lamp oil in it. She'd want it to be out there helping people.",
+              "choices": [{"says": "Thank you. I'll take good care of it.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "what-umbra-dropped",
+      "name": "The Giant Feather",
+      "description": "Something enormous is dropping feathers near Saltmere. Sefa Moana wants to know what it is.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Sefa Moana about the feather",
+          "do": "talk",
+          "who": "sefa",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You have to see this. It fell past my window on Tuesday. It's a feather, but it's as long as you are, and I can't even scratch it with a knife!",
+              "choices": [{"says": "Where did it come from?", "then": "where"}, {"says": "That's quite enough for me. Goodbye."}]
+            },
+            {
+              "id": "where",
+              "says": "People say there's a giant bird called Old Umbra, and that it's built a nest out of wrecked ships. I always thought it was a story to scare children. Could you go and see if it's true? Don't get too close, and come back and tell me everything.",
+              "choices": [{"says": "I'll go and look.", "leads": "next"}, {"says": "No thanks. I like being alive."}]
+            }
+          ]
+        },
+        { "id": "nest", "task": "Get close to The High Nest", "do": "go", "to": "the-high-nest" },
+        {
+          "id": "report",
+          "task": "Tell Sefa Moana what you saw",
+          "do": "talk",
+          "who": "sefa",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You're alive! I was starting to feel guilty. Well? Is there a bird?",
+              "choices": [{"says": "Yes. It's bigger than a cargo ship.", "then": "big"}, {"says": "Yes, and there are eggs in the nest.", "then": "eggs"}]
+            },
+            {
+              "id": "big",
+              "says": "I can't believe it's real! But now I have a problem. There's a hunter staying on the beach. He's offered me nine thousand credits to tell him where the nest is. He wants to shoot the bird and sell it.",
+              "choices": [{"says": "Please don't tell him.", "then": "keep"}, {"says": "Nine thousand is a lot of money.", "then": "sell"}]
+            },
+            {
+              "id": "eggs",
+              "says": "Eggs? Oh no. That makes this much harder. There's a hunter staying on the beach. He's offered me nine thousand credits to tell him where the nest is. He wants to shoot the bird and sell the lot.",
+              "choices": [{"says": "Please don't tell him.", "then": "keep"}, {"says": "Nine thousand is a lot of money.", "then": "sell"}]
+            },
+            {
+              "id": "keep",
+              "says": "You're right, I'd never forgive myself. I'll tell him it was a kite. But he's hired some pirates called the Scree Jackals to look for the nest, and they won't give up so easily. Can you get rid of them?",
+              "choices": [{"says": "Yes, leave the Jackals to me.", "leads": "jackals"}]
+            },
+            {
+              "id": "sell",
+              "says": "I know. I could mend my roof and still have some left. We could split it, since you found the nest. But I don't feel good about it. What do you think?",
+              "choices": [{"says": "Let's take the money.", "leads": "sold"}, {"says": "No. Tell him it was a kite.", "then": "keep"}]
+            }
+          ]
+        },
+        {
+          "id": "sold",
+          "task": "Collect your share from Sefa Moana",
+          "next": "end",
+          "reward": { "credits": 4500, "standing": [{"faction": "mere-traders", "by": -5}] },
+          "do": "talk",
+          "who": "sefa",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Here's your half. He paid me and flew off to find the nest this morning, and he hasn't come back. I think the bird found him first. I should feel worse about it than I do.",
+              "choices": [{"says": "He knew it was dangerous.", "leads": "end"}, {"says": "Good for the bird.", "leads": "end"}]
+            }
+          ]
+        },
+        { "id": "jackals", "task": "Shoot down 2 Scree Jackals", "do": "defeat", "count": 2, "group": "scree-jackals", "reward": { "credits": 700 } },
+        {
+          "id": "end",
+          "task": "Go back to Sefa Moana at Saltmere Anchorage",
+          "reward": { "part": "wings-umbra", "finery": "tail", "standing": [{"faction": "mere-traders", "by": 15}] },
+          "do": "talk",
+          "who": "sefa",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The hunter has packed up and gone home! And listen to this. When I woke up this morning, there were two giant feathers on my roof. They were laid side by side, very neatly.",
+              "choices": [{"says": "I think the bird is saying thank you.", "then": "knows"}, {"says": "Maybe they just fell there.", "then": "knows"}]
+            },
+            {
+              "id": "knows",
+              "says": "I like to think it was a thank you. I asked the shipyard to turn them into a pair of wings for you. You kept that bird safe, so you should be the one who flies with them.",
+              "choices": [{"says": "They're perfect. Thank you, Sefa.", "leads": "end"}]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "formatVersion": 1,
+  "id": "the-orchard",
+  "name": "The Orchard",
+  "author": "Uniting Space",
+  "description": "Four generations of farmers, and more apples than anybody has ever counted.",
+  "theme": "forest",
+  "sky": { "colour": "#4f7a45", "glow": "#8a7a2e", "seed": 204 },
+  "spawn": {
+    "position": [-52500, 3300, -31500],
+    "facing": "the-packing-house"
+  },
+  "star": {
+    "id": "harvest",
+    "name": "Harvest",
+    "description": "A generous star. The growers say good morning to it, and it has never once been late.",
+    "position": [0, 0, 0],
+    "radius": 11000,
+    "colour": "#ffe6ad"
+  },
+  "factions": [
+    {
+      "id": "growers",
+      "name": "The Growers",
+      "description": "They feed half the network, and will not let you leave until you have eaten something.",
+      "colour": "#9fdc6a",
+      "starts": 15,
+      "theme": "forest",
+      "home": true,
+      "ships": "Grower",
+      "abroad": [{ "faction": "foundry-union", "feeling": -25 }],
+      "rivals": ["wasps"]
+    },
+    {
+      "id": "wasps",
+      "name": "The Wasps",
+      "description": "They turn up at the end of every summer, wherever there is something sweet.",
+      "colour": "#ffcf3a",
+      "starts": -60,
+      "theme": "forest",
+      "home": true,
+      "ships": "Wasp"
+    }
+  ],
+  "planets": [
+    {
+      "id": "windfall",
+      "name": "Windfall",
+      "description": "Orchards from one pole to the other. In autumn you can hear it from orbit.",
+      "position": [-60000, 4000, -43000],
+      "kind": "terran",
+      "radius": 9500,
+      "seed": 3107,
+      "land": {
+        "description": "Rows of apple trees, and a warm wind that smells of all of them.",
+        "wet": 0.3,
+        "rugged": 0.35,
+        "rows": true,
+        "stations": [
+          {
+            "id": "first-press",
+            "name": "First Press",
+            "description": "The oldest cider mill anywhere. The town is mostly there to keep it company.",
+            "position": [0, 0, 0],
+            "faction": "growers",
+            "design": "port",
+            "turned": 180,
+            "sells": ["food", "water"],
+            "wants": ["machinery", "electronics"]
+          }
+        ],
+        "raiders": [
+          {
+            "id": "fruit-flies",
+            "name": "Fruit Fly",
+            "faction": "wasps",
+            "position": [8000, 700, 7000],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-seed-ship",
+            "name": "The Seed Ship",
+            "description": "Every tree on Windfall came out of its hold. They never moved it. It seemed rude.",
+            "position": [-7000, 190, 6000],
+            "turned": 70,
+            "leaning": 8,
+            "cargo": ["food", "relics", "machinery"],
+            "credits": 1400,
+            "log": "We were told to plant one of everything, and see what took. The apples took. The apples have taken rather a lot."
+          }
+        ]
+      }
+    },
+    {
+      "id": "pippin",
+      "name": "Pippin",
+      "description": "Small, round and green. Children learn to fly here, because it is hard to miss.",
+      "position": [38000, -2500, 41000],
+      "kind": "terran",
+      "radius": 4300,
+      "seed": 88,
+      "land": {
+        "description": "Hills that seem to have been made for flying over. Somebody has painted a target on the largest.",
+        "wet": 0.45,
+        "rugged": 0.5,
+        "ruins": [
+          {
+            "id": "the-first-tree",
+            "name": "The First Tree",
+            "description": "It is made of stone, and older than any tree. The growers leave an apple under it, to be polite.",
+            "position": [0, 755, 3000],
+            "design": "temple",
+            "turned": 180,
+            "cargo": ["food", "crystals", "relics"],
+            "credits": 1800,
+            "words": "PLANT SOMETHING YOU WILL NOT LIVE TO SIT UNDER."
+          }
+        ]
+      }
+    },
+    {
+      "id": "blight",
+      "name": "Blight",
+      "description": "It was green too, once. Nobody here likes to talk about it, so everybody does.",
+      "position": [71000, 1500, -38000],
+      "kind": "desert",
+      "radius": 6200,
+      "seed": 451,
+      "land": {
+        "description": "Grey dust, and rows of stumps running away into it.",
+        "wet": 0,
+        "rugged": 0.45,
+        "rows": true,
+        "raiders": [
+          {
+            "id": "paper-nest",
+            "name": "Paper Nest Guard",
+            "faction": "wasps",
+            "position": [5000, 800, 7500],
+            "count": 4
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-cure",
+            "name": "The Cure",
+            "description": "A sprayer ship, still full. Whatever it was spraying is not a cure.",
+            "position": [1500, 190, 3000],
+            "turned": -150,
+            "leaning": -10,
+            "cargo": ["medicine", "electronics", "alloys"],
+            "credits": 2400,
+            "log": "Tested on one field, with great success. The field is completely free of disease. It is completely free of everything."
+          }
+        ]
+      }
+    },
+    {
+      "id": "old-codlin",
+      "name": "Old Codlin",
+      "description": "Striped like a boiled sweet. The rings are mostly ice, and partly a very old argument about fences.",
+      "position": [-95000, 8000, 58000],
+      "kind": "gas",
+      "radius": 17500,
+      "seed": 622,
+      "rings": true
+    },
+    {
+      "id": "frost-pocket",
+      "name": "Frost Pocket",
+      "description": "Every orchard has a corner where nothing will grow. This one is a planet.",
+      "position": [9000, 5000, 103000],
+      "kind": "ice",
+      "radius": 4800,
+      "seed": 19
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-packing-house",
+      "name": "The Packing House",
+      "description": "Everything that leaves The Orchard leaves through here, in a box, with straw round it.",
+      "position": [-49000, 4200, -29000],
+      "faction": "growers",
+      "design": "hangar",
+      "turned": 230,
+      "sells": ["food", "water"],
+      "wants": ["machinery", "medicine", "alloys"]
+    },
+    {
+      "id": "graft",
+      "name": "Graft",
+      "description": "Where they grow new kinds of tree. They grow new kinds of medicine as well, mostly by accident.",
+      "position": [46000, -1200, 31000],
+      "faction": "growers",
+      "design": "tree",
+      "turned": 230,
+      "sells": ["medicine", "food"],
+      "wants": ["silicates", "electronics", "water"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-windbreak",
+      "name": "The Windbreak",
+      "description": "A line of rocks towed here to stop the solar wind. It does not work, but it looks tidy.",
+      "position": [-12000, 3500, 52000],
+      "radius": 4500,
+      "count": 380,
+      "rockSize": [14, 110],
+      "yields": ["silicates", "water", "iron"],
+      "colour": "#93866a",
+      "seed": 5150
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "green-door",
+      "name": "The Green Door",
+      "description": "Somebody has trained a vine round the marker beside it. In space. It is doing well.",
+      "position": [-88000, 2000, -30000],
+      "leadsTo": { "system": "first-light", "wormhole": "garden-door" }
+    },
+    {
+      "id": "the-chute",
+      "name": "The Chute",
+      "description": "Boxes go in at this end. Now and then a box comes back with a note in it.",
+      "position": [60000, 9000, -88000],
+      "leadsTo": { "system": "the-foundry", "wormhole": "delivery-door" }
+    },
+    {
+      "id": "side-gate",
+      "name": "The Side Gate",
+      "description": "The balloon crews from Fairweather come through here to buy apples.",
+      "position": [96000, 0, 60000],
+      "leadsTo": { "system": "fairweather", "wormhole": "orchard-door" }
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-pollen",
+      "name": "The Pollen",
+      "description": "It drifts through twice a year. Bring a handkerchief.",
+      "position": [28000, 6000, -62000],
+      "radius": 6500,
+      "colour": "#d8e04a",
+      "seed": 31
+    }
+  ],
+  "raiders": [
+    {
+      "id": "scouts",
+      "name": "Wasp",
+      "faction": "wasps",
+      "position": [33000, 5500, -48000],
+      "count": 2
+    },
+    {
+      "id": "swarm",
+      "name": "Wasp",
+      "faction": "wasps",
+      "position": [-20000, 4500, 44000],
+      "count": 3
+    },
+    {
+      "id": "late-summer",
+      "name": "Late Wasp",
+      "faction": "wasps",
+      "position": [62000, 2000, 16000],
+      "count": 2
+    },
+    {
+      "id": "beekeepers",
+      "name": "Beekeeper",
+      "faction": "growers",
+      "position": [-40000, 14000, -12000],
+      "count": 3,
+      "route": [
+        [-40000, 14000, -12000],
+        [-30000, 15000, 30000],
+        [-60000, 14000, 25000]
+      ]
+    }
+  ],
+  "freighters": [
+    {
+      "id": "slow-sunday",
+      "name": "Slow Sunday",
+      "description": "Forty thousand crates of apples, travelling at the speed of apples.",
+      "faction": "growers",
+      "route": [
+        [-20000, 16000, -40000],
+        [-64000, 18000, -8000],
+        [-30000, 20000, 20000]
+      ],
+      "cargo": ["food", "water", "medicine"]
+    }
+  ],
+  "comets": [
+    {
+      "id": "the-bumblebee",
+      "name": "The Bumblebee",
+      "description": "By every calculation it should not be able to fly. It visits every orchard in turn.",
+      "position": [2000, -24000, -25000],
+      "towards": [1, 0.1, -0.1],
+      "furthest": 90000,
+      "minutes": 14,
+      "startsAt": 0.2,
+      "radius": 380,
+      "tail": 13000,
+      "colour": "#ffe066",
+      "yields": ["water", "food", "crystals"],
+      "seed": 606
+    }
+  ]
+}

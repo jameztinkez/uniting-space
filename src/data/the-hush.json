@@ -1,0 +1,221 @@
+{
+  "formatVersion": 1,
+  "id": "the-hush",
+  "name": "The Hush",
+  "author": "Uniting Space",
+  "description": "An old red star, and the work of people who left without saying where.",
+  "sky": { "colour": "#8a4a2a", "seed": 733 },
+  "spawn": { "position": [71500, 5600, -29500], "facing": "dig-site-nine" },
+  "factions": [
+    { "id": "the-scholars", "name": "The Scholars", "description": "They came to read The Hush. It is taking longer than they said it would.", "colour": "#b9a6ff", "starts": 5, "home": true, "ships": "Scholar", "abroad": [{ "faction": "lamp-keepers", "feeling": 20 }], "rivals": ["night-shift"] },
+    { "id": "night-shift", "name": "The Night Shift", "description": "They dig too, but only after the scholars have gone to bed.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Night Shift" }
+  ],
+  "star": {
+    "id": "old-ember",
+    "name": "Old Ember",
+    "description": "Swollen, slow and red. It has a few million years left, and it is not in any hurry.",
+    "position": [0, 0, 0],
+    "radius": 15000,
+    "colour": "#ff8450"
+  },
+  "storms": { "minutes": 14, "seconds": 60 },
+  "planets": [
+    {
+      "id": "last-garden",
+      "name": "Last Garden",
+      "description": "Every tree on it stands in a straight line. The rows run right round the world and meet.",
+      "position": [38000, -1500, -61000],
+      "kind": "terran",
+      "radius": 6500,
+      "seed": 271,
+      "land": {
+        "description": "The rows run straight over the hills and out of sight. Something still prunes them.",
+        "wet": 0.25,
+        "rugged": 0.3,
+        "rows": true,
+        "ruins": [
+          {
+            "id": "the-gardener",
+            "name": "The Gardener's House",
+            "description": "The rows all lead here, if you follow one for long enough.",
+            "design": "temple",
+            "position": [0, 755, 2500],
+            "turned": 180,
+            "cargo": ["relics", "food", "crystals"],
+            "credits": 3000,
+            "words": "Water them on the longest day. We will be back before the next one."
+          }
+        ]
+      }
+    },
+    {
+      "id": "testament",
+      "name": "Testament",
+      "description": "The deserts are writing. From orbit you can almost read it.",
+      "position": [-58000, -2400, 41000],
+      "kind": "desert",
+      "radius": 8500,
+      "seed": 618,
+      "land": {
+        "description": "Close to, the writing is canyons. Closer still, it is somebody's name.",
+        "wet": 0,
+        "rugged": 0.7,
+        "raiders": [
+          {
+            "id": "copyists",
+            "name": "Copyist",
+            "faction": "night-shift",
+            "position": [6000, 800, 6000],
+            "count": 3
+          }
+        ],
+        "derelicts": [
+          {
+            "id": "the-reader",
+            "name": "The Reader",
+            "description": "It crossed four systems to find out what the desert says.",
+            "position": [-2500, 190, 3000],
+            "turned": 100,
+            "leaning": -14,
+            "cargo": ["relics", "electronics", "medicine"],
+            "credits": 2400,
+            "log": "I have worked it out. It is a list. It is a very long list, and we are near the end of it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "mute",
+      "name": "Mute",
+      "description": "Radio does not work here. Nobody has found out why, because they could not report it.",
+      "position": [31000, 3200, 92000],
+      "kind": "ice",
+      "radius": 5200,
+      "seed": 57
+    },
+    {
+      "id": "the-choir",
+      "name": "The Choir",
+      "description": "Its rings hum one note, a little lower every year.",
+      "position": [-99000, 6000, -52000],
+      "kind": "gas",
+      "radius": 20000,
+      "seed": 141,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "dig-site-nine",
+      "name": "Dig Site Nine",
+      "faction": "the-scholars",
+      "description": "Forty scholars, thirty theories. Sites one to eight are not discussed.",
+      "position": [70000, 5200, -26000],
+      "design": "hangar",
+      "turned": 150,
+      "sells": ["relics", "silicates"],
+      "wants": ["food", "medicine", "machinery", "electronics"]
+    },
+    {
+      "id": "rowkeepers-rest",
+      "name": "Rowkeeper's Rest",
+      "faction": "the-scholars",
+      "description": "They came to study the trees. Now they water them, and cannot say when that began.",
+      "position": [27500, 1200, -50000],
+      "design": "refinery",
+      "sells": ["food", "water"],
+      "wants": ["machinery", "silicates", "crystals", "relics"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-pavement",
+      "name": "The Pavement",
+      "description": "Every stone in it was once cut to the same size. Something has been at them since.",
+      "position": [-20000, 2500, -58000],
+      "radius": 4500,
+      "count": 420,
+      "rockSize": [14, 120],
+      "yields": ["silicates", "titanium", "crystals"],
+      "colour": "#a08a72",
+      "seed": 909
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "hushed-gate",
+      "name": "The Hushed Gate",
+      "description": "The other side of The Mason's Gate. From here it was never locked.",
+      "position": [84000, 6500, -39000],
+      "leadsTo": { "system": "first-light", "wormhole": "masons-gate" },
+      "gate": {}
+    },
+    {
+      "id": "evening-door",
+      "name": "The Evening Door",
+      "description": "It hums. The scholars have written forty papers about the note, and not one about the door.",
+      "position": [92000, -3000, 52000],
+      "leadsTo": { "system": "evensong", "wormhole": "evening-gate" },
+      "gate": { "key": "evening-key", "hint": "Carved beside the seal: a figure sitting with an animal asleep in its lap, and one long note above them both." }
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-held-breath",
+      "name": "The Held Breath",
+      "description": "The scholars say it is weather. It has not moved in nine hundred years.",
+      "position": [-34000, 9000, 88000],
+      "radius": 6500,
+      "colour": "#c46ae0",
+      "seed": 77
+    }
+  ],
+  "raiders": [
+    { "id": "grave-robbers", "name": "Grave Robber", "faction": "night-shift", "position": [-15500, 3500, -52500], "count": 3 },
+    { "id": "the-uninvited", "name": "Uninvited Guest", "faction": "night-shift", "position": [-49000, 1000, 55500], "count": 2 },
+    { "id": "field-trip", "name": "Field Trip", "faction": "the-scholars", "position": [60000, 9000, -20000], "count": 2, "route": [[60000, 9000, -20000], [30000, 9000, -36000], [5000, 9000, -46000], [40000, 9000, -8000]] }
+  ],
+  "worms": [
+    {
+      "id": "the-long-hunger",
+      "name": "The Long Hunger",
+      "field": "the-pavement",
+      "cargo": ["crystals", "titanium", "relics", "electronics"],
+      "credits": 4500
+    }
+  ],
+  "ruins": [
+    {
+      "id": "the-long-answer",
+      "name": "The Long Answer",
+      "description": "Two pyramids, base to base, and nothing holding them up. The scholars agree it is an answer. They are still working on the question.",
+      "position": [90000, 3000, -20000],
+      "design": "temple",
+      "turned": -135,
+      "cargo": ["silicates", "crystals", "relics"],
+      "credits": 2500,
+      "words": "WE COUNTED THE STARS AND FOUND ONE TOO MANY. WE HAVE GONE TO ASK IT WHY."
+    },
+    {
+      "id": "the-patient-one",
+      "name": "The Patient One",
+      "description": "It has sat here with its hands open for sixty thousand years. Nobody knows what it is waiting to be given.",
+      "position": [-70000, -9000, 60000],
+      "design": "colossus",
+      "turned": 130,
+      "cargo": ["crystals", "relics", "relics"],
+      "credits": 4000,
+      "words": "SIT WITH ME. THE OTHERS WERE IN A HURRY AND YOU SEE HOW QUIET IT IS."
+    }
+  ],
+  "rings": [
+    {
+      "id": "the-verger",
+      "name": "The Verger",
+      "description": "Older than any other ring that anyone has met, and very strict about visitors.",
+      "position": [24000, 7000, 38000],
+      "mood": "hostile",
+      "towards": [0.4, 0, 1]
+    }
+  ]
+}

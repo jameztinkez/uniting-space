@@ -8,6 +8,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -18,21 +19,49 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, approach, clamp, fromRotationVector, length, mul, slerp, sub, vec } from '../sim/math';
+import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec, rotate, normalize } from '../sim/math';
+import { GEAR_TIMES, isCloaking } from '../sim/gear';
+import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
-import type { PlanetDef } from '../sim/system';
-import { type Place, ROCK_VARIANTS, type World, type WorldEvent } from '../sim/world';
+import { type HollowPlace, isHollow } from '../sim/shell';
+import { type PlanetDef, type SphereDef, type SystemDef, toVec } from '../sim/system';
+import { type Place, ROCK_VARIANTS, type Rock, type World, type WorldEvent } from '../sim/world';
 import { Dust, buildSky } from './backdrop';
+import { Clouds } from './clouds';
 import { CombatView } from './combat-view';
 import type { Frame } from './frame';
-import { type ShipModel, buildRock, buildShip, buildStation, paint } from './models';
+import { type PlayerShip, buildShip } from './ship-model';
+import { FreighterModel } from './freighter';
+import { buildRock, buildWreckage, paint } from './models';
 import { atmosphereMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
-import { ringTexture, sphereTexture } from './textures';
+import { CometModel } from './comet';
+import { DerelictModel } from './derelict';
+import { FortressModel } from './fortress';
+import { RuinModel } from './ruin';
+import { BirdModel } from './bird';
+import { GroundView } from './ground';
+import { WormModel } from './worm';
+import { GateModel } from './gate';
+import { gale } from '../sim/storms';
+import { HoleModel } from './hole';
+import { RingModel } from './ring';
+import { buildSphere } from './sphere';
+import { buildStationOf } from './station';
+import { STYLES } from './styles';
+import { Surface } from './surface';
+import { noiseTexture, ringTexture, sphereTexture } from './textures';
 
 const NORMAL_FOV = 0.95;
 const WARP_FOV = 1.4;
 const CAMERA_LAG = 0.16;
+/** Below this width the station's screen covers the view. This and its size match the stylesheet. */
+const DOCK_NARROW = 1000;
+/** How fast a solar storm seems to blow past. */
+const GALE_SPEED = 2600;
+const SUNLIGHT = 1.25;
+/** How fast ice blows down the tail of a comet, past a ship riding along. */
+const FLECK_SPEED = 260;
 const CAMERA_OFFSET = new Vector3(0, 7.5, -44);
 
 const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
@@ -40,7 +69,14 @@ const AIR: Record<PlanetDef['kind'], { colour: string; depth: number }> = {
   desert: { colour: '#e0a070', depth: 0.03 },
   ice: { colour: '#a0d0f0', depth: 0.025 },
   lava: { colour: '#ff6030', depth: 0.03 },
+  cloud: { colour: '#ffd0e4', depth: 0.05 },
   gas: { colour: '#e8c090', depth: 0.03 },
+};
+
+/** How far the cloak has taken hold, 0 to 1. */
+const cloakAmount = ({ gear }: World): number => {
+  const { phase, left } = gear.timers.cloak;
+  return phase === 'active' ? 1 : phase === 'engaging' ? 1 - left / GEAR_TIMES.cloak.engaging : 0;
 };
 
 /** Where something appears on screen, in CSS pixels. */
@@ -59,20 +95,49 @@ export class View {
   private readonly scene: Scene;
   private readonly camera: TargetCamera;
   private readonly sun: PointLight;
-  private readonly ship: ShipModel;
+  private ship!: PlayerShip;
+  private shownLoadout: Loadout;
+  /** Lights the ship while it is docked, so its colours can be seen. */
+  private readonly dockLight: HemisphericLight;
   private readonly dust: Dust;
   private readonly combat: CombatView;
+  /** Cargo ships and robot rings. */
+  private readonly machines: (FreighterModel | RingModel | DerelictModel)[];
+  private readonly comets: CometModel[];
+  private readonly holes: HoleModel[];
+  private readonly gates: GateModel[];
+  private readonly fortresses: FortressModel[];
+  private readonly ruins: RuinModel[];
+  private readonly birds: BirdModel[];
+  private readonly worms: WormModel[];
+  /** Which copy of which shape each rock is drawn as. */
+  private readonly rocks = new Map<Rock, { mesh: Mesh; index: number }>();
+  /** Bits of ice streaming past in the tail of a comet. */
+  private readonly embers: Dust;
+  private readonly flecks: Dust;
+  private readonly clouds: Clouds;
   private readonly anchors: { node: TransformNode; position: Vec3 }[] = [];
+  /** Whatever moves by itself on a station, given the time. */
+  private readonly tickers: ((time: number) => void)[] = [];
   private readonly spinners: { node: TransformNode; rate: number }[] = [];
   private readonly atmospheres: { material: ShaderMaterial; position: Vec3; airRadius: number }[] = [];
   private readonly wormholes: { material: ShaderMaterial; place: Place }[] = [];
+  /** The land and sky, on the surface of a planet. */
+  private readonly land: GroundView | null;
+  private readonly start: Vec3;
+  private readonly surfaces: Surface[] = [];
+  private readonly noise: BaseTexture;
   private readonly effects: DefaultRenderingPipeline;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private cameraOrientation: Quat;
   private lastPosition: Vec3;
   private bank = 0;
+  private dockAngle = 2.5;
   private thrust = 0;
   private time = 0;
+
+  /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
+  private size: { width: number; height: number };
 
   constructor(
     private readonly engine: Engine,
@@ -80,6 +145,7 @@ export class View {
     world: World,
     private readonly painting: SystemPainting,
   ) {
+    this.size = this.measure();
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.01, 0.012, 0.025, 1);
     this.scene.skipPointerMovePicking = true;
@@ -89,37 +155,81 @@ export class View {
     this.camera = new TargetCamera('chase', Vector3.Zero(), this.scene);
     this.camera.rotationQuaternion = Quaternion.Identity();
     this.camera.minZ = 1;
-    this.camera.maxZ = 400_000;
+    this.camera.maxZ = 700_000;
     this.camera.fov = NORMAL_FOV;
 
     const { star } = world.def;
     this.sun = new PointLight('sun', Vector3.Zero(), this.scene);
     this.sun.diffuse = Color3.Lerp(Color3.FromHexString(star.colour), Color3.White(), 0.6);
-    this.sun.intensity = 1.25;
+    this.sun.intensity = SUNLIGHT;
     const ambient = new HemisphericLight('ambient', Vector3.Up(), this.scene);
     ambient.diffuse = new Color3(0.09, 0.1, 0.15);
     ambient.groundColor = new Color3(0.05, 0.05, 0.09);
     ambient.specular = Color3.Black();
 
-    const sky = buildSky(this.scene, world.def.sky, painting.nebula, 1 / engine.getHardwareScalingLevel());
-    this.buildStar(world);
+    this.noise = noiseTexture(this.scene);
+    const nebula = sphereTexture(this.scene, painting.nebula);
+    this.land = world.ground && new GroundView(this.scene, world.ground, this.noise);
+    this.start = world.ship.position;
+    const sky = this.land ? [this.land.dome] : buildSky(this.scene, world.def.sky, nebula, 1 / engine.getHardwareScalingLevel());
+    if (this.land) {
+      // By day the light comes from everywhere, and the sun is a point in the sky too far away to reach.
+      this.anchor('sun', toVec(world.def.star.position));
+      this.sun.diffuse = Color3.FromHexString(this.land.look.sun);
+      ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.55);
+      ambient.groundColor = Color3.FromHexString(this.land.look.low).scale(0.4);
+    } else this.buildStar(world.def.star, 11);
     for (const planet of world.def.planets) this.buildPlanet(planet);
+    for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const place of world.places) {
       if (place.kind === 'station') {
-        const station = buildStation(this.scene, place.id);
-        this.anchors.push({ node: station, position: place.position });
-        this.spinners.push({ node: station, rate: 0.05 });
+        const { design, faction } = world.def.stations.find((s) => s.id === place.id)!;
+        const theme = world.def.factions.find((f) => f.id === faction)?.theme ?? world.def.theme;
+        const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise, theme);
+        this.anchors.push({ node: root, position: place.position });
+        this.surfaces.push(...surfaces);
+        const { x, y, z, w } = place.orientation;
+        if (tick) this.tickers.push(tick);
+        if (spins) this.spinners.push({ node: root, rate: 0.05 });
+        else root.rotationQuaternion = new Quaternion(x, y, z, w);
       }
       if (place.kind === 'wormhole') this.buildWormhole(place);
     }
+    this.machines = [
+      ...world.freighters.map((f) => new FreighterModel(this.scene, f, this.noise)),
+      ...world.rings.map((r) => new RingModel(this.scene, r, this.noise)),
+      ...world.derelicts.map((d) => new DerelictModel(this.scene, d, this.noise)),
+    ];
+    for (const { surfaces } of this.machines) this.surfaces.push(...surfaces);
+    this.comets = world.comets.map((c) => new CometModel(this.scene, c, this.noise, this.calm));
+    for (const { surfaces } of this.comets) this.surfaces.push(...surfaces);
+    this.holes = world.def.holes.map((def) => new HoleModel(this.scene, world.places.find((p) => p.id === def.id)!, def, this.noise, nebula, this.calm));
+    this.gates = world.places.filter((p) => p.kind === 'wormhole' && p.hull).map((p) => new GateModel(this.scene, p, this.noise));
+    for (const { surfaces } of this.gates) this.surfaces.push(...surfaces);
+    this.fortresses = world.fortresses.map((f) => new FortressModel(this.scene, f, this.noise));
+    for (const { surfaces } of this.fortresses) this.surfaces.push(...surfaces);
+    this.ruins = world.ruins.map((r) => new RuinModel(this.scene, r, this.noise));
+    for (const { surfaces } of this.ruins) this.surfaces.push(...surfaces);
+    this.birds = world.birds.map((b) => new BirdModel(this.scene, b, this.noise));
+    for (const { surfaces } of this.birds) this.surfaces.push(...surfaces);
+    this.worms = world.worms.map((w) => new WormModel(this.scene, w, this.noise));
+    for (const { surfaces } of this.worms) this.surfaces.push(...surfaces);
     this.buildFields(world);
-    this.ship = buildShip(this.scene);
-    this.ship.root.rotationQuaternion = Quaternion.Identity();
-    this.dust = new Dust(this.scene);
+    this.dockLight = new HemisphericLight('dock', new Vector3(0.3, 1, -0.4), this.scene);
+    this.dockLight.intensity = 0.6;
+    this.dockLight.groundColor = new Color3(0.35, 0.35, 0.42);
+    this.dockLight.setEnabled(false);
+    this.dust = new Dust(this.scene, 'dust', world.def.theme && !world.ground ? STYLES[world.def.theme].dust : undefined);
+    this.flecks = new Dust(this.scene, 'flecks', [0.75, 0.95, 1]);
+    this.embers = new Dust(this.scene, 'embers', [1, 0.72, 0.34]);
     this.combat = new CombatView(this.scene, world);
+    this.clouds = new Clouds(this.scene, world, this.noise, this.calm);
+    this.clouds.adopt(this.scene.meshes.filter((m) => !sky.includes(m as Mesh)) as Mesh[], world);
 
+    this.shownLoadout = world.pilot.loadout;
     // The sky is group 0; the depth buffer clears before group 1, so nothing can fall behind it.
     for (const mesh of this.scene.meshes) mesh.renderingGroupId = sky.includes(mesh as Mesh) ? 0 : 1;
+    this.fitShip(world);
 
     const effects = (this.effects = new DefaultRenderingPipeline('effects', true, this.scene, [this.camera]));
     effects.samples = 4;
@@ -132,9 +242,22 @@ export class View {
     effects.imageProcessing.vignetteWeight = 1.6;
     effects.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
     effects.imageProcessing.contrast = 1.12;
+    if (!this.land) return;
+    // A bright sky would set everything glowing.
+    effects.bloomThreshold = 0.93;
+    effects.bloomWeight = 0.3;
+    effects.imageProcessing.vignetteEnabled = false;
+    // Light has no need of haze.
+    for (const mesh of this.scene.meshes) if (mesh.material?.alphaMode === Constants.ALPHA_ADD) mesh.applyFog = false;
   }
 
   /** Frees everything this system holds on the graphics card. */
+  /** True once everything in sight can be drawn. The browser prepares shaders in the background, slowly the first time. */
+  get ready(): boolean {
+    if (this.land && !this.land.prepare(this.start)) return false;
+    return this.scene.meshes.every((m) => !m.isEnabled() || !m.material || m.isReady(true));
+  }
+
   dispose(): void {
     this.effects.dispose();
     this.scene.dispose();
@@ -143,20 +266,32 @@ export class View {
 
   react(event: WorldEvent, world: World): void {
     this.combat.react(event, world);
+    if (event.type === 'rock-eaten') {
+      const drawn = this.rocks.get(event.rock);
+      drawn?.mesh.thinInstanceSetMatrixAt(drawn.index, Matrix.Scaling(0, 0, 0));
+    }
   }
 
   render(frame: Frame, seconds: number): void {
+    this.size = this.measure();
     const { position, orientation, world } = frame;
     const { ship } = world;
     this.time += seconds;
     const relative = (p: Vec3): Vector3 => new Vector3(p.x - position.x, p.y - position.y, p.z - position.z);
     for (const a of this.anchors) a.node.position.copyFrom(relative(a.position));
     for (const s of this.spinners) s.node.rotation.y += s.rate * seconds;
-    this.sun.position.copyFrom(this.anchors[0]!.node.position);
+    for (const tick of this.tickers) tick(this.time);
+    // The shell of a sphere keeps the system's star out, and its own star lights everything inside.
+    const daylight = this.anchors[0]!.node.position;
+    this.sun.position.copyFrom(world.sphere ? relative(world.sphere.position) : daylight);
 
+    if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
-    this.moveShip(ship, orientation, seconds);
-    this.moveCamera(ship, orientation, seconds);
+    this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
+    this.moveShip(ship, orientation, seconds, world.debris !== null || isCloaking(world));
+    this.dockLight.setEnabled(world.docked !== null);
+    if (world.docked) this.circleShip(orientation, seconds);
+    else this.moveCamera(ship, orientation, seconds);
 
     for (const { material, position: centre, airRadius } of this.atmospheres) {
       const c = relative(centre);
@@ -165,26 +300,89 @@ export class View {
       material.cullBackFaces = !inside;
       material.setVector3('eye', this.camera.position);
       material.setVector3('centre', c);
-      material.setVector3('sunDirection', this.sun.position.subtract(c).normalize());
+      material.setVector3('sunDirection', daylight.subtract(c).normalize());
     }
+    const lampWay = rotate(orientation, vec(0, 0, 1));
+    for (const surface of this.surfaces) {
+      surface.time = this.time;
+      surface.lamp.way = lampWay;
+    }
+    this.land?.draw(position, this.camera.position, this.time);
+    this.clouds.update(relative, this.camera.position, position, this.time);
     for (const { material, place } of this.wormholes) {
       material.setFloat('time', this.time);
       // A hidden wormhole only shimmers into view around the distance where it gets charted.
-      const range = length(sub(place.position, position)) / place.chartRadius;
-      material.setFloat('presence', place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1);
+      const distance = length(sub(place.position, position));
+      const range = distance / place.chartRadius;
+      const presence = place.hidden && !place.detected ? clamp((1.25 - range) / 0.45, 0, 1) : 1;
+      material.setFloat('presence', presence * (place.seal ? clamp(place.seal.open * 2 - 1, 0, 1) : 1) * (place.cloud ? this.clouds.clarity(distance) : 1));
     }
 
-    this.dust.update(sub(position, this.lastPosition), ship.velocity);
+    const moved = sub(position, this.lastPosition);
+    // Near a black hole everything streams inwards, even past a ship holding still.
+    const inflow = world.fall?.velocity ?? vec();
+    this.dust.update(sub(moved, scale(inflow, seconds)), sub(ship.velocity, inflow));
+    const blowing = gale(world) * (world.storm?.sheltered ? 0.12 : 1);
+    const outward = scale(normalize(sub(position, this.anchors[0]!.position)), GALE_SPEED);
+    this.embers.update(sub(moved, scale(outward, seconds)), sub(ship.velocity, outward), blowing);
+    this.sun.intensity = SUNLIGHT * (1 + gale(world) * (0.35 + (this.calm ? 0 : 0.12 * Math.sin(this.time * 9) * Math.sin(this.time * 5.3))));
+    const { ride } = world;
+    const stream = ride ? add(ride.velocity, scale(ride.comet.tail, FLECK_SPEED)) : vec();
+    this.flecks.update(sub(moved, scale(stream, seconds)), sub(ship.velocity, stream), ride?.strength ?? 0);
+    for (const hole of this.holes) hole.draw(frame, this.time, this.camera.position);
+    for (const gate of this.gates) gate.draw(frame, this.time);
+    for (const fortress of this.fortresses) fortress.draw(frame, this.time, seconds);
+    for (const ruin of this.ruins) ruin.draw(frame, this.time, seconds);
+    for (const bird of this.birds) bird.draw(frame, this.time, seconds);
+    for (const worm of this.worms) worm.draw(frame, this.time, seconds);
+    for (const comet of this.comets) comet.draw(frame, this.time, this.camera.position);
     this.lastPosition = position;
+    for (const machine of this.machines) machine.draw(frame, this.time);
     this.combat.draw(frame, seconds);
     this.scene.render();
+  }
+
+  private fitShip(world: World): void {
+    this.shownLoadout = world.pilot.loadout;
+    this.ship = buildShip(this.scene, this.shownLoadout);
+    this.ship.root.rotationQuaternion = Quaternion.Identity();
+    const meshes = this.ship.root.getChildMeshes() as Mesh[];
+    for (const mesh of meshes) mesh.renderingGroupId = 1;
+    this.clouds.adopt(meshes, world);
+  }
+
+  private refitShip(world: World): void {
+    this.clouds.forget(this.ship.root.getChildMeshes() as Mesh[]);
+    this.ship.dispose();
+    this.fitShip(world);
+  }
+
+  /** While docked, turns slowly around the ship and keeps it clear of the station's screen on the left. */
+  private circleShip(orientation: Quat, seconds: number): void {
+    this.cameraOrientation = orientation;
+    this.camera.fov = NORMAL_FOV;
+    this.dockAngle += this.calm ? 0 : seconds * 0.28;
+    const q = mul(orientation, fromRotationVector(vec(0, this.dockAngle, 0)));
+    const tilted = mul(q, fromRotationVector(vec(0.32, 0, 0)));
+    const rotation = this.camera.rotationQuaternion!;
+    rotation.set(tilted.x, tilted.y, tilted.z, tilted.w);
+    const { width, height } = this.size;
+    const covered = width > DOCK_NARROW ? Math.min(820, width * 0.62) / width : 0;
+    const halfHeight = Math.tan(NORMAL_FOV / 2);
+    // Far enough back for the ship to fit in what the station's screen leaves free, middle to middle.
+    const distance = Math.max(34, 15 / (halfHeight * (width / height) * (1 - covered)));
+    const aside = -covered * halfHeight * (width / height) * distance;
+    new Vector3(aside, 0, -distance).rotateByQuaternionToRef(rotation, this.camera.position);
+  }
+
+  private measure(): { width: number; height: number } {
+    return { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
   }
 
   /** `offset` is relative to the ship. */
   toScreen(offset: Vec3): ScreenPoint {
     const p = Vector3.TransformCoordinates(new Vector3(offset.x, offset.y, offset.z), this.camera.getViewMatrix());
-    const width = this.canvas.clientWidth;
-    const height = this.canvas.clientHeight;
+    const { width, height } = this.size;
     const half = Math.tan(this.camera.fov / 2);
     const depth = Math.max(Math.abs(p.z), 1e-3);
     const x = p.x / (depth * half * (width / height));
@@ -199,7 +397,7 @@ export class View {
   /** The point `distance` metres away under a spot on screen, relative to the ship. */
   aimPoint(x: number, y: number, distance: number): Vec3 {
     const half = Math.tan(this.camera.fov / 2);
-    const [width, height] = [this.canvas.clientWidth, this.canvas.clientHeight];
+    const { width, height } = this.size;
     const ray = new Vector3(((x / width) * 2 - 1) * half * (width / height), (1 - (y / height) * 2) * half, 1);
     ray.normalize().rotateByQuaternionToRef(this.camera.rotationQuaternion!, ray);
     const reach = distance - CAMERA_OFFSET.z;
@@ -207,12 +405,12 @@ export class View {
     return vec(position.x + ray.x * reach, position.y + ray.y * reach, position.z + ray.z * reach);
   }
 
-  private moveShip(ship: ShipState, orientation: Quat, seconds: number): void {
+  private moveShip(ship: ShipState, orientation: Quat, seconds: number, choked: boolean): void {
     // Lean into turns. This is only for show; the simulation does not know about it.
     this.bank = approach(this.bank, clamp(-ship.angularVelocity.y * 0.55, -0.7, 0.7), 0.18, seconds);
     const q = mul(orientation, fromRotationVector(vec(0, 0, this.bank)));
     this.ship.root.rotationQuaternion!.set(q.x, q.y, q.z, q.w);
-    const target = ship.engineCut && !ship.thrusterActive
+    const target = (ship.engineCut || choked) && !ship.thrusterActive
       ? 0
       : ship.drive === 'warp' ? 2.6 : ship.thrusterActive ? 1.9 : ship.throttle;
     this.thrust = approach(this.thrust, target, 0.12, seconds);
@@ -226,7 +424,7 @@ export class View {
     rotation.set(q.x, q.y, q.z, q.w);
 
     const speed = length(ship.velocity);
-    const rush = clamp((speed - 120) / 140, 0, 1) * 0.1 + clamp((speed - 300) / 4500, 0, 1) * (WARP_FOV - NORMAL_FOV - 0.1);
+    const rush = clamp((speed - 500) / 500, 0, 1) * 0.1 + clamp((speed - 1000) / 4000, 0, 1) * (WARP_FOV - NORMAL_FOV - 0.1);
     this.camera.fov = approach(this.camera.fov, NORMAL_FOV + (this.calm ? 0 : rush), 0.25, seconds);
 
     const shake = this.calm
@@ -244,18 +442,29 @@ export class View {
     return node;
   }
 
-  private buildStar(world: World): void {
-    const { star } = world.def;
-    // First anchor: the light follows it.
+  /** A hollow world, with its own star if it has one. */
+  private buildSphere(sphere: SphereDef, world: World): void {
+    const place = world.places.find((p): p is HollowPlace => p.id === sphere.id && isHollow(p))!;
+    const { root, surfaces } = buildSphere(this.scene, place, sphere.colour, sphere.core?.colour ?? '#c8d0e0', this.noise);
+    this.anchors.push({ node: root, position: place.position });
+    this.surfaces.push(...surfaces);
+    if (!sphere.core) return;
+    this.buildStar({ ...sphere.core, position: sphere.position }, 8);
+  }
+
+  /** `glare` is how many times wider than the star its light spills. The system's own star must be the first thing built: the light follows it. */
+  private buildStar(star: SystemDef['star'], glare: number): void {
     const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
     const surface = new StandardMaterial('star', this.scene);
-    surface.emissiveTexture = sphereTexture(this.scene, this.painting.star);
+    surface.emissiveTexture = sphereTexture(this.scene, this.painting.stars.get(star.id)!);
     surface.disableLighting = true;
     surface.useLogarithmicDepth = true;
-    const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 48 }, this.scene);
+    this.surfaces.push(new Surface(surface, 'star', this.noise));
+    const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 96 }, this.scene);
     ball.material = surface;
     ball.parent = root;
-    this.spinners.push({ node: ball, rate: 0.01 });
+    this.spinners.push({ node: ball, rate: 0.004 });
+    this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
 
     const size = 512;
     const halo = new DynamicTexture('halo', size, this.scene, true);
@@ -270,16 +479,16 @@ export class View {
     context.fillStyle = gradient;
     context.fillRect(0, 0, size, size);
     halo.update();
-    const glare = new StandardMaterial('glare', this.scene);
-    glare.emissiveTexture = halo;
-    glare.disableLighting = true;
-    glare.alpha = 0.999;
-    glare.alphaMode = Constants.ALPHA_ADD;
-    glare.disableDepthWrite = true;
-    glare.useLogarithmicDepth = true;
-    const plane = CreatePlane('glare', { size: star.radius * 14 }, this.scene);
+    const spill = new StandardMaterial('glare', this.scene);
+    spill.emissiveTexture = halo;
+    spill.disableLighting = true;
+    spill.alpha = 0.999;
+    spill.alphaMode = Constants.ALPHA_ADD;
+    spill.disableDepthWrite = true;
+    spill.useLogarithmicDepth = true;
+    const plane = CreatePlane('glare', { size: star.radius * glare }, this.scene);
     plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    plane.material = glare;
+    plane.material = spill;
     plane.parent = root;
   }
 
@@ -294,23 +503,30 @@ export class View {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 64 }, this.scene);
+    this.surfaces.push(new Surface(surface, planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
+    const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 96 }, this.scene);
     globe.material = surface;
     globe.parent = root;
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
     const { colour, depth } = AIR[planet.kind];
-    const airRadius = planet.radius * (1 + depth);
-    const air = atmosphereMaterial(`${planet.id}-air`, this.scene);
+    this.buildAir(planet.id, planet.radius, depth, colour, root, false);
+    if (planet.rings) this.buildRings(planet, root);
+  }
+
+  /** The glow around a globe: air lit by the star, or the star's own fire. */
+  private buildAir(id: string, radius: number, depth: number, colour: string, root: TransformNode, glows: boolean): void {
+    const airRadius = radius * (1 + depth);
+    const air = atmosphereMaterial(`${id}-air`, this.scene);
     air.setColor3('colour', Color3.FromHexString(colour));
-    air.setFloat('planetRadius', planet.radius);
+    air.setFloat('planetRadius', radius);
     air.setFloat('airRadius', airRadius);
-    const shell = CreateSphere(`${planet.id}-air`, { diameter: airRadius * 2, segments: 64 }, this.scene);
+    air.setFloat('glows', glows ? 1 : 0);
+    const shell = CreateSphere(`${id}-air`, { diameter: airRadius * 2, segments: 96 }, this.scene);
     shell.material = air;
     shell.parent = root;
+    const { position } = this.anchors.find((a) => a.node === root)!;
     this.atmospheres.push({ material: air, position, airRadius });
-
-    if (planet.rings) this.buildRings(planet, root);
   }
 
   private buildRings(planet: PlanetDef, root: TransformNode): void {
@@ -362,19 +578,21 @@ export class View {
       material.backFaceCulling = false;
       const rocks = world.rocks.get(field.id)!;
       for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
-        const matrices = rocks
-          .filter((r) => r.variant === variant)
-          .map((r) => Matrix.Compose(
+        const alike = rocks.filter((r) => r.variant === variant);
+        const matrices = alike.map((r) => Matrix.Compose(
             new Vector3(r.radius, r.radius, r.radius),
             new Quaternion(r.orientation.x, r.orientation.y, r.orientation.z, r.orientation.w),
             new Vector3(r.position.x, r.position.y, r.position.z),
           ));
         if (matrices.length === 0) continue;
-        const rock = buildRock(this.scene, field.seed + variant);
+        const rock = field.kind === 'debris'
+          ? buildWreckage(this.scene, `wreckage-${field.id}-${variant}`, variant)
+          : buildRock(this.scene, field.seed + variant);
         rock.material = material;
         rock.parent = root;
         rock.alwaysSelectAsActiveMesh = true;
         rock.thinInstanceAdd(matrices);
+        alike.forEach((r, index) => this.rocks.set(r, { mesh: rock, index }));
         const tints = matrices.flatMap((_, i) => {
           const shade = 0.75 + ((i * 37) % 50) / 100;
           return [shade, shade, shade, 1];
