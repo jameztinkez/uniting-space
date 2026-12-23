@@ -96,9 +96,9 @@ void main() {
   vec3 look = at - eye;
   float far = length(look);
   vec3 across = cross(look / far, normal);
-  float long = length(across);
+  float reach = length(across);
   float wide = max(70.0, far * 0.0024);
-  at += across / max(long, 0.05) * wide * uv.y;
+  at += across / max(reach, 0.05) * wide * uv.y;
   vAt = uv;
   vTint = color;
   gl_Position = viewProjection * vec4(at, 1.0);
@@ -118,10 +118,10 @@ void main() {
   float halo = (1.0 - off) * (1.0 - off);
   // Beads of light on every thread. They all set off from the middle together.
   float along = fract(vAt.x * 5.0 - time * 0.11);
-  float bead = smoothstep(0.9, 0.97, along) * smoothstep(1.0, 0.985, along);
-  float ends = smoothstep(0.0, 0.04, vAt.x) * smoothstep(1.0, 0.985, vAt.x);
+  float bead = smoothstep(0.9, 0.97, along) * (1.0 - smoothstep(0.985, 1.0, along));
+  float ends = smoothstep(0.0, 0.04, vAt.x) * (1.0 - smoothstep(0.985, 1.0, vAt.x));
   float light = (core * 0.42 + halo * 0.1) * (0.6 + calm * 2.2) + bead * (core * 1.5 + halo * 0.5);
-  gl_FragColor = vec4(mix(vTint.rgb, vec3(1.0, 0.94, 0.8), core * 0.5 + bead * 0.3) * light * ends, 1.0);
+  gl_FragColor = vec4(mix(vTint.rgb, vec3(1.0, 0.94, 0.8), core * 0.16 + bead * 0.45) * light * ends, 1.0);
   #include<logDepthFragment>
 }`;
 
@@ -210,7 +210,7 @@ const buildPetals = (): VertexData => {
 const buildThreads = (threads: Thread[], radius: number): VertexData => {
   const [positions, normals, colors, uvs, indices]: [number[], number[], number[], number[], number[]] = [[], [], [], [], []];
   for (const { to, colour } of threads) {
-    const { r, g, b } = Color3.Lerp(Color3.FromHexString(colour), new Color3(1, 0.8, 0.45), 0.25);
+    const { r, g, b } = Color3.Lerp(Color3.FromHexString(colour), new Color3(1, 0.8, 0.45), 0.1);
     const flat = Math.hypot(to.x, to.z) || 1;
     // Up out of the middle of the flower, over the petals, and out to the door.
     const [start, over] = [[0, radius * 0.9, 0], [(to.x / flat) * radius * 2.6, radius * 2.1 + to.y * 0.3, (to.z / flat) * radius * 2.6]];

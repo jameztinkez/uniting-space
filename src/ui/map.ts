@@ -1,4 +1,5 @@
 import { isSealed } from '../sim/gates';
+import { isCrossroads } from '../sim/system';
 import { type MappedSystem, chartedIn, galaxyChart, galaxyLayout, knownDoors } from '../sim/galaxy';
 import { GOODS, type GoodId } from '../sim/goods';
 import { type Vec3, distance } from '../sim/math';
@@ -313,21 +314,34 @@ export class MapScreen {
       return s('line', { x1, y1, x2, y2, class: name });
     };
     const known = new Map(systems.map((x) => [x.def.id, x]));
+    // A crossroads leads to more places than there is room to label.
+    const crowded = systems.filter((x) => !x.discovered).length > 8;
+    const shrink = systems.length > 14 ? 0.62 : 1;
+    const sizeOf = (x: MappedSystem): number => (x.discovered ? 9 + x.def.star.radius / 1500 : 11) * shrink;
+    const doorTo = (id: string): string => { const l = links.find((x) => x.to === id); return l?.door.name ?? ''; };
     const here = systemNow(universe).id;
     this.chart.replaceChildren(
-      ...links.map((l) => line(l.from, l.to, known.get(l.from)!.discovered && known.get(l.to)!.discovered ? 'link' : 'link unknown')),
+      ...links.map((l) => line(l.from, l.to, known.get(l.from)!.discovered && known.get(l.to)!.discovered ? `link${isCrossroads(known.get(l.from)!.def) || isCrossroads(known.get(l.to)!.def) ? ' thread' : ''}` : 'link unknown')),
       universe.bound ? line(here, universe.bound, 'course') : '',
       ...systems.map((x) => {
         const [cx, cy] = at(x.def.id);
-        const { id, name, star } = x.def;
-        const r = x.discovered ? 9 + star.radius / 1500 : 11;
+        const { id, star } = x.def;
+        const r = sizeOf(x);
         return s('g', { 'data-id': id, class: `spot${id === system ? ' picked' : ''}` },
           x.discovered ? s('circle', { cx, cy, r: r * 2.2, fill: star.colour, opacity: 0.14 }) : null,
           x.discovered ? s('circle', { cx, cy, r, fill: star.colour }) : s('circle', { cx, cy, r, class: 'unseen' }),
           id === system ? s('circle', { cx, cy, r: r * 2.2 + 5, class: 'ring' }) : null,
-          s('text', { x: cx, y: cy + r * 2.2 + 22, class: id === system ? 'big picked' : x.discovered ? 'big' : 'big faint' }, x.discovered ? name : 'Not yet discovered'),
-          id === here || id === universe.bound ? s('text', { x: cx, y: cy + r * 2.2 + 42, class: 'you' }, id === here ? 'You are here' : 'Your course') : null,
           s('circle', { cx, cy, r: r * 2.2, class: 'touch' }));
+      }),
+      // Names go on last, so that nothing covers them.
+      ...systems.flatMap((x) => {
+        const [cx, cy] = at(x.def.id);
+        const { id, name } = x.def;
+        const y = cy + sizeOf(x) * 2.2 + 18;
+        return [
+          s('text', { x: cx, y, class: id === system ? 'big picked' : x.discovered ? 'big' : 'big faint' }, x.discovered ? name : crowded && id !== system ? '' : 'Not yet discovered'),
+          id === here || id === universe.bound ? s('text', { x: cx, y: y + 20, class: 'you' }, id === here ? 'You are here' : 'Your course') : '',
+        ];
       }),
     );
 
@@ -335,7 +349,7 @@ export class MapScreen {
     this.side.replaceChildren(
       picked ? this.systemDetails(picked) : h('p', { className: 'note', textContent: 'Pick a system to see more about it.' }),
       h('ul', {}, ...systems.map((x) => this.row(x.def.id, x.def.id === system, x.discovered, x.discovered ? x.def.name : 'Not yet discovered',
-        x.def.id === here ? 'You are here' : x.def.id === universe.bound ? 'Your course' : '', () => this.pickSystem(x.def.id)))),
+        x.def.id === here ? 'You are here' : x.def.id === universe.bound ? 'Your course' : x.discovered ? '' : doorTo(x.def.id), () => this.pickSystem(x.def.id)))),
     );
   }
 

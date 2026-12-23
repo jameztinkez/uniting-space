@@ -48,8 +48,8 @@
       "seed": 14,
       "land": {
         "description": "Water, islands, and small lamps that people have set floating. Fly low and they rock as you go by.",
-        "wet": 0.86,
-        "rugged": 0.25
+        "wet": 0.56,
+        "rugged": 0.45
       }
     },
     {

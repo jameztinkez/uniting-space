@@ -98,6 +98,9 @@ export type NodeDef = z.infer<typeof node>;
 export type ChoiceDef = z.infer<typeof choice>;
 export type RewardDef = z.infer<typeof reward>;
 
+/** How many stories one system can have. */
+export const MOST_STORIES = 6;
+
 /** What a dialogue file adds to a system. A new one can take its place whenever there is something new to say. */
 export const dialogueFile = z.strictObject({
   formatVersion: z.literal(1),
@@ -108,7 +111,7 @@ export const dialogueFile = z.strictObject({
   author: z.string().min(1).max(60),
   people: z.array(person).max(12).default([]),
   conversations: z.array(conversation).max(40).default([]),
-  stories: z.array(story).max(4).default([]),
+  stories: z.array(story).max(MOST_STORIES).default([]),
 });
 export type DialogueFile = z.infer<typeof dialogueFile>;
 

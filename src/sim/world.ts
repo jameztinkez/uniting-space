@@ -53,7 +53,7 @@ import { dragThrough, inWater, stepSeas } from './seas';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
-import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec, reflected } from './system';
+import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, isCrossroads, toVec, reflected } from './system';
 
 export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train' | 'image';
 
@@ -353,7 +353,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     ...def.fields.map((f) => (f.kind === 'debris'
       ? { ...place('field', f, f.radius, 0, 1000), debris: true }
       : place('field', f, f.radius, 1200, 2000))),
-    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, leadsTo: w.leadsTo ?? null, ...stonework(def, w, pilot) })),
+    ...def.wormholes.map((w) => ({ ...place('wormhole', w, WORMHOLE_RADIUS, 1200, 9000), hidden: w.hidden, charted: !w.hidden && isCrossroads(def), leadsTo: w.leadsTo ?? null, ...stonework(def, w, pilot) })),
     // The plasma itself stops the warp drive, so its reach is the cloud and no more.
     ...def.clouds.map((c) => ({ ...place('cloud', c, c.radius, 0, 1500), water: c.made === 'water' })),
     // Rings hold no gravity, so ships can pass through them in warp.

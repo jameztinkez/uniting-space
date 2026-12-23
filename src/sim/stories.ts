@@ -105,16 +105,20 @@ const quarryFor = (world: World, tale: Tale, step: StepDef & { do: 'defeat' }): 
   return world.raiders.filter((r) => r.alive && !r.leaving && isWanted(tale, step, r)).sort((a, b) => range(a) - range(b))[0] ?? null;
 };
 
+/** How near is near enough to be still by something. A star is best seen from further off, and is a good deal safer from there. */
+const stillRange = (place: Place): number => (place.kind === 'star' ? place.radius * 3 : PING_RANGE);
+
 /** How long the pilot has been still by the place a step is about, or null if they are not close enough. */
 const stillBy = (world: World, tale: Tale, step: StepDef & { do: 'still' }): number | null => {
   const { system, id } = readRef(step.to, tale.system.id);
   const place = system === systemOf(world) && world.relaunchIn <= 0 ? world.places.find((p) => p.id === id) : undefined;
-  return place && distance(place.position, world.ship.position) - Math.max(place.radius, place.heatRadius) < PING_RANGE ? world.stillness : null;
+  return place && distance(place.position, world.ship.position) - place.radius < stillRange(place) ? world.stillness : null;
 };
 
 const stillness = (world: World, tale: Tale, step: StepDef & { do: 'still' }): string => {
   const still = stillBy(world, tale, step);
-  if (!still) return `Stop within ${PING_RANGE / 1000} km, and do nothing for ${step.seconds} seconds`;
+  const place = world.places.find((p) => p.id === readRef(step.to, tale.system.id).id);
+  if (!still) return `Stop within ${Math.floor((place ? stillRange(place) : PING_RANGE) / 1000)} km, and do nothing for ${step.seconds} seconds`;
   return `Breathe ${Math.floor(still / BREATH) % 2 === 0 ? 'in' : 'out'}. ${Math.ceil(step.seconds - still)}`;
 };
 

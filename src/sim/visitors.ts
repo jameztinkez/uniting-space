@@ -1,7 +1,7 @@
 import { isAgainst, isOutlaw } from './factions';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 import { createGroup, sendHome } from './raiders';
-import { type FactionDef, type SystemDef } from './system';
+import { type FactionDef, type SystemDef, isCrossroads } from './system';
 import type { Place, World } from './world';
 
 /** Ships from other systems, passing through. */
@@ -10,8 +10,6 @@ const MARK = 'visitors-';
 
 /** The most groups of them there can be at once. */
 const MOST = 3;
-/** More wormholes than this in one place make it a crossroads. */
-const CROSSROADS = 12;
 /** Open space they leave round everything they fly past. */
 const CLEARANCE = 1500;
 /** Those who would attack start this far from the pilot. */
@@ -22,7 +20,7 @@ const jumpsFrom = (from: string, network: SystemDef[]): Map<string, number> => {
   const byId = new Map(network.map((s) => [s.id, s]));
   const jumps = new Map([[from, 0]]);
   // Nearly everything is one jump from the crossroads in the middle, so ways through that make nobody a neighbour.
-  for (const [id, far] of jumps) if (id === from || (byId.get(id)?.wormholes.length ?? 0) <= CROSSROADS) for (const { leadsTo } of byId.get(id)?.wormholes ?? []) if (leadsTo && byId.has(leadsTo.system) && !jumps.has(leadsTo.system)) jumps.set(leadsTo.system, far + 1);
+  for (const [id, far] of jumps) if (id === from || !isCrossroads(byId.get(id)!)) for (const { leadsTo } of byId.get(id)?.wormholes ?? []) if (leadsTo && byId.has(leadsTo.system) && !jumps.has(leadsTo.system)) jumps.set(leadsTo.system, far + 1);
   return jumps;
 };
 

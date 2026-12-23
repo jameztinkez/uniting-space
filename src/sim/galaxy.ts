@@ -1,5 +1,5 @@
 import { openedMark } from './gates';
-import type { SystemDef } from './system';
+import { type SystemDef, isCrossroads } from './system';
 import type { Universe } from './travel';
 import { knownPlaces } from './world';
 
@@ -66,16 +66,18 @@ export const galaxyChart = (universe: Universe): { systems: MappedSystem[]; link
 
 /**
  * Where each system goes on the map, about 1 apart. Systems have no real position, so linked ones pull
- * together and all push apart. It covers every system, so nothing moves as more are discovered.
+ * together and all push apart. A crossroads stays in the middle, and pulls on nobody.
+ * It covers every system, so nothing moves as more are discovered.
  */
 export const galaxyLayout = (defs: SystemDef[]): Map<string, { x: number; y: number }> => {
   const spots = defs.map((_, i) => ({ x: Math.cos(i * 2.4) * Math.sqrt(i + 0.5), y: Math.sin(i * 2.4) * Math.sqrt(i + 0.5) }));
   const index = new Map(defs.map((d, i) => [d.id, i]));
+  const middle = defs.findIndex(isCrossroads);
   const pairs = new Set<string>();
   defs.forEach((d, i) => {
     for (const { leadsTo } of d.wormholes) {
       const j = leadsTo ? index.get(leadsTo.system) : undefined;
-      if (j !== undefined && j !== i) pairs.add(`${Math.min(i, j)},${Math.max(i, j)}`);
+      if (j !== undefined && j !== i && i !== middle && j !== middle) pairs.add(`${Math.min(i, j)},${Math.max(i, j)}`);
     }
   });
   const linked = [...pairs].map((p) => p.split(',').map(Number) as [number, number]);
@@ -91,11 +93,13 @@ export const galaxyLayout = (defs: SystemDef[]): Map<string, { x: number; y: num
       push[j]!.x -= dx * f;
       push[j]!.y -= dy * f;
     };
-    for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) apply(i, j, (gap) => 1 / gap);
-    for (const [i, j] of linked) apply(i, j, (gap) => -gap * gap);
-    // A light pull to the middle, so systems without links do not drift off.
+    for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) apply(i, j, (gap) => (i === middle || j === middle ? 1.6 : 1) * (1 / gap + 4 * Math.max(0, 1.3 - gap)));
+    for (const [i, j] of linked) apply(i, j, (gap) => -0.5 * gap * gap);
+    // A pull to the middle, so that the map stays round and nobody drifts off.
     spots.forEach((s, i) => {
-      const [x, y] = [push[i]!.x - s.x * 0.1, push[i]!.y - s.y * 0.1];
+      if (i === middle) [s.x, s.y] = [0, 0];
+      if (i === middle) return;
+      const [x, y] = [push[i]!.x - s.x * 0.7, push[i]!.y - s.y * 0.7];
       const size = Math.hypot(x, y);
       const most = 0.3 * (1 - step / steps);
       const scale = size > most ? most / size : 1;

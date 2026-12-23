@@ -320,6 +320,7 @@ body.paused .toast { animation-play-state: paused; }
 .chart .orbit { fill: none; stroke: #7fb8d8; stroke-dasharray: 2 6; opacity: 0.45; }
 #map line.course { stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 7 6; pointer-events: none; }
 #map .link { stroke: #6b78a8; stroke-width: 2; }
+#map .link.thread { stroke: #e0a458; stroke-width: 1.5; opacity: 0.45; }
 #map .link.unknown { stroke-dasharray: 3 7; opacity: 0.7; }
 #map .unseen { fill: #0c1020; stroke: #7d8194; stroke-width: 1.5; stroke-dasharray: 3 4; }
 #map .ship { fill: var(--amber); stroke: #070912; stroke-width: 1.5; pointer-events: none; }

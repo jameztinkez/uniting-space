@@ -26,6 +26,9 @@ export const FORMAT_VERSION = 1;
 export const MAX_EXTENT = 250_000;
 /** Enough for one system in the middle to lead to all of the others. */
 const MOST_DOORS = 40;
+/** More wormholes than this make a system a crossroads, where every door has a sign on it. */
+const CROSSROADS = 12;
+export const isCrossroads = ({ wormholes }: Pick<SystemDef, 'wormholes'>): boolean => wormholes.length > CROSSROADS;
 const MOST_PLASMA = 9000;
 const MOST_WATER = 26_000;
 
