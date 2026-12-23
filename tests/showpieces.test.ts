@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { carveOf, isReachable, mouthsOf } from '../src/sim/carved';
 import { add, distance, dot, length, normalize, rotate, scale, sub, vec } from '../src/sim/math';
-import { insideSolid } from '../src/sim/solids';
 import { TRAIN_SPEED, carsOf } from '../src/sim/trains';
 import { cube, cubeHalf } from '../src/sim/shapes';
 import { heatAt } from '../src/sim/heat';
 import { LAMP, shineOf, tapOf } from '../src/sim/stars';
 import { SLIP, slipAt, swellAt } from '../src/sim/slip';
+import { damageTarget } from '../src/sim/combat';
+import { chartedIn } from '../src/sim/galaxy';
+import { SCAN_RANGE } from '../src/sim/scanner';
+import { insideSolid } from '../src/sim/solids';
 import { createUniverse, jump, rebuild } from '../src/sim/travel';
-import { HULK_STEP, ROCK_VARIANTS, type World } from '../src/sim/world';
+import { HULK_STEP, ROCK_VARIANTS, type World, type WorldEvent, createWorld, knownPlaces } from '../src/sim/world';
+import { STARTER_SHIP } from '../src/sim/ship';
+import { labelOf } from '../src/ui/hud';
 import { load, placeOf, step, systems } from './routes';
 
 const named = (id: string) => systems.find((s) => s.id === id)!;
@@ -300,5 +305,77 @@ describe('a star that was stopped while it blew up', () => {
       expect(star(world).carve!.free(world.ship.position)).toBeGreaterThan(0);
     }
     expect(burnt).toBe(true);
+  });
+});
+
+describe('a hall of mirrors', () => {
+  const def = named('second-glance');
+  const images = (world: World) => world.places.filter((p) => p.image);
+
+  it('has reflections that look like the real thing until they are scanned', () => {
+    const world = load(def);
+    for (const p of images(world)) {
+      const real = placeOf(world, p.image!.of);
+      expect([p.radius, labelOf(p), p.image!.pull]).toEqual([real.radius, labelOf(real), real.gravityRadius]);
+      expect(knownPlaces(world)).toContain(p);
+    }
+    const near = images(world).filter((p) => distance(p.position, world.ship.position) - p.radius < SCAN_RANGE);
+    expect(near.length).toBeGreaterThan(0);
+    const seen = step(world, { scan: true }).find((e) => e.type === 'image');
+    expect(seen?.type === 'image' && [...seen.places].sort((a, b) => a.id.localeCompare(b.id))).toEqual([...near].sort((a, b) => a.id.localeCompare(b.id)));
+    for (const p of images(world)) expect(knownPlaces(world).includes(p)).toBe(!near.includes(p));
+  });
+
+  it('lets ships fly straight through a reflection, which gives it away', () => {
+    const world = load(def);
+    const p = images(world).find((x) => x.image!.kind === 'planet')!;
+    expect(insideSolid(world, p.position)).toBe(false);
+    world.ship.position = add(p.position, vec(p.radius + 200, 0, 0));
+    world.ship.velocity = vec(-300, 0, 0);
+    world.ship.engineCut = true;
+    const events = Array.from({ length: 240 }, () => step(world)).flat();
+    expect(events.filter((e) => e.type === 'image')).toHaveLength(1);
+    expect(events.some((e) => e.type === 'charted' && e.place === p)).toBe(false);
+    expect(distance(world.ship.position, p.position)).toBeLessThan(p.radius);
+    expect(world.ship.velocity.x).toBeLessThan(-50);
+  });
+
+  it('gives no heat from a sun that is not there', () => {
+    const world = load(def);
+    const p = images(world).find((x) => x.image!.kind === 'star')!;
+    expect(heatAt(world, p.position)).toBe(0);
+    expect(heatAt(world, placeOf(world, def.star.id).position)).toBe(1);
+  });
+
+  it('counts only real places as charted', () => {
+    const universe = createUniverse(systems, def.id);
+    const before = chartedIn(universe, def);
+    for (const p of images(universe.current)) p.charted = true;
+    expect(chartedIn(universe, def)).toEqual(before);
+    expect(before.total).toBe(1 + def.planets.length + def.stations.length + def.fields.length + def.wormholes.length);
+  });
+
+  it('has bandits that are only light: they do no harm, and break when shot or scanned', () => {
+    const world = createWorld(def, STARTER_SHIP);
+    const groups = def.raiders.filter((r) => r.images > 0);
+    expect(world.raiders.filter((r) => r.image)).toHaveLength(groups.reduce((sum, r) => sum + r.images, 0));
+    expect(world.raiders.filter((r) => !r.image)).toHaveLength(def.raiders.reduce((sum, r) => sum + r.count, 0));
+    const fake = world.raiders.find((r) => r.image)!;
+    const { credits } = world.pilot;
+    const events: WorldEvent[] = [];
+    damageTarget(world, fake, 1, events);
+    expect([fake.alive, events.map((e) => e.type), world.pilot.credits, world.crates.length]).toEqual([false, ['shatter'], credits, 0]);
+
+    // Surrounded by nothing but reflections, nobody gets hurt.
+    world.raiders = world.raiders.filter((r) => r.image && r.groupId === 'doubles-one' && r.alive);
+    expect(world.raiders.length).toBeGreaterThan(2);
+    world.ship.position = add(world.raiders[0]!.position, vec(0, 0, 900));
+    let shots = 0;
+    for (let i = 0; i < 60 * 25; i++) shots += step(world).filter((e) => e.type === 'shot' && e.from === 'raider').length;
+    expect(shots).toBeGreaterThan(5);
+    expect([world.defences.shield, world.defences.hull]).toEqual([STARTER_SHIP.shield, STARTER_SHIP.hull]);
+    const seen = step(world, { scan: true }).find((e) => e.type === 'image');
+    expect(seen?.type === 'image' && seen.ships).toBeGreaterThan(2);
+    expect(world.raiders.some((r) => r.alive)).toBe(false);
   });
 });

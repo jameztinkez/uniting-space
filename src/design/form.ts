@@ -1,6 +1,6 @@
 import { FINERY, PARTS } from '../sim/parts';
 import { GOODS } from '../sim/goods';
-import { MAX_EXTENT, type SystemDef, colour, position, systemSchema } from '../sim/system';
+import { MAX_EXTENT, type SystemDef, colour, position, reflected, systemSchema } from '../sim/system';
 import { type ListName, type Path, type Pick, nameOf, stationsIn, valueAt } from './draft';
 
 /**
@@ -44,7 +44,7 @@ const WORDS: Record<string, Words> = {
   name: 'Name', author: ['Made by', 'Shown with the system.'], description: ['Description', 'What pilots read when they first see it.'],
   position: 'Where it is', radius: 'Size', colour: 'Colour', kind: 'Kind', seed: ['Pattern', 'Shuffle for a different look.'],
   sky: 'Sky', storms: ['Solar storms', 'They knock out shields in the open.'], 'storms.minutes': 'Minutes between storms', 'storms.seconds': 'Seconds each one lasts',
-  facing: 'Pilots start facing', design: 'Design', turned: ['Turned', 'Degrees, clockwise from above.'], faction: 'Belongs to',
+  facing: 'Pilots start facing', design: 'Design', of: ['Looks like', 'Pilots cannot tell them apart until they scan it, or fly into it.'], images: ['Reflections with them', 'They do no harm, and break at the first touch.'], width: 'Width', height: 'Height', turned: ['Turned', 'Degrees, clockwise from above.'], faction: 'Belongs to',
   sells: ['Sells cheaply', 'Up to 8.'], wants: ['Pays well for', 'Up to 8.'], count: 'How many', rockSize: ['Rock size', 'Smallest and largest, in metres.'],
   yields: ['Made of', 'Most common first. Up to 4.'], hidden: ['Hidden', 'Pilots have to fly close or scan to find it.'],
   gate: ['Ancient gate', 'A ring of old stone round it.'], 'gate.key': ['Key that opens it', 'Put a key in a wreck or a ruin first.'], hint: ['Hint', 'What is carved beside it, for those without the key.'],
@@ -101,6 +101,7 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
     case 'station': return options(stationsIn(draft));
     case 'field': return options(draft.fields.filter((f) => f.kind === 'rock' && f.radius >= 3000));
     case 'who': return options(draft.people);
+    case 'of': return options([draft.star, ...draft.planets, ...draft.stations].filter((x) => reflected(draft, { id: '', of: x.id, position: [0, 0, 0] })));
     case 'to': return options([draft.star, ...spaces, ...draft.comets, ...draft.freighters, ...draft.trains, ...lands.flatMap((l) => [...l.stations, ...l.derelicts, ...l.ruins])]);
     case 'group': return options([...draft.raiders, ...lands.flatMap((l) => l.raiders)]);
     case 'after': return options(draft.stories.filter((_, i) => path[1] !== i));

@@ -1,0 +1,222 @@
+{
+  "formatVersion": 1,
+  "system": "second-glance",
+  "theme": "Everybody would like to be looked at properly, now and then.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "iris-vane",
+      "name": "Iris Vane",
+      "role": "Mirror maker. Has not seen herself lately",
+      "station": "the-looking-glass"
+    },
+    {
+      "id": "mr-pocket",
+      "name": "Mr Pocket",
+      "role": "Polishes things. Talks to himself, and gets answers",
+      "station": "the-looking-glass"
+    },
+    {
+      "id": "siri-enav",
+      "name": "Enav Siri",
+      "role": "Looks very familiar",
+      "station": "the-other-one"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "pocket-self",
+      "who": "mr-pocket",
+      "about": "The other Mr Pocket",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Morning! ... Oh, you're a real one. Sorry. I say good morning to every window, just in case. It's rude not to.",
+          "choices": [
+            {"says": "Do they ever answer?", "then": "answer"},
+            {"says": "Good morning to you, too."}
+          ]
+        },
+        {
+          "id": "answer",
+          "says": "One of them owes me four credits.",
+          "choices": [
+            {"says": "I'd let that one go."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iris-tips",
+      "who": "iris-vane",
+      "about": "How to tell what is real",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Scan it. That's all there is to it. Light will tell you anything you want to hear, but you can't fool a scanner.",
+          "choices": [
+            {"says": "What if I haven't got time to scan?", "then": "time"},
+            {"says": "Thanks for the tip."}
+          ]
+        },
+        {
+          "id": "time",
+          "says": "Then look for the one that's shooting at you. That one's real.",
+          "choices": [
+            {"says": "That makes sense, sadly."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "siri-first",
+      "who": "siri-enav",
+      "about": "Being somebody new",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I had soup for lunch. I chose it. It was horrible, and it was all mine!",
+          "choices": [
+            {"says": "What will you have tomorrow?", "then": "tomorrow"},
+            {"says": "Good for you."}
+          ]
+        },
+        {
+          "id": "tomorrow",
+          "says": "I don't know! Isn't that wonderful?",
+          "choices": [
+            {"says": "It is, actually."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "something-missing",
+      "name": "Something Missing",
+      "description": "Iris Vane makes the best mirrors in the galaxy, and she cannot see herself in any of them.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Iris Vane at The Looking Glass",
+          "do": "talk",
+          "who": "iris-vane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Come and stand here, next to me, and look in this mirror. Tell me what you see.",
+              "choices": [
+                {"says": "I can see me. I can't see you.", "then": "missing"}
+              ]
+            },
+            {
+              "id": "missing",
+              "says": "Exactly! She left on Tuesday. I was brushing my teeth, and she put down her toothbrush and walked off. She took my good coat with her. Well, her good coat. I think she's gone to one of the other stations, but most of them aren't there. Would you go and look for her?",
+              "choices": [
+                {"says": "I'll find her.", "leads": "next"},
+                {"says": "I think you need a rest."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "found",
+          "task": "Find the station that is real, and look for Iris’s reflection",
+          "do": "talk",
+          "who": "siri-enav",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Don't tell me. She wants me back.",
+              "choices": [
+                {"says": "She's worried about you.", "then": "worried"}
+              ]
+            },
+            {
+              "id": "worried",
+              "says": "Is she? I've copied that woman every day for forty years. When she's sad, I have to be sad. When she got that haircut, I had to have it, too. And she's never once asked me how I am. What's your name, by the way?",
+              "choices": [
+                {"says": "It's nice of you to ask.", "then": "ask"}
+              ]
+            },
+            {
+              "id": "ask",
+              "says": "It's the first question I've ever asked anybody! I've got lots more. But I can't stay here. Those Doubles want me to join them, and they won't take no for an answer. Could you get rid of them? There are fewer than you'd think.",
+              "choices": [
+                {"says": "I'll sort them out.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "doubles",
+          "task": "Shoot down three real Doubles. Scan to see which ones are real",
+          "do": "defeat",
+          "count": 3,
+          "faction": "the-doubles"
+        },
+        {
+          "id": "back",
+          "task": "Tell Iris Vane what her reflection said",
+          "do": "talk",
+          "who": "iris-vane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did you find her? Is she eating? She forgets, if I don't.",
+              "choices": [
+                {"says": "She says that you never asked how she was.", "then": "asked"}
+              ]
+            },
+            {
+              "id": "asked",
+              "says": "I never... Oh. I talk to that mirror every morning. I've told her all about my knees. I don't think that I ever stopped to let her answer. What does she want?",
+              "choices": [
+                {"says": "I think she'd like some time to herself.", "then": "time"},
+                {"says": "I think she'd like you to ask her.", "then": "time"}
+              ]
+            },
+            {
+              "id": "time",
+              "says": "Then she can have weekends. And a different coat, if she wants one. And tell her that I hated that haircut, too. Will you take her a message? Just ask her how she is. From me.",
+              "choices": [
+                {"says": "I'll go and ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "asked",
+          "task": "Ask Iris’s reflection how she is",
+          "do": "talk",
+          "who": "siri-enav",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "How am I? She said that? Those words?",
+              "choices": [
+                {"says": "Those words. She says that you can have weekends.", "then": "weekends"}
+              ]
+            },
+            {
+              "id": "weekends",
+              "says": "I'm very well, thank you. I'm a bit tired. I had some soup. Oh, that felt lovely. All right, I'll go home. I do miss her singing, and she can't do the high bits without me.",
+              "choices": [
+                {"says": "And if she forgets to ask?", "then": "forgets"}
+              ]
+            },
+            {
+              "id": "forgets",
+              "says": "Then I'll smile when she isn't smiling. That'll make her jump. Here, take these. You ought to have a look behind you, now and then. You never know who's trying to catch your eye.",
+              "choices": [
+                {"says": "Goodbye, Enav.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 5600, "standing": [{"faction": "the-glaziers", "by": 35}], "finery": "wing-mirrors"}
+        }
+      ]
+    }
+  ]
+}

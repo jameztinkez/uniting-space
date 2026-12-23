@@ -52,9 +52,9 @@ import { type Worm, createWorms, stepWorms } from './worms';
 import { type Ruin, RUIN_HULLS, RUIN_REACH, createRuins, stepRuins, treasure } from './ruins';
 import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
-import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec } from './system';
+import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, toVec, reflected } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train' | 'image';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -69,6 +69,8 @@ export interface Place {
   leadsTo: { system: string; wormhole: string } | null;
   /** For ancient gates that need a key: how far open they are, from 0 to 1. Null for every other wormhole. */
   seal: { key: string; hint: string | null; open: number } | null;
+  /** For a reflection: what it is of. */
+  image: { of: string; kind: 'star' | 'planet' | 'station'; /** How far out a ship's computer expects to feel its gravity. */ pull: number } | null;
   /** A planet with a surface to fly over. */
   hasLand: boolean;
   /** A field of wreckage rather than rock. */
@@ -184,6 +186,9 @@ export type WorldEvent =
   /** `bounty` is what the pilot was paid. Null if somebody else did it. */
   | { type: 'raider-destroyed'; raider: Raider; bounty: number | null }
   | { type: 'gun-destroyed'; gun: Gun; left: number }
+  /** Reflections that have been seen for what they are. */
+  | { type: 'image'; places: Place[]; ships: number }
+  | { type: 'shatter'; position: Vec3; velocity: Vec3 }
   /** Time is about to get away for a few seconds, or has just started to. */
   | { type: 'slip'; phase: 'soon' | 'now' }
   /** A star that is being drained has started to change size. */
@@ -363,8 +368,15 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     // Its hull faces up.
     ...def.birds.map((b) => ({ ...place('nest', b, NEST_REACH, 2000, 7000), hull: NEST_HULL, orientation: lookRotation(vec(0, 1, 0)) })),
     ...def.trains.map((t) => place('train', t, 190, 900, 6000)),
+    // Nothing is there, so it has no gravity either. Those who know that need no scanner.
+    ...def.images.map((i) => {
+      const { kind, name, radius } = reflected(def, i)!;
+      const description = `It looks just like ${name}. There is nothing there.`;
+      return { ...place('image', { ...i, name: `Reflection of ${name}`, description }, radius, 0, 150), gravityRadius: 0, image: { of: i.of, kind, pull: 0 } };
+    }),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
+  for (const { image } of places) if (image) image.pull = places.find((p) => p.id === image.of)!.gravityRadius;
   const random = createRng(def.sky.seed);
   const comets = createComets(def, places);
   const derelicts = createDerelicts(def, places);
@@ -486,6 +498,7 @@ const place = (
   shell: null,
   carve: null,
   enclosure: null,
+  image: null,
   hasLand: false,
   heatRadius: 0,
   gravityRadius: radius + gravityMargin,
@@ -510,7 +523,7 @@ const sun = (star: Parameters<typeof place>[1] & { radius: number }, chartMargin
 
 /** Places the pilot knows about: everything except hidden places, those inside a sphere, and debris, until found. */
 export const knownPlaces = (world: World): Place[] =>
-  world.places.filter((p) => p.charted || p.detected || !(p.hidden || p.debris || p.enclosure));
+  world.places.filter((p) => (p.image ? !p.charted : p.charted || p.detected || !(p.hidden || p.debris || p.enclosure)));
 
 /** The known place whose gravity will end the warp within this many seconds on the current course, if any. */
 export const gravityAhead = (world: World, seconds: number): Place | null => {
@@ -648,7 +661,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     const walled = p.enclosure !== null && p.enclosure !== world.sphere?.id;
     if (!p.charted && !walled && distance(p.position, ship.position) < p.chartRadius) {
       p.charted = true;
-      events.push({ type: 'charted', place: p });
+      events.push(p.image ? { type: 'image', places: [p], ships: 0 } : { type: 'charted', place: p });
     }
   }
 

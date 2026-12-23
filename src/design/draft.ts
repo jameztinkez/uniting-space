@@ -30,6 +30,8 @@ export const LISTS = {
   fortresses: { one: 'Fortress', many: 'Fortress', most: 1 },
   birds: { one: 'Giant bird', many: 'Giant birds', most: 2 },
   secrets: { one: 'Hidden object', many: 'Hidden objects', most: 6 },
+  images: { one: 'Reflection', many: 'Reflections', most: 12 },
+  mirrors: { one: 'Mirror', many: 'Mirrors', most: 8 },
   worms: { one: 'Giant worm', many: 'Giant worms', most: 2 },
   factions: { one: 'Faction', many: 'Factions', most: 6 },
   people: { one: 'Person', many: 'People', most: 24 },
@@ -124,7 +126,7 @@ export const idFrom = (name: string, taken: ReadonlySet<string> = new Set()): st
 
 /** The parts of a file that name something else in it by its id. */
 const REFERENCES: Record<'place' | 'faction' | 'person' | 'story' | 'key', string[]> = {
-  place: ['facing', 'field', 'station', 'to', 'group', 'reveals'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after'], key: ['key'],
+  place: ['facing', 'field', 'station', 'to', 'group', 'reveals', 'of'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after', 'story'], key: ['key'],
 };
 const sortOf = (list: Pick['list']): keyof typeof REFERENCES =>
   list === 'factions' ? 'faction' : list === 'people' ? 'person' : list === 'stories' ? 'story' : 'place';
@@ -175,6 +177,7 @@ export const remove = (draft: SystemDef, pick: Pick): SystemDef => {
     next = { ...(forget(rest) as Omit<SystemDef, 'stories' | 'conversations'>), stories, conversations } as SystemDef;
   }
   if (pick.list === 'fields') next = { ...next, worms: next.worms.filter((w) => w.field !== id) };
+  if (pick.ground === null) next = { ...next, images: next.images.filter((i) => i.of !== id) };
   if (pick.ground === null && next.spawn.facing === id) next = { ...next, spawn: { ...next.spawn, facing: next.star.id } };
   return settle(readSystem(next));
 };
@@ -208,6 +211,8 @@ const MAKE: Record<ListName, (draft: SystemDef, common: { id: string; name: stri
   trains: (_, x) => ({ ...x, radius: 6000 }),
   fortresses: (_, x) => x,
   birds: (_, x) => ({ ...x, bird: 'Old One' }),
+  images: (draft, { id, name, position }) => ({ id, name, position, of: (draft.stations.find((s) => s.design !== 'city') ?? draft.star).id }),
+  mirrors: (_, { id, name, position }) => ({ id, name, position, towards: [0, 0, 1] }),
   secrets: (_, x) => ({ ...x, gives: { credits: 500 } }),
   worms: (draft, { id, name }) => ({ id, name, field: homesForWorms(draft)[0]!.id }),
   factions: (_, { id, name }) => ({ id, name, colour: '#7fc8ff', starts: 0 }),

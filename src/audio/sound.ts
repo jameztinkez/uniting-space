@@ -137,6 +137,10 @@ export class Sound {
         return this.play('refused');
       case 'ring':
         return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
+      case 'image':
+        return this.play('discovery');
+      case 'shatter':
+        return this.playAt('shieldDown', world, event.position, HEARD_FROM.explosion);
       case 'slip':
         return this.play(event.phase === 'soon' ? 'ping' : 'wormholeEnter');
       case 'tap':

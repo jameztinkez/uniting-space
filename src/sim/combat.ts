@@ -10,7 +10,7 @@ import { WORM, type Worm, driveOffWorm } from './worms';
 import { exposed } from './fortress';
 import { type Gun, destroyGun } from './guns';
 import { CORE_CAGE, MAST } from './hulls';
-import type { Raider } from './raiders';
+import { type Raider, shatter } from './raiders';
 import { GUN_SHOT_OFF, KILLED, PROVOKED, factionOf, isAgainst, isOutlaw, wrong } from './factions';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
@@ -223,7 +223,8 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     if (bolt.life <= 0 || insideSolid(world, bolt.position)) return false;
     if (bolt.from === 'raider') {
-      if (world.relaunchIn > 0 || world.swallowedBy || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
+      // Light from a reflection goes straight through.
+      if (bolt.damage === 0 || world.relaunchIn > 0 || world.swallowedBy || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
       damagePlayer(world, bolt.damage, events);
       return false;
     }
@@ -289,6 +290,8 @@ export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' =>
 };
 
 const hurtInDuel = (world: World, target: Raider, by: Raider, damage: number, events: WorldEvent[]): void => {
+  if (target.image) return shatter(target, events);
+  if (damage === 0) return;
   const layer = absorb(target.defences, damage);
   events.push({ type: 'hit', layer, onPlayer: false, position: target.position, velocity: target.velocity });
   // Being shot at takes its mind off the player. In a duel, companions finish what they started, and leave the other pilot alone.
@@ -314,6 +317,7 @@ const provoke = (world: World, target: Target, damage: number, events: WorldEven
 };
 
 export const damageTarget = (world: World, target: Target, damage: number, events: WorldEvent[]): void => {
+  if (target.kind === 'raider' && target.image) return shatter(target, events);
   const layer = absorb(target.defences, damage);
   provoke(world, target, damage, events);
   if (target.kind === 'raider' && isAgainst(world, target)) {

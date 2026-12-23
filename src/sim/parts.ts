@@ -168,6 +168,7 @@ export const FINERY = {
   'milk-tooth': { name: 'Milk tooth', note: 'A very small one, for something the size of a solar system. It looks good on the front of a ship.' },
   'jar-of-daylight': { name: 'Jar of daylight', note: 'Marigold, in a jar. It never goes out, and it is rather hard to sleep next to.' },
   'stopped-clock': { name: 'Stopped clock', note: 'It says eleven minutes past nine. It is right twice a day, which is more than most pilots can say.' },
+  'wing-mirrors': { name: 'Wing mirrors', note: 'Bandits in the mirror are closer than they look.' },
   bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

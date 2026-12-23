@@ -156,6 +156,11 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       return { clear: 11, nodes: [s('path', { d: 'M-9 1h18l-9-9ZM-9 3h18l-9 9Z', class: known ? 'ruin' : 'ruin unknown', transform: `translate(${x} ${y - 2})` })] };
     case 'derelict':
       return { clear: 10, nodes: [s('path', { d: 'M-10-3-1-4 1 0-1 4-10 3ZM4-3 10 0 5 4 4 1Z', class: known ? 'derelict' : 'derelict unknown', transform: `translate(${x} ${y})` })] };
+    case 'image': {
+      if (known) return { clear: 0, nodes: [] };
+      const real = world.places.find((x) => x.id === p.image!.of)!;
+      return drawPlace(world, { ...real, position: p.position, charted: false, detected: false }, view);
+    }
     case 'train': {
       const track = world.trains.find((t) => t.place === p)!;
       const points = Array.from({ length: 73 }, (_, i) => onChart(view, alongTrack(track, (i / 72) * Math.PI * 2).position).join()).join(' ');
