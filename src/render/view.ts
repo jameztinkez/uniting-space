@@ -259,8 +259,8 @@ export class View {
     for (const place of world.places) {
       if (place.kind === 'station' || place.image?.kind === 'station') {
         const { design, faction } = world.def.stations.find((s) => s.id === (place.image?.of ?? place.id))!;
-        const theme = world.def.factions.find((f) => f.id === faction)?.theme ?? world.def.theme;
-        const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise, theme);
+        const owner = world.def.factions.find((f) => f.id === faction);
+        const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise, owner?.theme ?? world.def.theme, owner?.colour);
         this.anchors.push({ node: root, position: place.position });
         if (place.image) this.images.push({ place, root, shown: 1 });
         this.surfaces.push(...surfaces);
@@ -749,6 +749,12 @@ export class View {
       surface.emissiveTexture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
       surface.emissiveTexture.level = 0.42;
       surface.diffuseColor = new Color3(0.5, 0.62, 0.62);
+    } else if (planet.skin === 'football') {
+      // Leather is smooth, and bright enough to find in the dark.
+      surface.emissiveTexture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
+      surface.emissiveTexture.level = 0.14;
+      surface.diffuseColor = new Color3(0.82, 0.82, 0.82);
+      surface.specularColor = new Color3(0.16, 0.16, 0.16);
     } else this.surfaces.push(new Surface(surface, planet.skin === 'panels' ? 'works' : planet.skin === 'flesh' ? 'flesh' : planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
     const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 96 }, this.scene);
     globe.material = surface;

@@ -458,3 +458,24 @@ describe('a sea with no planet', () => {
     expect(() => parseSystem({ ...def, stations: def.stations.map((s, i) => (i ? { ...s, position: [x, y, z] } : s)) })).toThrow('in the way of the whales');
   });
 });
+
+describe('a hidden stadium', () => {
+  const def = named('stadium');
+
+  it('has two teams at war, who leave a new pilot alone', () => {
+    const [red, blue] = def.factions;
+    expect(def.factions).toHaveLength(2);
+    expect([red!.rivals, blue!.rivals]).toEqual([[blue!.id], [red!.id]]);
+    const world = createWorld(def, STARTER_SHIP);
+    world.ship.position = vec(0, 9000, 0);
+    const events = Array.from({ length: 60 * 40 }, () => step(world)).flat();
+    expect(events.some((e) => e.type === 'under-attack')).toBe(false);
+    expect(world.raiders.some((r) => r.foe && r.foe.faction !== r.faction)).toBe(true);
+  });
+
+  it('can only be found through a door that is on nobody\'s charts', () => {
+    const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id));
+    expect(doors).toHaveLength(1);
+    expect(doors[0]!.hidden).toBe(true);
+  });
+});

@@ -96,6 +96,28 @@
           ]
         }
       ]
+    },
+    {
+      "id": "nan-sofa",
+      "who": "nan-spindle",
+      "about": "Where the balls go",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We've lost another ball. It rolled past the Skittle and kept on going, down and out the other side.",
+          "choices": [
+            {"says": "Didn't anybody go after it?", "then": "after"},
+            {"says": "It'll turn up."}
+          ]
+        },
+        {
+          "id": "after",
+          "says": "It's dark under there, dear. But I'll tell you something. If you stop and listen, you can hear people cheering.",
+          "choices": [
+            {"says": "I might take a scanner and have a look."}
+          ]
+        }
+      ]
     }
   ],
   "stories": [

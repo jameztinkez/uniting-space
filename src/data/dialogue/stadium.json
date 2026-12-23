@@ -1,0 +1,272 @@
+{
+  "formatVersion": 1,
+  "system": "stadium",
+  "theme": "You need the other side more than you think. Without them, it is only a kickabout.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "hilda-booker",
+      "name": "Hilda Booker",
+      "role": "Referee. Has heard every one of your excuses",
+      "station": "full-time"
+    },
+    {
+      "id": "stan-redfern",
+      "name": "Stan Redfern",
+      "role": "Captain of Liverpool. Has not changed his socks",
+      "station": "the-left-boot"
+    },
+    {
+      "id": "dilys-bluett",
+      "name": "Dilys Bluett",
+      "role": "Captain of Everton. Remembers every score",
+      "station": "the-right-boot"
+    },
+    {
+      "id": "pie-man-ron",
+      "name": "Ron",
+      "role": "Sells pies to both ends",
+      "station": "full-time"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "ron-pies",
+      "who": "pie-man-ron",
+      "about": "Pies",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Pie? They're hot. I wouldn't ask me what's in them.",
+          "choices": [
+            {"says": "What's in them?", "then": "in"},
+            {"says": "I'll have one, thanks."}
+          ]
+        },
+        {
+          "id": "in",
+          "says": "I did just say. The red end think it's beef and the blue end think it's chicken. I've never known them agree on anything, so I leave it.",
+          "choices": [
+            {"says": "I'll take my chances."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stan-songs",
+      "who": "stan-redfern",
+      "about": "The singing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hear that? That's our lot. They've not stopped since the match kicked off.",
+          "choices": [
+            {"says": "Don't they get tired?", "then": "tired"},
+            {"says": "It's very loud."}
+          ]
+        },
+        {
+          "id": "tired",
+          "says": "They do it in shifts. My mum's on nights.",
+          "choices": [
+            {"says": "Tell her that she sounds great."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dilys-first",
+      "who": "dilys-bluett",
+      "about": "Who was here first",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We were here first, you know. Anfield used to be ours. We moved out, and they moved in.",
+          "choices": [
+            {"says": "You used to live there?", "then": "live"},
+            {"says": "I'll remember that."}
+          ]
+        },
+        {
+          "id": "live",
+          "says": "We did. And then they had the cheek to paint it red. I'm not bitter. I only mention it every day.",
+          "choices": [
+            {"says": "You hide it very well."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "extra-time",
+      "name": "Extra Time",
+      "description": "The match has been nil–nil for forty-one years, because somebody lost the ball.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Hilda Booker at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Mind the pitch! There's a match on.",
+              "choices": [
+                {"says": "I can't see a ball.", "then": "ball"}
+              ]
+            },
+            {
+              "id": "ball",
+              "says": "No. Somebody kicked it over the fence, forty-one years ago. I can't blow for full time without a ball, and nobody will go and get it. Each side says that the other one kicked it.",
+              "choices": [
+                {"says": "Who did kick it?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "I'm the referee, love. I was looking the other way. Go and ask the captains. Stan has the Left Boot, and Dilys has the Right one.",
+              "choices": [
+                {"says": "I'll go and ask them.", "leads": "next"},
+                {"says": "I'd better stay out of it."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stan",
+          "task": "Ask Stan Redfern at The Left Boot who kicked the ball",
+          "do": "talk",
+          "who": "stan-redfern",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It was them. It's always them. Dilys took a corner, and she put it over the stand. I was there.",
+              "choices": [
+                {"says": "Why don't you go and get it?", "then": "get"}
+              ]
+            },
+            {
+              "id": "get",
+              "says": "Because it was them that kicked it! Whoever kicks it gets it. That's not football, that's the law.",
+              "choices": [
+                {"says": "I'll see what Dilys says.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dilys",
+          "task": "Ask Dilys Bluett at The Right Boot who kicked the ball",
+          "do": "talk",
+          "who": "dilys-bluett",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "A corner? It was a perfect corner. His head was in the way. It went over off him, so it's his to fetch.",
+              "choices": [
+                {"says": "You've left it for forty-one years.", "then": "years"}
+              ]
+            },
+            {
+              "id": "years",
+              "says": "It's the principle. Besides, it's in Next Door's Garden, and somebody would have to knock.",
+              "choices": [
+                {"says": "I'll go. I don't mind knocking.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "garden",
+          "task": "Look for the ball in Next Door’s Garden",
+          "do": "go",
+          "to": "next-doors-garden"
+        },
+        {
+          "id": "whose",
+          "task": "Take the ball back to Hilda Booker at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You found it! It's gone a bit flat. So have I. Right, there's a minute left on my watch. Somebody has to take the corner.",
+              "choices": [
+                {"says": "Whose corner is it?", "then": "choose"}
+              ]
+            },
+            {
+              "id": "choose",
+              "says": "I've got no idea. I was looking the other way. You fetched it, so you can choose. Nobody will ever forgive you, but that's refereeing.",
+              "choices": [
+                {"says": "Give it to Everton.", "leads": "blue"},
+                {"says": "Give it to Liverpool.", "leads": "red"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "blue",
+          "task": "Take the ball to Dilys Bluett at The Right Boot",
+          "do": "talk",
+          "who": "dilys-bluett",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "For us? Give it here. Stand back. Further than that.",
+              "choices": [
+                {"says": "Go on, Dilys!", "then": "goal"}
+              ]
+            },
+            {
+              "id": "goal",
+              "says": "It's in! ONE–NIL! Forty-one years! Listen to them! Oh, I wish my dad had seen that.",
+              "choices": [
+                {"says": "What happens now?", "then": "now"}
+              ]
+            },
+            {
+              "id": "now",
+              "says": "Stan's already been on. He wants a rematch. Of course he does. I said yes before he'd finished asking. What else would I do with my Saturdays? Here, have a scarf. It's half and half. I couldn't give it to anybody that I liked, so don't take it the wrong way.",
+              "choices": [
+                {"says": "I'll wear it when nobody's looking.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 5000, "standing": [{"faction": "everton", "by": 35}], "finery": "half-and-half-scarf"}
+        },
+        {
+          "id": "red",
+          "task": "Take the ball to Stan Redfern at The Left Boot",
+          "do": "talk",
+          "who": "stan-redfern",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Our corner? I should think so. Hold my pie.",
+              "choices": [
+                {"says": "Go on, Stan!", "then": "goal"}
+              ]
+            },
+            {
+              "id": "goal",
+              "says": "GET IN! ONE–NIL! Did you see it? Off my shin! I meant that. You tell everybody that I meant that.",
+              "choices": [
+                {"says": "What happens now?", "then": "now"}
+              ]
+            },
+            {
+              "id": "now",
+              "says": "Dilys wants a rematch. She was on before the ball had stopped rolling. I said yes, obviously. It'd be awful quiet without them. Have a scarf. Somebody made it half and half, and I can't have it in the house.",
+              "choices": [
+                {"says": "I'll wear it when nobody's looking.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 5000, "standing": [{"faction": "liverpool", "by": 35}], "finery": "half-and-half-scarf"}
+        }
+      ]
+    }
+  ]
+}

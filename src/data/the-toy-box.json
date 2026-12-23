@@ -159,6 +159,14 @@
       "name": "The Spare Lid",
       "description": "It came in the box, and it does not fit anything. Do not throw it away.",
       "position": [96000, 2000, 40000]
+    },
+    {
+      "id": "under-the-sofa",
+      "name": "Under the Sofa",
+      "description": "This is where all the balls go. You can hear a crowd, if you put your ear to it.",
+      "position": [-60000, -26000, 72000],
+      "hidden": true,
+      "leadsTo": { "system": "stadium", "wormhole": "players-tunnel" }
     }
   ],
   "raiders": [

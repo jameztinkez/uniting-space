@@ -192,6 +192,18 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
       ...Array.from({ length: 6 }, (_, i) => ({ x: -50 + i * 20, z: 74, wide: 4.6, tall: 17, top: 0.35, tint: i % 2 ? [0.95, 0.93, 0.88] as Tint : bright[0]!, sides: 12 })),
     ];
   },
+  // A pitch with nobody on it: a goal at each end, a floodlight in each corner, and somewhere to stand in the rain.
+  football: (roll) => {
+    const [post, steel, light, seat]: Tint[] = [[0.98, 0.98, 0.96], [0.5, 0.54, 0.58], [2.2, 2.1, 1.7], roll() < 0.5 ? [0.8, 0.1, 0.12] : [0.1, 0.28, 0.72]];
+    return [
+      // The posts are tall, and the bar is a row of short ones.
+      ...[-62, 62].flatMap((z) => [...[-13, 13].map((x) => ({ x, z, wide: 1.3, tall: 17, top: 1, tint: post!, sides: 8 })),
+        ...Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * 3.2, z, y: 16, wide: 2.3, tall: 1.6, top: 1, tint: post!, sides: 4 }))]),
+      ...[-46, 46].flatMap((x) => [-70, 70].flatMap((z) => [{ x, z, wide: 1.8, tall: 58, top: 0.6, tint: steel!, sides: 6 }, { x, z, y: 56, wide: 8, tall: 9, top: 1, tint: light!, sides: 4 }])),
+      ...[-30, -10, 10, 30].flatMap((z) => [{ x: 56, z, wide: 13, tall: 7, top: 1, tint: seat!, sides: 4 }, { x: 66, z, wide: 13, tall: 14, top: 1, tint: seat!, sides: 4 }]),
+      { y: 0.5, wide: 3, tall: 5, top: 0.7, tint: post!, sides: 12 },
+    ];
+  },
   // A chapel with a tall spire and its windows lit, and what is left of an older one.
   gothic: (roll) => {
     const [stone, slate, window]: Tint[] = [[0.52, 0.49, 0.56], [0.24, 0.24, 0.33], [2.1, 1.35, 0.6]];
