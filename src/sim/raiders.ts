@@ -3,6 +3,8 @@ import {
   type Quat, type Vec3, add, angleBetween, approachVec, clamp, cross, distance, fromRotationVector, identity, length, lookRotation, mul,
   normalize, normalizeQuat, rotate, scale, slerp, sub, vec,
 } from './math';
+import { isBandit } from './bandits';
+import { bubbleAt } from './bubble';
 import { isCloaked } from './gear';
 import { factionOf, isAgainst, levelWith } from './factions';
 import { areRivals, relationLevel } from './relations';
@@ -31,6 +33,8 @@ export interface Raider {
   defences: Defences;
   mode: 'patrol' | 'attack';
   alive: boolean;
+  /** Set on a bandit that has given up, and will not come back. */
+  leaving: boolean;
   /** Seconds since it was destroyed. */
   deadFor: number;
   /** Who it flies for. */
@@ -133,6 +137,7 @@ export const createGroup = (group: { id: string; name: string; faction?: string 
       defences: { shield: 0, hull: 0, sinceHit: 0 },
       mode: 'patrol',
       alive: true,
+      leaving: false,
       deadFor: 0,
       phase: i * 2.1,
       breakFor: 0,
@@ -192,6 +197,10 @@ export const sendHome = (raider: Raider): void => {
 /** Settles the raiders after the player has been in another system for `seconds`. */
 export const returnAfterAbsence = (world: World, seconds: number): void => {
   for (const raider of world.raiders) {
+    if (isBandit(raider)) {
+      raider.alive = false;
+      continue;
+    }
     if (!raider.alive) raider.deadFor += seconds;
     if (raider.alive || raider.deadFor > RETURN_AFTER) sendHome(raider);
   }
@@ -204,8 +213,8 @@ const patrolPoint = (raider: Raider, time: number): Vec3 => {
 
 export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): void => {
   const { ship } = world;
-  // Stations are safe ground: raiders will not follow you there.
-  const untouchable = world.haven !== null || world.relaunchIn > 0;
+  // Stations and the bubbles round wormholes are safe ground: raiders will not follow you there.
+  const untouchable = world.haven !== null || world.bubble !== null || world.relaunchIn > 0;
   const evading = trackEvasion(world, dt);
   const hidden = world.cloud !== null || isCloaked(world);
   let shaken = false;
@@ -213,6 +222,7 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     raider.home = homeAt(raider, world.time);
     const range = distance(raider.position, ship.position);
     if (!raider.alive) {
+      if (isBandit(raider)) continue;
       raider.deadFor += dt;
       if (raider.deadFor > RETURN_AFTER && distance(raider.home, ship.position) > RETURN_RANGE) sendHome(raider);
       continue;
@@ -220,14 +230,14 @@ export const stepRaiders = (world: World, dt: number, events: WorldEvent[]): voi
     const concealed = hidden || walledOff(world, raider.position, ship.position);
     const against = isAgainst(world, raider);
     if (raider.mode === 'attack' && !against) raider.mode = 'patrol';
-    if (raider.mode === 'patrol' && against && !raider.foe && !untouchable && !concealed && range < RAIDER_SIGHT) {
+    if (raider.mode === 'patrol' && against && !raider.leaving && !raider.foe && !untouchable && !concealed && range < RAIDER_SIGHT) {
       const first = !world.raiders.some((r) => r.groupId === raider.groupId && r.alive && r.mode === 'attack');
       raider.mode = 'attack';
       if (first) events.push({ type: 'under-attack', raider });
     }
     if (raider.mode === 'attack' && (untouchable || range > GIVE_UP_RANGE)) raider.mode = 'patrol';
     raider.foe = raider.mode === 'attack' || raider.stunnedFor > 0 ? null : chooseFoe(world, raider, range);
-    if (raider.mode === 'patrol' && range > GIVE_UP_RANGE && distance(raider.position, raider.home) > 3000) {
+    if (raider.mode === 'patrol' && !raider.leaving && range > GIVE_UP_RANGE && distance(raider.position, raider.home) > 3000) {
       sendHome(raider);
     }
     raider.searchingFor = concealed && raider.mode === 'attack' ? raider.searchingFor + dt : 0;
@@ -387,7 +397,7 @@ const shoot = (world: World, raider: Raider, dt: number, events: WorldEvent[]): 
   if (raider.cooldown > 0 || (!raider.foe && (raider.lostFor > 0 || world.ship.drive === 'warp'))) return;
   const aim = aimAtPlayer(world, raider);
   const forward = rotate(raider.orientation, vec(0, 0, 1));
-  if (length(aim) > RAIDER.laserRange || angleBetween(forward, normalize(aim)) > 0.09) return;
+  if (bubbleAt(world, raider.position) || length(aim) > RAIDER.laserRange || angleBetween(forward, normalize(aim)) > 0.09) return;
 
   const spread = (): number => (world.random() - 0.5) * 0.06;
   const position = add(raider.position, scale(forward, 8));

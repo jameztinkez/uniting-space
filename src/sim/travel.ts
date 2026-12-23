@@ -9,6 +9,7 @@ import { createShip, forwardOf } from './ship';
 import { statsFor } from './parts';
 import { type Pilot, type Progress, createPilot, restoreFound } from './pilot';
 import { type SystemDef, type WormholeDef, arrivalPoint } from './system';
+import { addBandits } from './bandits';
 import { bringVisitors } from './visitors';
 import { type Place, type World, createWorld, launchShip } from './world';
 
@@ -54,6 +55,7 @@ export const createUniverse = (defs: SystemDef[], home: string, saved: Progress 
   // Anyone who was in a system before factions kept count has met whoever lives there.
   meet(pilot, [def, ...Object.keys(saved?.found ?? {}).flatMap((id) => systems.get(id) ?? [])]);
   // Nobody has to fight strangers in their first minutes.
+  addBandits(current, roll, !saved);
   bringVisitors(current, roll, !saved);
   setCourse(universe, saved?.bound ?? null);
   return universe;
@@ -101,6 +103,7 @@ const visit = (universe: Universe, def: SystemDef): World => {
   let to = universe.worlds.get(def.id);
   if (!to) {
     to = createWorld(def, from.stats, from.pilot, [...universe.systems.values()]);
+    addBandits(to, universe.roll);
     if (universe.progress) restoreFound(to, universe.progress);
   }
   universe.worlds.set(def.id, to);
@@ -134,6 +137,8 @@ const carry = (universe: Universe, to: World, point: Vec3, heading: Vec3, speed:
     world.mines = [];
     world.lock = null;
     world.insideWormhole = null;
+    world.bubble = null;
+    world.jammed = 0;
     world.entering = null;
     world.autopilot = null;
     world.evadingFor = 0;

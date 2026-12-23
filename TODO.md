@@ -10,7 +10,7 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-Nothing at the moment.
+- [ ] Escort duels against computer pilots, as a first step towards multiplayer
 
 ## Making money from it
 
@@ -30,8 +30,9 @@ Players never fight each other directly. Each has an escort of companion ships, 
 - [ ] The loser keeps their ship, money and cargo, but loses their companions and has to hire them back
 - [ ] The loser is banished from that solar system for a while
 - [ ] First Light is a safe zone: players can meet there, but not battle
+- [ ] Saying no to a challenge counts as a retreat. A retreat takes you back to a wormhole
 - [ ] A league table of wins, losses and retreats
-- [ ] Still to decide: what counts as a retreat and what it costs, what happens if a player's own ship is destroyed, how long banishment lasts, and how to keep duels fair between weak and strong escorts
+- [ ] Still to decide: what happens if a player's own ship is destroyed, how long banishment lasts, and how to keep duels fair between weak and strong escorts
 
 ## Later
 
@@ -42,6 +43,8 @@ Players never fight each other directly. Each has an escort of companion ships, 
 
 ## Done
 
+- [x] A safe bubble round every wormhole, to stop camping. No weapons can be fired inside, and it works like a shield
+- [x] Bandits in empty space: a 30% chance of meeting them on each trip, in twos or threes, and a 10% chance that they knock out your warp drive for 20 seconds
 - [x] Licences: AGPL for the code, CC BY 4.0 for systems and stories, and a rule for contributions that keeps paid versions possible
 - [x] Flight: engines, thrusters, warp, and cutting the engine to coast and turn on a pursuer
 - [x] Lasers, torpedoes, raiders, and a key that swings you round to the next enemy

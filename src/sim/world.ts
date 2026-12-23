@@ -29,6 +29,8 @@ import { type Crate, type Salvage, type Tractor, createTractor, stepSalvage } fr
 import { type Raider, createRaiders, sendHome, stepRaiders } from './raiders';
 import { createRng } from './rng';
 import { stepScanner } from './scanner';
+import { bubbleAt } from './bubble';
+import { type Prowl, dismissBandits, stepBandits } from './bandits';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
@@ -105,6 +107,9 @@ export type WorldEvent =
   | { type: 'scan'; nearby: Place[]; revealed: Place[]; faintNear: Place | null }
   | { type: 'shot'; weapon: 'laser' | 'torpedo'; from: 'player' | 'raider' | 'ring'; position: Vec3 }
   | { type: 'autopilot'; status: 'engaged' | 'arrived' | 'off' | 'lost'; place: Place }
+  | { type: 'bubble'; place: Place; inside: boolean }
+  /** A shot has burnt out on the bubble round a wormhole. */
+  | { type: 'fizzled'; position: Vec3 }
   | { type: 'debris'; place: Place; inside: boolean }
   | { type: 'sphere'; place: Place; inside: boolean }
   | { type: 'comet'; place: Place; inside: boolean }
@@ -143,11 +148,15 @@ export type WorldEvent =
   | { type: 'mine-dropped'; from: 'player' | 'raider'; position: Vec3 }
   | { type: 'no-mines' }
   | { type: 'hold-full' }
-  | { type: 'weapons-locked'; by: 'warp' | 'shield' }
+  | { type: 'weapons-locked'; by: 'warp' | 'shield' | 'bubble' }
   | { type: 'no-torpedoes' }
   | { type: 'hit'; layer: 'shield' | 'hull'; onPlayer: boolean; position: Vec3; velocity: Vec3 }
   | { type: 'explosion'; position: Vec3; velocity: Vec3; size: number }
   | { type: 'under-attack'; raider: Raider }
+  /** Bandits have come out of nowhere. */
+  | { type: 'bandits'; count: number }
+  /** The warp drive has been knocked out, or is working again. */
+  | { type: 'jammed'; on: boolean }
   | { type: 'lock-broken' }
   /** `bounty` is what the pilot was paid. Null if somebody else did it. */
   | { type: 'raider-destroyed'; raider: Raider; bounty: number | null }
@@ -171,6 +180,8 @@ export interface World {
   refusedBy: Place | null;
   /** The plasma cloud the player is hiding in. */
   cloud: Place | null;
+  /** The wormhole whose bubble the player is safe in. */
+  bubble: Place | null;
   /** The debris field the player is stuck in. */
   debris: Place | null;
   /** The hollow place the player is inside. */
@@ -208,6 +219,10 @@ export interface World {
   /** What the player's weapons are tracking. */
   lock: Target | null;
   raiders: Raider[];
+  /** Decides when bandits strike. Null where there are none. */
+  prowl: Prowl | null;
+  /** Seconds left until the warp drive works again. */
+  jammed: number;
   /** Factions from other systems with ships here at the moment. */
   guests: FactionDef[];
   freighters: Freighter[];
@@ -319,6 +334,7 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     insideWormhole: null,
     refusedBy: null,
     cloud: null,
+    bubble: null,
     debris: null,
     sphere: null,
     heat: 0,
@@ -344,6 +360,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     mines: [],
     lock: null,
     raiders: createRaiders(def),
+    prowl: null,
+    jammed: 0,
     guests: [],
     freighters: createFreighters(def, places),
     derelicts,
@@ -461,6 +479,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepWorms(world, dt, events);
   stepGates(world, dt, events);
   stepRaiders(world, dt, events);
+  stepBandits(world, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
   stepHeat(world, dt, events);
@@ -488,6 +507,13 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     events.push({ type: 'cloud', place, inside: cloud !== null });
   }
 
+  const bubble = bubbleAt(world, ship.position);
+  if (bubble !== world.bubble) {
+    const place = (bubble ?? world.bubble)!;
+    world.bubble = bubble;
+    events.push({ type: 'bubble', place, inside: bubble !== null });
+  }
+
   const debris = world.places.find((p) => p.debris && within(p)) ?? null;
   if (debris !== world.debris) {
     const place = (debris ?? world.debris)!;
@@ -507,9 +533,12 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   updateFall(world, events);
   updateAutopilot(world, pilot, events);
   const controls = stepGear(world, world.autopilot ? fly(world, world.autopilot, pilot, events) : steeringDuring(world, pilot), dt, events);
-  for (const event of stepShip(ship, controls, world.ground ? inAir(world.stats) : world.stats, world.gravitySource !== null && !world.ground, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
+  const warping = ship.drive !== 'normal';
+  for (const event of stepShip(ship, controls, world.ground ? inAir(world.stats) : world.stats, (world.gravitySource !== null || world.jammed > 0) && !world.ground, dt, world.debris || world.swallowedBy ? 'debris' : isCloaking(world) ? 'adrift' : null, streamOf(world))) {
     events.push({ type: 'ship', event, gravitySource: world.gravitySource });
   }
+  // Knocked out of warp with nothing in the way, there is no reason to slow right down.
+  if (world.jammed > 0 && warping && ship.drive === 'normal' && !world.gravitySource) ship.throttle = 1;
   stepSwing(world, dt);
   if (ship.drive !== 'warp') softenApproach(world, ship);
   softenRings(world, ship);
@@ -593,6 +622,8 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
   world.bolts = [];
   world.torpedoes = [];
   world.mines = [];
+  world.jammed = 0;
+  dismissBandits(world);
   for (const raider of world.raiders) if (raider.alive) sendHome(raider);
   events.push({ type: 'relaunched' });
 };

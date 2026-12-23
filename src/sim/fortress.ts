@@ -169,7 +169,7 @@ const aimGreatGun = (world: World, fortress: Fortress, dt: number, events: World
   const offset = sub(ship.position, eye);
   const range = distance(ship.position, eye);
   const way = scale(offset, 1 / Math.max(1, range));
-  const sees = world.relaunchIn <= 0 && !world.haven && !world.cloud && world.sphere?.id === (place.enclosure ?? undefined) && !isCloaked(world)
+  const sees = world.relaunchIn <= 0 && !world.haven && !world.bubble && !world.cloud && world.sphere?.id === (place.enclosure ?? undefined) && !isCloaked(world)
     && range > GREAT_GUN.from && range < GREAT_GUN.reach && dot(way, rotate(place.orientation, GREAT_EYE)) > 0.15;
   great.left -= dt;
   if (great.phase === 'charging' && great.left > GREAT_GUN.settles && sees) great.way = way;

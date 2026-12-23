@@ -19,6 +19,7 @@ import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
 import { RAIDER } from '../sim/raiders';
+import { JAM_TIME } from '../sim/bandits';
 import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/salvage';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
@@ -326,6 +327,9 @@ export class Hud {
       case 'sphere':
         this.toast('', event.inside ? `Inside ${event.place.name}. Nobody outside can see you.` : `Clear of ${event.place.name}.`);
         return;
+      case 'bubble':
+        if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('Safe', 'Nothing can hurt you in the bubble round a wormhole, and no weapons work here.');
+        return;
       case 'debris':
         if (event.inside) this.toast('', 'Debris has choked your engine. Thrusters only until you are clear.');
         return;
@@ -377,11 +381,18 @@ export class Hud {
       case 'weapons-locked':
         return this.toast('', event.by === 'warp'
           ? 'Weapons are offline during warp. Cut the engine with Z to coast and fire.'
+          : event.by === 'bubble' ? 'No weapons work this close to a wormhole. Nobody can fire at you here either.'
           : `You cannot fire through the shield. Press ${gearKey(raisedShield(this.world) ?? 'aegis')} to lower it.`);
       case 'no-torpedoes':
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
         return this.toast(event.raider.name, 'Hostile, and closing on you.');
+      case 'bandits':
+        return this.toast('Bandits', `${event.count === 2 ? 'Two' : 'Three'} of them, right behind you.`);
+      case 'jammed':
+        return event.on
+          ? this.toast('Warp drive knocked out', `It needs ${JAM_TIME} seconds to restart. Fight them off, or dodge until it does.`)
+          : this.toast('', 'The warp drive is working again.');
       case 'lock-broken':
         if (this.world.cloud) return;
         return this.toast('', 'You shook them off. They will need a moment to find you.');
@@ -411,6 +422,10 @@ export class Hud {
         if (event.onPlayer) this.flashHurt(event.layer);
         return;
       case 'ship': {
+        if (this.world.jammed > 0 && !event.gravitySource) {
+          if (event.event === 'warp-blocked') this.toast('', `The warp drive is knocked out for another ${Math.ceil(this.world.jammed)} seconds.`);
+          return;
+        }
         const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
         if (event.gravitySource?.debris) {
           if (event.event === 'warp-blocked') this.toast('', 'The warp drive will not run among debris. Thrust clear first.');
@@ -482,6 +497,7 @@ export class Hud {
     const { name } = GEAR[id];
     if (reason === 'missing') return `No ${id === 'emp' ? 'EMP' : name.toLowerCase()} fitted. Stations sell them.`;
     if (reason === 'shield') return id === 'emp' ? 'The EMP cannot reach through your shield.' : 'You already have a shield up.';
+    if (reason === 'bubble') return `${name} will not work this close to a wormhole.`;
     if (reason === 'warp') return `${name} will not work during warp.`;
     if (reason === 'debris') return `${name} will not work among debris.`;
     return `${name} is still recharging.`;
@@ -570,6 +586,7 @@ export class Hud {
     if (breaking) return `Get clear: ${formatCountdown(breaking.left)}`;
     const waking = this.world.ruins.find((r) => r.open === 0 && awakeIn(r) > 0);
     if (waking) return `Stones ${awakeIn(waking)} of ${waking.stones.length}: ${Math.ceil(Math.min(...waking.stones.filter((s) => s > 0)))} s`;
+    if (this.world.jammed > 0) return `Warp knocked out: ${Math.ceil(this.world.jammed)} s`;
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
@@ -577,6 +594,7 @@ export class Hud {
     }
     if (debris) return ship.thrusterLockout ? 'Thrusters recharging' : 'Debris: thrusters only';
     const { phase } = this.world.gear.timers.cloak;
+    if (this.world.bubble && ship.drive === 'normal') return 'Safe bubble, no weapons';
     if (raisedShield(this.world) && ship.drive === 'normal') return 'Shield up, weapons blocked';
     if (phase === 'engaging') return 'Cloaking: no thrust or weapons';
     if (cloud) return 'Hidden in plasma, no warp';
