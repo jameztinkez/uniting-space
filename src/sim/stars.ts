@@ -9,6 +9,9 @@ export const LAMP = { on: 80, off: 32, change: 0.7 };
 /** Seconds from one beat of a living star to the next. */
 export const BEAT = 2.6;
 
+/** True for stars that beat. */
+export const isBeating = ({ look }: Pick<StarDef, 'look'>): boolean => look === 'pulse' || look === 'heart';
+
 /** How far through a heartbeat it is: two thumps close together, each from 0 to 1, then a rest. */
 export const beatAt = (time: number): number => {
   const thump = (t: number): number => (t < 0 ? 0 : t < 0.07 ? t / 0.07 : Math.exp(-(t - 0.07) * 5.5));
@@ -19,7 +22,7 @@ export const beatAt = (time: number): number => {
 /** How brightly a star burns at this time, from 0 to 1. Its heat goes with its light. */
 export const shineOf = (star: Pick<StarDef, 'look'>, time: number): number => {
   if (star.look === 'dead') return 0;
-  if (star.look === 'pulse') return 0.78 + 0.22 * beatAt(time);
+  if (isBeating(star)) return 0.78 + 0.22 * beatAt(time);
   if (star.look !== 'lamp') return 1;
   const at = time % (LAMP.on + LAMP.off);
   // It is on when pilots arrive for the first time.

@@ -61,7 +61,7 @@ const WORDS: Record<string, Words> = {
   land: ['Can be landed on', 'Pilots can fly down and round it.'], wet: 'Sea', rugged: 'Mountains', rows: ['Trees in rows', 'As if somebody planted them.'], rings: 'Rings', patches: ['Patches', 'The colour of the patches on a football.'], trucks: 'Trucks', shape: ['Shape', 'Nobody can land on a cube or a broken planet.'], skin: 'Covered in', rebuilt: ['Rebuilt all the time', 'It is a different shape whenever a pilot comes back.'],
   role: ['Who they are', 'A few words.'], station: 'Found at', who: 'Who with', about: ['About', 'A few words, shown before pilots choose it.'],
   nodes: ['What is said', 'The talk starts with the first.'], says: 'They say', 'choices.says': 'Pilot says', choices: ['Answers', 'Up to 5.'],
-  then: 'Then they say', leads: 'Moves the story', reward: 'Reward', standing: 'Changes what people think', by: 'By how much', goods: 'Goods', good: 'Good', part: 'Ship part', finery: 'Decoration', reveals: 'Puts on the charts',
+  then: 'Then they say', leads: 'Moves the story', reward: 'Reward', standing: 'Changes what people think', by: 'By how much', goods: 'Goods', good: 'Good', part: 'Ship part', finery: 'Decoration', 'reward.shape': 'Shape for the ship', reveals: 'Puts on the charts',
   needs: 'Only offered', 'needs.after': 'After this story', 'needs.standing': 'To friends', level: 'At least',
   steps: ['Steps', 'The first is always a talk, where the story is offered.'], task: ['Task', 'What the pilot has to do.'], next: 'Afterwards', do: 'What to do', to: 'Where', group: 'This group of ships', 'defeat.faction': 'Or any ships of',
 };
@@ -75,7 +75,7 @@ const NAMES: Record<string, string> = {
   township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', toybox: 'Toy box', boot: 'Football boot', whistle: 'Whistle', football: 'Football', siphon: 'Siphon, with a funnel underneath', wild: 'Alive', windup: 'Tin, with a key', cathedral: 'Cathedral',
   fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic', machine: 'Machines', toy: 'Toys', living: 'Living thing', pulse: 'Beating like a heart', teeth: 'Teeth, in two rows', flesh: 'Flesh', eye: 'An eye that watches pilots', lamp: 'A lamp that switches off now and then', clockwork: 'Clockwork', natural: 'Natural', panels: 'Metal panels', wood: 'Painted wood', ball: 'Ball', cube: 'Cube', broken: 'Broken in pieces',
   rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', hulks: 'Dead warships', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', cloud: 'Cloud, with islands of rock', gas: 'Gas, nowhere to land',
-  friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships',
+  friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships', ping: 'Scan something close by', zip: 'Fly past something, very fast', cat: 'A cat\'s face, or a sitting cat', knee: 'A knee', sweetheart: 'Sweetheart', heart: 'A heart, which beats', cats: 'Cats',
 };
 const titled = (text: string): string => text[0]!.toUpperCase() + text.slice(1).replace(/-/g, ' ');
 const nameFor = (key: string, value: string): string => {
@@ -121,7 +121,7 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
   }
 };
 
-const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
+const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', 'reward.shape': 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
 const ONE: Record<string, string> = { doors: 'door', tunnels: 'tunnel', path: 'point', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', relations: 'pair', route: 'point' };
 
 const wordsFor = (key: string, trail: string[]): { label: string; note?: string } => {
@@ -184,7 +184,7 @@ export const stepOf = (draft: SystemDef, step: Record<string, unknown>, kind: st
   const { id, task, next, reward } = step;
   const who = step.who ?? draft.people[0]?.id;
   const talk = { id: 'start', says: 'There you are.', choices: [{ says: 'Here I am.', leads: 'next' }] };
-  const rest = kind === 'talk' ? { who, nodes: [talk] } : kind === 'go' ? { to: draft.star.id } : kind === 'bring' ? { who, good: 'food', count: 5 }
+  const rest = kind === 'talk' ? { who, nodes: [talk] } : kind === 'go' || kind === 'ping' || kind === 'zip' ? { to: draft.star.id } : kind === 'bring' ? { who, good: 'food', count: 5 }
     : { ...(draft.factions[0] ? { faction: draft.factions[0].id } : draft.raiders[0] ? { group: draft.raiders[0].id } : {}), count: 3 };
   return { id, task, ...(next !== undefined && { next }), ...(reward !== undefined && { reward }), do: kind, ...rest };
 };
@@ -250,7 +250,7 @@ const fieldsOf = (schema: Schema, at: At): Field[] => {
   const fields = all.flatMap(([key, inner]) => {
     if (key === 'do') {
       const first = at.path.at(-1) === 0;
-      return first ? [] : [{ key, label: 'What to do', kind: 'choice' as const, none: null, options: ['talk', 'go', 'bring', 'defeat'].map((value) => ({ value, label: NAMES[value]! })) }];
+      return first ? [] : [{ key, label: 'What to do', kind: 'choice' as const, none: null, options: ['talk', 'go', 'bring', 'ping', 'zip', 'defeat'].map((value) => ({ value, label: NAMES[value]! })) }];
     }
     const field = fieldOf(key, inner, at);
     // Small talk is not part of a story, so it cannot move one on.

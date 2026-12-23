@@ -1,10 +1,10 @@
 import { GOODS, type GoodId, holdSpace, holdUsed } from '../sim/goods';
 import {
-  MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, sellGoods, sellPrice, sellsHere,
+  MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, reshape, sellGoods, sellPrice, sellsHere,
   toggleFinery, toggleGear, wantsHere,
 } from '../sim/market';
 import {
-  FINERY, GEAR, GEAR_IDS, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
+  FINERY, GEAR, GEAR_IDS, SHIP_SHAPES, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
 import { PEACE_PAID, RUMOUR_PRICE, canDeliverTo, deliverErrand, dropErrand, errandNow, offersAt, takeErrand } from '../sim/errands';
@@ -285,8 +285,21 @@ export class Station {
         ...compare('Laser damage', stats.laser.damage, STARTER_SHIP.laser.damage)),
       h('section', {}, h('h3', {}, 'Hull', this.colour('hull', 'Hull'))),
       ...SLOTS.map((slot) => this.slot(slot)),
+      ...this.shapes(),
       ...this.finery(),
     ];
+  }
+
+  private shapes(): Node[] {
+    const { pilot } = this.world;
+    if (pilot.shapes.length === 0) return [];
+    const options = (['standard', ...pilot.shapes] as const).map((id) => {
+      const fitted = pilot.loadout.shape === id;
+      return this.option(id, SHIP_SHAPES[id].name, SHIP_SHAPES[id].note, 'Changes nothing but how you look', {
+        fitted, label: fitted ? 'In use' : 'Use', problem: null, action: () => this.act('fit', reshape(this.world, id)),
+      });
+    });
+    return [h('section', {}, h('h3', {}, 'Shape'), h('ul', { className: 'options' }, ...options))];
   }
 
   private finery(): Node[] {

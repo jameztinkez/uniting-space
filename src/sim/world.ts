@@ -20,7 +20,7 @@ import { isSealed, stepGates, stonework } from './gates';
 import { type Storm, createStorm, stepStorm } from './storms';
 import { stepHeat, stepScorch } from './heat';
 import { stepSlip } from './slip';
-import { BEAT, type Tap, shineOf, sizeStar, stepTap, tapOf } from './stars';
+import { BEAT, type Tap, isBeating, shineOf, sizeStar, stepTap, tapOf } from './stars';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
@@ -516,7 +516,7 @@ const place = (
 /** Turns the star up or down, and says so when somebody has worked the switch. */
 const stepShine = (world: World, dt: number, events: WorldEvent[]): void => {
   const { look } = world.def.star;
-  if (look === 'pulse' && !world.ground && Math.floor(world.time / BEAT) !== Math.floor((world.time - dt) / BEAT)) events.push({ type: 'heartbeat' });
+  if (isBeating(world.def.star) && !world.ground && Math.floor(world.time / BEAT) !== Math.floor((world.time - dt) / BEAT)) events.push({ type: 'heartbeat' });
   const before = world.shine;
   stepTap(world, dt, STAR_MARGIN, events);
   stepSlip(world, dt, events);

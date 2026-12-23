@@ -2,11 +2,16 @@ import { FROM } from './standing';
 import { changeStanding, factionOf, standingWith } from './factions';
 import { changeRelation } from './relations';
 import { GOODS, adjustHold, holdSpace } from './goods';
-import { distance } from './math';
-import { FINERY, PARTS } from './parts';
+import { distance, length } from './math';
+import { FINERY, PARTS, SHIP_SHAPES } from './parts';
 import { type ChoiceDef, type ConversationDef, type NodeDef, type PersonDef, type RewardDef, type StepDef, type StoryDef, readRef } from './story-file';
 import type { SystemDef } from './system';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
+
+/** How close to be, from its surface, to ping something, and to zip past it. That takes thrusters. */
+export const PING_RANGE = 6000;
+export const ZIP_RANGE = 1500;
+export const ZIP_SPEED = 600;
 
 /** How far along one pilot is with one story. */
 export interface Thread {
@@ -89,10 +94,11 @@ export const topicsAt = (world: World, station: string): Topic[] => {
 export const objective = (world: World, tale: Tale): { task: string; progress: string | null; system: string; place: Place | null; isLost: boolean } | null => {
   const step = stepNow(world, tale);
   if (!step) return null;
-  const target = step.do === 'go' ? readRef(step.to, tale.system.id)
+  const target = step.do === 'go' || step.do === 'ping' || step.do === 'zip' ? readRef(step.to, tale.system.id)
     : step.do === 'defeat' ? { system: readRef(step.group ?? '', tale.system.id).system, id: '' }
     : (() => { const found = personIn(world, tale, step); return { system: found?.system ?? tale.system.id, id: found?.person.station ?? '' }; })();
   const progress = step.do === 'defeat' ? `${threadOf(world, tale)!.count} of ${step.count}`
+    : step.do === 'ping' ? `Press V within ${PING_RANGE / 1000} km` : step.do === 'zip' ? `${ZIP_SPEED} m/s or more, within ${ZIP_RANGE / 1000} km`
     : step.do === 'bring' ? `${Math.min(step.count, world.hold[step.good] ?? 0)} of ${step.count} ${GOODS[step.good].name.toLowerCase()} aboard` : null;
   const near = target.system === systemOf(world);
   // From space, something on a planet is reached through the planet.
@@ -118,6 +124,10 @@ const give = (world: World, reward: RewardDef | undefined, tale: Tale | null, ev
   if (reward.part && !pilot.parts.includes(reward.part)) {
     pilot.parts.push(reward.part);
     got.push(PARTS[reward.part].name);
+  }
+  if (reward.shape && !pilot.shapes.includes(reward.shape)) {
+    pilot.shapes.push(reward.shape);
+    got.push(`a new shape for your ship: ${SHIP_SHAPES[reward.shape].name}`);
   }
   if (reward.finery && !pilot.finery.includes(reward.finery)) {
     pilot.finery.push(reward.finery);
@@ -211,6 +221,12 @@ export const stepStories = (world: World, events: WorldEvent[]): void => {
       // Close enough to have a proper look, and not from the other side of a wall.
       if (place && world.relaunchIn <= 0 && (!place.enclosure || place.enclosure === world.sphere?.id)
         && distance(place.position, world.ship.position) < Math.min(place.chartRadius, place.radius + 3000)) moveOn(world, tale, step, undefined, events);
+    } else if (step?.do === 'ping' || step?.do === 'zip') {
+      const { system, id } = readRef(step.to, tale.system.id);
+      const place = system === here ? world.places.find((p) => p.id === id) : undefined;
+      if (!place || world.relaunchIn > 0) continue;
+      const gap = distance(place.position, world.ship.position) - place.radius;
+      if (step.do === 'ping' ? gap < PING_RANGE && happened.some((e) => e.type === 'scan') : gap < ZIP_RANGE && length(world.ship.velocity) >= ZIP_SPEED) moveOn(world, tale, step, undefined, events);
     } else if (step?.do === 'defeat') {
       const group = step.group ? readRef(step.group, tale.system.id) : null;
       if (group && group.system !== here) continue;

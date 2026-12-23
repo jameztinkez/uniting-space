@@ -67,10 +67,10 @@ const star = z.strictObject({
   colour,
   /**
    * A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels.
-   * A lamp switches itself off for half a minute now and then. A pulse beats like a heart.
+   * A lamp switches itself off for half a minute now and then. A pulse beats like a heart, and a heart looks like one too.
    * A burst is caught in the middle of blowing up, with gaps between its clouds of fire. Now and then they move.
    */
-  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse', 'burst']).default('burning'),
+  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse', 'heart', 'burst']).default('burning'),
   tunnels: tunnels.default([]),
   tap: tap.optional(),
   /** For a dead star, how big the part in the middle is that still glows. For a burst, how big its core is. */
@@ -376,7 +376,7 @@ export const planetSchema = z.strictObject({
   /** For a broken planet: how big its core is. It burns whoever touches it. */
   heart: z.number().min(0).max(5000).default(0),
   /** What it is covered in, if somebody made it. */
-  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football']).default('natural'),
+  skin: z.enum(['natural', 'panels', 'wood', 'flesh', 'eye', 'football', 'cat', 'knee']).default('natural'),
   /** The colour of the patches on a football. */
   patches: colour.default('#1c1f24'),
   rings: z.boolean().default(false),
@@ -851,7 +851,7 @@ export const networkProblems = (systems: SystemDef[]): string[] => {
       check(tale.needs?.after, 'story', (x) => x.stories.map((t) => t.id));
       for (const at of tale.steps) {
         if (at.do === 'talk' || at.do === 'bring') check(at.who, 'person', (x) => x.people.map((p) => p.id));
-        if (at.do === 'go') check(at.to, 'place', (x) => namesIn(x).places);
+        if (at.do === 'go' || at.do === 'ping' || at.do === 'zip') check(at.to, 'place', (x) => namesIn(x).places);
         if (at.do === 'defeat') check(at.group, 'group of ships', (x) => namesIn(x).groups);
       }
     }

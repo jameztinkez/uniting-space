@@ -5,7 +5,7 @@ import { add, distance, dot, length, lookRotation, normalize, rotate, scale, sub
 import { TRAIN_SPEED, carsOf } from '../src/sim/trains';
 import { cube, cubeHalf } from '../src/sim/shapes';
 import { heatAt } from '../src/sim/heat';
-import { LAMP, shineOf, tapOf } from '../src/sim/stars';
+import { LAMP, isBeating, shineOf, tapOf } from '../src/sim/stars';
 import { SLIP, slipAt, swellAt } from '../src/sim/slip';
 import { damageTarget } from '../src/sim/combat';
 import { chartedIn } from '../src/sim/galaxy';
@@ -17,6 +17,9 @@ import { createUniverse, jump, rebuild } from '../src/sim/travel';
 import { HULK_STEP, ROCK_VARIANTS, type World, type WorldEvent, createWorld, knownPlaces } from '../src/sim/world';
 import { STARTER_SHIP } from '../src/sim/ship';
 import { labelOf } from '../src/ui/hud';
+import { answer, nodesOf, talesOf, topicsAt } from '../src/sim/stories';
+import { starterLoadout, statsFor } from '../src/sim/parts';
+import { reshape } from '../src/sim/market';
 import { load, placeOf, step, systems } from './routes';
 
 const named = (id: string) => systems.find((s) => s.id === id)!;
@@ -110,7 +113,7 @@ describe('a sun with a switch', () => {
   });
 
   it('leaves every other star alone', () => {
-    for (const { star } of systems) if (star.look !== 'lamp' && star.look !== 'pulse') for (const t of [0, 90, 1000]) expect(shineOf(star, t)).toBe(star.look === 'dead' ? 0 : 1);
+    for (const { star } of systems) if (star.look !== 'lamp' && !isBeating(star)) for (const t of [0, 90, 1000]) expect(shineOf(star, t)).toBe(star.look === 'dead' ? 0 : 1);
   });
 });
 
@@ -477,5 +480,76 @@ describe('a hidden stadium', () => {
     const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id));
     expect(doors).toHaveLength(1);
     expect(doors[0]!.hidden).toBe(true);
+  });
+});
+
+describe('a system with a heart for a sun', () => {
+  const def = named('youw-velkome');
+
+  it('is behind a door that is on nobody\'s charts, and beats', () => {
+    const doors = systems.flatMap((s) => s.wormholes.filter((w) => w.leadsTo?.system === def.id));
+    expect(doors.map((w) => w.hidden)).toEqual([true]);
+    const world = load(def);
+    expect(Array.from({ length: 60 * 6 }, () => step(world)).flat().filter((e) => e.type === 'heartbeat').length).toBeGreaterThan(1);
+  });
+
+  it('is won by pinging the knee, and then zipping the face', () => {
+    const world = load(def);
+    world.tales = talesOf(systems);
+    const key = `${def.id}/${def.stories[0]!.id}`;
+    const now = () => world.pilot.stories[key]?.step;
+    /** Says the first thing that moves the talk on, until it is over. */
+    const talk = (station: string): void => {
+      const topic = topicsAt(world, station).find((t) => t.kind === 'story' && t.tale.key === key)!;
+      let at: ReturnType<typeof answer> = nodesOf(topic)[0]!;
+      for (let n = 0; at && n < 20; n++) at = answer(world, topic, at.choices[0]!, []);
+    };
+    const beside = (id: string, gap: number, speed: number): void => {
+      const place = placeOf(world, id);
+      world.ship.position = add(place.position, vec(0, 0, -(place.radius + gap)));
+      world.ship.velocity = vec(speed, 0, 0);
+      world.ship.engineCut = true;
+    };
+    talk('the-good-chair');
+    talk('the-kitchen');
+    expect(now()).toBe('ping');
+    beside('the-knee', 9000, 0);
+    step(world, { scan: true });
+    expect(now()).toBe('ping');
+    beside('the-knee', 3000, 0);
+    step(world);
+    expect(now()).toBe('ping');
+    world.scanCooldown = 0;
+    step(world, { scan: true });
+    expect(now()).toBe('zip');
+    beside('the-face', 900, 200);
+    step(world);
+    expect(now()).toBe('zip');
+    beside('the-face', 900, 900);
+    step(world);
+    expect(now()).toBe('won');
+    talk('the-kitchen');
+    talk('the-good-chair');
+    expect(world.pilot.stories[key]!.done).toBe(true);
+    expect(world.pilot.parts).toEqual(expect.arrayContaining(['lasers-feisty', 'engine-feisty']));
+    expect(reshape(world, 'sweetheart')).toBe(true);
+    expect(world.pilot.loadout.shape).toBe('sweetheart');
+  });
+
+  it('gives parts that are quick and cross, and cost half of the shield and hull, once', () => {
+    const fitted = (parts: object) => statsFor({ ...starterLoadout(), parts: { ...starterLoadout().parts, ...parts } });
+    const [plain, best] = [fitted({}), fitted({ engine: 'engine-colossus' })];
+    const [lasers, engine, both] = [fitted({ lasers: 'lasers-feisty' }), fitted({ engine: 'engine-feisty' }), fitted({ lasers: 'lasers-feisty', engine: 'engine-feisty' })];
+    for (const s of [lasers, engine, both]) expect([s.shield, s.hull]).toEqual([plain.shield / 2, plain.hull / 2]);
+    expect(engine.maxSpeed).toBeCloseTo(best.maxSpeed * 1.25);
+    expect(engine.warpSpeed).toBeCloseTo(best.warpSpeed * 1.25);
+    expect(lasers.laser.interval).toBeLessThan(plain.laser.interval * 0.6);
+    // Less power for every second of firing, and far more damage.
+    expect(lasers.laser.power / lasers.laser.interval).toBeLessThan(plain.laser.power / plain.laser.interval);
+    expect(lasers.laser.damage / lasers.laser.interval).toBeGreaterThan(fitted({ lasers: 'lasers-lance' }).laser.damage / plain.laser.interval);
+  });
+
+  it('gives a shape to nobody who has not won it', () => {
+    expect(reshape(load(def), 'sweetheart')).toBe(false);
   });
 });

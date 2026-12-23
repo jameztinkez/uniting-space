@@ -229,6 +229,53 @@ const football = (seed: number, patches: string): Paint => {
   };
 };
 
+/** A black and white cat, looking along +Y. Its forehead is towards -Z. */
+const cat = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  const [black, white, nose]: Rgb[] = [[20, 20, 24], [244, 244, 242], [214, 62, 84]];
+  return (x, y, z) => {
+    const fur = noise(x * 40 + 60, y * 40 + 60, z * 40 + 60) * 0.12;
+    if (y < 0) return mix(black!, white!, fur * 0.5);
+    const [u, v] = [Math.abs(x), -z];
+    const near = (cu: number, cv: number, ru: number, rv: number): number => Math.hypot((u - cu) / ru, (v - cv) / rv);
+    // White round the mouth, with a stripe that runs up between the eyes.
+    const pale = Math.max(smooth(1.04, 0.98, near(0, -0.42, 0.44, 0.36)), v > -0.3 && v < 0.62 ? smooth(0.02, 0, u - 0.17 * (0.62 - v)) : 0);
+    let colour = mix(mix(black!, [70, 70, 76], fur), mix(white!, [190, 190, 192], fur), pale);
+    const eye = near(0.36, 0.13, 0.17, 0.135);
+    colour = mix(colour, [226, 232, 224], smooth(1.03, 0.97, eye));
+    if (eye < 0.97) colour = mix(colour, [8, 8, 10], smooth(1.1, 0.95, near(0.36, 0.13, 0.05, 0.12)));
+    colour = mix(colour, [255, 255, 255], smooth(1.3, 0.7, near(0.4, 0.18, 0.03, 0.03)));
+    colour = mix(colour, nose!, smooth(-0.008, 0.008, Math.min(-0.13 - v, (v + 0.25) * 0.75 - u)));
+    // A mouth like a letter that nobody can decide on, and three whiskers a side.
+    const lip = Math.abs(Math.hypot(u - 0.09, v + 0.33) - 0.09);
+    const whisker = u > 0.2 && u < 0.86 ? Math.min(...[-1, 0, 1].map((i) => Math.abs(v + 0.36 - i * (0.05 + (u - 0.2) * 0.3)))) : 1;
+    const line = Math.min(v < -0.33 ? lip : 1, v < -0.24 && v > -0.34 ? u : 1);
+    colour = mix(colour, black!, smooth(0.02, 0.008, line));
+    return mix(colour, mix(white!, [60, 60, 66], pale), smooth(0.015, 0.005, whisker));
+  };
+};
+
+/** The front of a knee, looking along +Y, with a sticking plaster on it. */
+const knee = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  return (x, y, z) => {
+    let colour = mix([226, 198, 184], [206, 170, 156], layered(noise, 4, x * 3 + 9, y * 3 + 9, z * 3 + 9));
+    if (y < 0) return colour;
+    // The creases on each side of the kneecap, like brackets.
+    const ring = Math.abs(Math.hypot(x, z * 0.86) - 0.52);
+    colour = mix(colour, [168, 122, 110], smooth(0.05, 0, ring) * smooth(0.2, 0.42, Math.abs(x)) * 0.8);
+    colour = mix(colour, [240, 214, 200], smooth(0.44, 0.1, Math.hypot(x, z)) * 0.6);
+    for (const turn of [0.7, -0.75]) {
+      const [a, b] = [Math.abs(x * Math.cos(turn) + z * Math.sin(turn)), Math.abs(z * Math.cos(turn) - x * Math.sin(turn))];
+      const edge = 0.1 - Math.hypot(Math.max(0, a - 0.26), b);
+      const hole = a < 0.1 ? 1 : Math.hypot((a * 18) % 1 - 0.5, (b * 18) % 1 - 0.5);
+      const strip = mix(a < 0.09 ? [252, 252, 250] : [240, 236, 228], [168, 156, 146], smooth(0.3, 0.14, hole));
+      colour = mix(mix(colour, [140, 116, 106], smooth(-0.016, 0, edge) * 0.8), strip, smooth(0, 0.01, edge));
+    }
+    return colour;
+  };
+};
+
 /** A building brick: cream sides with a painted frame, and a star in the middle of each. */
 const brick = (seed: number): Paint => {
   const noise = createNoise(seed);
@@ -251,6 +298,8 @@ const paintOf = (planet: PlanetDef): Paint => {
   if (planet.skin === 'panels') return panels(planet.seed);
   if (planet.skin === 'flesh') return flesh(planet.seed);
   if (planet.skin === 'eye') return eye(planet.seed);
+  if (planet.skin === 'cat') return cat(planet.seed);
+  if (planet.skin === 'knee') return knee(planet.seed);
   if (planet.skin === 'football') return football(planet.seed, planet.patches);
   if (planet.skin === 'wood') return planet.shape === 'cube' ? brick(planet.seed) : wood(planet.seed);
   const paints: Record<PlanetDef['kind'], () => Paint> = {
@@ -278,11 +327,13 @@ const paintShape = ({ positions }: Shape, { skin, reach }: Carve, planet: Planet
   return colours;
 };
 
-const paintStar = (colour: string): Pixels => {
+const paintStar = ({ colour, look }: { colour: string; look?: SystemDef['star']['look'] }): Pixels => {
   const base = hexToRgb(colour);
   const noise = createNoise(1);
   return paintSphere(512, (x, y, z) => {
     const cell = layered(noise, 4, x * 14 + 40, y * 14 + 40, z * 14 + 40);
+    // A heart keeps to its own colour.
+    if (look === 'heart') return mix(mix(base, [120, 0, 30], 0.3), mix(base, [255, 190, 200], 0.35), smooth(0.25, 0.75, cell));
     return mix(mix(base, [255, 150, 60], 0.2), [255, 246, 226], smooth(0.2, 0.75, cell));
   });
 };
@@ -315,7 +366,7 @@ export interface SystemPainting {
 
 /** Takes most of a second, so the game runs it on a background thread. See `painter.ts`. */
 export const paintSystem = (def: SystemDef): SystemPainting => ({
-  stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s.colour)])),
+  stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s)])),
   nebula: paintNebula(def.sky),
   planets: new Map(def.planets.map((p) => [p.id, paintPlanet(p)])),
   shapes: new Map(carvingsIn(def).map(({ def: thing, carve }) => {

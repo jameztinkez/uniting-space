@@ -24,7 +24,7 @@ import { loadSystems } from '../src/data/systems';
 import { surfaceOf } from '../src/sim/surface';
 import { isHollow } from '../src/sim/shell';
 import { STARTER_SHIP } from '../src/sim/ship';
-import { FINERY_IDS, GEAR_IDS, PARTS, PART_IDS, starterLoadout } from '../src/sim/parts';
+import { FINERY_IDS, GEAR_IDS, PARTS, PART_IDS, starterLoadout, PRIZE_SHAPES, SHIP_SHAPE_IDS } from '../src/sim/parts';
 import { ROCK_VARIANTS, type World, createWorld } from '../src/sim/world';
 
 describe('models', () => {
@@ -109,9 +109,11 @@ it('gives the ship a different look for every part', () => {
   };
   const looks = PART_IDS.filter((id) => PARTS[id].price > 0 || PARTS[id].prize).map((id) => shape((l) => { l.parts[PARTS[id].slot] = id; }));
   looks.push(...FINERY_IDS.map((id) => shape((l) => { l.finery = [id]; })));
+  looks.push(...PRIZE_SHAPES.map((id) => shape((l) => { l.shape = id; })));
   looks.push(shape(() => {}), shape((l) => { l.gear = ['turret']; }), shape((l) => { l.gear = ['cloak']; }));
   expect(new Set(looks).size).toBe(looks.length);
   buildShip(scene, { ...starterLoadout(), gear: [...GEAR_IDS], finery: [...FINERY_IDS] }).dispose();
+  for (const shape of SHIP_SHAPE_IDS) buildShip(scene, { ...starterLoadout(), shape, gear: [...GEAR_IDS], finery: [...FINERY_IDS] }).dispose();
   // Nothing may be left behind, since the ship is rebuilt on every change.
   expect(scene.meshes).toHaveLength(0);
   expect(scene.materials).toHaveLength(0);
