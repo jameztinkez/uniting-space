@@ -389,6 +389,11 @@ export const rechargeShield = (defences: Defences, stats: Pick<ShipStats, 'shiel
 const LOCK_RANGE = 5000;
 const LOCK_KEEP_RANGE = 7000;
 
+/** Locks on to an enemy the pilot picked out, if it is close enough. */
+export const lockOn = (world: World, target: Target): void => {
+  if (distance(target.position, world.ship.position) < LOCK_RANGE) world.lock = target;
+};
+
 /** Keeps hold of the current target, or picks the nearest. The pilot can step through them. */
 export const updateLock = (world: World, next: boolean): void => {
   const range = (t: Target): number => distance(t.position, world.ship.position);

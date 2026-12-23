@@ -1,3 +1,23 @@
+/** Gives a phone's whole screen to the game, sideways. Where the browser will not, such as on an iPhone, nothing happens. */
+export const fillPhone = async (): Promise<void> => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+    await (screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> }).lock?.('landscape');
+  } catch {
+    // The game works without it.
+  }
+};
+
+let awake: WakeLockSentinel | null = null;
+
+/** Stops a phone's screen going dark while its pilot tilts it without touching it, and lets it again when they pause. */
+export const keepAwake = async (on: boolean): Promise<void> => {
+  const last = awake;
+  awake = null;
+  await last?.release().catch(() => {});
+  if (on) awake = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
+};
+
 /** A browser answers almost at once. One that ignores the request never does. */
 const PATIENCE = 1500;
 

@@ -1,0 +1,110 @@
+import type { World } from '../sim/world';
+import { length } from '../sim/math';
+import { write } from './dom';
+import type { Input } from './input';
+
+/** On the speed slider, how much of it is for going forward. The rest, at the bottom, is reverse. */
+const FORWARD = 0.8;
+/** A thumb this close to the stop line means stop. */
+const NOTCH = 0.05;
+
+/** What a place on the slider means, from 0 at the bottom to 1 at the top: 0 to 1 is forward, and -1 is reverse. */
+export const speedAt = (height: number): number => {
+  const line = 1 - FORWARD;
+  if (height < line - NOTCH) return -1;
+  return Math.min(1, Math.max(0, (height - line - NOTCH) / (FORWARD - NOTCH * 2)));
+};
+
+/** Where on the slider a speed belongs. */
+export const heightOf = (throttle: number, reversing: boolean): number => (reversing ? (1 - FORWARD) / 2 : 1 - FORWARD + (throttle === 0 ? 0 : NOTCH + throttle * (FORWARD - NOTCH * 2)));
+
+/** True while the pilot is using a touch screen. */
+export const onTouch = (): boolean => document.body.classList.contains('touch');
+
+/** Rewords what the game says about a key for a pilot who has buttons instead. */
+export const withoutKeys = (text: string): string => (onTouch() ? text.replace('Press V', 'Scan') : text);
+
+const el = (id: string): HTMLElement => document.getElementById(id)!;
+
+/** The buttons on the glass. Each one stands for a key, so it does just what that key does. */
+export class TouchControls {
+  /** Which key each finger is holding down. */
+  private readonly fingers = new Map<number, string>();
+  private readonly lever = el('lever');
+  private readonly knob = el('knob');
+  private readonly goal = el('goal');
+
+  constructor(private readonly input: Input) {
+    for (const button of document.querySelectorAll<HTMLElement>('#touch [data-key]')) this.asKey(button, button.dataset.key!);
+    el('fire').addEventListener('pointerdown', () => {
+      if (input.isDown('KeyG')) input.keyUp('KeyG');
+      else input.keyDown('KeyG');
+    });
+    const lift = (e: PointerEvent): void => {
+      const code = this.fingers.get(e.pointerId);
+      this.fingers.delete(e.pointerId);
+      if (code && ![...this.fingers.values()].includes(code)) input.keyUp(code);
+    };
+    // The button may be gone by the time the finger lifts, so listen everywhere.
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
+    const slide = (e: PointerEvent): void => {
+      const { top, height } = this.lever.getBoundingClientRect();
+      input.slideTo(speedAt(1 - (e.clientY - top) / height));
+    };
+    this.lever.addEventListener('pointerdown', (e) => {
+      this.lever.setPointerCapture(e.pointerId);
+      slide(e);
+    });
+    this.lever.addEventListener('pointermove', (e) => {
+      if (this.lever.hasPointerCapture(e.pointerId)) slide(e);
+    });
+    // Whatever the ship says sits just above the equipment, however tall that is.
+    const gear = el('gadgets');
+    new ResizeObserver(() => document.body.style.setProperty('--gear-height', `${gear.offsetHeight}px`)).observe(gear);
+    // Holding a button down is not a request for a menu.
+    el('hud').addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  /** Makes a button press a key for as long as a finger is on it. */
+  asKey(button: HTMLElement, code: string): void {
+    button.addEventListener('pointerdown', (e) => {
+      if (this.input.keyDown(code)) this.fingers.set(e.pointerId, code);
+    });
+  }
+
+  /** `target` is what the autopilot would fly to. */
+  update(world: World, target: string | null): void {
+    const { input } = this;
+    if (!input.touch) return;
+    const { ship, stats, arms } = world;
+    this.knob.style.bottom = `${heightOf(ship.throttle, input.reversing) * 100}%`;
+    this.lever.classList.toggle('back', input.reversing);
+    write(this.knob, Math.round(length(ship.velocity)).toLocaleString('en-GB'));
+    this.light('fire', input.isDown('KeyG'), arms.power / stats.weaponPower);
+    write(el('fire'), input.isDown('KeyG') ? 'Lasers on' : 'Lasers');
+    this.light('boost', ship.thrusterActive, ship.thrusterEnergy / stats.thrusterCapacity);
+    this.light('next-enemy', world.lock !== null);
+    this.light('torpedo', false);
+    write(el('torpedo'), `Torpedo ${arms.torpedoes}`);
+    el('torpedo').classList.toggle('spent', arms.torpedoes === 0);
+    this.light('warp', ship.drive === 'warp', ship.drive === 'charging' ? ship.warpCharge : 0);
+    write(el('warp'), ship.drive === 'normal' ? 'Warp' : 'Stop warp');
+    el('warp').classList.toggle('spent', ship.drive === 'normal' && !world.ground && (world.gravitySource !== null || world.jammed > 0));
+    this.light('cut', ship.engineCut);
+    write(el('cut'), ship.engineCut ? 'Start engine' : 'Cut engine');
+    this.goal.hidden = target === null && world.autopilot === null;
+    write(el('goal-name'), target ?? '');
+    write(el('goal-action'), world.autopilot ? 'Stop autopilot' : 'Fly there');
+    this.goal.classList.toggle('lit', world.autopilot !== null);
+    if (input.pointer) el('drag-hint').hidden = true;
+  }
+
+  /** Shows whether something is on, and how full it is. */
+  private light(id: string, on: boolean, full = 0): void {
+    const button = el(id);
+    button.classList.toggle('lit', on);
+    const fill = `${Math.round(full * 50) * 2}%`;
+    if (button.style.getPropertyValue('--full') !== fill) button.style.setProperty('--full', fill);
+  }
+}

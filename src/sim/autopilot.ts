@@ -145,7 +145,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     : destination.kind === 'ring' ? waypoint(destination, inFront(world, destination))
     : destination;
   const controls: Controls = {
-    ...pilot, yaw: 0, pitch: 0, roll: 0, strafeX: 0, strafeY: 0, throttleChange: 0,
+    ...pilot, yaw: 0, pitch: 0, roll: 0, strafeX: 0, strafeY: 0, throttleChange: 0, throttleTo: null,
     thruster: false, brake: false, toggleEngineCut: false, toggleWarp: false,
   };
   const offset = sub(place.position, ship.position);

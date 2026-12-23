@@ -1,6 +1,7 @@
 import type { Vec3 } from '../sim/math';
 import type { ScreenPoint } from '../render/view';
 import { write } from './dom';
+import { onTouch } from './touch';
 
 export type ToScreen = (offset: Vec3) => ScreenPoint;
 
@@ -10,6 +11,8 @@ export const place = (element: HTMLElement, x: number, y: number, extra = ''): v
 
 /** Pixels at the bottom of the screen kept clear for the instruments and equipment. */
 const INSTRUMENTS = 250;
+/** The same with touch controls, which leave the middle of the screen free. */
+const INSTRUMENTS_TOUCH = 118;
 
 /** A label pinned to something in space. When that thing is out of view it can become an arrow pointing to it. */
 export class Marker {
@@ -64,6 +67,6 @@ export class Marker {
     const reach = this.look === 'locked' ? 0.5 : this.look === 'shelter' || this.look === 'stone' ? 0.6 : this.look === 'story' ? 0.84 : 0.72;
     const radius = Math.max(60, Math.min(cx - 100, cy * reach));
     this.root.style.setProperty('--turn', `${angle + Math.PI / 2}rad`);
-    place(this.root, cx + Math.cos(angle) * radius, Math.min(cy + Math.sin(angle) * radius, window.innerHeight - INSTRUMENTS));
+    place(this.root, cx + Math.cos(angle) * radius, Math.min(cy + Math.sin(angle) * radius, window.innerHeight - (onTouch() ? INSTRUMENTS_TOUCH : INSTRUMENTS)));
   }
 }

@@ -32,6 +32,25 @@ export const steerFrom = (
   return { x: (dx / pull) * strength, y: (dy / pull) * strength * (invertY ? -1 : 1) };
 };
 
+/** How far a thumb slides for a full turn, in pixels, on a small screen and on a big one. */
+const THUMB_REACH = { share: 0.18, least: 55, most: 110 };
+
+/**
+ * Turns a thumb sliding on the glass into a mouse position. It steers from wherever it landed. Past a full turn that point
+ * comes along behind, so that sliding back turns back at once.
+ */
+export const thumbSteer = (
+  from: { x: number; y: number }, at: { x: number; y: number }, width: number, height: number,
+): { from: { x: number; y: number }; pointer: { x: number; y: number } } => {
+  const side = Math.min(width, height);
+  const reach = Math.min(THUMB_REACH.most, Math.max(THUMB_REACH.least, side * THUMB_REACH.share));
+  const [dx, dy] = [at.x - from.x, at.y - from.y];
+  const far = Math.max(1, Math.hypot(dx, dy) / reach);
+  const [x, y] = [dx / far, dy / far];
+  const scale = (side * FULL_TURN_AT) / reach;
+  return { from: { x: at.x - x, y: at.y - y }, pointer: { x: width / 2 + x * scale, y: height / 2 + y * scale } };
+};
+
 /** Which way the pilot is looking from the ship, in radians: right and up from straight ahead. */
 export interface Look {
   yaw: number;

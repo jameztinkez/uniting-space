@@ -9,10 +9,11 @@ import type { SystemPainting } from './render/painting';
 import { type Passage, Tunnel } from './render/tunnel';
 import { airOf } from './render/ground';
 import { View } from './render/view';
-import { distance } from './sim/math';
+import { leadPoint, lockOn } from './sim/combat';
+import { type Vec3, angleBetween, distance, normalize, sub } from './sim/math';
 import { undock } from './sim/docking';
 import { progressOf } from './sim/pilot';
-import type { Controls } from './sim/ship';
+import { type Controls, forwardOf } from './sim/ship';
 import type { SystemDef } from './sim/system';
 import { type Universe, ascend, descend, exileFrom, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Trip, leadsOn, nextLeg, startTrip, tripProblem } from './sim/trips';
@@ -24,7 +25,10 @@ import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { InventoryScreen } from './ui/inventory';
 import { bindPowerSaving } from './ui/power';
-import { bindFullScreen } from './ui/full-screen';
+import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
+import { TouchControls } from './ui/touch';
+import { bindTilt } from './ui/tilt-controls';
+import { pickAt } from './ui/pick';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
@@ -45,6 +49,10 @@ const CALM_FRAME = 1 / 31;
 const LEAST_FRAME = 1 / 95;
 /** The same when saving power, which gives about 30 frames a second on any screen. */
 const SAVING_FRAME = 1 / 36;
+/** A thumb is less exact than a mouse, so its shots go to the enemy it is locked on to from this far off, in radians. */
+const THUMB_AIM = 0.11;
+/** Narrower than this, upright, there is no room for the controls. */
+const NARROW = 600;
 
 interface Journey {
   /** Moves the ship to the other end. */
@@ -70,6 +78,7 @@ export class Game {
   private readonly map: MapScreen;
   private readonly inventory: InventoryScreen;
   private readonly pauseScreen = new PauseScreen(() => this.unpause());
+  private readonly touch: TouchControls;
   /** Time since the last frame drawn. */
   private waited = 0;
   private leastFrame = LEAST_FRAME;
@@ -134,6 +143,21 @@ export class Game {
       }
     });
     bindMouseControls(this.input);
+    bindTilt(this.input.tilt);
+    this.touch = new TouchControls(this.input);
+    this.hud.asKey = (button, code) => this.touch.asKey(button, code);
+    this.input.onTap = (x, y) => this.tap(x, y);
+    this.pauseScreen.onMenu = (choice) => {
+      if (choice === 'settings') return this.hud.toggleSettings();
+      if (choice === 'help') return this.hud.toggleHelp();
+      this.unpause();
+      if (choice === 'story') this.hud.targetStory();
+      else this.openInventory();
+    };
+    // A phone goes from one app to another without asking.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.input.touch) this.pause();
+    });
     bindPowerSaving((saving) => {
       this.leastFrame = saving ? SAVING_FRAME : LEAST_FRAME;
       this.pace.limit = saving ? 30 : 60;
@@ -196,11 +220,15 @@ export class Game {
     this.input.hold();
     this.sound.start();
     this.hud.show();
+    if (!this.input.touch) return;
+    void fillPhone();
+    void keepAwake(true);
+    void this.input.tilt.listen();
   }
 
   private frame(seconds: number): void {
     // Everything waits while the pilot reads the map.
-    if (this.map.isOpen) return;
+    if (this.map.isOpen || this.isUpright()) return;
     if (this.pauseScreen.isOpen || this.inventory.isOpen) {
       if (this.wiped) this.redraw();
       return;
@@ -208,7 +236,7 @@ export class Game {
     this.waited += seconds;
     if (this.waited < this.leastFrame) return;
     // Frames queueing for the graphics chip hold up the mouse pointer and every button. While steering, one may wait.
-    if (this.queue.length > (this.input.holding ? 1 : 0)) return;
+    if (this.queue.length > (this.input.holding || this.input.touch ? 1 : 0)) return;
     if (!this.input.enabled && this.waited < CALM_FRAME) return;
     const passed = this.waited;
     this.waited = 0;
@@ -246,6 +274,7 @@ export class Game {
     this.view.render(frame, seconds, this.input.look);
     if (!this.input.enabled) return;
     this.hud.update(frame, this.input, (offset) => this.view.toScreen(offset));
+    this.touch.update(this.world, this.hud.heading);
     this.sound.update(this.world);
   }
 
@@ -253,6 +282,9 @@ export class Game {
     this.watchTrip(event);
     if (this.departs(event)) return;
     this.hud.announce(event);
+    // Nobody wants to come out of these still firing, or to set off a cloak and then shoot it down.
+    if (event.type === 'weapons-locked' || event.type === 'player-destroyed' || (event.type === 'ship' && event.event === 'warp-engaged')
+      || (event.type === 'gear' && event.phase !== 'ready')) this.input.ceaseFire();
     this.view.react(event, this.world);
     this.sound.react(event, this.world);
     if (event.type === 'docked') this.enterStation(event.place);
@@ -266,6 +298,7 @@ export class Game {
     this.sound.hush();
     document.body.classList.remove('steering');
     this.pauseScreen.open();
+    void keepAwake(false);
     this.save();
   }
 
@@ -363,7 +396,9 @@ export class Game {
   private resume(): void {
     this.input.enabled = true;
     this.input.forget();
+    this.input.tilt.level();
     this.input.hold();
+    if (this.input.touch) void keepAwake(true);
   }
 
   private save(): void {
@@ -377,7 +412,7 @@ export class Game {
     const { lock, ship } = this.world;
     const range = lock ? distance(lock.position, ship.position) : 800;
     const { pointer } = this.input;
-    const aim = pointer ? this.view.aimPoint(pointer.x, pointer.y, range) : null;
+    const aim = this.steadied(pointer ? this.view.aimPoint(pointer.x, pointer.y, range) : null);
     const { course } = this;
     this.course = null;
     const place = course ? this.world.places.find((p) => p.id === course) : undefined;
@@ -387,6 +422,32 @@ export class Game {
     if (ship.drive !== 'normal' || this.world.jammed > 0) return controls;
     this.climbing = false;
     return { ...controls, toggleWarp: true };
+  }
+
+  /** Helps a thumb to hit what it is locked on to. */
+  private steadied(aim: Vec3 | null): Vec3 | null {
+    const { lock, ship, stats } = this.world;
+    if (!this.input.touch || !lock) return aim;
+    const lead = leadPoint(sub(lock.position, ship.position), sub(lock.velocity, ship.velocity), stats.laser.speed);
+    return angleBetween(normalize(aim ?? forwardOf(ship)), normalize(lead)) < THUMB_AIM ? lead : aim;
+  }
+
+  /** Picks whatever the pilot tapped. A second tap on a place flies there. */
+  private tap(x: number, y: number): void {
+    const { world, hud } = this;
+    if (this.journey || world.relaunchIn > 0) return;
+    const found = pickAt(world, this.view.aimPoint(x, y, 1000));
+    if (!found) return;
+    if ('enemy' in found) lockOn(world, found.enemy);
+    else if (found.place !== hud.target) hud.choose(found.place);
+    else if (world.autopilot !== found.place) this.input.keyDown('KeyP');
+  }
+
+  /** True while a phone is held upright, which is too narrow to fly with. Everything waits until it is turned. */
+  private isUpright(): boolean {
+    const upright = this.input.touch && this.input.enabled && window.innerWidth < NARROW && window.innerHeight > window.innerWidth;
+    if (document.body.classList.toggle('upright', upright)) this.sound.hush();
+    return upright;
   }
 
   private toggleAutopilot(): void {

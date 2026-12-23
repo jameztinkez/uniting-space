@@ -24,20 +24,12 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 
 ## Phones and tablets
 
-Still being refined, so nothing here gets built until James says so. The idea is one game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper.
+One game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper. The controls for phones are built. What is left:
 
-- [ ] See how it runs on more phones and tablets. A Pixel 9 ran the website well on 23 December 2026, and dragging a thumb already aims and fires
-- [ ] Right hand: drag anywhere on that side to steer and aim. Buttons for next enemy (which swings the ship round to it), torpedo, warp and engine cut
-- [ ] Left hand: a switch that keeps the lasers firing, a button for the thrusters, and a slider for speed, forward and in reverse. The lasers switch themselves off when you dock or go to warp
-- [ ] Tilt the phone to slide the ship up, down, left and right without turning it, for dodging. However you are holding it when you start counts as level, and it can be switched off
-- [ ] Reverse, which the ship doesn't have yet. Slow, and only on touch screens unless James wants it on computers too
-- [ ] Computers keep the controls and screens they have now. The touch ones only appear when somebody touches the screen, and go away when they use a mouse or keyboard
-- [ ] One menu button for the map, inventory, story and settings. Tap a place to pick it, and tap again to fly there
-- [ ] A little help with aiming, because a thumb is less exact than a mouse
-- [ ] Change the words that name keys, such as "Press L to dock", into buttons to tap
-- [ ] Phones first, held sideways, starting with the Pixel 9. They need a smaller display: today it covers more than half of the screen, and the title of the game doesn't fit
-- [ ] Then tablets, with the same controls spread out. The screens we have nearly fit already
+- [ ] Fly it on a real phone, starting with the Pixel 9, and adjust the tilting, the steering and the help with aiming until they feel right
+- [ ] Tablets: the controls spread out to fit, but nobody has tried them on one yet
 - [ ] Plainer graphics for slower tablets, if they need it. James has one that isn't very powerful to test on
+- [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
 - [ ] Game controllers, which would work on computers too
 - [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
 - [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
@@ -72,6 +64,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, a switch for the lasers, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/

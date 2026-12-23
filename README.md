@@ -9,6 +9,8 @@ A space exploration game for the browser, inspired by Freelancer. This is an ear
 
 Then open http://localhost:5173. Press `H` in the game to show or hide the controls, `O` for settings (mouse sensitivity, dead zone, inverted steering, saving power and volume), `U` for full screen, `K` to mute and `0` to hide everything but the gauges. `M` opens the solar system map, where you can send the autopilot anywhere you know of, and `J` the galaxy map. Choose a system you have discovered there and every wormhole leads to it until you arrive; otherwise each one goes where it normally does. While you steer, the game keeps hold of the mouse so it cannot wander onto another screen. While the autopilot flies, the mouse looks around instead. `Space` or opening the settings lets it go, and a click takes hold again. `I` or `Esc` pauses.
 
+On a phone, hold it sideways and touch the screen: buttons and a speed slider appear, dragging steers, tilting slides the ship, and a tap picks an enemy or a place to fly to. They go away again as soon as you use a mouse or keyboard.
+
 `npm test` checks the flight, warp and system file rules. `npm run build` makes the version you would publish.
 
 ## Where things are
