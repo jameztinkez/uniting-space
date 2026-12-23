@@ -22,12 +22,25 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
+## Phones and tablets
+
+Still being refined, so nothing here gets built until James says so. The idea is one game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper.
+
+- [ ] First, see how it runs on real phones and tablets. This decides how much of the graphics has to be turned down
+- [ ] Touch controls: the left thumb steers, the right thumb fires, with buttons for torpedoes, thrusters, engine cut and warp, and a slider for speed. Tap an enemy to swing round to it, and tap a place to fly there. Everything else goes behind one menu button
+- [ ] A little help with aiming, because a thumb is less exact than a mouse
+- [ ] Change the words that name keys, such as "Press L to dock", into buttons to tap
+- [ ] Tablets first, because the screens we have nearly fit
+- [ ] Then phones, held sideways. They need a smaller display: today it covers more than half of the screen, and the title of the game doesn't fit
+- [ ] Game controllers, which would work on computers too
+- [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
+- [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
+- [ ] Perhaps an app for iPhone and iPad after that. Check Apple's rules about our licence first
+- [ ] Designing solar systems stays on computers to begin with
+
 ## Making money from it
 
 - [ ] Decide how it earns: a free Android version with adverts, and a paid one without. Adverts when travelling through wormholes, not on every trip, and perhaps some that players choose to watch for a reward
-- [ ] Touch controls for phones and tablets
-- [ ] Try it on real Android phones, and see how fast it runs and how readable it is
-- [ ] Package it as an Android app
 - [ ] Set up a Google Play account, a privacy policy, and asking players' consent for adverts
 - [ ] Have a lawyer read `CONTRIBUTING.md` before taking code from anyone else
 
