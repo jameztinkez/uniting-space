@@ -11,7 +11,7 @@ export class PauseScreen {
   constructor(private readonly onContinue: () => void) {
     this.go.addEventListener('click', () => this.onContinue());
     window.addEventListener('keydown', (e) => {
-      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey || !KEYS.includes(e.code)) return;
+      if (!this.isOpen || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey || !KEYS.includes(e.code)) return;
       e.preventDefault();
       // The flight controls listen to the same keys, and would pause again at once.
       e.stopImmediatePropagation();

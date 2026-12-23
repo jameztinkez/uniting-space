@@ -49,4 +49,4 @@ export const loadMouseSettings = (): MouseSettings => {
   };
 };
 
-export const saveMouseSettings = (settings: MouseSettings): void => save(STORAGE_KEY, settings);
+export const saveMouseSettings = (settings: MouseSettings): void => void save(STORAGE_KEY, settings);

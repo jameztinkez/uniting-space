@@ -20,7 +20,7 @@ Then open http://localhost:5173. Press `H` in the game to show or hide the contr
 - `src/ui` handles the instruments, keyboard and mouse.
 - `src/data` holds solar systems.
 - `src/design` is the system designer, a page of its own (`designer.html`).
-- `src/progress.ts` saves the player's credits, ship, cargo and charts in the browser every few seconds. `src/sim/pilot.ts` checks a save when it is read, and takes off anything the ship can no longer power.
+- `src/progress.ts` saves the player's credits, ship, cargo and charts in the browser every few seconds. `src/sim/pilot.ts` checks a save when it is read, and takes off anything the ship can no longer power. "Save and load", on the title screen and the pause screen, keeps a game as a file and brings it back, on any computer. The file is JSON with the progress encoded inside (`src/sim/save-file.ts`); that stops accidents, not cheating.
 
 ## Tuning the ship
 
