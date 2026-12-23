@@ -8,11 +8,14 @@ export const readSaved = <T extends object>(key: string): { [K in keyof T]?: unk
   }
 };
 
-export const save = (key: string, settings: object): void => {
+/** Returns whether the browser kept it. */
+export const save = (key: string, settings: object): boolean => {
   try {
     localStorage.setItem(key, JSON.stringify(settings));
+    return true;
   } catch {
     // Private browsing can refuse storage. The setting still applies until the page closes.
+    return false;
   }
 };
 

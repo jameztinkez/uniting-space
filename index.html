@@ -124,6 +124,7 @@
       <h2 id="paused-title">Paused</h2>
       <button id="continue" type="button">Continue <kbd>I</kbd></button>
       <button class="full-screen" type="button" hidden>Full screen</button>
+      <button class="saves" type="button" hidden>Save and load</button>
     </section>
 
     <div id="flash" aria-hidden="true"></div>
@@ -137,10 +138,12 @@
       </div>
       <a id="design" href="./designer.html">Design a solar system</a>
       <button id="others" hidden>Systems from other players</button>
+      <button id="saved-games" class="saves" hidden>Save and load</button>
       <button id="restart" hidden>Start again as a new pilot</button>
       <a id="source" href="https://github.com/jameztinkez/uniting-space" target="_blank" rel="noopener">Source code and licences</a>
       <p id="credit">Created by James Walsh and Claude Code</p>
     </main>
+    <dialog id="saves" aria-label="Save and load"></dialog>
     <dialog id="repos" aria-label="Systems from other players"></dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

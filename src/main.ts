@@ -9,6 +9,7 @@ import { Game } from './game';
 import { loadDesign } from './design/store';
 import { eraseProgress, loadProgress, saveProgress } from './progress';
 import { setUpRepos } from './ui/repos';
+import { setUpSaves } from './ui/saves';
 import { credits } from './ui/station';
 import { parseSystem } from './sim/system';
 import { type Universe, createUniverse } from './sim/travel';
@@ -58,7 +59,22 @@ const launch = async (): Promise<void> => {
   const all = fitTogether(shipped.systems, theirs.extras, theirs.links);
   if (shipped.problems.length > 0) console.warn(shipped.problems);
   status.textContent = 'Charting the system';
-  const game = await Game.create(canvas, createUniverse(all.systems, HOME_SYSTEM, progress, all.added), saveProgress);
+  // The game saves as the page closes, which must not undo loading another one.
+  let leaving = false;
+  const game = await Game.create(canvas, createUniverse(all.systems, HOME_SYSTEM, progress, all.added), (now) => {
+    if (!leaving) saveProgress(now);
+  });
+  const { universe } = game;
+  setUpSaves({
+    current: () => universe.progress,
+    nameOf: (id) => universe.systems.get(id)?.name ?? null,
+    home: universe.systems.get(HOME_SYSTEM)!.name,
+    load: (chosen) => {
+      leaving = saveProgress(chosen);
+      if (leaving) location.reload();
+      return leaving;
+    },
+  });
   setUpRepos(repos, all.added, all.problems);
   const { def, pilot } = game.world;
   status.textContent = progress ? `Welcome back to ${def.name}. You have ${credits(pilot.credits)}.` : def.description;

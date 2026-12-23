@@ -344,32 +344,37 @@ body.paused .toast { animation-play-state: paused; }
 @media (max-height: 700px) { #title #credit { position: static; margin-top: 18px; } }
 #title .actions { align-self: flex-start; display: grid; gap: 12px; }
 #title .actions button { padding: 12px 40px; border: 0; border-radius: 3px; background: var(--amber); color: #14100a; font: inherit; font-size: 1.4rem; font-weight: 600; cursor: pointer; }
-#restart, #design, #others, #source { align-self: flex-start; margin-top: 18px; padding: 4px 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; cursor: pointer; }
-#restart:hover, #design:hover, #others:hover, #source:hover { color: var(--ink); }
-#restart:focus-visible, #design:focus-visible, #others:focus-visible, #source:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+#restart, #design, #others, #saved-games, #source { align-self: flex-start; margin-top: 18px; padding: 4px 0; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; cursor: pointer; }
+#restart:hover, #design:hover, #others:hover, #saved-games:hover, #source:hover { color: var(--ink); }
+#restart:focus-visible, #design:focus-visible, #others:focus-visible, #saved-games:focus-visible, #source:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 #title .actions button:hover { background: #ffb869; }
 #title .actions button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-#repos { margin: auto; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px 28px; border: 1px solid var(--line); border-radius: 4px; background: #0c0f1b; color: var(--ink); font: inherit; line-height: 1.35; }
-#repos::backdrop { background: rgb(5 6 11 / 0.7); }
-#repos h2 { font-size: 1.6rem; font-weight: 600; }
-#repos p, #repos li span { color: var(--dim); }
-#repos p { margin-top: 8px; }
-#repos form { margin-top: 18px; }
-#repos label { font-weight: 600; }
-#repos .row { display: flex; gap: 8px; margin-top: 4px; }
-#repos input { flex: 1; min-width: 0; }
-#repos input, #repos button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: #10131f; color: var(--ink); font: inherit; }
-#repos button { background: none; cursor: pointer; }
-#repos button:hover { background: rgb(236 231 220 / 0.1); }
-#repos :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-#repos .says { min-height: 1.35em; margin-top: 8px; color: var(--amber); }
-#repos ul { margin: 6px 0 18px; padding: 0; list-style: none; }
-#repos li { display: flex; justify-content: space-between; align-items: start; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
-#repos li div { min-width: 0; overflow-wrap: anywhere; }
-#repos li strong, #repos li span { display: block; }
-#repos .done { background: var(--amber); border-color: var(--amber); color: #14100a; font-weight: 600; }
-#repos .done:hover { background: #ffb869; }
+:is(#repos, #saves) { margin: auto; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px 28px; border: 1px solid var(--line); border-radius: 4px; background: #0c0f1b; color: var(--ink); font: inherit; line-height: 1.35; }
+:is(#repos, #saves)::backdrop { background: rgb(5 6 11 / 0.7); }
+:is(#repos, #saves) h2 { font-size: 1.6rem; font-weight: 600; }
+:is(#repos, #saves) p, :is(#repos, #saves) li span { color: var(--dim); }
+:is(#repos, #saves) p { margin-top: 8px; }
+:is(#repos, #saves) form { margin-top: 18px; }
+:is(#repos, #saves) label { font-weight: 600; }
+:is(#repos, #saves) .row { display: flex; gap: 8px; margin-top: 4px; }
+:is(#repos, #saves) input { flex: 1; min-width: 0; }
+:is(#repos, #saves) input, :is(#repos, #saves) button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: #10131f; color: var(--ink); font: inherit; }
+:is(#repos, #saves) button { background: none; cursor: pointer; }
+:is(#repos, #saves) button:hover { background: rgb(236 231 220 / 0.1); }
+:is(#repos, #saves) :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+:is(#repos, #saves) .says { min-height: 1.35em; margin-top: 8px; color: var(--amber); }
+:is(#repos, #saves) ul { margin: 6px 0 18px; padding: 0; list-style: none; }
+:is(#repos, #saves) li { display: flex; justify-content: space-between; align-items: start; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+:is(#repos, #saves) li div { min-width: 0; overflow-wrap: anywhere; }
+:is(#repos, #saves) li strong, :is(#repos, #saves) li span { display: block; }
+:is(#repos, #saves) .done { background: var(--amber); border-color: var(--amber); color: #14100a; font-weight: 600; }
+:is(#repos, #saves) .done:hover { background: #ffb869; }
+#saves .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+#saves .choices button { padding: 9px 16px; }
+#saves .says { overflow-wrap: anywhere; }
+#saves .found { margin-top: 14px; padding: 12px 0; border-block: 1px solid var(--line); }
+#saves .found strong { display: block; color: var(--ink); font-size: 1.25rem; }
 
 @media (max-width: 1800px) { .hint { bottom: 134px; } .panel { bottom: 188px; max-height: calc(100vh - 340px); } }
 @media (max-width: 1000px) { :is(#station, #inventory) { width: 100%; padding-inline: 20px; } :is(#station, #inventory) .sheet { margin-right: -20px; padding-right: 20px; } }
