@@ -1,5 +1,6 @@
 import {
   type Quat, type Vec3, distance, dot, fromRotationVector, identity, length, lookRotation, normalize, scale, sub, vec,
+  add, mul, rotate,
 } from './math';
 import {
   type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, destroyPlayer, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
@@ -674,9 +675,48 @@ const relaunch = (world: World, events: WorldEvent[]): void => {
 const DEFAULT_YIELDS: Record<FieldDef['kind'], GoodId[]> = {
   rock: ['iron', 'silicates'],
   debris: ['scrap', 'scrap', 'alloys', 'relics'],
+  hulks: ['scrap', 'alloys', 'electronics', 'relics'],
+};
+
+/** How far apart the middles of the pieces of a hulk are, for a piece of size 1. */
+export const HULK_STEP = 1.8;
+
+/** Dead warships: bow, two lengths of hull and stern in a line, unless the battle broke them in two. */
+const scatterHulks = (field: FieldDef): Rock[] => {
+  const rng = createRng(field.seed);
+  const [min, max] = field.rockSize;
+  const ships = Math.floor(field.count / ROCK_VARIANTS);
+  const taken: { at: Vec3; long: number }[] = [];
+  return Array.from({ length: ships }, (): Rock[] => {
+    const radius = min + (max - min) * rng() ** 2.2;
+    const long = radius * HULK_STEP * 2.6;
+    let at = vec();
+    // Ships drift, but not through each other. The great ones came first and lie near the middle.
+    for (let tries = 0; tries < 12; tries++) {
+      const direction = normalize(vec(rng() - 0.5, rng() - 0.5, rng() - 0.5));
+      const spread = scale(direction, (field.radius - long) * Math.cbrt(rng()));
+      at = vec(spread.x, spread.y * 0.45, spread.z);
+      if (taken.every((t) => distance(t.at, at) > t.long + long + 60)) break;
+    }
+    taken.push({ at, long });
+    const orientation = fromRotationVector(vec((rng() - 0.5) * 1.1, rng() * 6, (rng() - 0.5) * 1.6));
+    const broken = rng() < 0.4;
+    const kink = fromRotationVector(vec((rng() - 0.5) * 0.9, (rng() - 0.5) * 0.9, (rng() - 0.5) * 0.7));
+    return Array.from({ length: ROCK_VARIANTS }, (_, variant) => {
+      const behind = broken && variant > 1;
+      const turned = behind ? mul(orientation, kink) : orientation;
+      const joint = add(at, rotate(orientation, vec(0, 0, behind ? -radius * 1.3 : 0)));
+      return {
+        position: add(joint, rotate(turned, vec(0, 0, (1.5 - variant) * HULK_STEP * radius))),
+        radius, orientation: turned, variant,
+        good: pickYield(field.yields ?? DEFAULT_YIELDS.hulks, rng()), ore: oreIn(radius), renewsAt: 0,
+      };
+    });
+  }).flat();
 };
 
 const scatterRocks = (field: FieldDef): Rock[] => {
+  if (field.kind === 'hulks') return scatterHulks(field);
   const rng = createRng(field.seed);
   // A stream of its own, so changing what a field is made of never moves its rocks.
   const oreRng = createRng(field.seed + 1);

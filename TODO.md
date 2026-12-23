@@ -14,7 +14,6 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A ship graveyard: hundreds of dead warships from one old battle. A few still think the war is on
 - [ ] A broken planet, with cities clinging to the pieces and gaps to fly through
 - [ ] A machine system, built by an AI for people who never came. Everything in it is artificial and found nowhere else
 - [ ] A toy system: wooden planets, a clockwork sun and a wind-up space worm
@@ -56,6 +55,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Armistice, a graveyard of dead warships, where two old fleets are still fighting. Fields of dead warships are in the designer too
 - [x] Last Ember, a dead sun: black rock with no light but the ship's own, tunnels to dig into, and something still warm in the middle. Dead stars are in the designer too
 - [x] Who made it, on the front screen
 - [x] The Tangle: a maze of tunnels through a ball of burning plasma. The autopilot flies it slowly, and hands over the controls when bandits attack. Two wrecks full of loot inside, and a station in the middle. In the designer, this is a ball of tunnels, in plasma, rock or flesh

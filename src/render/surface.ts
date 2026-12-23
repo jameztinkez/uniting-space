@@ -356,6 +356,13 @@ if (${rooms.map(({ at, half }) => `all(lessThan(abs(vLocal - ${glsl(at)}), ${gls
 }`;
 
 /** Adds close-up detail to the material of something enormous. */
+/** Copies of one mesh are drawn at many sizes, and the pattern keeps its own. */
+const LOCAL = `#ifdef THIN_INSTANCES
+vLocal = position * length(world0.xyz) + fract(world3.xyz / 7919.0) * 900.0;
+#else
+vLocal = position;
+#endif`;
+
 export class Surface extends MaterialPluginBase {
   time = 0;
   /** How much of the writing on ancient stone glows, from 0 to 1. */
@@ -409,7 +416,7 @@ export class Surface extends MaterialPluginBase {
 
   override getCustomCode(stage: string): Record<string, string> {
     if (stage === 'vertex') {
-      return { CUSTOM_VERTEX_DEFINITIONS: VARYING, CUSTOM_VERTEX_MAIN_END: 'vLocal = position;' };
+      return { CUSTOM_VERTEX_DEFINITIONS: VARYING, CUSTOM_VERTEX_MAIN_END: LOCAL };
     }
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: TOOLS,

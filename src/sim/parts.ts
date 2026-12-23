@@ -161,6 +161,7 @@ export const FINERY = {
   halo: { name: 'Halo', note: 'A ring of light behind the cockpit. Rings seem to approve.' },
   antlers: { name: 'Antlers', note: 'Nobody knows what they came off. It must have been enormous.' },
   propeller: { name: 'Propeller', note: 'It has no air to push against, and it spins anyway.' },
+  bugle: { name: 'Bugle', note: 'Two navies played the same tune on it, on the same day, for the first time.' },
   bell: { name: "Ship's bell", note: 'It rings by itself now and then. Pilots pretend not to notice.' },
 } as const;
 export type FineryId = keyof typeof FINERY;

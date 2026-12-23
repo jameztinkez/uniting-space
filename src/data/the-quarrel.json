@@ -238,7 +238,8 @@
       "id": "neutral-door",
       "name": "The Neutral Door",
       "description": "Both sides have agreed not to argue about it, which took nine years.",
-      "position": [-96300, 0, -85200]
+      "position": [-96300, 0, -85200],
+      "leadsTo": { "system": "armistice", "wormhole": "truce-door" }
     }
   ],
   "raiders": [
