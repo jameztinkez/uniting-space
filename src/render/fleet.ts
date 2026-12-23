@@ -287,6 +287,21 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
     for (const s of [1, -1]) { w.pole([s * 0.7, -1, 2.4], [s * 1.6, -2.6, 2.4], 0.26); w.pole([s * 1.4, -2.6, 2.4], [s * 1.8, -2.6, 2.4], 1.3, w.paint.trim, 14); }
     w.engine([0, 0, -5.6], 1.2);
   },
+  /** A white cell: soft, round and covered in feelers, with something dark in the middle of it. */
+  living: (w) => {
+    w.ball([0, 0, 0.6], [7.6, 6.6, 8.6]);
+    for (const [x, y, z, r] of [[2.6, 1.6, 2.2, 3.8], [-2.8, 1.1, 1.4, 4.2], [0.6, -2.1, 2.6, 4], [1.8, 1.9, -2.2, 4.2], [-1.6, -1.7, -2, 4.4], [-1, 2.3, 0, 3.4]] as const) w.ball([x, y, z], [r, r, r]);
+    w.ball([0.5, 0.7, 3.6], [3.8, 3.4, 3.4], w.paint.trim);
+    for (let i = 0; i < 16; i++) {
+      const [turn, up] = [i * 2.4, 1 - (i + 0.5) / 8];
+      const [r, lean] = [Math.sqrt(1 - up * up), 1 + (i % 3) * 0.16];
+      const way = [Math.cos(turn) * r, up, Math.sin(turn) * r] as const;
+      const tip = way.map((n) => n * 6.6 * lean) as [number, number, number];
+      w.pole([way[0] * 3, way[1] * 2.8, way[2] * 3.4], tip, 0.3);
+      w.ball(tip, [0.8, 0.8, 0.8], w.paint.trim);
+    }
+    w.engine([0, 0, -3.8], 1.5);
+  },
   /** Spires laid on their side, with pointed arches for wings. */
   gothic: (w) => {
     w.pod([0, 0, 5.6], 7, 0, 1.5, w.paint.hull, 6);

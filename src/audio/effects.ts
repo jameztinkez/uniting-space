@@ -263,6 +263,13 @@ export const EFFECTS = {
     rush(kit, at, 'bandpass', 240, 5200, { attack: 0.05, decay: 1.5, peak: 0.85 }, 0.7);
   },
   /** Fills the length of a wormhole tunnel, rising all the way. */
+  /** Lub, dub. */
+  heartbeat: (kit, at) => {
+    for (const [after, note, peak] of [[0, 62, 0.85], [0.36, 78, 0.6]] as const) {
+      tone(kit, at, 'sine', note, note * 0.55, { after, attack: 0.025, hold: 0.05, decay: 0.3, peak });
+      tone(kit, at, 'triangle', note * 2, note, { after, attack: 0.02, decay: 0.12, peak: peak * 0.3 }, 300);
+    }
+  },
   /** Two short blasts on a wooden whistle. */
   whistle: (kit, at) => {
     for (const [after, hold] of [[0, 0.1], [0.24, 0.38]] as const) {

@@ -101,7 +101,7 @@ describe('a sun with a switch', () => {
   });
 
   it('leaves every other star alone', () => {
-    for (const { star } of systems) if (star.look !== 'lamp') for (const t of [0, 90, 1000]) expect(shineOf(star, t)).toBe(star.look === 'dead' ? 0 : 1);
+    for (const { star } of systems) if (star.look !== 'lamp' && star.look !== 'pulse') for (const t of [0, 90, 1000]) expect(shineOf(star, t)).toBe(star.look === 'dead' ? 0 : 1);
   });
 });
 
@@ -173,5 +173,33 @@ describe('a toy train', () => {
       step(world);
       expect(insideSolid(world, world.ship.position)).toBe(false);
     }
+  });
+});
+
+describe('the Sleeper', () => {
+  const def = named('the-sleeper');
+
+  it('has a heart that beats twice and rests, and never goes out', () => {
+    const shine = Array.from({ length: 260 }, (_, i) => shineOf(def.star, i / 100));
+    expect(Math.min(...shine)).toBeGreaterThan(0.7);
+    expect(Math.max(...shine)).toBeLessThanOrEqual(1);
+    const peaks = shine.filter((s, i) => i > 0 && i < 259 && s > shine[i - 1]! && s >= shine[i + 1]!);
+    expect(peaks.length).toBe(2);
+    const world = load(def);
+    let beats = 0;
+    for (let i = 0; i < 60 * 13; i++) beats += step(world).filter((e) => e.type === 'heartbeat').length;
+    expect(beats).toBe(5);
+  });
+
+  it('leaves room between its teeth, which are whole', () => {
+    const world = load(def);
+    const field = def.fields.find((f) => f.kind === 'teeth')!;
+    const teeth = world.rocks.get(field.id)!;
+    expect(teeth.length).toBe(field.count);
+    for (let i = 0; i < teeth.length; i += 4) {
+      for (const n of [1, 2, 3]) expect(distance(teeth[i + n]!.position, teeth[i + n - 1]!.position)).toBeLessThan(teeth[i + n]!.radius + teeth[i + n - 1]!.radius);
+    }
+    // Straight down the middle, a ship has plenty of space.
+    for (const { position, radius } of teeth) expect(Math.hypot(position.y, position.z) - radius).toBeGreaterThan(600);
   });
 });

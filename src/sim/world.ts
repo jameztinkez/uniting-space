@@ -1,6 +1,6 @@
 import {
   type Quat, type Vec3, distance, dot, fromRotationVector, identity, length, lookRotation, normalize, scale, sub, vec,
-  add, mul, rotate,
+  add, cross, mul, rotate,
 } from './math';
 import {
   type Arms, type Bolt, type Defences, type Target, type Torpedo, createArms, destroyPlayer, rechargeShield, stepPlayerWeapons, stepShots, updateLock,
@@ -19,7 +19,7 @@ import { type Derelict, createDerelicts, lying, stepDerelicts, stow } from './de
 import { isSealed, stepGates, stonework } from './gates';
 import { type Storm, createStorm, stepStorm } from './storms';
 import { stepHeat, stepScorch } from './heat';
-import { shineOf } from './stars';
+import { BEAT, shineOf } from './stars';
 import { type Fall, HOLE_DANGER, HOLE_REACH, stepHoles, updateFall } from './holes';
 import { DERELICT, DERELICT_REACH, FORTRESS, FREIGHTER_REACH, type Hull, RING_HULL, RING_REACH, STATION_HULLS, STATION_REACH } from './hulls';
 import { type Mining, createMining, oreIn, stepMining } from './mining';
@@ -183,6 +183,8 @@ export type WorldEvent =
   /** `bounty` is what the pilot was paid. Null if somebody else did it. */
   | { type: 'raider-destroyed'; raider: Raider; bounty: number | null }
   | { type: 'gun-destroyed'; gun: Gun; left: number }
+  /** A living star has just beaten. */
+  | { type: 'heartbeat' }
   | { type: 'train'; place: Place; phase: 'noticed' | 'parcel' }
   | { type: 'freighter'; place: Place; phase: 'firing' | 'disabled' | 'open' }
   | { type: 'ring'; place: Place; phase: 'firing' | 'dark' | 'defending' }
@@ -474,10 +476,12 @@ const place = (
 });
 
 /** Turns the star up or down, and says so when somebody has worked the switch. */
-const stepShine = (world: World, events: WorldEvent[]): void => {
+const stepShine = (world: World, dt: number, events: WorldEvent[]): void => {
+  const { look } = world.def.star;
+  if (look === 'pulse' && !world.ground && Math.floor(world.time / BEAT) !== Math.floor((world.time - dt) / BEAT)) events.push({ type: 'heartbeat' });
   const before = world.shine;
   world.shine = shineOf(world.def.star, world.time);
-  if (world.def.star.look === 'lamp' && (before > 0.5) !== (world.shine > 0.5)) events.push({ type: 'lamp', on: world.shine > 0.5 });
+  if (look === 'lamp' && (before > 0.5) !== (world.shine > 0.5)) events.push({ type: 'lamp', on: world.shine > 0.5 });
 };
 
 const sun = (star: Parameters<typeof place>[1] & { radius: number }, chartMargin: number): Place => ({
@@ -541,7 +545,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   stepDuel(world, controls, dt, events);
   stepShots(world, dt, events);
   stepMines(world, dt, events);
-  stepShine(world, events);
+  stepShine(world, dt, events);
   stepHeat(world, dt, events);
   stepScorch(world, dt, events);
   stepHoles(world, dt, events);
@@ -695,6 +699,7 @@ const DEFAULT_YIELDS: Record<FieldDef['kind'], GoodId[]> = {
   rock: ['iron', 'silicates'],
   debris: ['scrap', 'scrap', 'alloys', 'relics'],
   hulks: ['scrap', 'alloys', 'electronics', 'relics'],
+  teeth: ['silicates', 'crystals'],
 };
 
 /** How far apart the middles of the pieces of a hulk are, for a piece of size 1. */
@@ -734,8 +739,41 @@ const scatterHulks = (field: FieldDef): Rock[] => {
   }).flat();
 };
 
+/** The four pieces of a tooth, from the gum to the tip: how wide each is, and how far along its middle is, for a tooth of size 1. */
+export const TOOTH = [{ wide: 1, at: 0 }, { wide: 0.9, at: 1.15 }, { wide: 0.68, at: 2.15 }, { wide: 0.38, at: 2.9 }] as const;
+
+/** Two rows round an open mouth that faces the middle of the system, with room to fly between them. */
+const growTeeth = (field: FieldDef): Rock[] => {
+  const rng = createRng(field.seed);
+  const [min, max] = field.rockSize;
+  const count = Math.floor(field.count / ROCK_VARIANTS);
+  const [x, , z] = field.position;
+  const out = Math.hypot(x, z) < 1 ? vec(0, 0, 1) : normalize(vec(-x, 0, -z));
+  const side = cross(vec(0, 1, 0), out);
+  return Array.from({ length: count }, (_, i): Rock[] => {
+    const upper = i % 2 === 0;
+    const row = Math.ceil(count / 2);
+    const along = ((Math.floor(i / 2) + 0.5) / row) * 2 - 1;
+    // Wider than it is tall, with the longest teeth a little way out from the middle.
+    const angle = along * 1.25;
+    const fang = Math.exp(-(((Math.abs(along) - 0.36) / 0.1) ** 2));
+    const radius = (min + (max - min) * (0.35 + 0.65 * fang)) * (0.92 + rng() * 0.16);
+    const up = upper ? 1 : -1;
+    const [across, high] = [Math.sin(angle) * field.radius * 0.86, Math.cos(angle) * field.radius * 0.62 * up];
+    const root = add(add(scale(side, across), vec(0, high, 0)), scale(out, (upper ? 90 : -60) - Math.abs(along) * field.radius * 0.1));
+    // Pointing at the other row, and a little inwards.
+    const way = normalize(add(add(scale(side, -across * 0.3), vec(0, -high, 0)), scale(out, (rng() - 0.3) * radius * 1.4)));
+    const orientation = lookRotation(way);
+    return TOOTH.map(({ wide, at }, variant) => ({
+      position: add(root, scale(way, at * radius)), radius: radius * wide, orientation, variant,
+      good: pickYield(field.yields ?? DEFAULT_YIELDS.teeth, rng()), ore: oreIn(radius), renewsAt: 0,
+    }));
+  }).flat();
+};
+
 const scatterRocks = (field: FieldDef): Rock[] => {
   if (field.kind === 'hulks') return scatterHulks(field);
+  if (field.kind === 'teeth') return growTeeth(field);
   const rng = createRng(field.seed);
   // A stream of its own, so changing what a field is made of never moves its rocks.
   const oreRng = createRng(field.seed + 1);

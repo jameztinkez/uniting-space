@@ -7,6 +7,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { SpotLight } from '@babylonjs/core/Lights/spotLight';
+import type { Material } from '@babylonjs/core/Materials/material';
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -20,7 +21,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, mul, scale, slerp, sub, vec, rotate, normalize } from '../sim/math';
+import { type Quat, type Vec3, add, approach, clamp, fromRotationVector, length, lookRotation, mul, scale, slerp, sub, vec, rotate, normalize } from '../sim/math';
 import { GEAR_TIMES, isCloaking } from '../sim/gear';
 import type { Loadout } from '../sim/parts';
 import type { ShipState } from '../sim/ship';
@@ -33,8 +34,10 @@ import { CombatView } from './combat-view';
 import type { Frame } from './frame';
 import { type PlayerShip, buildShip } from './ship-model';
 import { FreighterModel } from './freighter';
-import { buildHulk, buildRock, buildWreckage, glow, paint } from './models';
+import { buildHulk, buildTooth, buildRock, buildWreckage, glow, paint } from './models';
 import { BUBBLE_RADIUS } from '../sim/bubble';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import type { Carve } from '../sim/carved';
 import { atmosphereMaterial, bubbleMaterial, wormholeMaterial } from './shaders';
 import type { SystemPainting } from './painting';
 import { CometModel } from './comet';
@@ -53,6 +56,7 @@ import { buildSphere } from './sphere';
 import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
 import { TrainModel } from './train';
+import { beatAt } from '../sim/stars';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
 import { STYLES } from './styles';
@@ -99,6 +103,9 @@ export interface ScreenPoint {
   /** False when it is outside the view; x and y then only give a direction from the centre. */
   visible: boolean;
 }
+
+/** Turns the end of a globe where the middle of an eye is painted to the front. */
+const FACING = Quaternion.RotationAxis(Vector3.Right(), -Math.PI / 2);
 
 /**
  * Draws one solar system. The ship always sits at the origin and everything else is placed relative to it,
@@ -158,6 +165,7 @@ export class View {
   private readonly shining: { texture: BaseTexture; least: number }[] = [];
   private shown = 1;
   private starId = '';
+  private starBody: Mesh | null = null;
 
   /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
   private size: { width: number; height: number };
@@ -215,11 +223,12 @@ export class View {
     for (const planet of world.def.planets) this.buildPlanet(planet);
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const { id, made, colour } of world.def.warrens) {
-      const { position, radius } = world.places.find((p) => p.id === id)!;
+      const { position, radius, carve } = world.places.find((p) => p.id === id)!;
       const root = this.anchor(id, position);
       const { mesh, surface } = buildCarved(this.scene, id, painting.shapes.get(id)!, made === 'rock' ? 'cinder' : made, colour, this.noise);
       mesh.parent = root;
       this.surfaces.push(surface);
+      if (made === 'flesh') this.buildLips(id, carve!, root, mesh.material!);
       if (made === 'plasma') this.buildAir(id, radius, 0.06, colour, root, true);
     }
     for (const place of world.places) {
@@ -330,6 +339,7 @@ export class View {
 
     if (!world.ground) this.lightTunnels(world, position);
     this.dim(world.shine);
+    if (world.def.star.look === 'pulse' && !world.ground && !this.calm) this.starBody?.scaling.setAll(1 + 0.05 * beatAt(world.time));
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
     this.ship.setVisibility(1 - cloakAmount(world) * 0.86);
@@ -574,6 +584,7 @@ export class View {
     ball.material = surface;
     ball.parent = root;
     this.spinners.push({ node: ball, rate: 0.004 });
+    if (star.id === this.starId) this.starBody = ball;
     this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
 
     const size = 512;
@@ -622,16 +633,78 @@ export class View {
       surface.emissiveTexture = texture;
       surface.emissiveColor = new Color3(-0.32, -0.32, -0.32);
     }
-    this.surfaces.push(new Surface(surface, planet.skin === 'panels' ? 'works' : planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
+    if (planet.skin === 'eye') {
+      surface.specularColor = new Color3(0.4, 0.4, 0.4);
+      surface.specularPower = 90;
+      // Its own colours show, whatever the colour of the star.
+      surface.emissiveTexture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
+      surface.emissiveTexture.level = 0.42;
+      surface.diffuseColor = new Color3(0.5, 0.62, 0.62);
+    } else this.surfaces.push(new Surface(surface, planet.skin === 'panels' ? 'works' : planet.skin === 'flesh' ? 'flesh' : planet.kind === 'gas' ? 'gas' : 'rock', this.noise));
     const globe = CreateSphere(planet.id, { diameter: planet.radius * 2, segments: 96 }, this.scene);
     globe.material = surface;
     globe.parent = root;
+    if (planet.skin === 'eye') return this.openEye(planet, root, globe);
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
     // Nobody puts air round something they have made.
     const { colour, depth } = AIR[planet.kind];
     if (planet.skin === 'natural') this.buildAir(planet.id, planet.radius, depth, colour, root, false);
     if (planet.rings) this.buildRings(planet, root);
+  }
+
+  /** A soft rim round every way in, which hides the ragged edge where the skin turns inwards. */
+  private buildLips(id: string, carve: Carve, root: TransformNode, material: Material): void {
+    for (const { path, bore } of carve.tunnels) for (const [end, next] of [[path[0]!, path[1]!], [path.at(-1)!, path.at(-2)!]] as const) {
+      if (length(end) < carve.reach - 1) continue;
+      const lip = CreateTorus(`${id}-lip`, { diameter: bore * 2.08, thickness: bore * 0.2 + 60, tessellation: 56 }, this.scene);
+      const { x, y, z, w } = lookRotation(sub(end, next));
+      // A little way in from the end, as the skin curves back from it.
+      const at = scale(normalize(end), Math.sqrt(carve.reach ** 2 - bore ** 2));
+      lip.rotationQuaternion = new Quaternion(x, y, z, w).multiply(FACING);
+      lip.position.set(at.x, at.y, at.z);
+      lip.material = material;
+      lip.parent = root;
+    }
+  }
+
+  /** It follows the ship about, and blinks. The ball is a little smaller than the planet, to leave room for the lids. */
+  private openEye({ id, radius, seed }: PlanetDef, root: TransformNode, globe: Mesh): void {
+    globe.scaling.setAll(0.955);
+    globe.rotationQuaternion = Quaternion.Identity();
+    const skin = paint(this.scene, `${id}-lid`, '#c06a66', 0.3);
+    skin.backFaceCulling = false;
+    this.surfaces.push(new Surface(skin, 'flesh', this.noise));
+    const socket = new TransformNode(`${id}-socket`, this.scene);
+    socket.parent = root;
+    socket.rotationQuaternion = Quaternion.Identity();
+    // Half a ball each. They meet at the back, and swing shut over the front.
+    const lids = [1, -1].map((side) => {
+      const lid = CreateSphere(`${id}-lid`, { diameter: radius * 2, segments: 40, slice: 0.5 }, this.scene);
+      if (side < 0) {
+        lid.rotation.x = Math.PI;
+        lid.bakeCurrentTransformIntoVertices();
+      }
+      lid.material = skin;
+      lid.parent = socket;
+      return lid;
+    });
+    const wanted = new Quaternion();
+    let last = 0;
+    this.tickers.push((time) => {
+      // The ship is always in the middle, so the way to it is straight back.
+      const { x, y, z, w } = lookRotation(scale(root.position, -1));
+      wanted.set(x, y, z, w);
+      const share = last === 0 ? 1 : 1 - Math.exp(-(time - last) * 1.6);
+      last = time;
+      Quaternion.SlerpToRef(socket.rotationQuaternion!, wanted, share, socket.rotationQuaternion!);
+      socket.rotationQuaternion!.multiplyToRef(FACING, globe.rotationQuaternion!);
+      const at = (time + (seed % 7)) % 9;
+      const shut = this.calm ? 0 : Math.max(0, 1 - Math.abs(at - 0.22) / 0.22);
+      const open = 0.62 * (1 - shut);
+      lids[0]!.rotation.x = -open;
+      lids[1]!.rotation.x = open;
+    });
   }
 
   /** The glow around a globe: air lit by the star, or the star's own fire. */
@@ -717,6 +790,10 @@ export class View {
       const root = this.anchor(field.id, { x: field.position[0], y: field.position[1], z: field.position[2] });
       const material = paint(this.scene, field.id, field.colour, 0.05);
       material.backFaceCulling = false;
+      if (field.kind === 'teeth') {
+        material.specularColor = new Color3(0.4, 0.38, 0.34);
+        material.emissiveColor = material.diffuseColor.scale(0.16);
+      }
       const rocks = world.rocks.get(field.id)!;
       if (field.kind === 'hulks') this.surfaces.push(new Surface(material, 'wreck', this.noise));
       for (let variant = 0; variant < ROCK_VARIANTS; variant++) {
@@ -729,14 +806,15 @@ export class View {
         if (matrices.length === 0) continue;
         const rock = field.kind === 'debris'
           ? buildWreckage(this.scene, `wreckage-${field.id}-${variant}`, variant)
-          : field.kind === 'hulks' ? buildHulk(this.scene, `hulk-${field.id}-${variant}`, variant) : buildRock(this.scene, field.seed + variant);
+          : field.kind === 'hulks' ? buildHulk(this.scene, `hulk-${field.id}-${variant}`, variant)
+          : field.kind === 'teeth' ? buildTooth(this.scene, `tooth-${field.id}-${variant}`, variant) : buildRock(this.scene, field.seed + variant);
         rock.material = material;
         rock.parent = root;
         rock.alwaysSelectAsActiveMesh = true;
         rock.thinInstanceAdd(matrices);
         alike.forEach((r, index) => this.rocks.set(r, { mesh: rock, index }));
         const tints = matrices.flatMap((_, i) => {
-          const shade = 0.75 + ((i * 37) % 50) / 100;
+          const shade = field.kind === 'teeth' ? 1 - ((i * 37) % 20) / 100 : 0.75 + ((i * 37) % 50) / 100;
           return [shade, shade, shade, 1];
         });
         rock.thinInstanceSetBuffer(VertexBuffer.ColorKind, new Float32Array(tints), 4, true);

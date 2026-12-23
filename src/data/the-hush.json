@@ -158,6 +158,13 @@
       "position": [92000, -3000, 52000],
       "leadsTo": { "system": "evensong", "wormhole": "evening-gate" },
       "gate": { "key": "evening-key", "hint": "Carved beside the seal: a figure sitting with an animal asleep in its lap, and one long note above them both." }
+    },
+    {
+      "id": "the-yawn",
+      "name": "The Yawn",
+      "description": "It is the only thing here that ever makes a sound, and it is always the same one.",
+      "position": [-34000, 6000, -112000],
+      "leadsTo": { "system": "the-sleeper", "wormhole": "the-gullet" }
     }
   ],
   "clouds": [

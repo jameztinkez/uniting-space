@@ -173,6 +173,33 @@ const wood = (seed: number): Paint => {
   };
 };
 
+/** Soft and blotchy, like the inside of a mouth. */
+const flesh = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  return (x, y, z) => {
+    const blotch = layered(noise, 4, x * 2.6 + 9, y * 2.6 + 9, z * 2.6 + 9);
+    const fold = 1 - Math.abs(layered(noise, 3, x * 3.4 + 30, y * 3.4 + 30, z * 3.4 + 30) - 0.5) * 2;
+    return mix(ramp([[0.3, [120, 38, 48]], [0.5, [186, 84, 82]], [0.7, [222, 138, 122]]], blotch), [70, 16, 30], smooth(0.9, 0.99, fold) * 0.7);
+  };
+};
+
+/** An eye that looks along +Y, the way out of the top of the picture, where the picture is at its sharpest. */
+const eye = (seed: number): Paint => {
+  const noise = createNoise(seed);
+  const [dark, bright]: Rgb[] = [[40, 74, 40], [214, 176, 62]];
+  return (x, y, z) => {
+    const off = Math.acos(Math.min(1, Math.max(-1, y)));
+    const turn = Math.atan2(z, x);
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const streak = noise(c * 14 + 40, off * 3 + 4, s * 14 + 40) * 0.6 + noise(c * 34 + 60, off * 5 + 4, s * 34 + 60) * 0.4;
+    const iris = mix(mix(dark!, bright!, smooth(0.3, 0.7, streak + (0.42 - off) * 0.5)), [24, 30, 20], smooth(0.5, 0.57, off));
+    // Veins creep in from the back, and never get as far as the middle.
+    const vein = 1 - Math.abs(layered(noise, 4, x * 4 + 30, y * 4 + 30, z * 4 + 30) - 0.5) * 2;
+    const white = mix(mix([238, 230, 216], [206, 120, 104], smooth(1, 2.1, off)), [168, 34, 40], smooth(0.955, 0.995, vein) * smooth(0.7, 1.2, off));
+    return mix(mix([8, 6, 8], iris, smooth(0.2, 0.225, off)), white, smooth(0.57, 0.61, off));
+  };
+};
+
 /** A building brick: cream sides with a painted frame, and a star in the middle of each. */
 const brick = (seed: number): Paint => {
   const noise = createNoise(seed);
@@ -193,6 +220,8 @@ const brick = (seed: number): Paint => {
 
 const paintOf = (planet: PlanetDef): Paint => {
   if (planet.skin === 'panels') return panels(planet.seed);
+  if (planet.skin === 'flesh') return flesh(planet.seed);
+  if (planet.skin === 'eye') return eye(planet.seed);
   if (planet.skin === 'wood') return planet.shape === 'cube' ? brick(planet.seed) : wood(planet.seed);
   const paints: Record<PlanetDef['kind'], () => Paint> = {
     terran: () => terran(planet.seed),
