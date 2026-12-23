@@ -72,12 +72,12 @@ describe('people', () => {
 
   it('say something new each time, then start again with what they said longest ago', () => {
     const world = start();
-    const said = [1, 2, 3].map(() => {
+    const said = [1, 2, 3, 4].map(() => {
       const about = topicsAt(world, 'concord-station').find((t) => t.kind === 'chat' && t.person.id === 'nub')!;
       answer(world, about, null, []);
       return about.kind === 'chat' ? about.conversation.id : '';
     });
-    expect(said).toEqual(['nub-maps', 'nub-advice', 'nub-maps']);
+    expect(said).toEqual(['nub-maps', 'nub-advice', 'nub-lions', 'nub-maps']);
   });
 
   it('give what they give only once', () => {
@@ -237,6 +237,19 @@ describe('a story', () => {
     expect(pilot.loadout.finery).toEqual(['halo']);
   });
 
+  it('points at the ships to shoot down, and a scan finds them', () => {
+    const leo = SYSTEMS.find((s) => s.id === 'leo')!;
+    const world = createWorld(leo, S, createPilot(), SYSTEMS);
+    const story = world.tales.find((t) => t.key === 'leo/the-little-king')!;
+    world.pilot.stories[story.key] = { step: 'hyenas', count: 0, done: false };
+    world.ship.position = { ...world.places.find((p) => p.id === 'the-scratchings')!.position };
+    expect(objective(world, story)).toMatchObject({ quarry: { groupId: 'lunch-thieves' }, away: false });
+    const scan = stepWorld(world, { ...NO_CONTROLS, scan: true }, 1 / 60).find((e) => e.type === 'scan');
+    expect(scan?.type === 'scan' && scan.ships.map((r) => r.groupId)).toEqual(['lunch-thieves', 'lunch-thieves']);
+    for (const r of world.raiders) if (r.groupId === 'lunch-thieves') r.alive = false;
+    expect(objective(world, story)).toMatchObject({ quarry: null, away: true });
+  });
+
   it('can be finished, every one of them, by every pilot', () => {
     for (const { def, system } of start().tales) {
       const world = createWorld(system, S, createPilot(), SYSTEMS);
@@ -250,6 +263,8 @@ describe('a story', () => {
         const inSystem = [...system.raiders, ...system.planets.flatMap((p) => p.land?.raiders ?? [])];
         const ships = inSystem.filter((r) => (at.group ? r.id === readRef(at.group, system.id).id : r.faction === at.faction));
         expect(ships.length, `${def.id}, ${at.id}`).toBeGreaterThan(0);
+        // The pilot is shown the way: to a ship, or to the planet they are over.
+        expect(now.quarry !== null || now.place !== null, `${def.id}, ${at.id} has nothing to follow`).toBe(true);
       }
     }
   });
@@ -281,7 +296,7 @@ describe('prizes', () => {
   });
 
   it('are each won somewhere', () => {
-    const given = SYSTEMS.flatMap((s) => s.stories.flatMap((t) => t.steps.map((x) => x.reward)));
+    const given = SYSTEMS.flatMap((s) => [...s.stories.flatMap((t) => t.steps.map((x) => x.reward)), ...s.secrets.map((x) => x.gives)]);
     for (const id of PRIZE_IDS) expect(given.some((r) => r?.part === id), id).toBe(true);
     for (const id of FINERY_IDS) expect(given.some((r) => r?.finery === id), id).toBe(true);
   });

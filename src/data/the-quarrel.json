@@ -238,7 +238,15 @@
       "id": "neutral-door",
       "name": "The Neutral Door",
       "description": "Both sides have agreed not to argue about it, which took nine years.",
-      "position": [-96300, 0, -85200]
+      "position": [-96300, 0, -85200],
+      "leadsTo": { "system": "armistice", "wormhole": "truce-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-17000, 20000, 96500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-quarrel" }
     }
   ],
   "raiders": [
@@ -320,6 +328,24 @@
       "cargo": ["electronics", "alloys", "relics"],
       "credits": 2900,
       "log": "Weapons test, a small one. Nobody will notice. There is only a wedding on."
+    }
+  ],
+  "secrets": [
+    {
+      "id": "unsent-apology",
+      "name": "An Unsent Apology",
+      "description": "It is from one general to the other, and it is a good one. It is dated the day before the war began.",
+      "position": [34000, 16000, -30000],
+      "look": "pod",
+      "gives": {"credits": 1900}
+    },
+    {
+      "id": "buried-standard",
+      "name": "A Folded Flag",
+      "description": "Half red and half green, sewn together by somebody very patient. It has never been flown.",
+      "position": [-60000, -14000, 44000],
+      "look": "chest",
+      "gives": {"credits": 1400, "goods": {"good": "medicine", "count": 4}}
     }
   ]
 }

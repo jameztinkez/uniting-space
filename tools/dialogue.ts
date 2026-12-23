@@ -2,15 +2,13 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessageParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import { z } from 'zod';
 import { withDialogue } from '../src/data/systems';
-import { type DialogueFile, conversation, dialogueFile, person, readRef, story } from '../src/sim/story-file';
+import { MOST_STORIES, type DialogueFile, conversation, dialogueFile, person, readRef, story } from '../src/sim/story-file';
 import { type SystemDef, SystemFileError, networkProblems } from '../src/sim/system';
 
 /** Asks Claude for new things to say in a solar system, and checks that the game can use them. */
 
 export const MODEL = 'claude-opus-5-6';
 const MOST_TRIES = 4;
-/** Stories a dialogue file can hold. */
-const MOST_STORIES = 4;
 
 /** What Claude writes. The people and stories already there are kept, so that nobody loses their place in one. */
 const draft = z.strictObject({

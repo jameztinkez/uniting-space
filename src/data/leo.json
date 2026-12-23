@@ -1,0 +1,228 @@
+{
+  "formatVersion": 1,
+  "id": "leo",
+  "name": "Leo",
+  "author": "Uniting Space",
+  "description": "A warm golden system, one jump from First Light. The lions here are friendly, most of them are asleep, and the smallest one is in charge.",
+  "theme": "lions",
+  "sky": {
+    "colour": "#6a4420",
+    "glow": "#c98a2e",
+    "seed": 88,
+    "figure": "lion"
+  },
+  "spawn": {
+    "position": [0, 3000, -66000],
+    "facing": "the-big-nap"
+  },
+  "star": {
+    "id": "regulus",
+    "name": "Regulus",
+    "description": "The name means “little king”. It is the brightest star in the lion, and it sits right where the heart is.",
+    "position": [0, 0, 0],
+    "radius": 8500,
+    "colour": "#ffb347"
+  },
+  "factions": [
+    {
+      "id": "the-pride",
+      "name": "The Pride",
+      "description": "Lions, and proud of it. They look after each other, they look after visitors, and they sleep for most of the day.",
+      "colour": "#ffc23d",
+      "theme": "lions",
+      "starts": 40,
+      "home": true,
+      "ships": "Lion",
+      "rivals": ["the-cackle"]
+    },
+    {
+      "id": "the-cackle",
+      "name": "The Cackle",
+      "description": "Hyenas. They steal lunches, and they laugh at their own jokes.",
+      "colour": "#a7c25a",
+      "starts": -60,
+      "home": true,
+      "ships": "Hyena",
+      "rivals": ["the-pride"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "algieba",
+      "name": "Algieba",
+      "description": "The only planet with a mane. It likes visitors, and it turns round to look at every one of them.",
+      "position": [-42000, 4000, -16000],
+      "kind": "desert",
+      "radius": 5400,
+      "seed": 5,
+      "skin": "lion"
+    },
+    {
+      "id": "the-long-grass",
+      "name": "The Long Grass",
+      "description": "Wide plains, flat rocks, and somebody small hiding in every other bush.",
+      "position": [42000, -2000, 14000],
+      "kind": "terran",
+      "radius": 8500,
+      "seed": 52,
+      "land": {
+        "description": "Warm wind and long grass. If you hear a very small roar, act scared. It is only polite.",
+        "wet": 0.05,
+        "rugged": 0.3,
+        "stations": [
+          {
+            "id": "small-paws",
+            "name": "Small Paws",
+            "description": "The town where the cubs go to school. The lessons are pouncing, sharing, and pouncing.",
+            "position": [0, 0, 0],
+            "faction": "the-pride",
+            "design": "port",
+            "turned": 170,
+            "sells": ["food", "water"],
+            "wants": ["medicine", "electronics"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "denebola",
+      "name": "Denebola",
+      "description": "The name means “the lion’s tail”. Do not pull it.",
+      "position": [-64000, 8000, 72000],
+      "kind": "gas",
+      "radius": 16500,
+      "seed": 33,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-big-nap",
+      "name": "The Big Nap",
+      "description": "A station the shape of a sleeping lion. Everybody inside talks in a whisper, in case it isn’t a station.",
+      "position": [7000, 1500, -44000],
+      "faction": "the-pride",
+      "design": "lion",
+      "turned": 170,
+      "sells": ["food", "water", "medicine"],
+      "wants": ["machinery", "crystals"]
+    },
+    {
+      "id": "the-watering-hole",
+      "name": "The Watering Hole",
+      "description": "Everybody drinks here, and nobody fights here. That is the only rule, and it has always worked.",
+      "position": [30000, 2500, -22000],
+      "faction": "the-pride",
+      "design": "wheel",
+      "turned": 40,
+      "sells": ["water", "hydrogen"],
+      "wants": ["food", "alloys"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-scratchings",
+      "name": "The Scratchings",
+      "description": "It was one big rock until the lions sharpened their claws on it.",
+      "position": [16000, 5000, 50000],
+      "radius": 4400,
+      "count": 280,
+      "rockSize": [10, 90],
+      "yields": ["iron", "titanium", "crystals"],
+      "colour": "#b08a5c",
+      "seed": 12
+    }
+  ],
+  "comets": [
+    {
+      "id": "the-leonid",
+      "name": "The Leonid",
+      "description": "It comes round every eleven minutes with its tail in the air. The cubs always chase it, and they have never caught it.",
+      "position": [-22000, -6000, 24000],
+      "towards": [0.72, 0.1, 0.66],
+      "furthest": 90000,
+      "minutes": 11,
+      "startsAt": 0.2,
+      "radius": 320,
+      "colour": "#ffd98a",
+      "yields": ["water", "crystals"],
+      "seed": 7
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-big-game",
+      "name": "The Big Game",
+      "description": "A hunter’s ship, parked very badly. There are paw prints all over the bridge.",
+      "position": [-34000, -14000, 44000],
+      "log": "Day one: came here to catch a lion. Day two: a lion caught me. Day three: they gave me lunch. Day four: I’m not going home. Somebody else can have the ship.",
+      "credits": 1500,
+      "cargo": ["machinery", "food"],
+      "turned": 35
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "the-cub-flap",
+      "name": "The Cub Flap",
+      "description": "It opens both ways, and the bottom edge is covered in small scratches.",
+      "position": [-4000, 1000, -98000],
+      "leadsTo": {"system": "first-light", "wormhole": "lions-door"}
+    },
+    {
+      "id": "far-grass",
+      "name": "The Far Grass",
+      "description": "Nobody has been through here yet. The cubs say there’s a monster in it. The monster is a cub called Biscuit.",
+      "position": [90000, -5000, -34000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [56000, -14000, -80500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-leo" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "lunch-thieves",
+      "name": "Hyena",
+      "faction": "the-cackle",
+      "position": [22500, 9000, 56000],
+      "count": 2
+    },
+    {
+      "id": "the-gigglers",
+      "name": "Hyena",
+      "faction": "the-cackle",
+      "position": [-86000, -7000, -24000],
+      "count": 2
+    },
+    {
+      "id": "the-aunties",
+      "name": "Lion",
+      "faction": "the-pride",
+      "position": [-8000, 8000, -36000],
+      "count": 3,
+      "route": [[-8000, 8000, -36000], [22000, 9000, -40000], [4000, -7000, -60000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "a-very-small-roar",
+      "name": "A Very Small Roar",
+      "description": "Somebody recorded it and kept it safe. It is mostly a squeak, and it is the best one they ever heard.",
+      "position": [-88000, 14000, -66000],
+      "look": "buoy",
+      "gives": {"credits": 1200}
+    },
+    {
+      "id": "a-drawing-of-a-lion",
+      "name": "A Drawing of a Lion",
+      "description": "It has five legs and an enormous smile. In the corner, in big wobbly letters, it says LEO.",
+      "position": [68000, 22000, 64000],
+      "look": "chest",
+      "gives": {"credits": 1600}
+    }
+  ]
+}

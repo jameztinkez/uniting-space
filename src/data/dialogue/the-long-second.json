@@ -1,0 +1,312 @@
+{
+  "formatVersion": 1,
+  "system": "the-long-second",
+  "theme": "Somebody held a door open for everybody else, and nobody has gone back to hold it for her.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "posy-finch",
+      "name": "Posy Finch",
+      "role": "Ninety-one. Has the best seat",
+      "station": "the-grandstand"
+    },
+    {
+      "id": "mr-tuttle",
+      "name": "Mr Tuttle",
+      "role": "Hires out the deckchairs",
+      "station": "the-grandstand"
+    },
+    {
+      "id": "ottilie-finch",
+      "name": "Doctor Ottilie Finch",
+      "role": "Thirty-four. Holding a button down",
+      "station": "the-pause"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "tuttle-chairs",
+      "who": "mr-tuttle",
+      "about": "The deckchairs",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Two credits an hour, or fifty for the season. The front row's booked until next century.",
+          "choices": [
+            {"says": "Does anything ever happen?", "then": "happen"},
+            {"says": "I'll stand, thanks."}
+          ]
+        },
+        {
+          "id": "happen",
+          "says": "About once a minute it all gives a bit of a lurch. You get a gasp from the new people. The regulars don't even look up from their sandwiches.",
+          "choices": [
+            {"says": "I'll try to look surprised."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posy-seat",
+      "who": "posy-finch",
+      "about": "Her seat",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I've sat here since I was seven. They used to have to put a cushion on it for me. Now they have to put a cushion on it for me again.",
+          "choices": [
+            {"says": "Don't you get tired of the view?", "then": "view"},
+            {"says": "It's a good seat."}
+          ]
+        },
+        {
+          "id": "view",
+          "says": "Of an explosion? No, dear. I'm not looking at the explosion.",
+          "choices": [
+            {"says": "Oh. I see."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ottilie-tea",
+      "who": "ottilie-finch",
+      "about": "Her tea",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Would you pass me that cup? I can only reach it with my foot. Thank you. Ooh, it's still hot.",
+          "choices": [
+            {"says": "It's eighty-four years old.", "then": "old"},
+            {"says": "You're welcome."}
+          ]
+        },
+        {
+          "id": "old",
+          "says": "Then I should have made a better one, shouldn't I?",
+          "choices": [
+            {"says": "It smells all right to me."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "hold-that-thought",
+      "name": "Hold That Thought",
+      "description": "The person who stopped the explosion told her daughter that she would only be a minute.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Posy Finch at The Grandstand",
+          "do": "talk",
+          "who": "posy-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "See the bright bit, right in the middle? My mum's in there. She told me that she was just popping back to turn something off, and that she'd only be a minute. I was seven.",
+              "choices": [
+                {"says": "What happened?", "then": "what"}
+              ]
+            },
+            {
+              "id": "what",
+              "says": "She couldn't turn it off, so she stopped it. Everything, all at once, with one button. We all got away. Then the way in was too narrow for a ship, and it's been getting wider ever since, a bit at a time. I think that you'd fit now. Would you go and tell her that we're all right?",
+              "choices": [
+                {"says": "Of course I will.", "leads": "next"},
+                {"says": "I need to think about it."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inside",
+          "task": "Fly into the explosion, and find Doctor Finch at The Pause",
+          "do": "talk",
+          "who": "ottilie-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Don't touch anything! Sorry. Hello. I've got to keep this pressed, or the whole thing goes off. Have they got away? It's been eleven minutes, and nobody's rung.",
+              "choices": [
+                {"says": "They all got away.", "then": "away"}
+              ]
+            },
+            {
+              "id": "away",
+              "says": "All of them? Oh, thank goodness. And Posy? She's only little. She'll be wondering where I am.",
+              "choices": [
+                {"says": "It's been longer than eleven minutes, out there.", "then": "longer"}
+              ]
+            },
+            {
+              "id": "longer",
+              "says": "How much longer? ... Eighty-four years. No. I've not even finished my tea. She was wearing one shoe. I told her to go and find the other one.",
+              "choices": [
+                {"says": "She found it. She sent me to get you.", "then": "sent"}
+              ]
+            },
+            {
+              "id": "sent",
+              "says": "Then I'm going home. But I can't let go of this button, and there are people out there who'd love it if I did. They keep trying to cut the power. Could you do something about them?",
+              "choices": [
+                {"says": "Leave them to me.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hecklers",
+          "task": "Shoot down four of the Encore before they cut the power",
+          "do": "defeat",
+          "count": 4,
+          "faction": "the-encore"
+        },
+        {
+          "id": "weight",
+          "task": "Bring 5 iron to Doctor Finch, to put on the button",
+          "do": "bring",
+          "who": "ottilie-finch",
+          "good": "iron",
+          "count": 5,
+          "reward": {"credits": 1500}
+        },
+        {
+          "id": "home",
+          "task": "Go back to The Grandstand, and see Posy Finch",
+          "do": "talk",
+          "who": "posy-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "She's here. She got in just before you did. She's in the kitchen, looking for a clean cup. She's younger than my granddaughter.",
+              "choices": [
+                {"says": "What did she say?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "She stood there and looked at me for a long time. Then she said, “You found your shoe.” And then she told me off for sitting in a draught.",
+              "choices": [
+                {"says": "And the button?", "then": "button"}
+              ]
+            },
+            {
+              "id": "button",
+              "says": "Five lumps of iron and a tea towel. She says that it'll hold for ever, as long as nobody tidies up. Eighty-four years, and all it needed was somebody to go and ask. This was hers. She says that you should have it, because she's got plenty of time now.",
+              "choices": [
+                {"says": "Look after each other, Posy.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 6200, "standing": [{"faction": "the-evacuees", "by": 35}], "finery": "stopped-clock"}
+        }
+      ]
+    },
+    {
+      "id": "eighty-four-cakes",
+      "name": "Eighty-Four Cakes",
+      "description": "Posy’s mum missed eighty-four birthdays. She’s trying to have all of them this week.",
+      "needs": {"after": "hold-that-thought"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Posy at The Grandstand",
+          "do": "talk",
+          "who": "posy-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You’ve got to help me. It’s Mum. She’s worked out that she missed eighty-four birthdays, and she’s trying to catch up. We’ve had nineteen since Monday. I’m ninety-one. I can’t eat any more cake.",
+              "choices": [
+                {"says": "That’s very sweet of her.", "then": "sweet"}
+              ]
+            },
+            {
+              "id": "sweet",
+              "says": "It is, and I could scream. She’s up at six, icing. She’s got a list. She says sorry every time that she passes me. I don’t want her to make it up to me. I want her to sit down.",
+              "choices": [
+                {"says": "Have you told her?", "then": "told"}
+              ]
+            },
+            {
+              "id": "told",
+              "says": "I tried, and she went off to get the candles. Would you ask Mr Tuttle if she’s used her seat? I bought her one, next to mine, in the front row. I don’t think that she’s been in it once.",
+              "choices": [
+                {"says": "I’ll ask him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tuttle",
+          "task": "Ask Mr Tuttle about the empty seat",
+          "do": "talk",
+          "who": "mr-tuttle",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Seat two, front row? Not once. She came to look at it on Tuesday, and she wiped it down, and then she remembered something about marzipan.",
+              "choices": [
+                {"says": "She thinks that she’s running out of time.", "then": "time"}
+              ]
+            },
+            {
+              "id": "time",
+              "says": "She’s the only person I’ve ever met who had a whole second to herself for eighty-four years. I’ve been selling tickets to it for sixty of them, and I’ll tell you something. I’d never looked up. I was always doing the change. Then the other week the machine broke, and I looked.",
+              "choices": [
+                {"says": "What did you see?", "then": "see"}
+              ]
+            },
+            {
+              "id": "see",
+              "says": "Everybody’s faces, all lit up on one side. Same as every day, I expect. I’d been standing with my back to it. You don’t need more time, in my experience. You need to turn round. Do me a favour. Go and stop out there, by Packed Lunch, where they can both see you. And do nothing. Do it slowly.",
+              "choices": [
+                {"says": "I’m getting good at that.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nothing",
+          "task": "Be still beside Packed Lunch, where they can see you",
+          "do": "still",
+          "to": "packed-lunch",
+          "seconds": 20
+        },
+        {
+          "id": "posy",
+          "task": "Go back to Posy",
+          "do": "talk",
+          "who": "posy-finch",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "We saw you! She came past with a tray, and she looked out, and she said, “What’s that pilot doing?” I said, “Nothing, Mum.” She said, “What, just sitting there?” And I said, “Yes. Do you want to?”",
+              "choices": [
+                {"says": "What did she say?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "She put the tray down. She sat in her seat. She said, “I haven’t got a present for you.” I said, “Mum. Shh.” And she took hold of my hand, and we watched the light for an hour. She didn’t say sorry once.",
+              "choices": [
+                {"says": "Was that a birthday?", "then": "birthday"}
+              ]
+            },
+            {
+              "id": "birthday",
+              "says": "It was the best one that I’ve ever had. You can’t get the eighty-four back, dear. She knows that. But we’ve got today, and I think we’ve got tomorrow, and there’s a great deal of cake. Please take some money, and please, please take some cake.",
+              "choices": [
+                {"says": "I’ll take two slices.", "leads": "end"},
+                {"says": "Happy birthday, Posy.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "the-evacuees", "by": 15}], "goods": {"good": "food", "count": 5}}
+        }
+      ]
+    }
+  ]
+}

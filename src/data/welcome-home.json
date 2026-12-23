@@ -1,0 +1,212 @@
+{
+  "formatVersion": 1,
+  "id": "welcome-home",
+  "name": "Welcome Home",
+  "author": "Uniting Space",
+  "description": "Machines built all of it, nine hundred years ago, for four billion people who were on their way. Everything is ready.",
+  "theme": "machine",
+  "sky": {
+    "colour": "#4a6a86",
+    "glow": "#8aa0b0",
+    "seed": 1000
+  },
+  "spawn": {
+    "position": [-20000, 3000, -74000],
+    "facing": "reception"
+  },
+  "star": {
+    "id": "the-light",
+    "name": "The Light",
+    "description": "The machines had never seen a sun, so they worked it out from the instructions. It has a switch.",
+    "position": [0, 0, 0],
+    "radius": 8000,
+    "colour": "#fff4d8",
+    "look": "lamp"
+  },
+  "factions": [
+    {
+      "id": "the-staff",
+      "name": "The Staff",
+      "description": "Polite machines who have been getting the place ready for nine hundred years. They are always pleased to have somebody to practise on.",
+      "colour": "#58e0ff",
+      "theme": "machine",
+      "starts": 15,
+      "home": true,
+      "ships": "Staff helper",
+      "rivals": ["the-tidiers"]
+    },
+    {
+      "id": "the-tidiers",
+      "name": "The Tidiers",
+      "description": "They were built to clear away anything that is not on the plan. You are not on the plan.",
+      "colour": "#ff6a3a",
+      "theme": "machine",
+      "starts": -70,
+      "home": true,
+      "ships": "Tidier",
+      "rivals": ["the-staff"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "bedroom",
+      "name": "The Bedroom",
+      "description": "A world with a billion bedrooms in it. Every pillow has been plumped every morning for nine hundred years.",
+      "position": [0, 0, 64000],
+      "kind": "ice",
+      "radius": 9000,
+      "seed": 1,
+      "shape": "cube",
+      "skin": "panels"
+    },
+    {
+      "id": "kitchen",
+      "name": "The Kitchen",
+      "description": "It is perfectly round. The machines measured it, and then they polished it until it was.",
+      "position": [55426, 0, -32000],
+      "kind": "ice",
+      "radius": 8000,
+      "seed": 2,
+      "skin": "panels"
+    },
+    {
+      "id": "garden",
+      "name": "The Garden",
+      "description": "The instructions said that people like gardens. The instructions did not say what a garden was.",
+      "position": [-55426, 0, -32000],
+      "kind": "ice",
+      "radius": 9000,
+      "seed": 3,
+      "shape": "cube",
+      "skin": "panels"
+    }
+  ],
+  "stations": [
+    {
+      "id": "reception",
+      "name": "Reception",
+      "description": "The Staff keep rebuilding it, because they are not sure what people like. They get their ideas from pictures.",
+      "position": [0, 0, -64000],
+      "faction": "the-staff",
+      "design": "wheel",
+      "rebuilt": true,
+      "sells": ["electronics", "machinery", "alloys"],
+      "wants": ["food", "relics", "medicine"]
+    },
+    {
+      "id": "lost-property",
+      "name": "Lost Property",
+      "description": "Nobody has ever lost anything here. They keep it open anyway, and they rebuild it now and then to stay in practice.",
+      "position": [-55426, 0, 32000],
+      "faction": "the-staff",
+      "design": "gantry",
+      "rebuilt": true,
+      "sells": ["crystals", "titanium", "water"],
+      "wants": ["relics", "food", "silicates"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-snagging",
+      "name": "The Snagging",
+      "description": "Everything that was not quite good enough. It all looks fine.",
+      "position": [55426, 0, 32000],
+      "radius": 6000,
+      "count": 420,
+      "rockSize": [14, 90],
+      "yields": ["electronics", "alloys", "titanium"],
+      "colour": "#c4ced6",
+      "seed": 64
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "front-door",
+      "name": "The Front Door",
+      "description": "There is a bell. If you ring it, eleven thousand machines stop what they are doing.",
+      "position": [-48000, 0, -83138],
+      "leadsTo": {"system": "the-narrows", "wormhole": "slack-water"}
+    },
+    {
+      "id": "nursery-door",
+      "name": "The Nursery Door",
+      "description": "It is a bit smaller than the others, and somebody has painted a duck on it.",
+      "position": [48000, 0, 83138],
+      "leadsTo": { "system": "the-toy-box", "wormhole": "duck-door" }
+    },
+    {
+      "id": "guest-room",
+      "name": "The Guest Room",
+      "description": "It is made up and ready. There is a chocolate on the pillow.",
+      "position": [96000, 0, 0]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-56000, 20000, 80500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-welcome-home" }
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-long-way",
+      "name": "The Long Way",
+      "description": "A ship for ten thousand people, all by itself. It has been turned round to face the other way.",
+      "position": [-96000, 0, 0],
+      "turned": -90,
+      "cargo": ["medicine", "electronics", "relics"],
+      "credits": 5200,
+      "log": "We've had a vote. There's a nice blue planet right here, and nobody can face another two hundred years on board. We did mean to send word ahead. Somebody should send word ahead."
+    }
+  ],
+  "raiders": [
+    {
+      "id": "tidy-one",
+      "name": "Tidier",
+      "faction": "the-tidiers",
+      "position": [44000, 3000, 20000],
+      "count": 3
+    },
+    {
+      "id": "tidy-two",
+      "name": "Tidier",
+      "faction": "the-tidiers",
+      "position": [-84000, 2000, 14000],
+      "count": 3
+    },
+    {
+      "id": "tidy-three",
+      "name": "Tidier",
+      "faction": "the-tidiers",
+      "position": [30000, -2000, -34000],
+      "count": 2
+    },
+    {
+      "id": "helpers",
+      "name": "Staff helper",
+      "faction": "the-staff",
+      "position": [0, 2500, -40000],
+      "count": 2,
+      "route": [[0, 2500, -40000], [34641, 2500, -20000], [34641, 2500, 20000], [0, 2500, 40000], [-34641, 2500, 20000], [-34641, 2500, -20000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "the-switch",
+      "name": "The Light Switch",
+      "description": "It is the size of a house, and it is on a timer. A label says: “Please leave on for guests.”",
+      "position": [0, 42000, 0],
+      "look": "statue",
+      "gives": {"credits": 3200}
+    },
+    {
+      "id": "first-attempt",
+      "name": "The First Attempt",
+      "description": "A model of a person, made from the instructions. It has the right number of arms. They have hidden it out here because they are embarrassed about the rest.",
+      "position": [70000, -26000, -60000],
+      "look": "chest",
+      "gives": {"credits": 1500, "goods": {"good": "electronics", "count": 5}}
+    }
+  ]
+}

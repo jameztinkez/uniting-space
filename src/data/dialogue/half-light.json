@@ -1,0 +1,412 @@
+{
+  "formatVersion": 1,
+  "system": "half-light",
+  "theme": "Two lots of decent people who both need the same sun.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "hattie-crane",
+      "name": "Hattie Crane",
+      "role": "Farmer. Up since four",
+      "station": "early-riser"
+    },
+    {
+      "id": "foreman-oakes",
+      "name": "Foreman Oakes",
+      "role": "Runs The Long Straw, and does not sleep well",
+      "station": "the-long-straw"
+    },
+    {
+      "id": "wick",
+      "name": "Wick",
+      "role": "Apprentice. Fills the bottles",
+      "station": "the-long-straw"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "hattie-cockerel",
+      "who": "hattie-crane",
+      "about": "The cockerel",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "He used to crow at five on the dot. Now he stands there with his mouth open, waiting for the sun to come up. It's embarrassing for both of us.",
+          "choices": [
+            {"says": "Couldn't you give him a clock?", "then": "clock"},
+            {"says": "Poor chap."}
+          ]
+        },
+        {
+          "id": "clock",
+          "says": "We did. He's got no respect for it.",
+          "choices": [
+            {"says": "He's a professional."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wick-bottles",
+      "who": "wick",
+      "about": "The bottles",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Each bottle's enough to light a street for a year. I've filled forty thousand. I'm not supposed to look straight at them, but I do.",
+          "choices": [
+            {"says": "What's it like?", "then": "like"},
+            {"says": "Mind your eyes."}
+          ]
+        },
+        {
+          "id": "like",
+          "says": "I grew up on Last Ember. Before I came here, I'd never seen what colour my own hands were.",
+          "choices": [
+            {"says": "I'm glad you have now."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oakes-machine",
+      "who": "foreman-oakes",
+      "about": "The machine",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Nine thousand parts, and I know the name of every one. She's the best thing that we ever built. I wish we'd built her for something else.",
+          "choices": [
+            {"says": "You sound tired.", "then": "tired"},
+            {"says": "She's quite a machine."}
+          ]
+        },
+        {
+          "id": "tired",
+          "says": "I've got a window, first one I ever had. I used to sit and look out of it at the sun. I've put a curtain up now.",
+          "choices": [
+            {"says": "Get some rest, Foreman."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "daylight-robbery",
+      "name": "Daylight Robbery",
+      "description": "The days are getting shorter, and it is not the time of year for it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Hattie Crane about the wheat",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Hold your hand up to the sun for me. Go on. You could hide it behind your thumb, couldn't you? When I was a girl, it took a whole fist.",
+              "choices": [
+                {"says": "Stars don't shrink that fast.", "then": "shrink"}
+              ]
+            },
+            {
+              "id": "shrink",
+              "says": "This one does. There's a machine sitting on top of it with a pipe going in. We sent a letter, and they sent one back. It said “sorry”. Just that. Will you go and find out what they're sorry for?",
+              "choices": [
+                {"says": "I'll go and ask them.", "leads": "next"},
+                {"says": "I can't get involved."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "foreman",
+          "task": "Ask Foreman Oakes at The Long Straw what the machine is for",
+          "do": "talk",
+          "who": "foreman-oakes",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You're from the farms. I thought that somebody would come. Sit down. I won't pretend that it isn't what it looks like.",
+              "choices": [
+                {"says": "You're stealing a sun.", "then": "stealing"},
+                {"says": "What's it for?", "then": "what"}
+              ]
+            },
+            {
+              "id": "stealing",
+              "says": "We are, yes. I tell myself that it's borrowing, but I don't know how you'd give one back.",
+              "choices": [
+                {"says": "What's it for?", "then": "what"}
+              ]
+            },
+            {
+              "id": "what",
+              "says": "Have you been to Last Ember? Our star went out. There are sixty thousand people there who've never been warm. We put the light into bottles, and we send it home. When this one's down to a third, we'll have enough for good.",
+              "choices": [
+                {"says": "And the farmers?", "then": "farmers"}
+              ]
+            },
+            {
+              "id": "farmers",
+              "says": "Every night, I think about the farmers. Look, there isn't time for this. The Lampflies have seen the light, and they're coming for the bottles. Whatever you think of us, please don't let them have it.",
+              "choices": [
+                {"says": "I'll deal with the Lampflies.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "moths",
+          "task": "Shoot down four Lampflies before they get to the bottles",
+          "do": "defeat",
+          "count": 4,
+          "faction": "lampflies"
+        },
+        {
+          "id": "decide",
+          "task": "Go back to Foreman Oakes, and decide what happens to Marigold",
+          "do": "talk",
+          "who": "foreman-oakes",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "They've gone. Thank you. My people won't look at me, and the farmers won't talk to me. You've met everybody. I'll do whatever you think is right, and I mean that. Shut her down, let her finish, or something else?",
+              "choices": [
+                {"says": "Shut it down. It isn't yours.", "then": "no"},
+                {"says": "Finish it. Your people are freezing.", "then": "yes"},
+                {"says": "Turn it down low, and share.", "then": "low"}
+              ]
+            },
+            {
+              "id": "no",
+              "says": "No. It never was. I think I've been waiting for somebody to say so. There's a big red handle, and nobody's ever pulled it.",
+              "choices": [
+                {"says": "Pull it.", "leads": "shut"},
+                {"says": "Wait. Let me think again.", "then": "start"}
+              ]
+            },
+            {
+              "id": "yes",
+              "says": "The farmers will have to move. They'll never forgive you, you know. Or me. Are you sure?",
+              "choices": [
+                {"says": "I'm sure. Finish it.", "leads": "finish"},
+                {"says": "No. Let me think again.", "then": "start"}
+              ]
+            },
+            {
+              "id": "low",
+              "says": "Low? She'd only make a few bottles a day. It'd take us two hundred years. But a star grows back a bit, if you let it. If we never took more than that... Nobody would freeze, and nobody would have to move. They'd have to agree to it, though. They'd have to talk to us.",
+              "choices": [
+                {"says": "I'll talk to Hattie.", "leads": "share"},
+                {"says": "Let me think again.", "then": "start"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shut",
+          "task": "Tell Hattie Crane that the sun is growing back",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I saw it! I was in the top field. It got brighter and brighter, until I had to put my hat on. The cockerel's gone berserk.",
+              "choices": [
+                {"says": "It was for people on Last Ember. They're cold.", "then": "cold"}
+              ]
+            },
+            {
+              "id": "cold",
+              "says": "Were they? They should have said. “Sorry”, indeed. Well, we can't send them a sun, but we can send them bread, and blankets, and somebody to shout at them for not asking. You've earned this.",
+              "choices": [
+                {"says": "Thank you, Hattie.", "leads": "end"}
+              ]
+            }
+          ],
+          "next": "end",
+          "reward": {"credits": 5200, "standing": [{"faction": "daylighters", "by": 40}, {"faction": "cinder-hands", "by": -10}], "finery": "jar-of-daylight"}
+        },
+        {
+          "id": "share",
+          "task": "Ask Hattie Crane to share the sun",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Share it? With the people who took it?",
+              "choices": [
+                {"says": "There are sixty thousand of them, and they've never been warm.", "then": "warm"}
+              ]
+            },
+            {
+              "id": "warm",
+              "says": "Never? Not once? Oh, for heaven's sake. Why does nobody ever just ask? My gran always said that a good field feeds two houses.",
+              "choices": [
+                {"says": "So you'll do it?", "then": "do"}
+              ]
+            },
+            {
+              "id": "do",
+              "says": "They can have the top of it, and they can come to the harvest supper as well. Tell that foreman to bring a chair. And tell them that if it gets any smaller than my fist, I'll be up there with a spanner.",
+              "choices": [
+                {"says": "I'll tell them. Word for word.", "leads": "end"}
+              ]
+            }
+          ],
+          "next": "end",
+          "reward": {
+            "credits": 6000,
+            "standing": [
+              {"faction": "daylighters", "by": 25},
+              {"faction": "cinder-hands", "by": 25}
+            ],
+            "relations": [
+              {"faction": "daylighters", "with": "cinder-hands", "by": 40}
+            ],
+            "finery": "jar-of-daylight"
+          }
+        },
+        {
+          "id": "finish",
+          "task": "Help Wick to pack up the last of the light",
+          "do": "talk",
+          "who": "wick",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "That's the last bottle. It's got very quiet, hasn't it? You can look straight at the sun now, and it doesn't even hurt.",
+              "choices": [
+                {"says": "Your people will be warm.", "then": "warm"}
+              ]
+            },
+            {
+              "id": "warm",
+              "says": "They will. My little sister's going to see what colour her hands are. I saw the farmers' ships going past this morning, with all their furniture on top. One of them waved. I don't know why they'd wave. This one's for you. You should have to look at it, too.",
+              "choices": [
+                {"says": "I'll look after it, Wick.", "leads": "end"}
+              ]
+            }
+          ],
+          "next": "end",
+          "reward": {"credits": 6800, "standing": [{"faction": "cinder-hands", "by": 40}, {"faction": "daylighters", "by": -35}], "finery": "jar-of-daylight"}
+        }
+      ]
+    },
+    {
+      "id": "the-third-barn",
+      "name": "The Third Barn",
+      "description": "Hattie Crane has two full barns, and she’s building another one, in case.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Hattie Crane at Early Riser",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Mind that ladder. I’m building a barn. The other two are full. My granddaughter asked me what this one’s for, and I said, “In case.” She said, “In case of what?” I’ve been up that ladder ever since, trying to think.",
+              "choices": [
+                {"says": "In case you run out?", "then": "run"}
+              ]
+            },
+            {
+              "id": "run",
+              "says": "That’s what I said! And then she said, “When did you last run out, Gran?” Never. I’ve never once run out. I’m seventy-one. I lie awake at night and count sacks. How much is enough, do you think?",
+              "choices": [
+                {"says": "I don’t know. More than this?", "then": "more"},
+                {"says": "You might have passed it already.", "then": "more"}
+              ]
+            },
+            {
+              "id": "more",
+              "says": "Go and ask Foreman Oakes. That one’s got forty thousand bottles, and a number on the wall. If anybody knows what enough looks like, it’s somebody who’s aiming for it. And take some food up there with you. I can’t stand to think of them eating out of tins.",
+              "choices": [
+                {"says": "I’ll take some food.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "food",
+          "task": "Take 5 food to Foreman Oakes at the Long Straw",
+          "do": "bring",
+          "who": "foreman-oakes",
+          "good": "food",
+          "count": 5
+        },
+        {
+          "id": "oakes",
+          "task": "Ask Foreman Oakes how much is enough",
+          "do": "talk",
+          "who": "foreman-oakes",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "From Hattie Crane? That’s real bread. I haven’t had real bread since... well. What does she want for it?",
+              "choices": [
+                {"says": "She wants to know how much is enough.", "then": "enough"}
+              ]
+            },
+            {
+              "id": "enough",
+              "says": "Ha. We had a number. Ten thousand bottles. When we got close, somebody said, “What about a bad year?” So it was twenty. Then it was forty. I’ve never got to it. It moves when I walk towards it.",
+              "choices": [
+                {"says": "So when do you stop?", "then": "stop"}
+              ]
+            },
+            {
+              "id": "stop",
+              "says": "I’ve known people with nothing, and I know what not enough is. You can’t tell me that that isn’t real. But after that? I don’t think that enough is a number. I think it’s a thing that you decide. You put your hand on it, and you say, “This’ll do.” And then it does. Tell her that. And tell her that the bread was lovely.",
+              "choices": [
+                {"says": "I’ll tell her both.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hattie",
+          "task": "Go back to Hattie Crane",
+          "do": "talk",
+          "who": "hattie-crane",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "“This’ll do.” I went and stood in the new barn, and I tried saying it. I felt a right fool. Then I said it again.",
+              "choices": [
+                {"says": "And?", "then": "and"}
+              ]
+            },
+            {
+              "id": "and",
+              "says": "And I slept! Right through. It wasn’t the sacks that I was short of. It was the sleep. So I gave the second barn away. We put it all in carts, and sent it to anybody who wanted some. There’s no more to count, and I’ve never felt so well off.",
+              "choices": [
+                {"says": "What about the third barn?", "then": "third"}
+              ]
+            },
+            {
+              "id": "third",
+              "says": "It’s empty, and it’s going to stay that way. We’ve put a swing in it. I had a go. Don’t you tell the cockerel. Here, take this. I’ve got enough.",
+              "choices": [
+                {"says": "This’ll do nicely.", "leads": "end"},
+                {"says": "Can I have a go on the swing?", "then": "swing"}
+              ]
+            },
+            {
+              "id": "swing",
+              "says": "There’s a queue. You’re behind the vicar.",
+              "choices": [
+                {"says": "I’ll wait.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "daylighters", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

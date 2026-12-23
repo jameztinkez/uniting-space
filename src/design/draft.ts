@@ -16,17 +16,22 @@ export const LISTS = {
   stations: { one: 'Station', many: 'Stations', most: 16, ground: 4 },
   wormholes: { one: 'Wormhole', many: 'Wormholes', most: 8 },
   fields: { one: 'Asteroid field', many: 'Asteroid fields', most: 8 },
-  clouds: { one: 'Plasma cloud', many: 'Plasma clouds', most: 6 },
+  clouds: { one: 'Cloud or sea', many: 'Clouds and seas', most: 6 },
   comets: { one: 'Comet', many: 'Comets', most: 3 },
   holes: { one: 'Black hole', many: 'Black holes', most: 2 },
   spheres: { one: 'Dyson sphere', many: 'Dyson spheres', most: 2 },
+  warrens: { one: 'Ball of tunnels', many: 'Balls of tunnels', most: 2 },
   rings: { one: 'Robot ring', many: 'Robot rings', most: 6 },
   derelicts: { one: 'Wreck', many: 'Wrecks', most: 3, ground: 2 },
   ruins: { one: 'Ancient ruin', many: 'Ancient ruins', most: 3, ground: 2 },
   raiders: { one: 'Group of ships', many: 'Ships', most: 6, ground: 4 },
   freighters: { one: 'Cargo ship', many: 'Cargo ships', most: 4 },
+  trains: { one: 'Toy train', many: 'Toy trains', most: 2 },
   fortresses: { one: 'Fortress', many: 'Fortress', most: 1 },
   birds: { one: 'Giant bird', many: 'Giant birds', most: 2 },
+  secrets: { one: 'Hidden object', many: 'Hidden objects', most: 6 },
+  images: { one: 'Reflection', many: 'Reflections', most: 12 },
+  mirrors: { one: 'Mirror', many: 'Mirrors', most: 8 },
   worms: { one: 'Giant worm', many: 'Giant worms', most: 2 },
   factions: { one: 'Faction', many: 'Factions', most: 6 },
   people: { one: 'Person', many: 'People', most: 24 },
@@ -121,7 +126,7 @@ export const idFrom = (name: string, taken: ReadonlySet<string> = new Set()): st
 
 /** The parts of a file that name something else in it by its id. */
 const REFERENCES: Record<'place' | 'faction' | 'person' | 'story' | 'key', string[]> = {
-  place: ['facing', 'field', 'station', 'to', 'group', 'reveals'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after'], key: ['key'],
+  place: ['facing', 'field', 'station', 'to', 'group', 'reveals', 'of'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after', 'story'], key: ['key'],
 };
 const sortOf = (list: Pick['list']): keyof typeof REFERENCES =>
   list === 'factions' ? 'faction' : list === 'people' ? 'person' : list === 'stories' ? 'story' : 'place';
@@ -172,6 +177,7 @@ export const remove = (draft: SystemDef, pick: Pick): SystemDef => {
     next = { ...(forget(rest) as Omit<SystemDef, 'stories' | 'conversations'>), stories, conversations } as SystemDef;
   }
   if (pick.list === 'fields') next = { ...next, worms: next.worms.filter((w) => w.field !== id) };
+  if (pick.ground === null) next = { ...next, images: next.images.filter((i) => i.of !== id) };
   if (pick.ground === null && next.spawn.facing === id) next = { ...next, spawn: { ...next.spawn, facing: next.star.id } };
   return settle(readSystem(next));
 };
@@ -196,13 +202,18 @@ const MAKE: Record<ListName, (draft: SystemDef, common: { id: string; name: stri
   holes: (_, x) => ({ ...x, radius: 900 }),
   spheres: (_, x) => ({ ...x, radius: 13_000, colour: '#8d8a86', doors: [{ towards: [0, 0, 1], radius: 2200 }, { towards: [0, 0, -1], radius: 1800 }],
     core: { id: `${x.id.slice(0, 34)}-core`, name: 'Inner light', radius: 2200, colour: '#ffd9a0' } }),
+  warrens: (_, x) => ({ ...x, radius: 8000, made: 'rock', colour: '#7d6f63', tunnels: [{ path: [[0, 0, -8100], [0, 0, -2000], [0, 0, 2000], [0, 0, 8100]], bore: 700 }, { path: [[0, 0, -600], [0, 0, 600]], bore: 1600 }] }),
   rings: (_, x) => ({ ...x, mood: 'friendly', towards: [1, 0, 0] }),
   derelicts: (_, x) => ({ ...x, log: 'We should have turned back at the last light.' }),
   ruins: (_, x) => ({ ...x, design: 'temple', words: 'WE WERE HERE, AND IT WAS GOOD.' }),
   raiders: (_, { id, name, position }) => ({ id, name, position, count: 3 }),
   freighters: (_, { id, name, position: [x, y, z] }) => ({ id, name, route: [[x - 8000, y, z - 8000], [x + 8000, y, z - 8000], [x + 8000, y, z + 8000], [x - 8000, y, z + 8000]] }),
+  trains: (_, x) => ({ ...x, radius: 6000 }),
   fortresses: (_, x) => x,
   birds: (_, x) => ({ ...x, bird: 'Old One' }),
+  images: (draft, { id, name, position }) => ({ id, name, position, of: (draft.stations.find((s) => s.design !== 'city') ?? draft.star).id }),
+  mirrors: (_, { id, name, position }) => ({ id, name, position, towards: [0, 0, 1] }),
+  secrets: (_, x) => ({ ...x, gives: { credits: 500 } }),
   worms: (draft, { id, name }) => ({ id, name, field: homesForWorms(draft)[0]!.id }),
   factions: (_, { id, name }) => ({ id, name, colour: '#7fc8ff', starts: 0 }),
   people: (draft, { id, name }) => ({ id, name, role: 'Somebody to talk to', station: stationsIn(draft)[0]!.id }),
@@ -255,7 +266,7 @@ const spotsFrom = function* (draft: SystemDef, list: ListName, ground: boolean, 
 };
 
 /** How much of the chart a new thing takes up, for those that take up a good deal. */
-const WIDTHS: Partial<Record<ListName, number>> = { planets: 5000, fields: 4000, clouds: 5000, holes: 8100, spheres: 13_000, freighters: 11_500, birds: 6500, fortresses: 6000 };
+const WIDTHS: Partial<Record<ListName, number>> = { planets: 5000, fields: 4000, clouds: 5000, holes: 8100, spheres: 13_000, warrens: 8000, freighters: 11_500, birds: 6500, fortresses: 6000 };
 
 /** Whether a spot has nothing else on the chart close to it, at any height. */
 const roomAround = (draft: SystemDef, ground: string | null, list: ListName): ((spot: Point) => boolean) => {

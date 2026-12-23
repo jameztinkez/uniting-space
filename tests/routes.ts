@@ -1,7 +1,9 @@
+import { COMPANY } from '../src/sim/trains';
 import { expect } from 'vitest';
 import { loadSystems } from '../src/data/systems';
 import { add, distance, length, lookRotation, normalize, scale, sub, vec } from '../src/sim/math';
 import { type Controls, NO_CONTROLS, STARTER_SHIP as S } from '../src/sim/ship';
+import { isCarved } from '../src/sim/carved';
 import { alongDoor, doorAt, isHollow } from '../src/sim/shell';
 import type { SystemDef } from '../src/sim/system';
 import { type Place, type World, type WorldEvent, createWorld, stepWorld } from '../src/sim/world';
@@ -34,6 +36,10 @@ export const travel = (world: World, id: string): number => {
     if (events.some((e) => e.type === 'heat')) throw new Error(`flew into the heat of a star on the way to ${id}`);
     if (events.some((e) => e.type === 'wormhole')) throw new Error(`flew into a wormhole on the way to ${id}`);
     for (const p of world.places) {
+      if (isCarved(p)) {
+        if (p.carve.free(sub(world.ship.position, p.position)) < 29) throw new Error(`hit ${p.id} on the way to ${id}`);
+        continue;
+      }
       if (isHollow(p)) {
         const offset = sub(world.ship.position, p.position);
         const door = doorAt(p.shell, offset);
@@ -66,8 +72,10 @@ export const checkRoutes = (def: SystemDef, part: number): void => {
       const target = placeOf(world, to);
       world.ship.orientation = lookRotation(sub(world.ship.position, target.position));
       travel(world, to);
-      if (target.kind !== 'freighter' && target.kind !== 'comet') expect(length(world.ship.velocity)).toBeLessThan(20);
-      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.kind === 'hole' ? target.gravityRadius : target.kind === 'fortress' || target.kind === 'nest' ? 10_000 : target.gravityRadius - target.radius);
+      // Nothing that moves can be stopped beside, but a train is there to be kept up with.
+      if (target.kind === 'train') expect(length(sub(world.ship.velocity, target.velocity))).toBeLessThan(COMPANY.drift);
+      else if (target.kind !== 'freighter' && target.kind !== 'comet') expect(length(world.ship.velocity)).toBeLessThan(20);
+      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.kind === 'hole' ? target.gravityRadius : target.kind === 'fortress' || target.kind === 'nest' ? 10_000 : (target.image?.pull ?? target.gravityRadius) - target.radius);
     }
   });
 };

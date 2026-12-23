@@ -1,0 +1,246 @@
+{
+  "formatVersion": 1,
+  "id": "the-tangle",
+  "name": "The Tangle",
+  "author": "Uniting Space",
+  "description": "A ball of burning plasma, twenty-eight kilometres across and full of tunnels. Nobody knows who dug them, or what they lost in there.",
+  "theme": "neon",
+  "sky": {
+    "colour": "#5a2a86",
+    "glow": "#c2476a",
+    "seed": 5151
+  },
+  "spawn": {
+    "position": [35966, 5617, 25516],
+    "facing": "loose-end"
+  },
+  "star": {
+    "id": "needle",
+    "name": "Needle",
+    "description": "Small, white and sharp. You can see how it got the name.",
+    "position": [0, 0, 0],
+    "radius": 7000,
+    "colour": "#e6dcff"
+  },
+  "factions": [
+    {
+      "id": "threadkeepers",
+      "name": "The Threadkeepers",
+      "description": "They map the tunnels, light them, and fetch out people who thought they could do without a map.",
+      "colour": "#7fe8d2",
+      "theme": "harbour",
+      "starts": 10,
+      "home": true,
+      "ships": "Threadkeeper",
+      "abroad": [
+        {"faction": "concord-league", "feeling": 20}
+      ],
+      "rivals": ["moths"]
+    },
+    {
+      "id": "moths",
+      "name": "The Moths",
+      "description": "Bandits who live in the tunnels. They follow your lights, and they know every corner.",
+      "colour": "#ff5fa2",
+      "theme": "neon",
+      "starts": -70,
+      "home": true,
+      "ships": "Moth"
+    }
+  ],
+  "planets": [
+    {
+      "id": "bobbin",
+      "name": "Bobbin",
+      "description": "It spins once every forty minutes. People who live there get used to it, or they move.",
+      "position": [-46000, 2000, 38000],
+      "kind": "desert",
+      "radius": 6000,
+      "seed": 612
+    },
+    {
+      "id": "velvet",
+      "name": "Velvet",
+      "description": "Dark, soft-looking clouds, all the way down.",
+      "position": [-70000, -6000, -60000],
+      "kind": "gas",
+      "radius": 17500,
+      "seed": 88,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "loose-end",
+      "name": "Loose End",
+      "description": "The last safe place before the tunnels. There is a board by the door with the names of everybody who is still inside.",
+      "position": [39736, 3689, 26847],
+      "faction": "threadkeepers",
+      "design": "wheel",
+      "sells": ["medicine", "water", "food"],
+      "wants": ["relics", "crystals", "electronics"]
+    },
+    {
+      "id": "the-spool",
+      "name": "The Spool",
+      "description": "A station in the very middle of the maze. It has the best-stocked shop for miles, because nobody else can get here.",
+      "position": [60220, 3240, 34550],
+      "faction": "threadkeepers",
+      "design": "lighthouse",
+      "sells": ["electronics", "relics"],
+      "wants": ["food", "water", "medicine", "machinery"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-pins",
+      "name": "The Pins",
+      "description": "Long, thin rocks. They all point at Needle.",
+      "position": [-20000, 3000, -62000],
+      "radius": 4400,
+      "count": 320,
+      "rockSize": [12, 95],
+      "yields": ["titanium", "silicates", "crystals"],
+      "colour": "#9a8fae",
+      "seed": 71
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "soft-door",
+      "name": "The Soft Door",
+      "description": "Little wisps of cloud keep drifting out of it.",
+      "position": [-88000, 4000, -2000],
+      "leadsTo": {"system": "fairweather", "wormhole": "tangled-door"}
+    },
+    {
+      "id": "dark-door",
+      "name": "The Dark Door",
+      "description": "No light comes out of this one. It should, and nobody can explain it.",
+      "position": [20000, -3000, 98000],
+      "leadsTo": { "system": "last-ember", "wormhole": "string-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [85000, -14000, -49000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-tangle" }
+    }
+  ],
+  "warrens": [
+    {
+      "id": "the-ball",
+      "name": "The Ball",
+      "description": "Do not touch the walls. The autopilot knows the way through, but it goes slowly, and it hands you the controls if somebody attacks.",
+      "position": [60000, 3000, 34000],
+      "radius": 14000,
+      "made": "plasma",
+      "colour": "#c85cff",
+      "tunnels": [
+        {"path": [[220, 240, 550], [-1640, -970, -630], [-5250, -1790, -1820]], "bore": 430},
+        {"path": [[-5250, -1790, -1820], [-7560, -2030, -4730], [-8160, -2190, -6510]], "bore": 430},
+        {"path": [[-8160, -2190, -6510], [-5320, -1240, -7250], [-2840, 1570, -8540]], "bore": 430},
+        {"path": [[220, 240, 550], [1580, -340, 3140], [5140, 1490, 6680]], "bore": 430},
+        {"path": [[5140, 1490, 6680], [5180, -1060, 6290], [7590, -3840, 7560]], "bore": 430},
+        {"path": [[220, 240, 550], [2760, -980, -1550], [4800, -3880, -5990]], "bore": 430},
+        {"path": [[4800, -3880, -5990], [5540, -230, -6660], [8430, 4080, -6320]], "bore": 430},
+        {"path": [[-5250, -1790, -1820], [-6840, -4190, 2810], [-7760, -4040, 7410]], "bore": 430},
+        {"path": [[220, 240, 550], [-1670, 1530, -5800], [-2840, 1570, -8540]], "bore": 430},
+        {"path": [[-2840, 1570, -8540], [2100, -1160, -7870], [4800, -3880, -5990]], "bore": 430},
+        {"path": [[5140, 1490, 6680], [4580, 4970, 2610], [8430, 4080, -6320]], "bore": 430},
+        {"path": [[-7760, -4040, 7410], [-11290, -1400, 8230]], "bore": 430},
+        {"path": [[7590, -3840, 7560], [10820, -6180, 6470]], "bore": 430},
+        {"path": [[8430, 4080, -6320], [9300, 7520, -7350]], "bore": 430},
+        {"path": [[-8160, -2190, -6510], [-13230, 450, -4670]], "bore": 430},
+        {"path": [[220, 240, 250], [220, 240, 550], [220, 240, 850]], "bore": 1500},
+        {"path": [[-5250, -1790, -2120], [-5250, -1790, -1820], [-5250, -1790, -1520]], "bore": 2200},
+        {"path": [[-2840, 1570, -8840], [-2840, 1570, -8540], [-2840, 1570, -8240]], "bore": 2200},
+        {"path": [[-7760, -4040, 7110], [-7760, -4040, 7410], [-7760, -4040, 7710]], "bore": 1500},
+        {"path": [[7590, -3840, 7260], [7590, -3840, 7560], [7590, -3840, 7860]], "bore": 1500},
+        {"path": [[5140, 1490, 6380], [5140, 1490, 6680], [5140, 1490, 6980]], "bore": 1500},
+        {"path": [[8430, 4080, -6620], [8430, 4080, -6320], [8430, 4080, -6020]], "bore": 1500},
+        {"path": [[4800, -3880, -6290], [4800, -3880, -5990], [4800, -3880, -5690]], "bore": 1500},
+        {"path": [[-8160, -2190, -6810], [-8160, -2190, -6510], [-8160, -2190, -6210]], "bore": 1500}
+      ]
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-short-cut",
+      "name": "The Short Cut",
+      "description": "It was much too wide for the tunnels. They must have been so sure about it.",
+      "position": [54750, 1210, 32180],
+      "turned": 40,
+      "cargo": ["relics", "electronics", "crystals"],
+      "credits": 5200,
+      "log": "The pilot says that it opens out just round this corner."
+    },
+    {
+      "id": "moths-nest",
+      "name": "The Moths' Nest",
+      "description": "Where the Moths keep everything they have taken. It is a mess, but an expensive one.",
+      "position": [57160, 4570, 25460],
+      "turned": -70,
+      "cargo": ["relics", "medicine", "titanium"],
+      "credits": 6800,
+      "log": "Rule one: nobody counts the money without me. Rule two: stop leaving the lamp on."
+    }
+  ],
+  "raiders": [
+    {
+      "id": "corner-moths",
+      "name": "Moth",
+      "faction": "moths",
+      "position": [52240, -1040, 41410],
+      "count": 2
+    },
+    {
+      "id": "lamp-moths",
+      "name": "Moth",
+      "faction": "moths",
+      "position": [67590, -840, 41560],
+      "count": 3
+    },
+    {
+      "id": "nest-moths",
+      "name": "Moth",
+      "faction": "moths",
+      "position": [57160, 4820, 25460],
+      "count": 3
+    },
+    {
+      "id": "pin-moths",
+      "name": "Moth",
+      "faction": "moths",
+      "position": [-14000, 6000, -57000],
+      "count": 2
+    },
+    {
+      "id": "rescue-party",
+      "name": "Threadkeeper",
+      "faction": "threadkeepers",
+      "position": [20000, 15000, 10000],
+      "count": 2,
+      "route": [[20000, 15000, 10000], [20000, 16000, -26000], [-24000, 15000, -20000], [-20000, 16000, 20000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "end-of-the-string",
+      "name": "The End of the String",
+      "description": "A reel of red string, tied to nothing. The other end goes off round the corner, and it has been cut.",
+      "position": [65640, 4790, 40680],
+      "look": "chest",
+      "gives": {"credits": 3400}
+    },
+    {
+      "id": "first-map",
+      "name": "The First Map",
+      "description": "Somebody drew the whole maze on the back of a menu. It is nearly right.",
+      "position": [-34000, -15000, 10000],
+      "look": "pod",
+      "gives": {"credits": 1500, "goods": {"good": "relics", "count": 3}}
+    }
+  ]
+}

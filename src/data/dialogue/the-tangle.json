@@ -1,0 +1,368 @@
+{
+  "formatVersion": 1,
+  "system": "the-tangle",
+  "theme": "Everybody gets lost. Somebody ought to come and look for them.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "nell",
+      "name": "Nell Farrow",
+      "role": "Head of the Threadkeepers. Often lost",
+      "station": "loose-end"
+    },
+    {
+      "id": "ossie",
+      "name": "Ossie Blunt",
+      "role": "Runs the shop at The Spool, and never leaves",
+      "station": "the-spool"
+    },
+    {
+      "id": "pim",
+      "name": "Pim",
+      "role": "Used to be a Moth",
+      "station": "the-spool"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "nell-rules",
+      "who": "nell",
+      "about": "Flying in the tunnels",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "First time? Right. The walls burn, so don't touch them. The autopilot knows the way, but it's slow, and it'll give up the moment somebody shoots at you.",
+          "choices": [
+            {"says": "What should I do then?", "then": "then"},
+            {"says": "Slow is fine by me."}
+          ]
+        },
+        {
+          "id": "then",
+          "says": "Back into a tunnel, so they can only come at you one at a time. And keep your speed down. Most people in there aren't beaten by the Moths. They're beaten by a corner.",
+          "choices": [
+            {"says": "Have you ever been lost in there?", "then": "lost"},
+            {"says": "Thanks, Nell."}
+          ]
+        },
+        {
+          "id": "lost",
+          "says": "Sixty-one times. That's why they put me in charge. I've already made all the mistakes.",
+          "choices": [
+            {"says": "That does make sense."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ossie-shop",
+      "who": "ossie",
+      "about": "The shop",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "A customer! Sorry, I wasn't ready. The last one was in October.",
+          "choices": [
+            {"says": "Why keep a shop in the middle of a maze?", "then": "why"},
+            {"says": "I'll have a look round."}
+          ]
+        },
+        {
+          "id": "why",
+          "says": "I only came to deliver a kettle. Then I looked at the way back, and I thought, no, I'm not doing that again. That was nineteen years ago.",
+          "choices": [
+            {"says": "You could use the autopilot.", "then": "auto"},
+            {"says": "It's a nice shop."}
+          ]
+        },
+        {
+          "id": "auto",
+          "says": "I know. I've got one. But by then I'd put up the shelves.",
+          "choices": [
+            {"says": "Fair enough."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pim-moths",
+      "who": "pim",
+      "about": "Being a Moth",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Yes, I was one. No, I don't have any of your things. I gave it all back, apart from a lamp.",
+          "choices": [
+            {"says": "Why did you join them?", "then": "why"},
+            {"says": "What are they looking for in there?", "then": "what"}
+          ]
+        },
+        {
+          "id": "why",
+          "says": "I got lost, and they found me first. They gave me soup. You'd be surprised how much of my life was decided by soup.",
+          "choices": [
+            {"says": "Why did you leave?", "then": "leave"},
+            {"says": "I like soup too."}
+          ]
+        },
+        {
+          "id": "leave",
+          "says": "The Threadkeepers have better soup.",
+          "choices": [
+            {"says": "Good reason."}
+          ]
+        },
+        {
+          "id": "what",
+          "says": "Whatever's in the oldest rooms. There are signals coming from in there that aren't on any map. I never found out what makes them.",
+          "choices": [
+            {"says": "I'll keep my ears open."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-red-string",
+      "name": "The Red String",
+      "description": "Nell Farrow's brother went into the Tangle years ago. Now somebody has found his string.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Nell Farrow about the red string",
+          "do": "talk",
+          "who": "nell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Have you got a minute? My brother Davey went into the tunnels eleven years ago. He tied a red string to the door so that he could find his way out. Yesterday, Ossie found a piece of it at The Spool.",
+              "choices": [
+                {"says": "Do you think he's alive?", "then": "alive"},
+                {"says": "I'll go and ask Ossie.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "alive",
+              "says": "No. I don't think so. But I've left his name on the board, and I'd like to know whether to take it down. Will you go and ask Ossie where it came from?",
+              "choices": [
+                {"says": "Of course I will.", "leads": "next"},
+                {"says": "I can't do that today."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ossie",
+          "task": "Ask Ossie Blunt at The Spool about the string",
+          "do": "talk",
+          "who": "ossie",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The string? I've got it here. It came in with some crates that the Moths dropped when the Threadkeepers chased them off. So it's been in their nest. I'm sorry, that's not a nice place to go looking.",
+              "choices": [
+                {"says": "Somebody has to.", "leads": "next"},
+                {"says": "How many of them are there?", "then": "many"}
+              ]
+            },
+            {
+              "id": "many",
+              "says": "Enough. If you thin them out first, you'll have a much better time of it.",
+              "choices": [
+                {"says": "Then that's what I'll do.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "clear",
+          "task": "Shoot down three Moths in the Tangle",
+          "do": "defeat",
+          "count": 3,
+          "faction": "moths"
+        },
+        {
+          "id": "nest",
+          "task": "Fly to The Moths' Nest",
+          "do": "go",
+          "to": "moths-nest",
+          "reward": {"credits": 1500}
+        },
+        {
+          "id": "pim",
+          "task": "Show Pim at The Spool what you found",
+          "do": "talk",
+          "who": "pim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Oh. That's Davey's coat. He was the one who gave me the soup. He'd been lost for a month himself, but he had a pan and he'd worked out how to make soup from ration bars. He looked after all of us who got lost.",
+              "choices": [
+                {"says": "What happened to him?", "then": "what"}
+              ]
+            },
+            {
+              "id": "what",
+              "says": "He got ill, about six years ago. We buried him by the oldest room, because he liked the light there. The gang only got nasty after he'd gone. Tell Nell that he wasn't alone. He had about twenty of us.",
+              "choices": [
+                {"says": "I'll tell her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "home",
+          "task": "Tell Nell Farrow what happened to Davey",
+          "do": "talk",
+          "who": "nell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You found out, didn't you? I can see it on your face.",
+              "choices": [
+                {"says": "He got lost, and then he looked after everybody else who was lost.", "then": "looked"}
+              ]
+            },
+            {
+              "id": "looked",
+              "says": "He made soup? Davey couldn't make toast. Thank you. I'm going to leave his name up, but I'll move it. We've got a board for people who went in to help. He ought to be at the top of that one.",
+              "choices": [
+                {"says": "I think he'd like that.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 4200, "standing": [{"faction": "threadkeepers", "by": 25}], "finery": "lamps"}
+        }
+      ]
+    },
+    {
+      "id": "the-small-box",
+      "name": "The Small Box on the Form",
+      "description": "Pim used to fly with the Moths, and would like to join the people who find lost pilots. There’s a form.",
+      "needs": {"after": "the-red-string"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Pim at The Spool",
+          "do": "talk",
+          "who": "pim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve got a form. It’s to join the Threadkeepers. Name, I can do. Ship, I can do. Then there’s a box that says, “Anything that we should know?” It’s a very small box.",
+              "choices": [
+                {"says": "Does Nell know that you were a Moth?", "then": "moth"}
+              ]
+            },
+            {
+              "id": "moth",
+              "says": "Everybody knows. That’s different from me writing it down. I robbed people who were lost, when I was lost myself. If somebody like me came to join, I’d say no.",
+              "choices": [
+                {"says": "That was a long time ago.", "then": "long"},
+                {"says": "What do you do now?", "then": "long"}
+              ]
+            },
+            {
+              "id": "long",
+              "says": "I sit in here and mend lamps, and I listen to the radio. When somebody’s calling, I know every turning in there. I know just where they are. And I don’t say anything, in case somebody asks me how I know. Would you ask Nell? Don’t say that it’s for me.",
+              "choices": [
+                {"says": "She’ll guess.", "leads": "next"},
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nell",
+          "task": "Ask Nell at Loose End who can join",
+          "do": "talk",
+          "who": "nell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Who wants to know? Is it Pim? It’s Pim.",
+              "choices": [
+                {"says": "I’m not supposed to say.", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "I’ve been waiting two years for that form. Do you know who works here? Marguerite flew into a wall. Old Bas ran off with somebody’s cargo. I went in after Davey without a map, and they had to come and fetch me out, crying. There’s nobody here who hasn’t been lost. It’s how we know the way.",
+              "choices": [
+                {"says": "And what Pim did?", "then": "did"}
+              ]
+            },
+            {
+              "id": "did",
+              "says": "It happened, and Pim can’t undo it. I’m not going to say that it doesn’t count. But that’s where you’ve been. It isn’t where you are. I had a call this morning, from somebody stuck by the oldest room, and none of us can find it. Tell Pim that.",
+              "choices": [
+                {"says": "I’ll go right now.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pim",
+          "task": "Tell Pim about the lost pilot",
+          "do": "talk",
+          "who": "pim",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "By the oldest room? With a green light on the left? That’s Fifth Turning. Tell them to go down, not up. Everybody goes up. No. Wait. Give me the radio. Hello? Can you hear me? My name’s Pim. I’ve been lost right where you are. I’m going to talk you out.",
+              "choices": [
+                {"says": "You’re doing it, Pim.", "then": "doing"}
+              ]
+            },
+            {
+              "id": "doing",
+              "says": "Left. Good. Slowly. That’s it. You’re all right. Can you see the string? ... They’re out. They’re out! They’re crying. I’m crying. Is that allowed?",
+              "choices": [
+                {"says": "I think it’s in the job description.", "then": "form"}
+              ]
+            },
+            {
+              "id": "form",
+              "says": "I’ve filled in the box. I wrote, “I know what it’s like.” It fitted. Will you take it to Nell for me?",
+              "choices": [
+                {"says": "I’d be glad to.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "form",
+          "task": "Take the form to Nell",
+          "do": "talk",
+          "who": "nell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "“I know what it’s like.” Well, that’s the best one we’ve ever had. Mine said “good with paperwork”, and that was a lie.",
+              "choices": [
+                {"says": "So is Pim in?", "then": "in"}
+              ]
+            },
+            {
+              "id": "in",
+              "says": "Pim was in from the moment that they picked up that radio. I’ll put the name on the board tonight. It’s going right under Davey’s. He’d have liked that. He always did say that you should keep a bowl back for whoever turns up last. This is for you.",
+              "choices": [
+                {"says": "He sounds like a good man.", "leads": "end"},
+                {"says": "Everybody gets lost.", "then": "every"}
+              ]
+            },
+            {
+              "id": "every",
+              "says": "And somebody ought to come and look for them. You’ve got it. Do you want a form?",
+              "choices": [
+                {"says": "I’ll think about it.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "threadkeepers", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

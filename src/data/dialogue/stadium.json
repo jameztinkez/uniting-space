@@ -1,0 +1,420 @@
+{
+  "formatVersion": 1,
+  "system": "stadium",
+  "theme": "You need the other side more than you think. Without them, it is only a kickabout.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "hilda-booker",
+      "name": "Hilda Booker",
+      "role": "Referee. Has heard every one of your excuses",
+      "station": "full-time"
+    },
+    {
+      "id": "stan-redfern",
+      "name": "Stan Redfern",
+      "role": "Captain of Liverpool. Has not changed his socks",
+      "station": "the-left-boot"
+    },
+    {
+      "id": "dilys-bluett",
+      "name": "Dilys Bluett",
+      "role": "Captain of Everton. Remembers every score",
+      "station": "the-right-boot"
+    },
+    {
+      "id": "pie-man-ron",
+      "name": "Ron",
+      "role": "Sells pies to both ends",
+      "station": "full-time"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "ron-pies",
+      "who": "pie-man-ron",
+      "about": "Pies",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Pie? They're hot. I wouldn't ask me what's in them.",
+          "choices": [
+            {"says": "What's in them?", "then": "in"},
+            {"says": "I'll have one, thanks."}
+          ]
+        },
+        {
+          "id": "in",
+          "says": "I did just say. The red end think it's beef and the blue end think it's chicken. I've never known them agree on anything, so I leave it.",
+          "choices": [
+            {"says": "I'll take my chances."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stan-songs",
+      "who": "stan-redfern",
+      "about": "The singing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Hear that? That's our lot. They've not stopped since the match kicked off.",
+          "choices": [
+            {"says": "Don't they get tired?", "then": "tired"},
+            {"says": "It's very loud."}
+          ]
+        },
+        {
+          "id": "tired",
+          "says": "They do it in shifts. My mum's on nights.",
+          "choices": [
+            {"says": "Tell her that she sounds great."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dilys-first",
+      "who": "dilys-bluett",
+      "about": "Who was here first",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We were here first, you know. Anfield used to be ours. We moved out, and they moved in.",
+          "choices": [
+            {"says": "You used to live there?", "then": "live"},
+            {"says": "I'll remember that."}
+          ]
+        },
+        {
+          "id": "live",
+          "says": "We did. And then they had the cheek to paint it red. I'm not bitter. I only mention it every day.",
+          "choices": [
+            {"says": "You hide it very well."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "extra-time",
+      "name": "Extra Time",
+      "description": "The match has been nil–nil for forty-one years, because somebody lost the ball.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Hilda Booker at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Mind the pitch! There's a match on.",
+              "choices": [
+                {"says": "I can't see a ball.", "then": "ball"}
+              ]
+            },
+            {
+              "id": "ball",
+              "says": "No. Somebody kicked it over the fence, forty-one years ago. I can't blow for full time without a ball, and nobody will go and get it. Each side says that the other one kicked it.",
+              "choices": [
+                {"says": "Who did kick it?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "I'm the referee, love. I was looking the other way. Go and ask the captains. Stan has the Left Boot, and Dilys has the Right one.",
+              "choices": [
+                {"says": "I'll go and ask them.", "leads": "next"},
+                {"says": "I'd better stay out of it."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stan",
+          "task": "Ask Stan Redfern at The Left Boot who kicked the ball",
+          "do": "talk",
+          "who": "stan-redfern",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It was them. It's always them. Dilys took a corner, and she put it over the stand. I was there.",
+              "choices": [
+                {"says": "Why don't you go and get it?", "then": "get"}
+              ]
+            },
+            {
+              "id": "get",
+              "says": "Because it was them that kicked it! Whoever kicks it gets it. That's not football, that's the law.",
+              "choices": [
+                {"says": "I'll see what Dilys says.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dilys",
+          "task": "Ask Dilys Bluett at The Right Boot who kicked the ball",
+          "do": "talk",
+          "who": "dilys-bluett",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "A corner? It was a perfect corner. His head was in the way. It went over off him, so it's his to fetch.",
+              "choices": [
+                {"says": "You've left it for forty-one years.", "then": "years"}
+              ]
+            },
+            {
+              "id": "years",
+              "says": "It's the principle. Besides, it's in Next Door's Garden, and somebody would have to knock.",
+              "choices": [
+                {"says": "I'll go. I don't mind knocking.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "garden",
+          "task": "Look for the ball in Next Door’s Garden",
+          "do": "go",
+          "to": "next-doors-garden"
+        },
+        {
+          "id": "whose",
+          "task": "Take the ball back to Hilda Booker at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You found it! It's gone a bit flat. So have I. Right, there's a minute left on my watch. Somebody has to take the corner.",
+              "choices": [
+                {"says": "Whose corner is it?", "then": "choose"}
+              ]
+            },
+            {
+              "id": "choose",
+              "says": "I've got no idea. I was looking the other way. You fetched it, so you can choose. Nobody will ever forgive you, but that's refereeing.",
+              "choices": [
+                {"says": "Give it to Everton.", "leads": "blue"},
+                {"says": "Give it to Liverpool.", "leads": "red"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "blue",
+          "task": "Take the ball to Dilys Bluett at The Right Boot",
+          "do": "talk",
+          "who": "dilys-bluett",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "For us? Give it here. Stand back. Further than that.",
+              "choices": [
+                {"says": "Go on, Dilys!", "then": "goal"}
+              ]
+            },
+            {
+              "id": "goal",
+              "says": "It's in! ONE–NIL! Forty-one years! Listen to them! Oh, I wish my dad had seen that.",
+              "choices": [
+                {"says": "What happens now?", "then": "now"}
+              ]
+            },
+            {
+              "id": "now",
+              "says": "Stan's already been on. He wants a rematch. Of course he does. I said yes before he'd finished asking. What else would I do with my Saturdays? Here, have a scarf. It's half and half. I couldn't give it to anybody that I liked, so don't take it the wrong way.",
+              "choices": [
+                {"says": "I'll wear it when nobody's looking.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 5000, "standing": [{"faction": "everton", "by": 35}], "finery": "half-and-half-scarf"}
+        },
+        {
+          "id": "red",
+          "task": "Take the ball to Stan Redfern at The Left Boot",
+          "do": "talk",
+          "who": "stan-redfern",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Our corner? I should think so. Hold my pie.",
+              "choices": [
+                {"says": "Go on, Stan!", "then": "goal"}
+              ]
+            },
+            {
+              "id": "goal",
+              "says": "GET IN! ONE–NIL! Did you see it? Off my shin! I meant that. You tell everybody that I meant that.",
+              "choices": [
+                {"says": "What happens now?", "then": "now"}
+              ]
+            },
+            {
+              "id": "now",
+              "says": "Dilys wants a rematch. She was on before the ball had stopped rolling. I said yes, obviously. It'd be awful quiet without them. Have a scarf. Somebody made it half and half, and I can't have it in the house.",
+              "choices": [
+                {"says": "I'll wear it when nobody's looking.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 5000, "standing": [{"faction": "liverpool", "by": 35}], "finery": "half-and-half-scarf"}
+        }
+      ]
+    },
+    {
+      "id": "a-fair-game",
+      "name": "A Fair Game",
+      "description": "There’s a rematch on Saturday. Hilda has counted the players, and it doesn’t come to twenty-two.",
+      "needs": {"after": "extra-time"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Hilda at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve been practising looking the right way. And the first thing that I’ve seen is that I can’t have a rematch. I’ve counted. There are fourteen in the Left Boot’s team, and eight in the Right.",
+              "choices": [
+                {"says": "Eight? What happened?", "then": "eight"}
+              ]
+            },
+            {
+              "id": "eight",
+              "says": "Half of them are in bed with a cold. Dilys hasn’t said a word about it. And Stan’s got fourteen, and he hasn’t said a word about that, either. I could just blow my whistle at them. But it’s better if they work it out by themselves. Go and see Stan.",
+              "choices": [
+                {"says": "I’ll have a word.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stan",
+          "task": "Talk to Stan at The Left Boot",
+          "do": "talk",
+          "who": "stan-redfern",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Saturday! We’re going to batter them. We’ve never looked so strong. What? What’s that face for?",
+              "choices": [
+                {"says": "You’ve got fourteen players, Stan.", "then": "fourteen"}
+              ]
+            },
+            {
+              "id": "fourteen",
+              "says": "Have we? Well. Nobody asked. If nobody asks, that’s not cheating. That’s... being well prepared.",
+              "choices": [
+                {"says": "They’ve only got eight.", "then": "eight"}
+              ]
+            },
+            {
+              "id": "eight",
+              "says": "Eight? Dilys never told me that. Eight. Oh, that’s no good. I don’t want to beat eight. Anybody can beat eight. What would I have won? I couldn’t look at it on the shelf.",
+              "choices": [
+                {"says": "What would make it fair?", "then": "fair"}
+              ]
+            },
+            {
+              "id": "fair",
+              "says": "Three of ours go over there. Tell her that she can have Big Gaz. He’s our best, but he passes to everybody, so she might as well have him. And don’t tell her that it was my idea. I’ve got a reputation.",
+              "choices": [
+                {"says": "Your secret’s safe with me.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dilys",
+          "task": "Tell Dilys at The Right Boot",
+          "do": "talk",
+          "who": "dilys-bluett",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Eight’s plenty. We’ll manage. We’ve always managed. Who told you that it was eight? Was it that lot?",
+              "choices": [
+                {"says": "They want to lend you three players.", "then": "lend"}
+              ]
+            },
+            {
+              "id": "lend",
+              "says": "Reds? In our dressing room? I’d rather lose. ... Is one of them Big Gaz?",
+              "choices": [
+                {"says": "It’s nice to be asked, isn’t it?", "then": "ask"},
+                {"says": "He passes to everybody.", "then": "ask"}
+              ]
+            },
+            {
+              "id": "ask",
+              "says": "My dad always said that there’s nothing wrong with needing a hand. He said that a team’s only eleven people who’ve all admitted that they can’t do it by themselves. All right. They’ll have to wear blue. And tell Hilda that it’s on. You can take the first kick.",
+              "choices": [
+                {"says": "Me?", "then": "me"},
+                {"says": "I’d be honoured.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "me",
+              "says": "You’ve got the engines for it. Go on. Straight past Sunday League, flat out.",
+              "choices": [
+                {"says": "Here goes.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kick",
+          "task": "Kick off: go very fast past Sunday League",
+          "do": "zip",
+          "to": "sunday-league"
+        },
+        {
+          "id": "hilda",
+          "task": "Go and see Hilda at Full Time",
+          "do": "talk",
+          "who": "hilda-booker",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Nil–nil! It was the best match that I’ve ever seen, and I SAW it! I was looking the right way for all ninety minutes!",
+              "choices": [
+                {"says": "Nil–nil? Were they cross?", "then": "cross"}
+              ]
+            },
+            {
+              "id": "cross",
+              "says": "Not one of them. In the last minute, Big Gaz was through on goal. He’s in a blue shirt, and he’s got nobody but his own best friend to beat. The keeper slips over. It’s an open goal. And Gaz stops, and he helps him up.",
+              "choices": [
+                {"says": "He didn’t score?", "then": "score"}
+              ]
+            },
+            {
+              "id": "score",
+              "says": "He could have. The whole place went quiet, and then both ends stood up. All the red, and all the blue. They cheered for the same thing. I’ve never heard that before. I don’t suppose that anybody will remember the score. They’ll remember that. Here’s your match fee.",
+              "choices": [
+                {"says": "Same again next Saturday?", "then": "next"},
+                {"says": "That’s football.", "leads": "end"}
+              ]
+            },
+            {
+              "id": "next",
+              "says": "Stan’s already told them that it’ll be ten–nil. Of course he has.",
+              "choices": [
+                {"says": "Of course he has.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "everton", "by": 8}]}
+        }
+      ]
+    }
+  ]
+}

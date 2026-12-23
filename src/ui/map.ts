@@ -1,15 +1,19 @@
 import { isSealed } from '../sim/gates';
+import { isCrossroads } from '../sim/system';
 import { type MappedSystem, chartedIn, galaxyChart, galaxyLayout, knownDoors } from '../sim/galaxy';
 import { GOODS, type GoodId } from '../sim/goods';
 import { type Vec3, distance } from '../sim/math';
 import { forwardOf } from '../sim/ship';
 import { activeTales, objective } from '../sim/stories';
 import { called, factionOf, levelWith } from '../sim/factions';
-import { type Universe, exitOf, systemNow } from '../sim/travel';
+import { type Universe, exitOf, isBanished, systemNow } from '../sim/travel';
 import { type Place, type World, knownPlaces } from '../sim/world';
 import { h, s } from './dom';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
-import { formatDistance, labelOf } from './hud';
+import { formatDistance, labelOf, minutes } from './hud';
+
+/** The author of the ready-made systems. */
+const OURS = 'Uniting Space';
 
 export type MapTab = 'system' | 'galaxy';
 const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'M' }, galaxy: { name: 'Galaxy', key: 'J' } };
@@ -25,10 +29,10 @@ export interface MapEvents {
 
 const KINDS: Record<Place['kind'], string> = {
   star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
-  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress', ruin: 'Ancient ruin', nest: 'Nest',
+  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress', ruin: 'Ancient ruin', nest: 'Nest', warren: 'Tunnels', train: 'Train', image: 'Reflection',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'warren', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter', 'train', 'image'];
 const MOST_ZOOM = 30;
 /** How far in pixels the mouse may slip during a click before it moves the chart: from empty space, and from a place. */
 const SLIP = { space: 5, place: 16 };
@@ -205,7 +209,7 @@ export class MapScreen {
         wanted.has(p) ? s('circle', { cx: x, cy: y, r: clear + 9, class: 'step' }) : null,
         s('circle', { cx: x, cy: y, r: Math.max(clear, 13), class: 'touch' }));
     });
-    const rank = new Map(places.map((p) => [labelOf(p), IMPORTANCE.indexOf(p.kind) + (p.charted ? 0 : 20)]));
+    const rank = new Map(places.map((p) => [labelOf(p), IMPORTANCE.indexOf(p.image?.kind ?? p.kind) + (p.charted ? 0 : 20)]));
     labels.sort((a, b) => Number(b.must) - Number(a.must) || rank.get(a.text)! - rank.get(b.text)!);
 
     const [sx, sy] = this.at(ship.position);
@@ -259,7 +263,7 @@ export class MapScreen {
     }
     return h('div', { className: 'details' },
       h('h3', { textContent: labelOf(p) }),
-      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
+      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.water ? 'Water, with no planet' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.image && !p.charted ? p.image.kind : p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),
@@ -310,21 +314,34 @@ export class MapScreen {
       return s('line', { x1, y1, x2, y2, class: name });
     };
     const known = new Map(systems.map((x) => [x.def.id, x]));
+    // A crossroads leads to more places than there is room to label.
+    const crowded = systems.filter((x) => !x.discovered).length > 8;
+    const shrink = systems.length > 14 ? 0.62 : 1;
+    const sizeOf = (x: MappedSystem): number => (x.discovered ? 9 + x.def.star.radius / 1500 : 11) * shrink;
+    const doorTo = (id: string): string => { const l = links.find((x) => x.to === id); return l?.door.name ?? ''; };
     const here = systemNow(universe).id;
     this.chart.replaceChildren(
-      ...links.map((l) => line(l.from, l.to, known.get(l.from)!.discovered && known.get(l.to)!.discovered ? 'link' : 'link unknown')),
+      ...links.map((l) => line(l.from, l.to, known.get(l.from)!.discovered && known.get(l.to)!.discovered ? `link${isCrossroads(known.get(l.from)!.def) || isCrossroads(known.get(l.to)!.def) ? ' thread' : ''}` : 'link unknown')),
       universe.bound ? line(here, universe.bound, 'course') : '',
       ...systems.map((x) => {
         const [cx, cy] = at(x.def.id);
-        const { id, name, star } = x.def;
-        const r = x.discovered ? 9 + star.radius / 1500 : 11;
+        const { id, star } = x.def;
+        const r = sizeOf(x);
         return s('g', { 'data-id': id, class: `spot${id === system ? ' picked' : ''}` },
           x.discovered ? s('circle', { cx, cy, r: r * 2.2, fill: star.colour, opacity: 0.14 }) : null,
           x.discovered ? s('circle', { cx, cy, r, fill: star.colour }) : s('circle', { cx, cy, r, class: 'unseen' }),
           id === system ? s('circle', { cx, cy, r: r * 2.2 + 5, class: 'ring' }) : null,
-          s('text', { x: cx, y: cy + r * 2.2 + 22, class: id === system ? 'big picked' : x.discovered ? 'big' : 'big faint' }, x.discovered ? name : 'Not yet discovered'),
-          id === here || id === universe.bound ? s('text', { x: cx, y: cy + r * 2.2 + 42, class: 'you' }, id === here ? 'You are here' : 'Your course') : null,
           s('circle', { cx, cy, r: r * 2.2, class: 'touch' }));
+      }),
+      // Names go on last, so that nothing covers them.
+      ...systems.flatMap((x) => {
+        const [cx, cy] = at(x.def.id);
+        const { id, name } = x.def;
+        const y = cy + sizeOf(x) * 2.2 + 18;
+        return [
+          s('text', { x: cx, y, class: id === system ? 'big picked' : x.discovered ? 'big' : 'big faint' }, x.discovered ? name : crowded && id !== system ? '' : 'Not yet discovered'),
+          id === here || id === universe.bound ? s('text', { x: cx, y: y + 20, class: 'you' }, id === here ? 'You are here' : 'Your course') : '',
+        ];
       }),
     );
 
@@ -332,7 +349,7 @@ export class MapScreen {
     this.side.replaceChildren(
       picked ? this.systemDetails(picked) : h('p', { className: 'note', textContent: 'Pick a system to see more about it.' }),
       h('ul', {}, ...systems.map((x) => this.row(x.def.id, x.def.id === system, x.discovered, x.discovered ? x.def.name : 'Not yet discovered',
-        x.def.id === here ? 'You are here' : x.def.id === universe.bound ? 'Your course' : '', () => this.pickSystem(x.def.id)))),
+        x.def.id === here ? 'You are here' : x.def.id === universe.bound ? 'Your course' : x.discovered ? '' : doorTo(x.def.id), () => this.pickSystem(x.def.id)))),
     );
   }
 
@@ -347,9 +364,14 @@ export class MapScreen {
     const { charted, total } = chartedIn(universe, def);
     const homes = def.factions.filter((f) => f.home).map(called);
     const head = [h('h3', { textContent: def.name }), text(`${charted} of ${total} places charted`, 'kind'), text(def.description),
+      // Players are always credited for their systems, as the licence of those asks.
+      ...(def.author === OURS ? [] : [text(`Made by ${def.author}.`, 'fact')]),
       ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
       ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: scan with V as you fly.', 'fact'));
+    if (isBanished(universe, def.id)) {
+      return h('div', { className: 'details' }, ...head, text(`You lost a duel here, and cannot come back for another ${minutes(universe.current.pilot.banished[def.id]!)}.`, 'fact'));
+    }
     if (universe.bound !== def.id) {
       return h('div', { className: 'details' }, ...head, text('Set a course and any wormhole will take you here.', 'fact'),
         h('div', { className: 'actions' }, this.action('Set course', 'course', () => this.setCourse(def.id))));

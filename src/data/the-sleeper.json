@@ -1,0 +1,255 @@
+{
+  "formatVersion": 1,
+  "id": "the-sleeper",
+  "name": "The Sleeper",
+  "author": "Uniting Space",
+  "description": "All of it is one animal. Its heart is where the sun should be, and people have been living in it for two hundred years. So far, it has not woken up.",
+  "theme": "living",
+  "sky": {
+    "colour": "#6e2438",
+    "glow": "#b05a4a",
+    "seed": 9
+  },
+  "spawn": {
+    "position": [-34000, 6000, -16000],
+    "facing": "the-head"
+  },
+  "star": {
+    "id": "the-heart",
+    "name": "The Heart",
+    "description": "It beats twenty-three times a minute. The people who live here set their clocks by it.",
+    "position": [0, 0, 0],
+    "radius": 8000,
+    "colour": "#ff5a48",
+    "look": "pulse"
+  },
+  "factions": [
+    {
+      "id": "the-lodgers",
+      "name": "The Lodgers",
+      "description": "They moved in when their ship broke down, and only meant to stay a week. They take their shoes off indoors, out of respect.",
+      "colour": "#ffb46a",
+      "theme": "frontier",
+      "starts": 10,
+      "home": true,
+      "ships": "Lodger",
+      "rivals": ["white-cells"]
+    },
+    {
+      "id": "white-cells",
+      "name": "White Cells",
+      "description": "They look after the Sleeper. They think that everybody else is an infection, and they do have a point.",
+      "colour": "#ff6a8a",
+      "theme": "living",
+      "starts": -75,
+      "home": true,
+      "ships": "White Cell",
+      "rivals": ["the-lodgers"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "the-left-eye",
+      "name": "The Left Eye",
+      "description": "It is open. That does not mean that it is awake.",
+      "position": [-62250, 8150, -6330],
+      "kind": "terran",
+      "radius": 3000,
+      "seed": 3,
+      "skin": "eye"
+    },
+    {
+      "id": "the-right-eye",
+      "name": "The Right Eye",
+      "description": "It follows you about. Everybody gets used to it in the end.",
+      "position": [-62250, 8150, 6330],
+      "kind": "terran",
+      "radius": 3000,
+      "seed": 5,
+      "skin": "eye"
+    },
+    {
+      "id": "the-liver",
+      "name": "The Liver",
+      "description": "Eighteen kilometres of it, and in very good health. The Sleeper has never touched a drop.",
+      "position": [62000, 3000, -44000],
+      "kind": "terran",
+      "radius": 9000,
+      "seed": 21,
+      "skin": "flesh"
+    }
+  ],
+  "warrens": [
+    {
+      "id": "the-head",
+      "name": "The Head",
+      "description": "There is a wormhole in its throat, so everybody who comes here has been in its mouth. It is best not to dwell on that.",
+      "position": [-72000, 0, 0],
+      "radius": 11000,
+      "made": "flesh",
+      "colour": "#c26a66",
+      "tunnels": [
+        {"path": [[11050, 0, 0], [5000, 0, 0], [0, 0, 0]], "bore": 1700},
+        {"path": [[0, 0, 0], [-1500, 1500, -5000], [0, 3000, -10640]], "bore": 850},
+        {"path": [[0, 0, 0], [-3000, 3500, 2500], [-3500, 6500, 4000]], "bore": 800}
+      ]
+    },
+    {
+      "id": "the-belly",
+      "name": "The Belly",
+      "description": "It is warm, it is roomy and it gurgles. Most of the Lodgers live in here.",
+      "position": [36000, -6000, 56000],
+      "radius": 15000,
+      "made": "flesh",
+      "colour": "#b8584e",
+      "tunnels": [
+        {"path": [[-8100, 1350, -12600], [-5000, 1500, -6000], [-1500, 0, 0]], "bore": 1100},
+        {"path": [[-1500, 0, 0], [2500, 0, 0]], "bore": 4000},
+        {"path": [[2500, 0, 0], [7000, -2500, 4000], [9200, -4500, 11000]], "bore": 1000},
+        {"path": [[2500, 0, 0], [6000, 4500, -3000], [8000, 6500, -4500]], "bore": 900}
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "id": "halfway-house",
+      "name": "Halfway House",
+      "description": "A town in a stomach. It was put up in a hurry two hundred years ago, and there has been no reason to change it.",
+      "position": [37000, -6000, 56000],
+      "faction": "the-lodgers",
+      "design": "township",
+      "turned": 210,
+      "sells": ["food", "water", "medicine"],
+      "wants": ["machinery", "electronics", "titanium"]
+    },
+    {
+      "id": "the-surgery",
+      "name": "The Surgery",
+      "description": "The only clinic in the galaxy with one patient.",
+      "position": [-44000, 5000, -34000],
+      "faction": "the-lodgers",
+      "design": "wheel",
+      "sells": ["medicine", "relics"],
+      "wants": ["water", "food", "crystals", "hydrogen"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-teeth",
+      "name": "The Teeth",
+      "description": "Twenty-four of them, in two rows. They have not closed in living memory.",
+      "position": [-61150, 0, 0],
+      "kind": "teeth",
+      "radius": 3000,
+      "count": 96,
+      "rockSize": [120, 200],
+      "yields": ["silicates", "crystals"],
+      "colour": "#efe3c8",
+      "seed": 4
+    },
+    {
+      "id": "last-supper",
+      "name": "Last Supper",
+      "description": "Whatever it ate before it fell asleep. Something else is eating it now.",
+      "position": [8000, -5000, -72000],
+      "radius": 6000,
+      "count": 380,
+      "rockSize": [14, 140],
+      "yields": ["iron", "food", "silicates", "relics"],
+      "colour": "#8f5a44",
+      "seed": 17
+    }
+  ],
+  "clouds": [
+    {
+      "id": "morning-breath",
+      "name": "Morning Breath",
+      "description": "It breathes out about once a year. This is still here from last time.",
+      "position": [-24000, 9000, 40000],
+      "radius": 6500,
+      "colour": "#b8c86a",
+      "seed": 6
+    }
+  ],
+  "worms": [
+    {
+      "id": "the-tapeworm",
+      "name": "The Tapeworm",
+      "field": "last-supper",
+      "cargo": ["relics", "medicine", "alloys"],
+      "credits": 4600
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "the-gullet",
+      "name": "The Gullet",
+      "description": "The way in, and the way out. Mind the teeth.",
+      "position": [-67500, 0, 0],
+      "leadsTo": {"system": "the-hush", "wormhole": "the-yawn"}
+    },
+    {
+      "id": "the-other-end",
+      "name": "The Other End",
+      "description": "There are only two ways out of here, and people prefer the other one.",
+      "position": [78000, -14000, 84000],
+      "leadsTo": { "system": "half-light", "wormhole": "back-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-49000, -14000, -85000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-sleeper" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "cells-one",
+      "name": "White Cell",
+      "faction": "white-cells",
+      "position": [14000, -2000, -52000],
+      "count": 3
+    },
+    {
+      "id": "cells-two",
+      "name": "White Cell",
+      "faction": "white-cells",
+      "position": [70000, 8000, 8000],
+      "count": 3
+    },
+    {
+      "id": "cells-three",
+      "name": "White Cell",
+      "faction": "white-cells",
+      "position": [-30000, -9000, 70000],
+      "count": 3
+    },
+    {
+      "id": "lodger-watch",
+      "name": "Lodger",
+      "faction": "the-lodgers",
+      "position": [-30000, 18000, -40000],
+      "count": 2,
+      "route": [[-30000, 18000, -40000], [20000, 18000, -36000], [34000, 18000, 4000], [10000, 24000, -30000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "a-good-idea",
+      "name": "A Good Idea",
+      "description": "The Sleeper had it just before it dropped off. It is still quite warm.",
+      "position": [-75400, 6300, 3900],
+      "look": "buoy",
+      "gives": {"credits": 2400}
+    },
+    {
+      "id": "the-appendix",
+      "name": "The Appendix",
+      "description": "Nobody knows what it is for. Somebody has been keeping their savings in it.",
+      "position": [43700, 350, 51700],
+      "look": "chest",
+      "gives": {"credits": 3000, "goods": {"good": "relics", "count": 3}}
+    }
+  ]
+}

@@ -44,7 +44,7 @@ export const makeFor = (beast: Beast, point: Vec3, speed: number, turnRate: numb
 
 /** Whether anything out here could notice the player at all. */
 export const isNoticeable = (world: World): boolean =>
-  world.relaunchIn <= 0 && !world.haven && !world.cloud && !world.sphere && world.ship.drive !== 'warp' && !isCloaked(world);
+  world.relaunchIn <= 0 && !world.haven && !world.bubble && !world.cloud && !world.sphere && world.ship.drive !== 'warp' && !isCloaked(world);
 
 export const beastEvent = (events: WorldEvent[], beast: Beast, phase: Extract<WorldEvent, { type: 'beast' }>['phase']): void => {
   events.push({ type: 'beast', beast, phase });

@@ -4,7 +4,8 @@
   "name": "The Menagerie",
   "author": "Uniting Space",
   "description": "Everything that flies, swims or burrows between the stars comes here to have its young.",
-  "sky": { "colour": "#7a6a2c", "seed": 555 },
+  "theme": "safari",
+  "sky": { "colour": "#7a6a2c", "glow": "#a85a24", "seed": 555 },
   "spawn": {
     "position": [44000, 3000, 30500],
     "facing": "wardens-lodge"
@@ -23,6 +24,7 @@
       "name": "The Wardens",
       "description": "They look after the animals. It is less clear who looks after the wardens.",
       "colour": "#7ddb9b",
+      "theme": "safari",
       "starts": 5,
       "home": true,
       "ships": "Warden",
@@ -34,6 +36,7 @@
       "name": "The Poachers",
       "description": "They only ever take one. There are a great many of them.",
       "colour": "#d08a4b",
+      "theme": "safari",
       "starts": -60,
       "home": true,
       "ships": "Poacher"
@@ -140,11 +143,11 @@
     {
       "id": "wardens-lodge",
       "name": "Warden's Lodge",
-      "description": "Mind the animals. Mind the wardens as well, before breakfast.",
+      "description": "Home of the Wardens. The giraffe is a lookout tower, and there is usually somebody asleep in its head.",
       "position": [40500, 2400, 34000],
       "faction": "wardens",
-      "design": "gantry",
-      "turned": 140,
+      "design": "lodge",
+      "turned": 110,
       "sells": ["medicine", "food"],
       "wants": ["machinery", "electronics", "alloys"]
     },
@@ -207,6 +210,28 @@
       "description": "It was meant for a new animal. It turned out to lead to The Long Count instead.",
       "position": [96400, 0, 85100],
       "leadsTo": { "system": "long-count", "wormhole": "jaguar-door" }
+    },
+    {
+      "id": "petting-door",
+      "name": "The Petting Door",
+      "description": "It is low down, so that small children and big cats can both use it.",
+      "position": [-30000, 4000, -98000],
+      "leadsTo": { "system": "the-toy-box", "wormhole": "cat-flap" }
+    },
+    {
+      "id": "the-warm-spot",
+      "name": "The Warm Spot",
+      "description": "Something was asleep here until a minute ago. It has left some black and white hairs behind.",
+      "position": [30000, -22000, -104000],
+      "hidden": true,
+      "leadsTo": { "system": "youw-velkome", "wormhole": "the-lap" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [41500, 20000, 89000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-menagerie" }
     }
   ],
   "raiders": [
@@ -311,6 +336,24 @@
       "field": "the-molehills",
       "cargo": ["iron", "titanium", "electronics"],
       "credits": 2800
+    }
+  ],
+  "secrets": [
+    {
+      "id": "escaped-robot",
+      "name": "A Wind-up Mouse",
+      "description": "It was made to keep one lonely animal company. It still runs a little way when you let go of it.",
+      "position": [20000, -16000, 30000],
+      "look": "statue",
+      "gives": {"credits": 1500}
+    },
+    {
+      "id": "heron-wings",
+      "name": "A Bird-watcher's Hide",
+      "description": "Empty, apart from a pair of wings on a stand and forty years of notes on how herons turn. The last page says \"Got it.\"",
+      "position": [-20000, 18000, 40000],
+      "look": "pod",
+      "gives": {"credits": 300, "part": "wings-heron"}
     }
   ]
 }

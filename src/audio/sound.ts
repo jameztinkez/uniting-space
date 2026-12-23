@@ -1,6 +1,7 @@
 import type { Vec3 } from '../sim/math';
 import { SINGLE_USE } from '../sim/parts';
 import type { ShipEvent } from '../sim/ship';
+import { calmOf } from '../sim/stories';
 import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
 import { EFFECTS, type EffectName, type Kit, createNoiseBuffer } from './effects';
@@ -41,16 +42,22 @@ export class Sound {
   settings: SoundSettings = loadSettings();
   private kit: Kit | null = null;
   private master: GainNode | null = null;
+  private deep: BiquadFilterNode | null = null;
   private loops: Loops | null = null;
   /** Everything continuous passes through here, so it can dip under combat. */
   private background: GainNode | null = null;
   private nextAlarm = 0;
+  private nextTune = 0;
   private readonly lastPlayed = new Map<EffectName, number>();
 
   start(): void {
     if (this.kit) return;
     const ctx = new AudioContext({ latencyHint: 'interactive' });
-    const { input, master } = buildOutput(ctx, ctx.destination);
+    this.deep = ctx.createBiquadFilter();
+    this.deep.type = 'lowpass';
+    this.deep.frequency.value = 20_000;
+    this.deep.connect(ctx.destination);
+    const { input, master } = buildOutput(ctx, this.deep);
     this.master = master;
     this.kit = { ctx, out: input, noise: createNoiseBuffer(ctx) };
     this.background = ctx.createGain();
@@ -88,6 +95,17 @@ export class Sound {
   update(world: World): void {
     if (!this.kit || !this.loops) return;
     this.loops.set(loopLevels(world));
+    // Under water, everything sounds a long way off.
+    this.deep?.frequency.setTargetAtTime(world.cloud?.water ? 950 : 20_000, this.kit!.ctx.currentTime, 0.12);
+    // Somebody near the lotus plays the flute. They leave long gaps, and play a little more for whoever keeps still.
+    if (world.def.star.look === 'lotus' && !world.ground) {
+      const now = this.kit.ctx.currentTime;
+      if (this.nextTune === 0) this.nextTune = now + 3;
+      if (now > this.nextTune) {
+        this.play('flute');
+        this.nextTune = now + (calmOf(world) > 0 ? 8 : 16 + Math.random() * 16);
+      }
+    }
     const { defences, stats } = world;
     const inTrouble =
       world.relaunchIn <= 0 && defences.hull < stats.hull * HULL_ALARM_BELOW && defences.sinceHit < HULL_ALARM_FOR;
@@ -107,8 +125,23 @@ export class Sound {
         this.play(event.layer === 'shield' ? 'shieldHit' : 'hullHit');
         if (event.layer === 'shield' && world.defences.shield === 0) this.play('shieldDown');
         return;
+      case 'fizzled':
+        return this.playAt('targetHit', world, event.position, HEARD_FROM.targetHit);
       case 'explosion':
         return this.playAt('explosion', world, event.position, HEARD_FROM.explosion);
+      case 'duel':
+        return event.phase === 'down' ? undefined : this.play(event.phase === 'won' ? 'discovery' : event.phase === 'lost' ? 'shieldDown' : event.phase === 'begun' || event.phase === 'challenged' ? 'hostile' : event.phase === 'retreated' ? 'wormholeExit' : 'collected');
+      case 'scorched':
+        return this.play('hullHit');
+      case 'ping':
+        return this.play('ping');
+      case 'secret':
+        return this.play('discovery');
+      case 'duel-refused':
+        return this.play('refused');
+      case 'jammed':
+        return this.play(event.on ? 'emp' : 'gearReady', event.on ? 0.4 : 0);
+      case 'bandits':
       case 'under-attack':
         return this.play('hostile');
       case 'scan':
@@ -122,6 +155,20 @@ export class Sound {
         return this.play('refused');
       case 'ring':
         return this.play(event.phase === 'firing' ? 'hostile' : 'collected');
+      case 'image':
+        return this.play('discovery');
+      case 'cloud':
+        return event.place.water ? this.play('splash') : undefined;
+      case 'whale-song':
+        return this.playAt('whale', world, event.position, 2600);
+      case 'shatter':
+        return this.playAt('shieldDown', world, event.position, HEARD_FROM.explosion);
+      case 'slip':
+        return this.play(event.phase === 'soon' ? 'ping' : 'wormholeEnter');
+      case 'tap':
+        return this.play(event.growing ? 'wormholeExit' : 'wormholeEnter');
+      case 'train':
+        return this.play(event.phase === 'parcel' ? 'discovery' : 'whistle');
       case 'freighter':
         return this.play(event.phase === 'firing' ? 'hostile' : event.phase === 'open' ? 'discovery' : 'collected');
       case 'storm':
@@ -156,6 +203,9 @@ export class Sound {
       case 'dock-refused':
       case 'gear-refused':
         return this.play('refused');
+      case 'heartbeat':
+        return this.playAt('heartbeat', world, world.places.find((p) => p.id === world.def.star.id)!.position, 120_000);
+      case 'lamp':
       case 'turret':
         return this.play(event.on ? 'autopilotOn' : 'autopilotOff');
       case 'gear':

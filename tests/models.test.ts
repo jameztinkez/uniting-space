@@ -1,3 +1,6 @@
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
@@ -24,7 +27,7 @@ import { loadSystems } from '../src/data/systems';
 import { surfaceOf } from '../src/sim/surface';
 import { isHollow } from '../src/sim/shell';
 import { STARTER_SHIP } from '../src/sim/ship';
-import { FINERY_IDS, GEAR_IDS, PARTS, PART_IDS, starterLoadout } from '../src/sim/parts';
+import { FINERY_IDS, GEAR_IDS, PARTS, PART_IDS, starterLoadout, PRIZE_SHAPES, SHIP_SHAPE_IDS } from '../src/sim/parts';
 import { ROCK_VARIANTS, type World, createWorld } from '../src/sim/world';
 
 describe('models', () => {
@@ -109,10 +112,39 @@ it('gives the ship a different look for every part', () => {
   };
   const looks = PART_IDS.filter((id) => PARTS[id].price > 0 || PARTS[id].prize).map((id) => shape((l) => { l.parts[PARTS[id].slot] = id; }));
   looks.push(...FINERY_IDS.map((id) => shape((l) => { l.finery = [id]; })));
+  looks.push(...PRIZE_SHAPES.map((id) => shape((l) => { l.shape = id; })));
   looks.push(shape(() => {}), shape((l) => { l.gear = ['turret']; }), shape((l) => { l.gear = ['cloak']; }));
   expect(new Set(looks).size).toBe(looks.length);
   buildShip(scene, { ...starterLoadout(), gear: [...GEAR_IDS], finery: [...FINERY_IDS] }).dispose();
+  for (const shape of SHIP_SHAPE_IDS) buildShip(scene, { ...starterLoadout(), shape, gear: [...GEAR_IDS], finery: [...FINERY_IDS] }).dispose();
   // Nothing may be left behind, since the ship is rebuilt on every change.
   expect(scene.meshes).toHaveLength(0);
   expect(scene.materials).toHaveLength(0);
 });
+
+it('leaves nothing floating above the curvy ship', () => {
+  const scene = new Scene(new NullEngine());
+  const corners = (meshes: AbstractMesh[]): number[][] => meshes.flatMap((m) => {
+    const [points, at] = [m.getVerticesData(VertexBuffer.PositionKind)!, m.computeWorldMatrix(true)];
+    return Array.from({ length: points.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(points, i * 3), at).asArray());
+  });
+  // A balloon on a string, stars, a halo, and a cub who flies by himself are meant to be off the ship.
+  const free = ['constellation', 'halo', 'lion-cub'];
+  const plain = { ...starterLoadout(), shape: 'sweetheart' as const };
+  const base = buildShip(scene, plain);
+  const count = base.root.getChildMeshes().length;
+  const skin = corners(base.root.getChildMeshes());
+  base.dispose();
+  const extras = [...GEAR_IDS.map((id) => ({ id, change: { gear: [id] } })), ...FINERY_IDS.filter((id) => !free.includes(id)).map((id) => ({ id, change: { finery: [id] } }))];
+  const floating = extras.flatMap(({ id, change }) => {
+    const ship = buildShip(scene, { ...plain, ...change });
+    const all = ship.root.getChildMeshes();
+    const names = [...all.reduce((n, m) => n.set(m.name, (n.get(m.name) ?? 0) + 1), new Map<string, number>())];
+    // The extra ones are built last.
+    const extra = corners(all.slice(count));
+    const gap = extra.length === 0 ? 0 : Math.min(...extra.map(([x, y, z]) => Math.min(...skin.map(([a, b, c]) => Math.hypot(x! - a!, y! - b!, z! - c!)))));
+    ship.dispose();
+    return gap > 0.35 ? [`${id}: ${gap.toFixed(2)} m, ${names.length}`] : [];
+  });
+  expect(floating).toEqual([]);
+}, 90_000);

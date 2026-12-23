@@ -205,8 +205,16 @@
     {
       "id": "open-hand",
       "name": "The Open Hand",
-      "description": "It is not connected to anything yet. The monks say it will be ready when it is ready.",
-      "position": [4000, 0, 98000]
+      "description": "It leads to an explosion that has not finished. The monks go there to practise being patient.",
+      "position": [4000, 0, 98000],
+      "leadsTo": { "system": "the-long-second", "wormhole": "one-moment" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-80500, 20000, -56000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-lotus-rise" }
     }
   ],
   "clouds": [
@@ -271,6 +279,24 @@
       "position": [8000, 4000, -47000],
       "mood": "friendly",
       "towards": [1, 0, -0.1]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "begging-bowl",
+      "name": "A Begging Bowl",
+      "description": "It is full of money. The note says \"Take what you need.\" You think about it for quite a long time.",
+      "position": [-30000, 15000, 20000],
+      "look": "pod",
+      "gives": {"credits": 1000}
+    },
+    {
+      "id": "unfinished-statue",
+      "name": "The Unfinished One",
+      "description": "The carver stopped halfway and carved a last line in the base: \"That will do. It is happy.\"",
+      "position": [30000, -15000, 76000],
+      "look": "statue",
+      "gives": {"credits": 1500, "goods": {"good": "crystals", "count": 3}}
     }
   ]
 }

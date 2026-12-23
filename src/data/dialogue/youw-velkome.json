@@ -1,0 +1,385 @@
+{
+  "formatVersion": 1,
+  "system": "youw-velkome",
+  "theme": "Everybody here thinks that they are in charge. One of them is right.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "king-danny",
+      "name": "King Danny",
+      "role": "In charge. Just ask him",
+      "station": "the-good-chair"
+    },
+    {
+      "id": "queen-carol",
+      "name": "Queen Carol",
+      "role": "Actually in charge",
+      "station": "the-kitchen"
+    },
+    {
+      "id": "mittens",
+      "name": "Mittens",
+      "role": "Royal Guard. Guarding the radiator",
+      "station": "the-good-chair"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "mittens-guard",
+      "who": "mittens",
+      "about": "Guarding the radiator",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Halt. Who goes there? Actually, never mind. Could you shut the door? There's a draught.",
+          "choices": [
+            {"says": "Aren't you meant to be on guard?", "then": "guard"},
+            {"says": "I'll shut the door."}
+          ]
+        },
+        {
+          "id": "guard",
+          "says": "I am. Nobody's taken this radiator once, not in six years.",
+          "choices": [
+            {"says": "Keep up the good work."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carol-danny",
+      "who": "queen-carol",
+      "about": "Who is really in charge",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Danny's in charge, dear. We all agreed that he could be.",
+          "choices": [
+            {"says": "Who's we?", "then": "we"},
+            {"says": "He seems very sure about it."}
+          ]
+        },
+        {
+          "id": "we",
+          "says": "Me. I wrote it on the list, between the milk and the bins.",
+          "choices": [
+            {"says": "Your secret's safe with me."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "danny-decisions",
+      "who": "king-danny",
+      "about": "Royal decisions",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I've made four big decisions today. I had breakfast. I had a second breakfast. I sat on a laptop.",
+          "choices": [
+            {"says": "What was the fourth?", "then": "four"},
+            {"says": "A busy morning."}
+          ]
+        },
+        {
+          "id": "four",
+          "says": "Carol hasn't told me yet.",
+          "choices": [
+            {"says": "I'm sure that it'll be a good one."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "ping-and-zip",
+      "name": "Ping and Zip",
+      "description": "There is only one game worth playing here. You ping the knee, and you zip the face.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to King Danny at The Good Chair",
+          "do": "talk",
+          "who": "king-danny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Welcome! I'm King Danny, and I'm in charge. You may stroke me twice. Not three times.",
+              "choices": [
+                {"says": "What are you in charge of?", "then": "charge"}
+              ]
+            },
+            {
+              "id": "charge",
+              "says": "All of it! The heart, the milk, the good chair. I also run the game. I run it so well that I can't remember how it goes. Carol will tell you. That's an order. Say that it was my idea.",
+              "choices": [
+                {"says": "Yes, Your Majesty.", "leads": "next"},
+                {"says": "Maybe later, Your Majesty."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carol",
+          "task": "Ask Queen Carol at The Kitchen about the game",
+          "do": "talk",
+          "who": "queen-carol",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did he say that he's in charge? Bless him. Sit down, and mind the tail.",
+              "choices": [
+                {"says": "How does the game go?", "then": "game"}
+              ]
+            },
+            {
+              "id": "game",
+              "says": "It's called Ping and Zip. First you ping the knee. Then you zip the face. That's the whole game, and nobody has ever been able to explain why it's so funny.",
+              "choices": [
+                {"says": "Whose knee is it?", "then": "knee"},
+                {"says": "That's it?", "then": "knee"}
+              ]
+            },
+            {
+              "id": "knee",
+              "says": "You'll know it when you see it. Get close and use your scanner, and it'll jump. Then go for the Face, and don't dawdle. Full thrusters, close enough to tickle its whiskers. It'll stare at you the whole time. Ignore it.",
+              "choices": [
+                {"says": "Ping the knee, zip the face.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ping",
+          "task": "Ping The Knee: get close to it, and use your scanner",
+          "do": "ping",
+          "to": "the-knee"
+        },
+        {
+          "id": "zip",
+          "task": "Zip The Face: hold Shift and fly right past it, close and fast",
+          "do": "zip",
+          "to": "the-face"
+        },
+        {
+          "id": "won",
+          "task": "You win! Go and tell Queen Carol",
+          "do": "talk",
+          "who": "queen-carol",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I heard the squeal from here! You pinged it AND you zipped it. You win.",
+              "choices": [
+                {"says": "Thank you, Your Majesty.", "then": "thanks"}
+              ]
+            },
+            {
+              "id": "thanks",
+              "says": "Youw velkome.",
+              "choices": [
+                {"says": "What do I win?", "then": "win"},
+                {"says": "Youw velkome?", "then": "velkome"}
+              ]
+            },
+            {
+              "id": "velkome",
+              "says": "It's how we say it here. Don't ask me why. If you say it properly, it means “I love you”.",
+              "choices": [
+                {"says": "So what do I win?", "then": "win"}
+              ]
+            },
+            {
+              "id": "win",
+              "says": "The lasers. They belonged to somebody very feisty. They're fast, they're cross, and they hardly use any power. They'll cost you half your shield and half your hull, because feisty people don't stop to put a coat on. Danny has the rest. Let him make a speech. He's been practising.",
+              "choices": [
+                {"says": "I'll look impressed.", "leads": "next"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2000, "part": "lasers-feisty"}
+        },
+        {
+          "id": "speech",
+          "task": "Let King Danny make his speech",
+          "do": "talk",
+          "who": "king-danny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Ahem. I, King Danny, who am in charge, have decided to give you a prize. I decided it all by myself.",
+              "choices": [
+                {"says": "Did Carol tell you to?", "then": "carol"},
+                {"says": "What an honour.", "then": "honour"}
+              ]
+            },
+            {
+              "id": "carol",
+              "says": "She told me what I'd decided, yes. That's how deciding works.",
+              "choices": [
+                {"says": "What an honour.", "then": "honour"}
+              ]
+            },
+            {
+              "id": "honour",
+              "says": "It's a ship! Small, curvy, and very quick, like the person that it was made for. There's an engine to go with it. It's got a temper, so be nice to it.",
+              "choices": [
+                {"says": "Who was it made for?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Juanita. All of this is for her. The heart's hers too. James made it, and he loves her. It's the first law of the kingdom. I wrote it myself.",
+              "choices": [
+                {"says": "Did Carol write it?", "then": "wrote"},
+                {"says": "It's a very good law.", "then": "end-law"}
+              ]
+            },
+            {
+              "id": "wrote",
+              "says": "She may have held the pen.",
+              "choices": [
+                {"says": "It's a very good law. Thank you, Danny.", "then": "end-law"}
+              ]
+            },
+            {
+              "id": "end-law",
+              "says": "Youw velkome.",
+              "choices": [
+                {"says": "Youw velkome.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {
+            "credits": 5000,
+            "standing": [
+              {"faction": "the-royal-household", "by": 40}
+            ],
+            "part": "engine-feisty",
+            "shape": "sweetheart"
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-big-gesture",
+      "name": "The Big Gesture",
+      "description": "King Danny would like to show Queen Carol how much he loves her. He’s thinking of something enormous.",
+      "needs": {"after": "ping-and-zip"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to King Danny in the Good Chair",
+          "do": "talk",
+          "who": "king-danny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Good, you’re here. I’m going to do something for Carol. It’s going to be enormous. I love her, and people ought to be able to see it from space. I was thinking of a statue.",
+              "choices": [
+                {"says": "A statue of Carol?", "then": "statue"}
+              ]
+            },
+            {
+              "id": "statue",
+              "says": "A statue of me. Looking at her. Lovingly. With my good side. Go and find out if she’d like it. Be subtle. Say, “If there was a statue, how big would you want it?”",
+              "choices": [
+                {"says": "That’s very subtle.", "leads": "next"},
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "carol",
+          "task": "Ask Queen Carol what she’d like",
+          "do": "talk",
+          "who": "queen-carol",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It’s a statue, isn’t it? It was a statue last year. Sit down, dear.",
+              "choices": [
+                {"says": "He wants to show you that he loves you.", "then": "love"}
+              ]
+            },
+            {
+              "id": "love",
+              "says": "He does that already. Do you know what he did on Tuesday? He had the warm end of the radiator. He’d waited all morning for it. And I came in, and I was cold, and he didn’t say a word. He just shuffled up.",
+              "choices": [
+                {"says": "That’s it?", "then": "it"}
+              ]
+            },
+            {
+              "id": "it",
+              "says": "That’s it, dear. That’s the whole thing. Anybody can do a statue. It’s the shuffling up, every day, when nobody’s looking. And he makes me laugh. He fell in the bath on Wednesday, and he pretended that he’d meant to. I’ve been laughing about it ever since.",
+              "choices": [
+                {"says": "Shall I tell him no statue?", "then": "no"}
+              ]
+            },
+            {
+              "id": "no",
+              "says": "Tell him that I’d like the warm end again. And go and sit by the heart for a bit, on your way. You can’t zip that one. You have to stay.",
+              "choices": [
+                {"says": "I’ll stay.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heart",
+          "task": "Be still near the heart. You can’t hurry this one",
+          "do": "still",
+          "to": "juanitas-heart",
+          "seconds": 20
+        },
+        {
+          "id": "danny",
+          "task": "Go back to King Danny",
+          "do": "talk",
+          "who": "king-danny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Well? How big? Did she say how big?",
+              "choices": [
+                {"says": "She’d like the warm end of the radiator.", "then": "warm"}
+              ]
+            },
+            {
+              "id": "warm",
+              "says": "The... that’s all? But I do that for nothing! It doesn’t cost anything! I didn’t even know that she’d noticed!",
+              "choices": [
+                {"says": "She notices all of it.", "then": "all"}
+              ]
+            },
+            {
+              "id": "all",
+              "says": "So I’ve been doing something enormous this whole time, in very small bits? I’m a genius. Write this down. It’s a new law. “Shuffle up.” And there’s another one. “Be silly every single day.” If you save love up for best, it goes off, like milk.",
+              "choices": [
+                {"says": "Was that your idea?", "then": "idea"}
+              ]
+            },
+            {
+              "id": "idea",
+              "says": "It was completely my idea. Carol told me. Here, this was the statue money. Spend it on something daft, with somebody that you love. That’s an order.",
+              "choices": [
+                {"says": "Yes, Your Majesty.", "leads": "end"},
+                {"says": "Youw velkome.", "then": "vel"}
+              ]
+            },
+            {
+              "id": "vel",
+              "says": "Youw velkome. Now shuffle up.",
+              "choices": [
+                {"says": "There’s plenty of room.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3000, "standing": [{"faction": "the-royal-household", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

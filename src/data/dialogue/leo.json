@@ -1,0 +1,417 @@
+{
+  "formatVersion": 1,
+  "system": "leo",
+  "theme": "Being small doesn’t stop you being a king. It only means that somebody has to help you with the door.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "zosma",
+      "name": "Zosma",
+      "role": "Leads the Pride. Has not sat down since Tuesday",
+      "station": "the-big-nap"
+    },
+    {
+      "id": "leo",
+      "name": "Leo",
+      "role": "King. Quite new at it",
+      "station": "the-big-nap"
+    },
+    {
+      "id": "old-rasalas",
+      "name": "Old Rasalas",
+      "role": "Tells stories, and falls asleep in them",
+      "station": "the-watering-hole"
+    },
+    {
+      "id": "miss-adhafera",
+      "name": "Miss Adhafera",
+      "role": "Teaches pouncing",
+      "station": "small-paws"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "leo-king",
+      "who": "leo",
+      "about": "Being the king",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I'm Leo. I'm the king. You can sit there. Not there, that's my rock.",
+          "choices": [
+            {"says": "What does a king do?", "then": "do"},
+            {"says": "Sorry, Your Majesty.", "then": "do"}
+          ]
+        },
+        {
+          "id": "do",
+          "says": "You do a big roar, and then you share your snacks. The sharing is the hard bit.",
+          "choices": [
+            {"says": "I think you'll be very good at it."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zosma-king",
+      "who": "zosma",
+      "about": "Regulus",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The star's called Regulus. It means “little king”. When a cub was born right underneath it, we took that as a sign.",
+          "choices": [
+            {"says": "So Leo's really in charge?", "then": "charge"},
+            {"says": "It suits him."}
+          ]
+        },
+        {
+          "id": "charge",
+          "says": "He is. He's made two laws so far. Everybody has to be kind, and nobody has to eat the green bits.",
+          "choices": [
+            {"says": "Those are good laws."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rasalas-sky",
+      "who": "old-rasalas",
+      "about": "The lion in the sky",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Look up, over the star. Nine bright ones, joined up. That's the Lion. People have been steering by him for thousands of years.",
+          "choices": [
+            {"says": "Which bit is which?", "then": "which"},
+            {"says": "I'll look for him."}
+          ]
+        },
+        {
+          "id": "which",
+          "says": "The hook on the right is his head and his mane. Regulus is his heart. The one at the far left is his tail, and then there's the... zzz.",
+          "choices": [
+            {"says": "I'll let myself out."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adhafera-pounce",
+      "who": "miss-adhafera",
+      "about": "How to pounce",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Lesson one. Stay low, stay quiet, and wiggle your bottom before you jump.",
+          "choices": [
+            {"says": "What's the wiggle for?", "then": "wiggle"},
+            {"says": "Thank you, Miss."}
+          ]
+        },
+        {
+          "id": "wiggle",
+          "says": "Nobody knows, but it doesn't work without it.",
+          "choices": [
+            {"says": "I'll practise."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-little-king",
+      "name": "The Little King",
+      "description": "Leo should be having his nap. Leo has other plans, and he needs somebody to look after him.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Zosma at The Big Nap",
+          "do": "talk",
+          "who": "zosma",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Have you seen a cub? He's about this big, he's got a paper crown on, and he should be asleep.",
+              "choices": [
+                {"says": "Who is he?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "That's Leo. He's our king, and he's very brave, which is the problem. He's gone off exploring in his little ship.",
+              "choices": [
+                {"says": "I'll find him for you.", "then": "how"},
+                {"says": "Sorry, I haven't seen him."}
+              ]
+            },
+            {
+              "id": "how",
+              "says": "Bless you. Try The Scratchings, behind the star. Get close and use your scanner. It sounds a bit like a roar, and he can't hear a roar without answering.",
+              "choices": [
+                {"says": "One roar, coming up.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "roar",
+          "task": "Roar for Leo: go to The Scratchings, and use your scanner",
+          "do": "ping",
+          "to": "the-scratchings"
+        },
+        {
+          "id": "hyenas",
+          "task": "Leo answered! Two hyenas want his lunch. Chase them off",
+          "do": "defeat",
+          "count": 2,
+          "group": "lunch-thieves",
+          "reward": {"credits": 600, "standing": [{"faction": "the-pride", "by": 8}]}
+        },
+        {
+          "id": "safe",
+          "task": "Leo is safe. Go and see him at The Big Nap",
+          "do": "talk",
+          "who": "leo",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did you see me? I did a roar, and they ALL ran away!",
+              "choices": [
+                {"says": "That was definitely you.", "then": "brave"},
+                {"says": "I might have helped a bit.", "then": "brave"}
+              ]
+            },
+            {
+              "id": "brave",
+              "says": "You can be my friend. It's a very important job. We have to have a race now. Past Algieba, right by his nose. As fast as you can!",
+              "choices": [
+                {"says": "Ready, steady, go!", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "race",
+          "task": "Race Leo: fly right past Algieba on full thrusters",
+          "do": "zip",
+          "to": "algieba"
+        },
+        {
+          "id": "snack",
+          "task": "Leo won, of course. Bring him some food at The Big Nap",
+          "do": "bring",
+          "who": "leo",
+          "good": "food",
+          "count": 2,
+          "reward": {"credits": 500}
+        },
+        {
+          "id": "nap",
+          "task": "Put Leo to bed",
+          "do": "talk",
+          "who": "leo",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I won! I'm not tired. Kings don't get tired.",
+              "choices": [
+                {"says": "Of course they don't. Shall we lie down anyway?", "then": "story"},
+                {"says": "What if I tell you a story?", "then": "story"}
+              ]
+            },
+            {
+              "id": "story",
+              "says": "Only if there's a lion in it.",
+              "choices": [
+                {"says": "There was once a very small king, who was very brave and very kind...", "then": "sleep"}
+              ]
+            },
+            {
+              "id": "sleep",
+              "says": "Was it me? I bet it was... me...",
+              "choices": [
+                {"says": "Goodnight, Leo.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "thanks",
+          "task": "Tell Zosma that Leo is asleep",
+          "do": "talk",
+          "who": "zosma",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He's asleep? How did you do it? It takes four of us and a song.",
+              "choices": [
+                {"says": "I told him a story.", "then": "gift"},
+                {"says": "He'd had a busy day.", "then": "gift"}
+              ]
+            },
+            {
+              "id": "gift",
+              "says": "He's told everybody that you're his best friend, and that he's going flying with you tomorrow. I've put a very good seat belt in his ship. Will you look after him?",
+              "choices": [
+                {"says": "Always.", "leads": "end"},
+                {"says": "He'll be looking after me.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2500, "standing": [{"faction": "the-pride", "by": 30}], "finery": "lion-cub"}
+        }
+      ]
+    },
+    {
+      "id": "the-dark-bit",
+      "name": "The Dark Bit",
+      "description": "Leo isn’t scared of the dark. The dark is scared of him. But would you come with him, anyway?",
+      "needs": {"after": "the-little-king"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Leo at The Big Nap",
+          "do": "talk",
+          "who": "leo",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’m not scared of the dark. The dark’s scared of ME. ... Can I tell you a secret? You can’t tell the lions.",
+              "choices": [
+                {"says": "I promise.", "then": "secret"}
+              ]
+            },
+            {
+              "id": "secret",
+              "says": "There’s a dark bit, behind Denebola. I want to go and look at it. I think that there’s something nice in it. But my tummy says no. My heart says yes, but it says it really quietly. Which one’s right?",
+              "choices": [
+                {"says": "What do you think?", "then": "think"},
+                {"says": "Let’s ask somebody who’s old.", "then": "think"}
+              ]
+            },
+            {
+              "id": "think",
+              "says": "Rasalas is a hundred. He fought a comet. He’s never been scared of anything. Will you ask him how you stop being scared? Say it’s for a friend.",
+              "choices": [
+                {"says": "I’ll say that it’s for a friend.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rasalas",
+          "task": "Ask Old Rasalas at The Watering Hole how to stop being scared",
+          "do": "talk",
+          "who": "old-rasalas",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "For a friend, is it? Small friend? Paper crown? How do you stop being scared? You don’t. I’ve never managed it.",
+              "choices": [
+                {"says": "But you fought a comet!", "then": "comet"}
+              ]
+            },
+            {
+              "id": "comet",
+              "says": "I was scared of it all the way there. I was scared all the way back. Listen. If you’re not scared, it isn’t brave. It’s just a Tuesday. Brave is when your knees are knocking, and you go anyway, because it matters to you.",
+              "choices": [
+                {"says": "What about his heart and his tummy?", "then": "heart"}
+              ]
+            },
+            {
+              "id": "heart",
+              "says": "The tummy shouts. That’s its job, and it’s kept a lot of lions alive, so you say thank you to it. But the heart never shouts. You have to be quiet to hear it. Go with him. Don’t tell him that there’s nothing to be scared of. Just be there. That’s what my big sister... zzz.",
+              "choices": [
+                {"says": "Sleep well, Rasalas.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dark",
+          "task": "Be still beside Denebola with Leo, and look at the dark",
+          "do": "still",
+          "to": "denebola",
+          "seconds": 20
+        },
+        {
+          "id": "leo",
+          "task": "Talk to Leo about the dark bit",
+          "do": "talk",
+          "who": "leo",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It was ALL STARS! There were a million! You can’t even see them unless it’s dark! They were there the whole time!",
+              "choices": [
+                {"says": "Were you scared?", "then": "scared"}
+              ]
+            },
+            {
+              "id": "scared",
+              "says": "Yes. The whole way. My ears went flat. I held on to your ship. But my heart was right, and my tummy was wrong! Well, my tummy was a bit right. It WAS dark.",
+              "choices": [
+                {"says": "You went anyway. That’s what brave means.", "then": "brave"}
+              ]
+            },
+            {
+              "id": "brave",
+              "says": "I did it SCARED! That’s even better! I’m going to tell everybody. No, I’m going to tell Zosma first, and then everybody. You come too. You were brave as well.",
+              "choices": [
+                {"says": "I’m right behind you.", "leads": "next"},
+                {"says": "I held on to your ship, too.", "then": "held"}
+              ]
+            },
+            {
+              "id": "held",
+              "says": "I KNEW it.",
+              "choices": [
+                {"says": "Come on, then.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "zosma",
+          "task": "Go with Leo to see Zosma",
+          "do": "talk",
+          "who": "zosma",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He’s told me all of it. Twice, with actions. He’s made another law, as well. “You’re allowed to be scared, and you’re allowed to go anyway.”",
+              "choices": [
+                {"says": "It’s a good law.", "then": "law"}
+              ]
+            },
+            {
+              "id": "law",
+              "says": "I’ve been in the Pride for thirty years, and I had a little cry behind the curtain. There’s something that I’ve been putting off, because I was waiting until I wasn’t scared of it. I think I’ll go and do it this afternoon.",
+              "choices": [
+                {"says": "Do you want somebody to come with you?", "then": "come"},
+                {"says": "Listen for the quiet one.", "then": "quiet"}
+              ]
+            },
+            {
+              "id": "come",
+              "says": "Leo’s already offered. He says that he’ll hold my paw.",
+              "choices": [
+                {"says": "Then you’ll be fine.", "leads": "end"}
+              ]
+            },
+            {
+              "id": "quiet",
+              "says": "Yes. It’s been saying the same thing for ages. This is from all of us. Thank you for not telling him that there was nothing there.",
+              "choices": [
+                {"says": "There were a million things there.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3000, "standing": [{"faction": "the-pride", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

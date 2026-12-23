@@ -4,12 +4,13 @@
   "name": "First Light",
   "author": "Uniting Space",
   "description": "A quiet system at the edge of the network, where new pilots earn their wings.",
-  "sky": { "colour": "#5a4a86", "seed": 71 },
+  "theme": "frontier",
+  "sky": { "colour": "#5a4a86", "glow": "#a8683a", "seed": 71 },
   "spawn": { "position": [38300, 2350, 16700], "facing": "concord-station" },
   "factions": [
-    { "id": "concord-league", "name": "Concord League", "description": "The towns of First Light, who keep the lanes open and the lights on.", "colour": "#6fb4ff", "starts": 5, "home": true, "ships": "League Envoy", "abroad": [{ "faction": "growers", "feeling": 30 }, { "faction": "lamp-keepers", "feeling": 35 }], "rivals": ["shoal-crew"] },
-    { "id": "deep-drillers", "name": "Deep Drillers", "description": "Miners and refiners. They mind their own business, and would like you to mind yours.", "colour": "#ffc76a", "starts": 0, "home": true, "ships": "Driller", "rivals": ["shoal-crew"] },
-    { "id": "shoal-crew", "name": "Shoal Crew", "description": "They live in the wrecks, and off everybody else.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Shoal Crew" }
+    { "id": "concord-league", "name": "Concord League", "description": "The towns of First Light, who keep the lanes open and the lights on.", "colour": "#6fb4ff", "theme": "frontier", "starts": 5, "home": true, "ships": "League Envoy", "abroad": [{ "faction": "growers", "feeling": 30 }, { "faction": "lamp-keepers", "feeling": 35 }], "rivals": ["shoal-crew"] },
+    { "id": "deep-drillers", "name": "Deep Drillers", "description": "Miners and refiners. They mind their own business, and would like you to mind yours.", "colour": "#ffc76a", "theme": "frontier", "starts": 0, "home": true, "ships": "Driller", "rivals": ["shoal-crew"] },
+    { "id": "shoal-crew", "name": "Shoal Crew", "description": "They live in the wrecks, and off everybody else.", "colour": "#ff5a3c", "theme": "frontier", "starts": -60, "home": true, "ships": "Shoal Crew" }
   ],
   "star": {
     "id": "solace",
@@ -196,8 +197,10 @@
       "id": "concord-station",
       "name": "Concord Station",
       "faction": "concord-league",
-      "description": "The meeting place for every crew in First Light.",
+      "description": "The main street of First Light, where every crew ends up sooner or later. The wind pump is only for show.",
       "position": [38800, 2300, 17500],
+      "design": "township",
+      "turned": 242,
       "sells": ["food", "medicine", "electronics"],
       "wants": ["iron", "titanium", "helium"]
     },
@@ -295,6 +298,20 @@
       "name": "The Spare Door",
       "description": "Built in case of visitors. It has a lamp over it, and somebody keeps changing the bulb.",
       "position": [-84000, 0, 6000]
+    },
+    {
+      "id": "lions-door",
+      "name": "The Lion’s Door",
+      "description": "It is warm to stand next to, and it purrs.",
+      "position": [62000, -5000, -15000],
+      "leadsTo": { "system": "leo", "wormhole": "the-cub-flap" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything, and from there to everywhere else.",
+      "position": [-8500, 20000, -97500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-first-light" }
     }
   ],
   "clouds": [
@@ -394,6 +411,24 @@
       "cargo": ["alloys", "electronics", "relics"],
       "credits": 1500,
       "log": "Day 2,190. Goliath is no closer. I have told the children that we meant to stop here, and that the lights outside are other ships."
+    }
+  ],
+  "secrets": [
+    {
+      "id": "old-lunchbox",
+      "name": "A Very Old Lunchbox",
+      "description": "Somebody packed this for a long shift and never came back for it. There is a note in the lid: \"Back by six. Love you.\"",
+      "position": [-22000, -9000, 62000],
+      "look": "chest",
+      "gives": {"credits": 1200}
+    },
+    {
+      "id": "surveyors-buoy",
+      "name": "The Surveyor's Buoy",
+      "description": "The first surveyor left this to say that nobody had been here before them. Underneath, in different paint, it says \"yes we had\".",
+      "position": [70000, 14000, 34000],
+      "look": "buoy",
+      "gives": {"credits": 600, "goods": {"good": "electronics", "count": 4}}
     }
   ]
 }

@@ -7,7 +7,10 @@ import { type Vec3, add, vec } from '../sim/math';
 import type { Door } from '../sim/shell';
 
 const VARYING = `
-varying vec3 vLocal;`;
+varying vec3 vLocal;
+#ifdef VERTEXCOLOR
+varying float vGlow;
+#endif`;
 
 /**
  * A painted sphere map goes soft up close, so these add detail as the camera nears: each layer is finer than
@@ -31,6 +34,10 @@ vec2 plates(vec3 p) {
   vec3 a = abs(p);
   float m = max(a.x, max(a.y, a.z));
   vec2 q = a.x == m ? p.zy : a.y == m ? p.xz : p.xy;
+#ifdef VERTEXCOLOR
+  // Some things really are dice.
+  return q + (a.x == m ? 0.0 : a.y == m ? 88400.0 : 176800.0);
+#endif
   return q * length(p) / m + (a.x == m ? 0.0 : a.y == m ? 88400.0 : 176800.0);
 }
 // The same for boxes: straight onto whichever way each side faces.
@@ -48,6 +55,19 @@ float seams(vec2 q, float size, float width, float foot) {
   vec2 d = abs(fract(q / size + 0.5) - 0.5) * size;
   return (1.0 - smoothstep(width, width + foot * 1.5, min(d.x, d.y))) * mix(width * 4.0 / size, 1.0, visible(size, foot));
 }
+// What machines draw on each side of something: grooves down the middle and round it (x), and a square of light (y).
+vec2 workLines(vec3 p, float foot) {
+  vec3 a = abs(p);
+  float m = max(a.x, max(a.y, a.z));
+  vec2 q = a.x == m ? a.yz : a.y == m ? a.xz : a.xy;
+  float outer = max(q.x, q.y);
+  float inner = min(q.x, q.y);
+  float soft = foot * 1.5;
+  float groove = max(1.0 - smoothstep(60.0, 60.0 + soft, inner), 1.0 - smoothstep(45.0, 45.0 + soft, abs(outer - m * 0.55)));
+  float light = 1.0 - smoothstep(38.0, 38.0 + soft, abs(outer - m * 0.24));
+  light = max(light, (1.0 - smoothstep(16.0, 16.0 + soft, abs(outer - m * 0.8))) * step(m * 0.3, inner));
+  return vec2(groove * step(m * 0.24, outer), light);
+}
 // Tilts the surface to match a height that varies across it.
 vec3 tilt(vec3 normal, vec3 at, float height) {
   vec3 dx = dFdx(at);
@@ -59,7 +79,7 @@ vec3 tilt(vec3 normal, vec3 at, float height) {
 }`;
 
 const DIFFUSE = `
-#ifdef SURFACE_ROCK
+#if defined(SURFACE_ROCK) || defined(SURFACE_CINDER)
 {
   float foot = length(fwidth(vLocal));
   float shade = 0.0;
@@ -98,7 +118,7 @@ const DIFFUSE = `
   baseColor.rgb *= clamp(1.0 + shade, 0.5, 1.5);
 }
 #endif
-#ifdef SURFACE_HULL
+#if defined(SURFACE_HULL) || defined(SURFACE_WORKS)
 {
   float foot = length(fwidth(vLocal));
   vec2 q = plates(vLocal);
@@ -111,6 +131,9 @@ const DIFFUSE = `
   // Long stains, from more years than anyone has counted.
   shade *= 0.7 + 0.6 * grain(vLocal / 3100.0);
   baseColor.rgb *= shade;
+#ifdef SURFACE_WORKS
+  baseColor.rgb *= 1.0 - 0.8 * workLines(vLocal, foot).x;
+#endif
 }
 #endif
 #if defined(SURFACE_PANEL) || defined(SURFACE_WRECK) || defined(SURFACE_CITY)
@@ -157,6 +180,67 @@ const DIFFUSE = `
 #endif`;
 
 const GLOW = `
+#if defined(SURFACE_PLASMA) || defined(SURFACE_BLAZE) || defined(SURFACE_CORE) || defined(SURFACE_BURST)
+{
+  // Rolling folds of light with bright threads through them. Further off it all sinks into haze, so tunnels look deep.
+  float foot = length(fwidth(vLocal));
+  float away = length(vPositionW - vEyePosition.xyz);
+  float flow = surfaceTime * 0.05;
+  float fold = grain(vLocal / 1500.0 + vec3(0.0, flow, 0.0));
+  float swirl = grain(TURN * vLocal / 420.0 + fold * 3.0 - vec3(flow * 2.0, 0.0, 0.0));
+  float fine = grain(vLocal / 110.0 + swirl * 2.5 + vec3(0.0, 0.0, flow * 6.0)) * visible(110.0, foot);
+  float thread = pow(1.0 - abs(swirl * 2.0 - 1.0), 9.0) + 0.5 * pow(1.0 - abs(fine * 2.0 - 1.0), 12.0) * visible(110.0, foot);
+  float facing = abs(dot(viewDirectionW, normalW));
+  vec3 base = vEmissiveColor;
+#if defined(SURFACE_BLAZE) || defined(SURFACE_CORE) || defined(SURFACE_BURST)
+  vec3 deep = base * base * vec3(0.55, 0.2, 0.1);
+  color.rgb = mix(deep, base, smoothstep(0.25, 0.8, fold * 0.5 + swirl * 0.6)) + vec3(1.0, 0.8, 0.5) * thread * 0.55;
+#else
+  color.rgb = base * base * (0.14 + 0.95 * swirl * fold) + mix(base, vec3(1.0), 0.45) * thread * 0.62;
+#endif
+#ifdef SURFACE_CORE
+  // Something this hot is brightest in the middle, and as bright from far away.
+  color.rgb = (color.rgb * 1.15 + base * 0.45) * (0.55 + 0.75 * facing);
+#elif defined(SURFACE_BURST)
+  // Soot rolls over the outside of it, and the fire shows through the splits. Deeper in there is less soot.
+  float soot = smoothstep(0.43, 0.7, grain(vLocal / 2300.0 + swirl * 0.7) * 0.75 + fine * 0.12 + 0.12);
+  soot *= smoothstep(3500.0, 11000.0, length(vLocal));
+  vec3 smoke = vec3(0.085, 0.05, 0.05) * (0.5 + 1.1 * swirl) + base * base * thread * 0.35;
+  color.rgb = mix(color.rgb * (0.5 + 0.4 * facing), smoke, soot * 0.92);
+#else
+  color.rgb *= 0.7 + 0.5 * (1.0 - facing);
+  color.rgb = mix(base * base * 0.16, color.rgb, exp(-away / 5200.0) * 0.8 + 0.2);
+#endif
+}
+#endif
+#ifdef SURFACE_CINDER
+{
+  // Cracks that still glow, in patches.
+  float foot = length(fwidth(vLocal));
+  float patch_ = smoothstep(0.52, 0.74, grain(vLocal / 2600.0 + 5.0));
+  float bend = grain(vLocal / 260.0) * 1.3;
+  float crack = pow(1.0 - abs(grain(TURN * vLocal / 640.0 + bend) * 2.0 - 1.0), 26.0) + 0.6 * pow(1.0 - abs(grain(vLocal / 170.0 + bend) * 2.0 - 1.0), 22.0) * visible(170.0, foot);
+  float beat = 0.75 + 0.25 * sin(surfaceTime * 0.4 + grain(vLocal / 900.0) * 9.0);
+#ifdef VERTEXCOLOR
+  // Only where the rock below shows, and more of it further down.
+  beat *= vGlow * 2.0;
+  patch_ = mix(patch_, 1.0, vGlow * vGlow);
+#endif
+  color.rgb += vec3(1.0, 0.33, 0.08) * crack * patch_ * beat * surfaceLit;
+}
+#endif
+#ifdef SURFACE_FLESH
+{
+  float foot = length(fwidth(vLocal));
+  float bend = grain(vLocal / 420.0) * 1.6;
+  float vein = pow(1.0 - abs(grain(TURN * vLocal / 520.0 + bend) * 2.0 - 1.0), 14.0) + 0.7 * pow(1.0 - abs(grain(vLocal / 120.0 + bend) * 2.0 - 1.0), 12.0) * visible(120.0, foot);
+  float pulse = 0.6 + 0.4 * pow(max(0.0, sin(surfaceTime * 1.9 - length(vLocal) / 1400.0)), 6.0);
+  color.rgb = mix(color.rgb, color.rgb * vec3(0.7, 0.3, 0.42), clamp(vein, 0.0, 1.0));
+  color.rgb += vec3(0.42, 0.06, 0.09) * vein * pulse * 0.55;
+  // Light comes through from behind.
+  color.rgb += baseColor.rgb * vDiffuseColor.rgb * vec3(0.3, 0.13, 0.13);
+}
+#endif
 #ifdef SURFACE_STONE
 {
   // Rows of carved signs, each its own small mirrored pattern. More of them light as it wakes.
@@ -201,7 +285,7 @@ const GLOW = `
   color.rgb = mix(color.rgb * (0.75 + 0.35 * bright), fire, near);
 }
 #endif
-#ifdef SURFACE_HULL
+#if defined(SURFACE_HULL) || defined(SURFACE_WORKS)
 {
   // Lit windows, gathered into districts.
   float foot = length(fwidth(vLocal));
@@ -209,7 +293,11 @@ const GLOW = `
   float district = smoothstep(0.55, 0.8, grain(vLocal / 1900.0 + 40.0));
   float lit = step(0.9, hash(floor(q / 28.0))) * step(max(abs(fract(q.x / 28.0) - 0.5), abs(fract(q.y / 28.0) - 0.5)), 0.22);
   float near = visible(28.0, foot);
+#ifdef SURFACE_WORKS
+  color.rgb += vec3(0.25, 0.85, 1.0) * (workLines(vLocal, foot).y + district * mix(0.03, lit, near) * 0.7);
+#else
   color.rgb += vec3(1.0, 0.72, 0.4) * district * mix(0.05, lit, near);
+#endif
 }
 #endif
 #ifdef SURFACE_PANEL
@@ -271,7 +359,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'works', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'core', 'burst', 'cinder', 'flesh'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;
@@ -311,6 +399,17 @@ if (${rooms.map(({ at, half }) => `all(lessThan(abs(vLocal - ${glsl(at)}), ${gls
 }`;
 
 /** Adds close-up detail to the material of something enormous. */
+/** Copies of one mesh are drawn at many sizes, and the pattern keeps its own. */
+const LOCAL = `#ifdef THIN_INSTANCES
+vLocal = position * length(world0.xyz) + fract(world3.xyz / 7919.0) * 900.0;
+#else
+vLocal = position;
+#endif
+#ifdef VERTEXCOLOR
+// The engine only passes this on for things that can be seen through.
+vGlow = color.a;
+#endif`;
+
 export class Surface extends MaterialPluginBase {
   time = 0;
   /** How much of the writing on ancient stone glows, from 0 to 1. */
@@ -364,7 +463,7 @@ export class Surface extends MaterialPluginBase {
 
   override getCustomCode(stage: string): Record<string, string> {
     if (stage === 'vertex') {
-      return { CUSTOM_VERTEX_DEFINITIONS: VARYING, CUSTOM_VERTEX_MAIN_END: 'vLocal = position;' };
+      return { CUSTOM_VERTEX_DEFINITIONS: VARYING, CUSTOM_VERTEX_MAIN_END: LOCAL };
     }
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: TOOLS,

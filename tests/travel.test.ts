@@ -19,7 +19,7 @@ describe('the network', () => {
   it('ships with every link leading there and back', () => {
     const systems = loadSystems();
     expect(networkProblems(systems)).toEqual([]);
-    expect(neighbours(start()).map((s) => s.id)).toEqual(['lantern-reach', 'the-orchard']);
+    expect(neighbours(start()).map((s) => s.id)).toEqual(['lantern-reach', 'the-orchard', 'leo', 'vrindavan']);
   });
 
   it('explains broken links', () => {

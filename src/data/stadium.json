@@ -1,0 +1,226 @@
+{
+  "formatVersion": 1,
+  "id": "stadium",
+  "name": "Stadium",
+  "author": "Uniting Space",
+  "description": "Two teams, one ball, and a match that has been nil–nil for forty-one years. Nobody told you that it was here.",
+  "theme": "football",
+  "sky": {
+    "colour": "#1c5a38",
+    "glow": "#3f7fb0",
+    "seed": 1878
+  },
+  "spawn": {
+    "position": [-6000, 5000, -52000],
+    "facing": "full-time"
+  },
+  "star": {
+    "id": "the-floodlight",
+    "name": "The Floodlight",
+    "description": "It comes on for evening games. It has been evening for forty-one years.",
+    "position": [0, 46000, 64000],
+    "radius": 6500,
+    "colour": "#fff4d6"
+  },
+  "factions": [
+    {
+      "id": "liverpool",
+      "name": "Liverpool",
+      "description": "They play in red. They will tell you that they are the only team in the city, and they will tell you loudly.",
+      "colour": "#d8182f",
+      "theme": "football",
+      "starts": 0,
+      "home": true,
+      "ships": "Liverpool Supporter",
+      "rivals": ["everton"]
+    },
+    {
+      "id": "everton",
+      "name": "Everton",
+      "description": "They play in blue. They were here first, and they have never once let it go.",
+      "colour": "#2a5fd8",
+      "theme": "football",
+      "starts": 0,
+      "home": true,
+      "ships": "Everton Supporter",
+      "rivals": ["liverpool"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "anfield",
+      "name": "Anfield",
+      "description": "A football with red patches, thirteen kilometres across. You can hear the singing from orbit.",
+      "position": [-52000, -2000, 6000],
+      "kind": "terran",
+      "radius": 6500,
+      "seed": 1892,
+      "skin": "football",
+      "patches": "#c41230"
+    },
+    {
+      "id": "goodison",
+      "name": "Goodison",
+      "description": "A football with blue patches, thirteen kilometres across. It is the older of the two, as anybody here will tell you.",
+      "position": [52000, 2000, 6000],
+      "kind": "terran",
+      "radius": 6500,
+      "seed": 1882,
+      "skin": "football",
+      "patches": "#1f4fb8"
+    },
+    {
+      "id": "sunday-league",
+      "name": "Sunday League",
+      "description": "An old black and white ball that was left out in the rain. There is grass on it now, and most of the grass is mud.",
+      "position": [4000, -16000, -88000],
+      "kind": "terran",
+      "radius": 5200,
+      "seed": 11,
+      "skin": "football",
+      "land": {
+        "description": "Eleven thousand pitches, and somebody’s dog is on all of them.",
+        "wet": 0.25,
+        "rugged": 0.3
+      }
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-left-boot",
+      "name": "The Left Boot",
+      "description": "A red boot, size four thousand. Liverpool live in it. They do not mention that they only have the one.",
+      "position": [-36000, 3000, -14000],
+      "faction": "liverpool",
+      "design": "boot",
+      "turned": 140,
+      "sells": ["machinery", "medicine", "food"],
+      "wants": ["electronics", "alloys"]
+    },
+    {
+      "id": "the-right-boot",
+      "name": "The Right Boot",
+      "description": "A blue boot, size four thousand. Everton live in it. They know exactly where the other one is.",
+      "position": [36000, 3000, -14000],
+      "faction": "everton",
+      "design": "boot",
+      "turned": 220,
+      "sells": ["electronics", "alloys", "water"],
+      "wants": ["machinery", "food"]
+    },
+    {
+      "id": "full-time",
+      "name": "Full Time",
+      "description": "It is the referee’s whistle, and the referee lives in it. It has not been blown yet.",
+      "position": [0, 1000, -20000],
+      "design": "whistle",
+      "turned": 180,
+      "sells": ["food", "water"],
+      "wants": ["medicine", "relics"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "next-doors-garden",
+      "name": "Next Door’s Garden",
+      "description": "Everything that was ever kicked over the fence is in here. Nobody likes to knock and ask.",
+      "position": [10000, 9000, 34000],
+      "radius": 5000,
+      "count": 280,
+      "rockSize": [14, 95],
+      "yields": ["silicates", "water", "relics"],
+      "colour": "#5c7a48",
+      "seed": 90
+    },
+    {
+      "id": "divots",
+      "name": "The Divots",
+      "description": "Lumps of the pitch, from forty-one years of sliding tackles.",
+      "position": [-20000, -8000, 42000],
+      "radius": 4200,
+      "count": 220,
+      "rockSize": [10, 80],
+      "yields": ["iron", "silicates"],
+      "colour": "#6e5638",
+      "seed": 45
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-away-coach",
+      "name": "The Away Coach",
+      "description": "It was bringing the away fans. Nobody could agree which team was away.",
+      "position": [26000, -7000, 52000],
+      "log": "We have stopped for chips. The driver supports one lot and I support the other, so nobody has said a word since the services.",
+      "credits": 1800,
+      "cargo": ["food", "electronics"],
+      "turned": 60
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "players-tunnel",
+      "name": "The Players’ Tunnel",
+      "description": "You can hear a crowd at the other end. Touch the sign on your way through, for luck.",
+      "position": [-10000, 3000, -118000],
+      "leadsTo": {"system": "the-toy-box", "wormhole": "under-the-sofa"}
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [69500, 66000, 133500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "a-noisy-door" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "red-front-line",
+      "name": "Liverpool Striker",
+      "faction": "liverpool",
+      "position": [-2200, 3000, 2000],
+      "count": 3
+    },
+    {
+      "id": "blue-front-line",
+      "name": "Everton Striker",
+      "faction": "everton",
+      "position": [2200, 3000, 2000],
+      "count": 3
+    },
+    {
+      "id": "red-defence",
+      "name": "Liverpool Defender",
+      "faction": "liverpool",
+      "position": [-40000, 9000, -22000],
+      "count": 2,
+      "route": [[-40000, 9000, -22000], [-28000, 4000, -4000], [-42000, -6000, -24000]]
+    },
+    {
+      "id": "blue-defence",
+      "name": "Everton Defender",
+      "faction": "everton",
+      "position": [40000, 9000, -22000],
+      "count": 2,
+      "route": [[40000, 9000, -22000], [28000, 4000, -4000], [42000, -6000, -24000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "the-big-cup",
+      "name": "The Big Cup",
+      "description": "It is made of tin, and there is room on it for one more name. Each side says that the other side lost it.",
+      "position": [70000, 24000, -60000],
+      "look": "statue",
+      "gives": {"credits": 2500}
+    },
+    {
+      "id": "half-time-oranges",
+      "name": "Half-Time Oranges",
+      "description": "Already cut into quarters. Forty-one years old, and still better than what they sell at the ground.",
+      "position": [-60000, -20000, 62000],
+      "look": "chest",
+      "gives": {"credits": 1200, "goods": {"good": "food", "count": 5}}
+    }
+  ]
+}

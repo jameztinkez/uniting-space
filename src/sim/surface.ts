@@ -12,7 +12,7 @@ const SUN_RANGE = 400_000;
 
 /** True for planets with a surface to fly over. */
 export const canLand = (planet: PlanetDef): planet is PlanetDef & { land: NonNullable<PlanetDef['land']>; kind: GroundKind } =>
-  Boolean(planet.land) && planet.kind !== 'gas';
+  planet.shape === 'ball' &&   Boolean(planet.land) && planet.kind !== 'gas';
 
 export const surfaceId = (system: string, planet: string): string => `${system}/${planet}`;
 
@@ -42,6 +42,7 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'theme' | 'star' | 'sky
   const things = [...land.stations, ...land.ruins, ...land.derelicts];
   return {
     formatVersion: 1,
+    peaceful: false,
     author: 'Uniting Space',
     id: surfaceId(system.id, planet.id),
     name: planet.name,
@@ -55,7 +56,7 @@ export const surfaceOf = (system: Pick<SystemDef, 'id' | 'theme' | 'star' | 'sky
     // Those belong to the system as a whole.
     stories: [],
     spawn: { position: raise({ position: ARRIVAL }).position, facing: things[0]?.id ?? system.star.id },
-    planets: [], spheres: [], fields: [], wormholes: [], clouds: [], rings: [], comets: [], holes: [], freighters: [], fortresses: [], birds: [], worms: [],
+    planets: [], spheres: [], fields: [], wormholes: [], clouds: [], rings: [], comets: [], holes: [], freighters: [], trains: [], fortresses: [], birds: [], worms: [], secrets: [], warrens: [], images: [], mirrors: [],
     stations: land.stations.map(raise),
     raiders: land.raiders.map((r) => ({ ...raise(r), ...(r.route && { route: r.route.map((position) => raise({ position }).position) }) })),
     derelicts: land.derelicts.map(raise),

@@ -1,0 +1,342 @@
+{
+  "formatVersion": 1,
+  "system": "last-ember",
+  "theme": "Something in a dead star is still going, because somebody never stopped looking after it.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "bess",
+      "name": "Bess Arkwright",
+      "role": "Foreman of the Cinder Hands",
+      "station": "pilot-light"
+    },
+    {
+      "id": "tobias",
+      "name": "Tobias Crick",
+      "role": "Digs the deepest tunnel, and hears things",
+      "station": "the-snug"
+    },
+    {
+      "id": "mrs-dunnock",
+      "name": "Mrs Dunnock",
+      "role": "Runs The Snug, and decides who gets the chair",
+      "station": "the-snug"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "bess-dark",
+      "who": "bess",
+      "about": "Flying in the dark",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Your ship's got a lamp on the front, and it points where you point. That's all the light you'll get out here, so look where you're going.",
+          "choices": [
+            {"says": "What happened to the star?", "then": "star"},
+            {"says": "Is it safe out there?", "then": "safe"}
+          ]
+        },
+        {
+          "id": "star",
+          "says": "It ran out. They all do. This one was small, so it didn't make a fuss, it just got dimmer until one day somebody said, is it dark in here? That was four thousand years ago.",
+          "choices": [
+            {"says": "That's a bit sad."}
+          ]
+        },
+        {
+          "id": "safe",
+          "says": "No. There's a gang called the Unlit, and they fly with their lights off. If your scanner sees something and your eyes don't, believe the scanner.",
+          "choices": [
+            {"says": "I'll remember that."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dunnock-chair",
+      "who": "mrs-dunnock",
+      "about": "The chair by the fire",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Before you ask, no, you can't have the chair. There's a list. You'd be number two hundred and twelve.",
+          "choices": [
+            {"says": "How long does that take?", "then": "long"},
+            {"says": "I'm happy standing."}
+          ]
+        },
+        {
+          "id": "long",
+          "says": "About three years. Unless you know somebody.",
+          "choices": [
+            {"says": "Do I know somebody?", "then": "know"}
+          ]
+        },
+        {
+          "id": "know",
+          "says": "You know me, dear. You're number two hundred and eleven.",
+          "choices": [
+            {"says": "I'm moving up already."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tobias-job",
+      "who": "tobias",
+      "about": "Digging",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "People think it must be miserable, digging in the dark all day. It isn't. Nobody can see what you're wearing, and it's always warm at the bottom.",
+          "choices": [
+            {"says": "Warm? In a dead star?", "then": "warm"},
+            {"says": "It sounds quite nice."}
+          ]
+        },
+        {
+          "id": "warm",
+          "says": "Only a bit. There's one bit in the very middle that never went cold. I'm not supposed to go near it, so I only go on Tuesdays.",
+          "choices": [
+            {"says": "I won't tell anyone."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "one-more-shovel",
+      "name": "One More Shovel",
+      "description": "The miners can hear knocking from a part of the star where nobody works.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Bess Arkwright about the knocking",
+          "do": "talk",
+          "who": "bess",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I've got a tunnel full of miners who won't go to work. They say something is knocking on the other side of the wall. Bang, bang, bang, all night long.",
+              "choices": [
+                {"says": "What do you think it is?", "then": "think"},
+                {"says": "I'll go and have a listen.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "think",
+              "says": "A loose pipe. It's always a loose pipe. But I've got forty people who think it's a ghost, and they won't listen to me. Go and see Tobias at The Snug. He heard it first.",
+              "choices": [
+                {"says": "I'll talk to Tobias.", "leads": "next"},
+                {"says": "I'm afraid of ghosts too."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tobias",
+          "task": "Ask Tobias Crick at The Snug what he heard",
+          "do": "talk",
+          "who": "tobias",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It's not a ghost. A ghost wouldn't be so regular. It's three knocks, then a rest, then three knocks. It's coming from Number Nine. That was my gran's ship.",
+              "choices": [
+                {"says": "What happened to her?", "then": "gran"}
+              ]
+            },
+            {
+              "id": "gran",
+              "says": "She went in to look at the warm bit, forty years ago, and the Unlit moved in behind her. We never got through to fetch her. If you could clear a few of them out of the way, you'd get to the ship.",
+              "choices": [
+                {"says": "Leave them to me.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "clear",
+          "task": "Shoot down three of the Unlit",
+          "do": "defeat",
+          "count": 3,
+          "faction": "the-unlit"
+        },
+        {
+          "id": "nine",
+          "task": "Fly to Number Nine",
+          "do": "go",
+          "to": "number-nine",
+          "reward": {"credits": 1600}
+        },
+        {
+          "id": "told",
+          "task": "Tell Tobias what is knocking",
+          "do": "talk",
+          "who": "tobias",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Well? Was it a pipe? Please don't say it was a pipe.",
+              "choices": [
+                {"says": "It's a pump. Your gran built it.", "then": "pump"}
+              ]
+            },
+            {
+              "id": "pump",
+              "says": "A pump for what?",
+              "choices": [
+                {"says": "It feeds coal to the heart of the star. It's why the middle never went cold.", "then": "heart"}
+              ]
+            },
+            {
+              "id": "heart",
+              "says": "So she wasn't stuck. She stayed. She sat down there and kept the last bit of the sun going, and when she couldn't do it any more, she built something that could. I'd better tell Bess that we need a rota.",
+              "choices": [
+                {"says": "I think your gran would like that.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bess",
+          "task": "Tell Bess Arkwright about the pump",
+          "do": "talk",
+          "who": "bess",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Forty years, and it never missed a shift. I've got lads who can't manage a fortnight.",
+              "choices": [
+                {"says": "Will you keep it going?", "then": "keep"},
+                {"says": "You could switch it off, and they'd stop being scared.", "then": "off"}
+              ]
+            },
+            {
+              "id": "keep",
+              "says": "Of course we will. We're the Cinder Hands. Somebody has to put another shovel on, and I'll take the first turn myself.",
+              "choices": [
+                {"says": "Then I'll leave it in good hands.", "leads": "end"}
+              ]
+            },
+            {
+              "id": "off",
+              "says": "I could. And then this would just be a rock, and we'd just be people who live near a rock. No, I think we'll look after it. I'll take the first turn myself.",
+              "choices": [
+                {"says": "That's a better idea than mine.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 4400, "standing": [{"faction": "cinder-hands", "by": 25}], "part": "shield-ember"}
+        }
+      ]
+    },
+    {
+      "id": "the-chair-by-the-stove",
+      "name": "The Chair by the Stove",
+      "description": "There’s one warm chair at The Snug, and two hundred and twelve people who’d like to sit in it.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Mrs Dunnock at The Snug",
+          "do": "talk",
+          "who": "mrs-dunnock",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "No, you can’t have the chair. And I’ll tell you something else. I waited nine years for this chair, and I don’t enjoy it. I’m warm, and there are two hundred and eleven people looking at me.",
+              "choices": [
+                {"says": "Could you share it?", "then": "share"}
+              ]
+            },
+            {
+              "id": "share",
+              "says": "I tried. We did ten minutes each, with an egg timer. There was a fight about the egg timer. There’s one stove, and there’s only so much warm to go round. If I give mine away, then I’m cold. That’s just sums.",
+              "choices": [
+                {"says": "Is it?", "then": "is"},
+                {"says": "Who knows about stoves?", "then": "is"}
+              ]
+            },
+            {
+              "id": "is",
+              "says": "You ask Bess, if you don’t believe me. She’s got the pilot light, and she’s had it for thirty years. She ought to know how much there is.",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bess",
+          "task": "Ask Bess at Pilot Light how much warm there is",
+          "do": "talk",
+          "who": "bess",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "How much is there? Come here. Hold this candle. Now light it from the pilot light. Go on. Did the pilot light get any smaller?",
+              "choices": [
+                {"says": "No.", "then": "no"}
+              ]
+            },
+            {
+              "id": "no",
+              "says": "I’ve lit every stove on this rock from that one flame. If it worked like money, it would have run out before I was born. It isn’t like money. You can give it away all day, and you’ve still got all of it.",
+              "choices": [
+                {"says": "So Mrs Dunnock doesn’t need to give up her chair.", "then": "chair"}
+              ]
+            },
+            {
+              "id": "chair",
+              "says": "She needs another stove, that’s all. She needs ten. I’ve got people who can build them, and I’ve got the fire. What I haven’t got is any iron. Bring me eight, and I’ll have them there by supper.",
+              "choices": [
+                {"says": "I’ll bring you some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "iron",
+          "task": "Take 8 iron to Bess at Pilot Light",
+          "do": "bring",
+          "who": "bess",
+          "good": "iron",
+          "count": 8
+        },
+        {
+          "id": "snug",
+          "task": "Go back to The Snug and see Mrs Dunnock",
+          "do": "talk",
+          "who": "mrs-dunnock",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Ten stoves! I lit them all myself, off mine. I kept looking back at it. I couldn’t help it. I thought, this’ll be the one that finishes it off. It was just as hot as when I started.",
+              "choices": [
+                {"says": "So who’s got the chair?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Nobody wants it! They’ve all dragged theirs into a ring. It’s got so warm in there that people have taken their hats off. I’ve known Edwin for thirty years, and I never knew that he had ears.",
+              "choices": [
+                {"says": "And you?", "then": "you"}
+              ]
+            },
+            {
+              "id": "you",
+              "says": "I’m in the ring, next to Edwin. It’s not as hot as the chair. It’s warmer, though. I don’t know how you explain that. I’ve given the chair to the cat. Take this. I’d been saving it up, to bribe somebody.",
+              "choices": [
+                {"says": "It’s a different sort of sum.", "leads": "end"},
+                {"says": "Give the cat my best.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "cinder-hands", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

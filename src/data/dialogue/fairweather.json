@@ -285,6 +285,126 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the-box-of-unsent-letters",
+      "name": "The Box of Unsent Letters",
+      "description": "There’s a box at The Mooring for letters that people wrote and never sent. One of them is for Posy.",
+      "needs": {"after": "lost-post"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Posy at The Mooring",
+          "do": "talk",
+          "who": "posy",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Do you know what this is? It’s the box for letters that people wrote and then didn’t send. They hand them in, and an hour later they come running back, and say, “Not that one.” There are two hundred in here.",
+              "choices": [
+                {"says": "What’s in them?", "then": "what"}
+              ]
+            },
+            {
+              "id": "what",
+              "says": "I don’t open them. But I can read an envelope. There’s hardly a cross one in there. They nearly all say “Dad”, or “To my friend”. Why would anybody be too scared to post a nice letter? And this one’s addressed to me. It’s from Jun, and it’s three years old.",
+              "choices": [
+                {"says": "Aren’t you going to read it?", "then": "read"}
+              ]
+            },
+            {
+              "id": "read",
+              "says": "I can’t. It hasn’t been posted, so it isn’t mine yet. You could ask Jun, though. At the Tea Balloon, down on Cirrus. Don’t say that I’m dying to know.",
+              "choices": [
+                {"says": "I won’t say that you’re dying to know.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jun",
+          "task": "Ask Jun at the Tea Balloon about the letter",
+          "do": "talk",
+          "who": "jun",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Kettle’s on. What’s the gossip?",
+              "choices": [
+                {"says": "It’s about a letter that you never sent to Posy.", "then": "letter"}
+              ]
+            },
+            {
+              "id": "letter",
+              "says": "Oh, no. That old thing? I was brand new here. I’d lost my job and my ship, and she gave me a teapot and said, “You look like somebody who’s good at tea.” So I wrote and told her what it meant. Then I read it the next morning, and it sounded so soppy.",
+              "choices": [
+                {"says": "It isn’t soppy if it’s true.", "then": "true"},
+                {"says": "What if she’d like to know?", "then": "true"}
+              ]
+            },
+            {
+              "id": "true",
+              "says": "I thought that I’d wait for a good moment. And then it was three years, and you can’t just hand somebody a three-year-old thank you. Can you? Ask Bea. She lives at Top Landing. She’ll say no, I expect.",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bea",
+          "task": "Ask Bea at Top Landing if it’s too late",
+          "do": "talk",
+          "who": "bea",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Too late? For a nice letter? Come here, dear, and look at this shelf. Six years of letters that I wrote to my boy, and I thought that none of them ever got there. Do you know what I was most sorry about?",
+              "choices": [
+                {"says": "What?", "then": "what"}
+              ]
+            },
+            {
+              "id": "what",
+              "says": "The things that I’d said to him before he left. Or hadn’t said. I’d always thought, I’ll tell him on Sunday. You tell Jun from me that there’s no such thing as a good moment. There’s only a moment. And the kettle’s always on.",
+              "choices": [
+                {"says": "I’ll tell her exactly that.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "posy",
+          "task": "Go back to Posy",
+          "do": "talk",
+          "who": "posy",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "She came up here herself! She marched in with a teapot, took her letter out of the box, and read it to me out loud, in front of the whole queue. I’ve got tears on forty stamps.",
+              "choices": [
+                {"says": "What did it say?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "That’s between me and my wall. I’ve framed it. Then an old man in the queue said, “Is there one in there for my sister?” And they all wanted theirs. We’ve only got nine left. They’re not posting them. They’re taking them round by hand.",
+              "choices": [
+                {"says": "Is there anybody that you haven’t told?", "then": "told"}
+              ]
+            },
+            {
+              "id": "told",
+              "says": "You, for a start. Thank you. There, that didn’t hurt. Take this. And if there’s a letter that you’ve been meaning to write, I’ve got a pen here that nobody’s using.",
+              "choices": [
+                {"says": "I’ll borrow the pen.", "leads": "end"},
+                {"says": "I’ll ring them instead.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "aeronauts", "by": 15}]}
+        }
+      ]
     }
   ]
 }

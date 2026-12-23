@@ -1,0 +1,241 @@
+{
+  "formatVersion": 1,
+  "id": "armistice",
+  "name": "Armistice",
+  "author": "Uniting Space",
+  "description": "Two fleets met here three hundred years ago, and hardly anybody went home. Nobody ever told the ships that it was over.",
+  "theme": "gothic",
+  "sky": {
+    "colour": "#33455a",
+    "glow": "#5a3a34",
+    "seed": 1918
+  },
+  "spawn": {
+    "position": [-76000, 4000, 30000],
+    "facing": "half-mast"
+  },
+  "star": {
+    "id": "white-flag",
+    "name": "White Flag",
+    "description": "A small, pale star. It has seen enough.",
+    "position": [0, 0, 0],
+    "radius": 8500,
+    "colour": "#f1ecdf"
+  },
+  "factions": [
+    {
+      "id": "half-masters",
+      "name": "The Half Masters",
+      "description": "They look after the dead ships, write down the names, and sell only the parts that nobody would miss.",
+      "colour": "#c9b98a",
+      "theme": "harbour",
+      "starts": 10,
+      "home": true,
+      "ships": "Half Master tug",
+      "rivals": ["blue-ensign", "red-ensign"]
+    },
+    {
+      "id": "blue-ensign",
+      "name": "The Blue Ensign",
+      "description": "What is left of one fleet: warships with nobody on board, still following orders from three hundred years ago.",
+      "colour": "#5b9bff",
+      "theme": "roman",
+      "starts": -55,
+      "home": true,
+      "ships": "Blue Ensign",
+      "rivals": ["red-ensign", "half-masters"]
+    },
+    {
+      "id": "red-ensign",
+      "name": "The Red Ensign",
+      "description": "What is left of the other fleet. Their orders are the same, with the colours swapped.",
+      "colour": "#ff5348",
+      "theme": "gothic",
+      "starts": -55,
+      "home": true,
+      "ships": "Red Ensign",
+      "rivals": ["blue-ensign", "half-masters"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "the-reason",
+      "name": "The Reason",
+      "description": "What they were fighting over. It is mostly gravel.",
+      "position": [44000, -2000, -52000],
+      "kind": "desert",
+      "radius": 6500,
+      "seed": 1914
+    },
+    {
+      "id": "quiet-street",
+      "name": "Quiet Street",
+      "description": "Everybody who lived here moved away before the battle, and left their lights on.",
+      "position": [-52000, 3000, -60000],
+      "kind": "terran",
+      "radius": 9000,
+      "seed": 301
+    }
+  ],
+  "stations": [
+    {
+      "id": "half-mast",
+      "name": "Half Mast",
+      "description": "It is built out of eleven warships from both sides, bolted together so that they had to stop arguing.",
+      "position": [-60000, 1000, 20000],
+      "faction": "half-masters",
+      "design": "gantry",
+      "sells": ["alloys", "scrap", "machinery"],
+      "wants": ["food", "medicine", "electronics", "relics"]
+    },
+    {
+      "id": "the-long-table",
+      "name": "The Long Table",
+      "description": "Where the peace was meant to be signed. The chairs are still out.",
+      "position": [22000, 3000, 68000],
+      "faction": "half-masters",
+      "design": "wheel",
+      "sells": ["electronics", "relics"],
+      "wants": ["food", "water", "alloys", "medicine"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-first-line",
+      "name": "The First Line",
+      "description": "The ships that went in at the front. The biggest is almost a kilometre long.",
+      "position": [-24000, 0, 38000],
+      "kind": "hulks",
+      "radius": 8000,
+      "count": 260,
+      "rockSize": [18, 120],
+      "colour": "#6d7682",
+      "seed": 11
+    },
+    {
+      "id": "the-second-line",
+      "name": "The Second Line",
+      "description": "They could see what had happened to the first line, and they went in anyway.",
+      "position": [52000, 2000, 16000],
+      "kind": "hulks",
+      "radius": 7500,
+      "count": 220,
+      "rockSize": [16, 95],
+      "colour": "#7c6a62",
+      "seed": 1918
+    },
+    {
+      "id": "the-stragglers",
+      "name": "The Stragglers",
+      "description": "These ones were nearly home.",
+      "position": [-16000, -3000, -46000],
+      "kind": "hulks",
+      "radius": 6500,
+      "count": 150,
+      "rockSize": [14, 80],
+      "colour": "#66706b",
+      "seed": 45
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "truce-door",
+      "name": "The Truce Door",
+      "description": "Both sides agreed not to shoot anybody near it. It is the only thing they ever agreed on.",
+      "position": [-92000, 3000, -14000],
+      "leadsTo": {"system": "the-quarrel", "wormhole": "neutral-door"}
+    },
+    {
+      "id": "broken-door",
+      "name": "The Broken Door",
+      "description": "It works. It just leads somewhere broken.",
+      "position": [92000, -5000, -30000],
+      "leadsTo": { "system": "the-pieces", "wormhole": "mended-door" }
+    },
+    {
+      "id": "unsigned-door",
+      "name": "The Unsigned Door",
+      "description": "The treaty says that it goes somewhere. Nobody has agreed where.",
+      "position": [-30000, 5000, 98000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [8500, 20000, -97500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-armistice" }
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-unsinkable",
+      "name": "The Unsinkable",
+      "description": "To be fair, it never sank.",
+      "position": [-24000, 9500, 30000],
+      "turned": 60,
+      "leaning": 18,
+      "cargo": ["alloys", "electronics", "relics"],
+      "credits": 4800,
+      "log": "Orders received: hold until relieved. We will hold until relieved."
+    },
+    {
+      "id": "fair-warning",
+      "name": "Fair Warning",
+      "description": "The flagship of the other side. Somebody has put flowers in one of the guns.",
+      "position": [58000, 11000, 12000],
+      "turned": -120,
+      "leaning": -12,
+      "cargo": ["alloys", "medicine", "relics"],
+      "credits": 5200,
+      "log": "Orders received: hold until relieved. Has anybody seen who we are meant to be relieved by?"
+    }
+  ],
+  "raiders": [
+    {
+      "id": "blue-watch",
+      "name": "Blue Ensign",
+      "faction": "blue-ensign",
+      "position": [-20000, 3000, 46000],
+      "count": 3
+    },
+    {
+      "id": "red-watch",
+      "name": "Red Ensign",
+      "faction": "red-ensign",
+      "position": [47000, 5000, 22000],
+      "count": 3
+    },
+    {
+      "id": "blue-stragglers",
+      "name": "Blue Ensign",
+      "faction": "blue-ensign",
+      "position": [-13000, 1000, -41000],
+      "count": 2
+    },
+    {
+      "id": "red-stragglers",
+      "name": "Red Ensign",
+      "faction": "red-ensign",
+      "position": [-20000, -1000, -52000],
+      "count": 2
+    }
+  ],
+  "secrets": [
+    {
+      "id": "lost-dance",
+      "name": "The Lost Dance Card",
+      "description": "A card for a dance on board, the night before the battle. Every dance was with somebody from the other fleet.",
+      "position": [14000, -16000, 30000],
+      "look": "chest",
+      "gives": {"credits": 2400, "goods": {"good": "relics", "count": 3}}
+    },
+    {
+      "id": "ships-cat",
+      "name": "The Ship's Cat",
+      "description": "A small brass statue of a cat. Both navies claimed that it was theirs.",
+      "position": [-40000, 16000, -22000],
+      "look": "statue",
+      "gives": {"credits": 3000}
+    }
+  ]
+}

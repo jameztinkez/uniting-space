@@ -143,6 +143,15 @@
       ]
     },
     {
+      "id": "greta-lotus",
+      "who": "greta",
+      "about": "The Lotus Door",
+      "nodes": [
+        { "id": "start", "says": "Have you seen the wormhole with the petals round it? That’s The Lotus Door. It goes to Vrindavan, right in the middle of everything, and there’s a door in there to every other place you’ve ever heard of.", "choices": [{ "says": "What’s it like?", "then": "like" }, { "says": "I’ll have a look." }] },
+        { "id": "like", "says": "I went for the kitchen, because it’s free. Then I saw the star. I forgot about lunch for two hours, and you know what I’m like about lunch.", "choices": [{ "says": "Then it must be good." }] }
+      ]
+    },
+    {
       "id": "greta-crane",
       "who": "greta",
       "about": "Working the crane",
@@ -247,6 +256,28 @@
           "id": "bread",
           "says": "On Concord Station, on the second level. It's still open. I go there every year on my birthday and have what he had.",
           "choices": [{"says": "I'll have to try it."}]
+        }
+      ]
+    },
+    {
+      "id": "nub-lions",
+      "who": "nub",
+      "about": "The door that purrs",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Been through The Lion's Door yet? It's not far from here, and it's a good first trip. Nobody in there wants to eat you.",
+          "choices": [
+            {"says": "Are there really lions?", "then": "lions"},
+            {"says": "I'll go and have a look."}
+          ]
+        },
+        {
+          "id": "lions",
+          "says": "Dozens. They're lovely. Say hello to the little one, and bow if you can. He's the king.",
+          "choices": [
+            {"says": "I'll work on my bow."}
+          ]
         }
       ]
     }
@@ -520,6 +551,111 @@
               "choices": [{"says": "Thank you, Ines.", "leads": "end"}, {"says": "I'll use them well.", "leads": "end"}]
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "the-wrong-map",
+      "name": "The Wrong Map",
+      "description": "Nub has sold somebody a map with a mistake in it, and it isn’t one of his interesting ones.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Nub at Concord Station",
+          "do": "talk",
+          "who": "nub",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Can I tell you something, and you won’t tell Odile? I sold a man a map last week, and it was wrong. Not interesting wrong. Just wrong. I drew the safe way past Rime, and I drew it straight through the ice.",
+              "choices": [
+                {"says": "Is he all right?", "then": "hurt"},
+                {"says": "Have you told him?", "then": "told"}
+              ]
+            },
+            {
+              "id": "hurt",
+              "says": "He’s got a hole in his ship. Now he’s sitting at Tarn Refinery, telling everybody that he’s a terrible pilot. He isn’t. He did exactly what my map said.",
+              "choices": [
+                {"says": "Then you’ve got to tell him.", "then": "told"}
+              ]
+            },
+            {
+              "id": "told",
+              "says": "I know. I keep putting my coat on, and then I take it off again. He’ll think that I’m a fraud. Would you go and scan Rime, so that I know where the ice really is? Then see how cross he is. Bram’s looking after him.",
+              "choices": [
+                {"says": "All right. But then you’re telling him.", "leads": "next"},
+                {"says": "I’ll go and look.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "look",
+          "task": "Scan Rime from close by, to see where the ice really is",
+          "do": "ping",
+          "to": "rime"
+        },
+        {
+          "id": "bram",
+          "task": "Ask Bram at Tarn Refinery about the pilot",
+          "do": "talk",
+          "who": "bram",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The one with the hole in his ship? He went home this morning. He says he’s giving up flying, because he can’t even follow a map. I haven’t seen anybody that sad since the pump broke.",
+              "choices": [
+                {"says": "It was the map that was wrong. Not him.", "then": "wrong"}
+              ]
+            },
+            {
+              "id": "wrong",
+              "says": "Was it? Oh, he’ll want to hear that. It had better come from whoever drew it, though. If I say it, I’m only being nice.",
+              "choices": [
+                {"says": "I’ll tell Nub.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "own",
+          "task": "Go back to Nub",
+          "do": "talk",
+          "who": "nub",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You were ages. How cross is he? Is it shouting cross, or quiet cross?",
+              "choices": [
+                {"says": "He isn’t cross. He thinks it was his fault.", "then": "fault"}
+              ]
+            },
+            {
+              "id": "fault",
+              "says": "His fault? Oh, no. That’s much worse. I’ve been sitting here worrying about what he thinks of me, and all this time he’s been thinking it about himself.",
+              "choices": [
+                {"says": "So ring him up.", "then": "ring"},
+                {"says": "It’s only three words, Nub.", "then": "ring"}
+              ]
+            },
+            {
+              "id": "ring",
+              "says": "Right. Coat’s off. I’m doing it. Hello? It’s Nub, from the maps. I got it wrong. You didn’t. Yes. Yes, I know. Oh! He’s laughing. He says that nobody’s ever rung him up to say that before. He wants to buy another map.",
+              "choices": [
+                {"says": "A right one, this time?", "then": "right"}
+              ]
+            },
+            {
+              "id": "right",
+              "says": "A right one. And I’m going to write on it, “If this is wrong, it’s my fault, so ring me.” I might put that on all of them. Here, this is for your trouble. I’ve felt sick for a week, and all it took was one phone call.",
+              "choices": [
+                {"says": "Well done, Nub.", "leads": "end"},
+                {"says": "It’s always the coat that’s the hard bit.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 1800, "standing": [{"faction": "concord-league", "by": 10}]}
         }
       ]
     }

@@ -1,0 +1,363 @@
+{
+  "formatVersion": 1,
+  "system": "the-pieces",
+  "theme": "A town that broke into pieces is still one town, if it wants to be.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "councillor-plum",
+      "name": "Councillor Plum",
+      "role": "Runs the council, from a window seat",
+      "station": "new-middle"
+    },
+    {
+      "id": "hattie",
+      "name": "Hattie Rook",
+      "role": "Winds the clock at Clockside",
+      "station": "clockside"
+    },
+    {
+      "id": "jonah",
+      "name": "Jonah Rook",
+      "role": "Rings the bell at Bellside",
+      "station": "bellside"
+    },
+    {
+      "id": "gerald",
+      "name": "Gerald",
+      "role": "Does not want to talk about it",
+      "station": "new-middle"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "plum-hearth",
+      "who": "councillor-plum",
+      "about": "What happened to Hearth",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The world broke. It was a Wednesday. Nobody was hurt, thank goodness, but a lot of people were very surprised.",
+          "choices": [
+            {"says": "Why did it break?", "then": "why"},
+            {"says": "Why didn't you all leave?", "then": "leave"}
+          ]
+        },
+        {
+          "id": "why",
+          "says": "There was a lever. That's all the council is prepared to say about it.",
+          "choices": [
+            {"says": "I see."}
+          ]
+        },
+        {
+          "id": "leave",
+          "says": "And go where? My house is here. It's just that my kitchen is now eleven kilometres from my living room.",
+          "choices": [
+            {"says": "That's a long way to carry a cup of tea."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gerald-lever",
+      "who": "gerald",
+      "about": "Nothing in particular",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I'm just sitting here. I'm not doing anything. Did Plum send you?",
+          "choices": [
+            {"says": "No. Are you all right?", "then": "right"},
+            {"says": "Is this about a lever?", "then": "lever"}
+          ]
+        },
+        {
+          "id": "right",
+          "says": "Nobody's asked me that since it happened. Yes. Mostly. Thank you.",
+          "choices": [
+            {"says": "Take care, Gerald."}
+          ]
+        },
+        {
+          "id": "lever",
+          "says": "It said do not pull. It didn't say why. If somebody had just written down why, we'd all still have a planet.",
+          "choices": [
+            {"says": "That's fair, actually."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hattie-flying",
+      "who": "hattie",
+      "about": "Flying through the gaps",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The gaps are wide enough, so don't worry. The autopilot can do it. What you don't want is to get too near the core, because it'll take the paint off you.",
+          "choices": [
+            {"says": "Do people really live in the gaps?", "then": "live"},
+            {"says": "Thanks for the tip."}
+          ]
+        },
+        {
+          "id": "live",
+          "says": "We hung the town where the high street used to be. It didn't feel right to put it anywhere else.",
+          "choices": [
+            {"says": "It's a good spot."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "four-minutes",
+      "name": "Four Minutes",
+      "description": "The clock is on one piece of the world, and the bell is on another. They have not agreed for twenty years.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Councillor Plum about the bell",
+          "do": "talk",
+          "who": "councillor-plum",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Listen. Can you hear that? That's the bell at Bellside, ringing for twelve o'clock. It's twenty past two.",
+              "choices": [
+                {"says": "Can't they see the clock?", "then": "see"}
+              ]
+            },
+            {
+              "id": "see",
+              "says": "The clock's at Clockside. The bell used to be in the same tower. Then the tower came apart, and so did the two people who looked after it. They're brother and sister, and they haven't spoken since. Would you talk to them? I'd like to have my lunch at lunchtime.",
+              "choices": [
+                {"says": "I'll start with Clockside.", "leads": "next"},
+                {"says": "Not today, sorry."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hattie",
+          "task": "Talk to Hattie Rook at Clockside",
+          "do": "talk",
+          "who": "hattie",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Jonah? He could have called me. It's been twenty years. I wind this clock every single day, and he rings that bell whenever he likes.",
+              "choices": [
+                {"says": "Maybe he can't see the clock.", "then": "see"},
+                {"says": "Do you miss him?", "then": "miss"}
+              ]
+            },
+            {
+              "id": "see",
+              "says": "Well, no. He can't. There's a piece of world in the way. I suppose I hadn't thought of it like that. If we had a cable between us, the clock could ring the bell itself. I'd need some electronics to make one.",
+              "choices": [
+                {"says": "I'll find you some.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "miss",
+              "says": "I had a whole joke saved up for him, from the day it happened. I still haven't told it to anybody. If we had a cable between us, I could ring him up. I'd need some electronics to make one.",
+              "choices": [
+                {"says": "I'll find you some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "parts",
+          "task": "Bring 4 electronics to Hattie Rook",
+          "do": "bring",
+          "who": "hattie",
+          "good": "electronics",
+          "count": 4,
+          "reward": {"credits": 1200}
+        },
+        {
+          "id": "cable",
+          "task": "Shoot down three Chisel Boys, so that nobody steals the cable",
+          "do": "defeat",
+          "count": 3,
+          "faction": "chisel-boys"
+        },
+        {
+          "id": "jonah",
+          "task": "Take the end of the cable to Jonah Rook at Bellside",
+          "do": "talk",
+          "who": "jonah",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "What's this? A wire? From Hattie? She hasn't said a word to me since the day the tower split.",
+              "choices": [
+                {"says": "She thinks that you never called.", "then": "called"}
+              ]
+            },
+            {
+              "id": "called",
+              "says": "I rang the bell! Every day! I thought she'd hear it, and she'd know that I was all right. I didn't know what time it was, so I just rang it when I missed her.",
+              "choices": [
+                {"says": "I think you should tell her that.", "then": "tell"}
+              ]
+            },
+            {
+              "id": "tell",
+              "says": "You're right. Is it on? Hattie? It's me. Yes. Yes, I know what time it is now, you've just told me.",
+              "choices": [
+                {"says": "I'll leave you two to talk.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "plum",
+          "task": "Go back to Councillor Plum at New Middle",
+          "do": "talk",
+          "who": "councillor-plum",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Shh. Wait. There. Twelve o'clock, at twelve o'clock. Do you know, I'd forgotten what it was for? It used to mean that everybody should come home for their dinner.",
+              "choices": [
+                {"says": "Will they?", "then": "will"}
+              ]
+            },
+            {
+              "id": "will",
+              "says": "Look out of the window. That's every bus we've got. Here, take this. It won't fix anything, but we've all got one.",
+              "choices": [
+                {"says": "Enjoy your lunch.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 4300, "standing": [{"faction": "the-borough", "by": 25}], "finery": "plaster"}
+        }
+      ]
+    },
+    {
+      "id": "do-not-pull",
+      "name": "Do Not Pull",
+      "description": "Everybody goes quiet when Gerald comes into a room. He thinks that he knows why.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Gerald at New Middle",
+          "do": "talk",
+          "who": "gerald",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You might as well know. It was me. I pulled it. They all know, and nobody’s ever said so. They just go quiet when I come in, and somebody passes me a biscuit.",
+              "choices": [
+                {"says": "Were you trying to break it?", "then": "break"}
+              ]
+            },
+            {
+              "id": "break",
+              "says": "No! I thought that it was for the lights. But I broke a planet. You can’t say sorry for a planet. I’ve tried to work out how you’d start. So I sit here, where I can’t touch anything.",
+              "choices": [
+                {"says": "For how long?", "then": "long"}
+              ]
+            },
+            {
+              "id": "long",
+              "says": "Until it feels better, I suppose. It’s been twenty years, and it hasn’t started yet. I do wish that somebody would shout at me. Then it’d be over.",
+              "choices": [
+                {"says": "I’m going to talk to Councillor Plum.", "leads": "next"},
+                {"says": "Has anybody told you that they’re angry?", "then": "angry"}
+              ]
+            },
+            {
+              "id": "angry",
+              "says": "No. That’s how I know that it’s really bad.",
+              "choices": [
+                {"says": "I’m going to talk to Councillor Plum.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "plum",
+          "task": "Talk to Councillor Plum about Gerald",
+          "do": "talk",
+          "who": "councillor-plum",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Gerald? Yes. Well. We all know who it was. The council took a vote. We decided that nobody would ever mention it. It was meant to be kind.",
+              "choices": [
+                {"says": "He thinks that you’re all furious.", "then": "furious"}
+              ]
+            },
+            {
+              "id": "furious",
+              "says": "Furious? With Gerald? Oh, good grief. For twenty years? We thought that he didn’t want to talk about it!",
+              "choices": [
+                {"says": "Who put the sign up?", "then": "sign"}
+              ]
+            },
+            {
+              "id": "sign",
+              "says": "I beg your pardon?",
+              "choices": [
+                {"says": "It said “do not pull”. It didn’t say why.", "then": "why"}
+              ]
+            },
+            {
+              "id": "why",
+              "says": "... It was me. I painted it. It was meant to say, “Do not pull, or the planet will come apart.” I ran out of paint, and I thought, I’ll finish it on Thursday. I’ve never told a soul. I’ve been waiting for twenty years for somebody to ask. Would you fetch me some scrap wood? I’ve got something to put right.",
+              "choices": [
+                {"says": "I’ll bring some scrap.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scrap",
+          "task": "Take 4 scrap to Councillor Plum",
+          "do": "bring",
+          "who": "councillor-plum",
+          "good": "scrap",
+          "count": 4
+        },
+        {
+          "id": "gerald",
+          "task": "Go and see Gerald",
+          "do": "talk",
+          "who": "gerald",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "She came and sat down next to me. Plum did. She told me about the paint. I’ve never seen anybody look so relieved. I said, “It was only a sign.” She said, “It was only a lever.”",
+              "choices": [
+                {"says": "What happened then?", "then": "then"}
+              ]
+            },
+            {
+              "id": "then",
+              "says": "We laughed. We laughed until somebody came to see what was wrong. Then I said that I was sorry, and I said it to everybody, one at a time. It took all week. Do you know what most of them said? They said that they’d nearly pulled it too.",
+              "choices": [
+                {"says": "Do you feel better?", "then": "better"}
+              ]
+            },
+            {
+              "id": "better",
+              "says": "I do. It’s still true. I did break it. But I’m not only the person who broke it. I’m quite good at hanging doors, as well. I’d forgotten. We’ve put up a new sign, and it’s two metres long. It’s got all of the why on it. This is for you. And have a biscuit. They’re just biscuits now.",
+              "choices": [
+                {"says": "I’ll have two.", "leads": "end"},
+                {"says": "Go and hang some doors, Gerald.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "the-borough", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

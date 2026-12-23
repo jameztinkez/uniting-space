@@ -1,0 +1,215 @@
+{
+  "formatVersion": 1,
+  "id": "the-deep-end",
+  "name": "The Deep End",
+  "author": "Uniting Space",
+  "description": "A ball of water the size of a small moon, with no planet to keep it in. Nobody has found the plug.",
+  "theme": "harbour",
+  "sky": {
+    "colour": "#1f5f8a",
+    "glow": "#3aa9a0",
+    "seed": 808
+  },
+  "spawn": {
+    "position": [-44000, 6000, -30000],
+    "facing": "the-pool"
+  },
+  "star": {
+    "id": "sunlounger",
+    "name": "Sunlounger",
+    "description": "It is warm, it is yellow, and somebody has left a towel on it.",
+    "position": [-62000, 18000, 36000],
+    "radius": 5000,
+    "colour": "#ffe2a0"
+  },
+  "factions": [
+    {
+      "id": "the-lifeguards",
+      "name": "The Lifeguards",
+      "description": "They look after the water and everybody in it. They have a whistle each, and they are not afraid to use it.",
+      "colour": "#ffcf3f",
+      "theme": "harbour",
+      "starts": 12,
+      "home": true,
+      "ships": "Lifeguard",
+      "rivals": ["the-cannonballs"]
+    },
+    {
+      "id": "the-cannonballs",
+      "name": "The Cannonballs",
+      "description": "They jump in without looking, and they land on people. It says “no bombing” on every wall.",
+      "colour": "#ff5d3f",
+      "starts": -70,
+      "home": true,
+      "ships": "Cannonball",
+      "rivals": ["the-lifeguards"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "verruca",
+      "name": "Verruca",
+      "description": "It is small and hard, and nobody wants to talk about it.",
+      "position": [64000, -9000, -58000],
+      "kind": "desert",
+      "radius": 5200,
+      "seed": 414
+    }
+  ],
+  "clouds": [
+    {
+      "id": "the-pool",
+      "name": "The Pool",
+      "description": "It is four times deeper than any sea on any planet. The middle is called the bottom, because somebody has to call it something.",
+      "position": [0, 0, 0],
+      "made": "water",
+      "radius": 24000,
+      "colour": "#2fa8c9",
+      "seed": 5,
+      "whales": 4
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-shallow-end",
+      "name": "The Shallow End",
+      "description": "It floats just above the water. Please use the footbath before you come in.",
+      "position": [-27500, 4000, -9000],
+      "faction": "the-lifeguards",
+      "design": "wheel",
+      "turned": 70,
+      "sells": ["water", "food", "medicine"],
+      "wants": ["machinery", "electronics"]
+    },
+    {
+      "id": "rock-bottom",
+      "name": "Rock Bottom",
+      "description": "There is no rock, and it is not the bottom. Everybody who lives here is very cheerful.",
+      "position": [1500, -1500, 1000],
+      "faction": "the-lifeguards",
+      "design": "lighthouse",
+      "turned": 200,
+      "sells": ["relics", "silicates"],
+      "wants": ["food", "helium", "alloys"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-weeds",
+      "name": "The Weeds",
+      "description": "Green lumps, all grown over. Something with a light lives in here. Do not go towards the light.",
+      "position": [7000, 3500, -6500],
+      "radius": 3400,
+      "count": 240,
+      "rockSize": [14, 95],
+      "yields": ["water", "silicates", "relics"],
+      "colour": "#3f7d4c",
+      "seed": 12
+    },
+    {
+      "id": "lost-goggles",
+      "name": "Lost Goggles",
+      "description": "Everything that was ever dropped in the water comes out here in the end.",
+      "position": [24000, 8000, 54000],
+      "radius": 4600,
+      "count": 260,
+      "rockSize": [10, 90],
+      "yields": ["scrap", "electronics", "iron"],
+      "colour": "#93a5a8",
+      "seed": 66
+    }
+  ],
+  "worms": [
+    {
+      "id": "old-tickler",
+      "name": "Old Tickler",
+      "field": "the-weeds",
+      "look": "eel",
+      "cargo": ["relics", "crystals", "relics"],
+      "credits": 2600
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "belly-flop",
+      "name": "The Belly Flop",
+      "description": "It came in at warp speed, for a bet. It won the bet.",
+      "position": [-9000, 5200, 6200],
+      "log": "He said that he would hold my drink. That was nine years ago. I expect it has gone warm.",
+      "credits": 1900,
+      "cargo": ["machinery", "relics"],
+      "turned": 35
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "the-steps",
+      "name": "The Steps",
+      "description": "Go in slowly, one step at a time. It is always colder than you think.",
+      "position": [-88000, 3000, -44000],
+      "leadsTo": {"system": "second-glance", "wormhole": "tother-side"}
+    },
+    {
+      "id": "the-plughole",
+      "name": "The Plughole",
+      "description": "It goes round and round. In the other half of the galaxy, it goes round the other way.",
+      "position": [6000, -7600, 5200],
+      "leadsTo": {"system": "lantern-reach", "wormhole": "puddle-door"}
+    },
+    {
+      "id": "fire-exit",
+      "name": "Fire Exit",
+      "description": "It is hard to see why they need one.",
+      "position": [88000, 6000, 30000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-131500, 38000, 105500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-deep-end" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "bombers",
+      "name": "Cannonball",
+      "faction": "the-cannonballs",
+      "position": [-30000, 16000, -52000],
+      "count": 2
+    },
+    {
+      "id": "divers",
+      "name": "Cannonball",
+      "faction": "the-cannonballs",
+      "position": [44000, -6000, 14000],
+      "count": 3
+    },
+    {
+      "id": "on-duty",
+      "name": "Lifeguard",
+      "faction": "the-lifeguards",
+      "position": [-36000, 9000, -6000],
+      "count": 2,
+      "route": [[-36000, 9000, -6000], [-30000, -9000, -26000], [-42000, 2000, -20000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "a-duck",
+      "name": "The Duck",
+      "description": "It is a rubber duck, and it is the size of a house. It looks as though it has been waiting for you.",
+      "position": [-3000, 14500, -11000],
+      "look": "duck",
+      "gives": {"credits": 2500}
+    },
+    {
+      "id": "locker-forty",
+      "name": "Locker Forty",
+      "description": "It has somebody’s clothes in it. They must have gone home without them.",
+      "position": [38000, 20000, -32000],
+      "look": "chest",
+      "gives": {"credits": 1500, "goods": {"good": "medicine", "count": 4}}
+    }
+  ]
+}

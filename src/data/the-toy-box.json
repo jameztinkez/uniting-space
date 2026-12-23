@@ -1,0 +1,228 @@
+{
+  "formatVersion": 1,
+  "id": "the-toy-box",
+  "name": "The Toy Box",
+  "author": "Uniting Space",
+  "description": "Everything here is made of wood, tin or string, and a lot of it is the size of a planet. Nobody remembers who it belongs to.",
+  "theme": "toy",
+  "sky": {
+    "colour": "#5a4a86",
+    "glow": "#c0785a",
+    "seed": 5
+  },
+  "spawn": {
+    "position": [-58000, 5000, -52000],
+    "facing": "the-toy-shop"
+  },
+  "star": {
+    "id": "tick",
+    "name": "Tick",
+    "description": "A clockwork sun. If you cut your engine and listen, you can hear it.",
+    "position": [0, 0, 0],
+    "radius": 8500,
+    "colour": "#ffcf5e",
+    "look": "clockwork"
+  },
+  "factions": [
+    {
+      "id": "tin-regiment",
+      "name": "The Tin Regiment",
+      "description": "Wooden aeroplanes flown by soldiers three inches high. They are very brave, and they salute a lot.",
+      "colour": "#d8372c",
+      "theme": "toy",
+      "starts": 15,
+      "home": true,
+      "ships": "Tin pilot",
+      "rivals": ["loose-screws"]
+    },
+    {
+      "id": "loose-screws",
+      "name": "The Loose Screws",
+      "description": "Toys that were put together wrong, or taken apart too often. They would like everybody else to see how it feels.",
+      "colour": "#8a5cff",
+      "theme": "toy",
+      "starts": -70,
+      "home": true,
+      "ships": "Loose Screw",
+      "rivals": ["tin-regiment"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "skittle",
+      "name": "Bowling Ball",
+      "description": "A painted wooden ball, sixteen kilometres across. There is a train set round it, because there was room.",
+      "position": [-34000, 0, 38000],
+      "kind": "terran",
+      "radius": 8000,
+      "seed": 3,
+      "skin": "wood"
+    },
+    {
+      "id": "brick",
+      "name": "The Big Brick",
+      "description": "A building brick. Nobody has ever found the rest of the set, and everybody is a little worried about it.",
+      "position": [58000, 2000, 26000],
+      "kind": "terran",
+      "radius": 9500,
+      "seed": 8,
+      "shape": "cube",
+      "skin": "wood"
+    },
+    {
+      "id": "marble",
+      "name": "The Lost Marble",
+      "description": "It rolled under something, a very long time ago. This is the something.",
+      "position": [38000, -4000, -66000],
+      "kind": "gas",
+      "radius": 11000,
+      "seed": 77
+    }
+  ],
+  "trains": [
+    {
+      "id": "the-slow-train",
+      "name": "The Slow Train",
+      "description": "It goes round and round, and it is always on time. If you fly along with it, the driver throws you a parcel.",
+      "position": [-34000, 0, 38000],
+      "radius": 12500,
+      "tilt": 14,
+      "trucks": 8,
+      "cargo": ["food", "machinery", "crystals", "medicine"]
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-toy-shop",
+      "name": "The Toy Shop",
+      "description": "Open all hours. The jack-in-the-box is the manager.",
+      "position": [-40000, 2000, -34000],
+      "faction": "tin-regiment",
+      "design": "toybox",
+      "turned": 200,
+      "sells": ["machinery", "food", "scrap"],
+      "wants": ["alloys", "electronics", "crystals"]
+    },
+    {
+      "id": "the-mending-table",
+      "name": "The Mending Table",
+      "description": "If something has come off, they will put it back on. They do not always ask where it came from.",
+      "position": [64000, 4000, -18000],
+      "faction": "tin-regiment",
+      "design": "toybox",
+      "turned": 310,
+      "sells": ["alloys", "silicates"],
+      "wants": ["scrap", "titanium", "food", "relics"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "under-the-bed",
+      "name": "Under the Bed",
+      "description": "Marbles, buttons, crumbs and fluff. Something made of tin lives here, and it is easily startled.",
+      "position": [-14000, -3000, -78000],
+      "radius": 6500,
+      "count": 420,
+      "rockSize": [14, 130],
+      "yields": ["scrap", "crystals", "silicates", "relics"],
+      "colour": "#a8864e",
+      "seed": 12
+    }
+  ],
+  "worms": [
+    {
+      "id": "wriggles",
+      "name": "Wriggles",
+      "field": "under-the-bed",
+      "look": "windup",
+      "cargo": ["machinery", "crystals", "relics"],
+      "credits": 4200
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "duck-door",
+      "name": "The Duck Door",
+      "description": "There is a duck painted on the other side as well.",
+      "position": [-94000, 0, -20000],
+      "leadsTo": {"system": "welcome-home", "wormhole": "nursery-door"}
+    },
+    {
+      "id": "cat-flap",
+      "name": "The Cat Flap",
+      "description": "It swings both ways. Mind your tail.",
+      "position": [30000, 4000, 94000],
+      "leadsTo": {"system": "the-menagerie", "wormhole": "petting-door"}
+    },
+    {
+      "id": "spare-lid",
+      "name": "The Spare Lid",
+      "description": "It came in the box, and it does not fit anything. Do not throw it away.",
+      "position": [96000, 2000, 40000]
+    },
+    {
+      "id": "under-the-sofa",
+      "name": "Under the Sofa",
+      "description": "This is where all the balls go. You can hear a crowd, if you put your ear to it.",
+      "position": [-60000, -26000, 72000],
+      "hidden": true,
+      "leadsTo": { "system": "stadium", "wormhole": "players-tunnel" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, 20000, 94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-toy-box" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "screws-one",
+      "name": "Loose Screw",
+      "faction": "loose-screws",
+      "position": [30000, 4000, 48000],
+      "count": 3
+    },
+    {
+      "id": "screws-two",
+      "name": "Loose Screw",
+      "faction": "loose-screws",
+      "position": [-70000, 3000, 4000],
+      "count": 3
+    },
+    {
+      "id": "screws-three",
+      "name": "Loose Screw",
+      "faction": "loose-screws",
+      "position": [70000, -2000, -50000],
+      "count": 2
+    },
+    {
+      "id": "tin-patrol",
+      "name": "Tin pilot",
+      "faction": "tin-regiment",
+      "position": [-24000, 11000, -32000],
+      "count": 3,
+      "route": [[-24000, 11000, -32000], [14000, 15000, -42000], [46000, 15000, -32000], [12000, 22000, -32000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "odd-sock",
+      "name": "An Odd Sock",
+      "description": "It is four hundred metres long. The other one is not here. The other one is never here.",
+      "position": [14000, 30000, -20000],
+      "look": "pod",
+      "gives": {"credits": 1800}
+    },
+    {
+      "id": "the-instructions",
+      "name": "The Instructions",
+      "description": "A folded sheet of paper. Step one says: “Give it to somebody who will play with it.” There is no step two.",
+      "position": [90000, -20000, 60000],
+      "look": "chest",
+      "gives": {"credits": 2600, "goods": {"good": "relics", "count": 3}}
+    }
+  ]
+}

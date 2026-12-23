@@ -1,6 +1,7 @@
 import {
   type Vec3, add, angleBetween, approach, closestToOrigin, distance, length, normalize, rotate, scale, sub, turnTowards, vec,
 } from './math';
+import { bubbleAt } from './bubble';
 import { breakCloak, raisedShield, weaponsBlocked } from './gear';
 import { BOUNTY } from './market';
 import type { Beast } from './beasts';
@@ -9,10 +10,11 @@ import { WORM, type Worm, driveOffWorm } from './worms';
 import { exposed } from './fortress';
 import { type Gun, destroyGun } from './guns';
 import { CORE_CAGE, MAST } from './hulls';
-import type { Raider } from './raiders';
+import { type Raider, shatter } from './raiders';
 import { GUN_SHOT_OFF, KILLED, PROVOKED, factionOf, isAgainst, isOutlaw, wrong } from './factions';
 import { type Controls, type ShipStats, coastDown, forwardOf } from './ship';
 import { dropCrates } from './salvage';
+import { tally } from './duel';
 import { insideSolid } from './solids';
 import type { World, WorldEvent } from './world';
 
@@ -195,7 +197,8 @@ const fireTorpedo = (world: World, aim: Vec3 | null, events: WorldEvent[]): void
 };
 
 export const stepShots = (world: World, dt: number, events: WorldEvent[]): void => {
-  const hostile = targets(world);
+  // Nobody can shoot their own companions, or the other pilot in a duel.
+  const hostile = targets(world).filter((t) => t.kind !== 'raider' || t.role === null || t.role === 'foe');
   world.bolts = world.bolts.filter((bolt) => {
     if (bolt.homing?.alive) {
       const speed = length(bolt.own);
@@ -203,6 +206,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
       bolt.own = scale(normalize(way), speed);
     }
     moveShot(world, bolt, dt);
+    if (fizzles(world, bolt, events)) return false;
     // Guns sit so close to a hull that a shot can pass through one and into the plating in a single step.
     if (bolt.duel) {
       const { by, at } = bolt.duel;
@@ -219,7 +223,8 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     if (bolt.life <= 0 || insideSolid(world, bolt.position)) return false;
     if (bolt.from === 'raider') {
-      if (world.relaunchIn > 0 || world.swallowedBy || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
+      // Light from a reflection goes straight through.
+      if (bolt.damage === 0 || world.relaunchIn > 0 || world.swallowedBy || !strikes(bolt, world.ship, PLAYER_HIT_RADIUS)) return true;
       damagePlayer(world, bolt.damage, events);
       return false;
     }
@@ -236,6 +241,7 @@ export const stepShots = (world: World, dt: number, events: WorldEvent[]): void 
     }
     torpedo.own = scale(heading, approach(length(torpedo.own), stats.speed, 0.7, dt));
     moveShot(world, torpedo, dt);
+    if (fizzles(world, torpedo, events)) return false;
     const target = hostile.find((t) => t.alive && lands(torpedo, t, Math.max(TORPEDO_HIT_RADIUS, hitRadius(t))));
     if (!target && torpedo.life > 0 && !insideSolid(world, torpedo.position)) return true;
     events.push({ type: 'explosion', position: torpedo.position, velocity: target?.velocity ?? torpedo.carry, size: 45 });
@@ -252,6 +258,13 @@ const moveShot = (world: World, shot: Shot, dt: number): void => {
   shot.previousPosition = shot.position;
   shot.position = add(shot.position, scale(add(shot.carry, shot.own), dt));
   shot.life -= dt;
+};
+
+/** Nothing fired gets into the bubble round a wormhole. */
+const fizzles = (world: World, shot: Shot, events: WorldEvent[]): boolean => {
+  if (!bubbleAt(world, shot.position)) return false;
+  events.push({ type: 'fizzled', position: shot.position });
+  return true;
 };
 
 /** Checks the whole path of the last step, so fast shots cannot jump through a target. */
@@ -277,11 +290,15 @@ export const absorb = (defences: Defences, damage: number): 'shield' | 'hull' =>
 };
 
 const hurtInDuel = (world: World, target: Raider, by: Raider, damage: number, events: WorldEvent[]): void => {
+  if (target.image) return shatter(target, events);
+  if (damage === 0) return;
   const layer = absorb(target.defences, damage);
   events.push({ type: 'hit', layer, onPlayer: false, position: target.position, velocity: target.velocity });
-  // Being shot at takes its mind off the player.
-  target.foe = by;
-  target.mode = 'patrol';
+  // Being shot at takes its mind off the player. In a duel, companions finish what they started, and leave the other pilot alone.
+  if (!target.role || (!target.foe?.alive && by.role !== 'rival')) {
+    target.foe = by;
+    target.mode = 'patrol';
+  }
   if (target.defences.hull <= 0) destroyRaider(world, target, events, false);
 };
 
@@ -300,10 +317,12 @@ const provoke = (world: World, target: Target, damage: number, events: WorldEven
 };
 
 export const damageTarget = (world: World, target: Target, damage: number, events: WorldEvent[]): void => {
+  if (target.kind === 'raider' && target.image) return shatter(target, events);
   const layer = absorb(target.defences, damage);
   provoke(world, target, damage, events);
   if (target.kind === 'raider' && isAgainst(world, target)) {
     target.mode = 'attack';
+    target.leaving = false;
     target.foe = null;
   }
   // A beast is so large that the spark has to be on the near side of it.
@@ -322,6 +341,11 @@ export const damageTarget = (world: World, target: Target, damage: number, event
 /** However it happened, the bounty is the player's, unless another ship did it. Nobody pays for the death of honest folk. */
 export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[], byPlayer = true): void => {
   raider.alive = false;
+  if (raider.role) {
+    if (world.duel?.rival) events.push({ type: 'duel', phase: 'down', rival: world.duel.rival, ...tally(world), ours: raider.role === 'companion' });
+    events.push({ type: 'explosion', position: raider.position, velocity: raider.velocity, size: 60 });
+    return;
+  }
   const faction = factionOf(world, raider.faction);
   const bounty = isOutlaw(faction) ? BOUNTY : 0;
   if (byPlayer) world.pilot.credits += bounty;
@@ -333,6 +357,7 @@ export const destroyRaider = (world: World, raider: Raider, events: WorldEvent[]
 
 export const damagePlayer = (world: World, damage: number, events: WorldEvent[]): void => {
   const { ship } = world;
+  if (world.bubble) return;
   breakCloak(world, events);
   if (raisedShield(world)) {
     events.push({ type: 'hit', layer: 'shield', onPlayer: true, position: ship.position, velocity: ship.velocity });

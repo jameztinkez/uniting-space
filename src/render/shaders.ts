@@ -45,6 +45,7 @@ uniform vec3 colour;
 uniform float planetRadius;
 uniform float airRadius;
 uniform float glows;
+uniform float light;
 #include<logDepthDeclaration>
 void main() {
   vec3 ray = normalize(vWorld - eye);
@@ -57,7 +58,7 @@ void main() {
   float air = passing > planetRadius ? outside * outside : inside * 0.75;
   float day = smoothstep(-0.25, 0.55, dot(normalize(vWorld - centre), sunDirection));
   day = max(day, glows);
-  gl_FragColor = vec4(colour * air * day, 1.0);
+  gl_FragColor = vec4(colour * air * day * light, 1.0);
   #include<logDepthFragment>
 }`;
 
@@ -303,6 +304,92 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
+// The surface of a sea with no planet under it, from above and from below.
+const WATER = `
+precision highp float;
+varying vec3 vWorld;
+varying vec2 vUV;
+uniform vec3 eye;
+uniform vec3 centre;
+uniform vec3 sunDirection;
+uniform vec3 colour;
+uniform vec3 haze;
+uniform float radius;
+uniform float murk;
+uniform float time;
+uniform float within;
+uniform sampler2D noiseMap;
+#include<logDepthDeclaration>
+${NOISE}float swell(vec3 p) {
+  return noise(p + time * 0.05) * 0.6 + noise(p * 2.9 - time * 0.09) * 0.28 + noise(p * 7.3 + time * 0.16) * 0.12;
+}
+void main() {
+  vec3 normal = normalize(vWorld - centre);
+  vec3 ray = vWorld - eye;
+  float range = length(ray);
+  ray /= range;
+  // Waves look the same size however big the sea is, and fade out before they get too fine to draw.
+  float near = exp(-range / 9000.0);
+  vec3 p = normal * radius / 1500.0;
+  float e = 0.06;
+  vec3 side = normalize(cross(normal, abs(normal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 other = cross(normal, side);
+  float here = swell(p);
+  vec3 slope = side * (swell(p + side * e) - here) + other * (swell(p + other * e) - here);
+  vec3 wave = normalize(normal - slope * mix(1.2, 5.0, near));
+  float day = dot(normal, sunDirection);
+  if (within < 0.5) {
+    float facing = max(0.0, dot(wave, -ray));
+    float mirror = 0.03 + 0.97 * pow(1.0 - facing, 5.0);
+    float lit = smoothstep(-0.25, 0.9, dot(wave, sunDirection));
+    float shine = pow(max(0.0, dot(reflect(ray, wave), sunDirection)), 220.0) * 2.2 + pow(max(0.0, dot(reflect(ray, wave), sunDirection)), 24.0) * 0.22;
+    vec3 deep = colour * colour * colour * (0.06 + 0.95 * lit);
+    vec3 shallow = mix(colour, vec3(0.75, 1.0, 0.95), 0.35) * lit;
+    vec3 shown = mix(deep, shallow, 0.1 + 0.5 * pow(1.0 - facing, 2.0) + 0.25 * (here - 0.5));
+    shown += vec3(0.5, 0.7, 0.85) * mirror * (0.08 + 0.5 * lit) + vec3(1.0, 0.97, 0.9) * shine;
+    float foam = smoothstep(0.66, 0.78, here + noise(p * 19.0) * 0.12) * (0.25 + 0.75 * lit);
+    shown = mix(shown, vec3(0.9, 0.97, 1.0) * (0.12 + 0.88 * lit), foam * 0.4);
+    gl_FragColor = vec4(shown, mix(0.72, 0.97, smoothstep(0.0, 0.35, facing)));
+  } else {
+    // Looking up from below, all of the sky is squeezed into a round window overhead. Beyond that the surface is a mirror.
+    float up = abs(dot(wave, ray));
+    float window = smoothstep(0.62, 0.74, up);
+    float light = smoothstep(-0.35, 0.9, day);
+    float ripples = pow(1.0 - abs(here * 2.0 - 1.0), 7.0);
+    vec3 sky = mix(colour, vec3(0.8, 1.0, 0.98), 0.45) * light * (0.55 + 0.9 * ripples);
+    sky += vec3(1.0, 0.98, 0.9) * pow(max(0.0, dot(ray, sunDirection)), 60.0) * 1.3;
+    vec3 under = haze * (1.1 + 0.9 * ripples * light);
+    float clear = exp(-pow(range * murk, 2.0));
+    gl_FragColor = vec4(mix(haze, mix(under, sky, window), clear), 1.0 - 0.35 * window * clear);
+  }
+  #include<logDepthFragment>
+}`;
+
+// The skin of the bubble round a wormhole. Brightest where it is seen edge on.
+const BUBBLE = `
+precision highp float;
+varying vec3 vWorld;
+varying vec2 vUV;
+uniform vec3 eye;
+uniform vec3 centre;
+uniform float time;
+uniform float presence;
+#include<logDepthDeclaration>
+void main() {
+  vec3 normal = normalize(vWorld - centre);
+  float facing = abs(dot(normal, normalize(vWorld - eye)));
+  float rim = pow(1.0 - facing, 3.0);
+  // Three sets of fine lines that cross, drifting slowly.
+  vec3 way = vec3(dot(normal, vec3(0.94, 0.1, 0.33)), dot(normal, vec3(-0.3, 0.9, 0.3)), dot(normal, vec3(0.1, -0.35, 0.93)));
+  vec3 lines = smoothstep(0.985, 1.0, abs(cos(way * 26.0 + time * vec3(0.05, 0.04, -0.045))));
+  float web = max(lines.x, max(lines.y, lines.z));
+  // Faint from within, where it is all around.
+  web *= distance(eye, centre) < distance(vWorld, centre) ? 0.35 : 1.0;
+  float light = rim * 0.5 + web * (0.035 + rim * 0.35);
+  gl_FragColor = vec4(vec3(0.3, 0.68, 1.0) * light * presence, 1.0);
+  #include<logDepthFragment>
+}`;
+
 // Looks down a twisting tube: the closer to the middle of the screen, the further along it.
 const TUNNEL = `
 precision highp float;
@@ -353,7 +440,9 @@ Effect.ShadersStore['tunnelFragmentShader'] = TUNNEL;
 Effect.ShadersStore['spaceVertexShader'] = VERTEX;
 Effect.ShadersStore['atmosphereFragmentShader'] = ATMOSPHERE;
 Effect.ShadersStore['wormholeFragmentShader'] = WORMHOLE;
+Effect.ShadersStore['bubbleFragmentShader'] = BUBBLE;
 Effect.ShadersStore['cloudFragmentShader'] = CLOUD;
+Effect.ShadersStore['waterFragmentShader'] = WATER;
 Effect.ShadersStore['cometFragmentShader'] = COMET;
 Effect.ShadersStore['holeFragmentShader'] = HOLE;
 
@@ -381,10 +470,34 @@ export const wormholeMaterial = (name: string, scene: Scene): ShaderMaterial => 
   return material;
 };
 
+/** The safe bubble round a wormhole: a clear skin that catches the light at its edge. */
+export const bubbleMaterial = (name: string, scene: Scene): ShaderMaterial => {
+  const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'bubble' }, {
+    attributes: ['position', 'uv'],
+    uniforms: ['world', 'worldViewProjection', 'eye', 'centre', 'time', 'presence'],
+    needAlphaBlending: true,
+  });
+  material.alphaMode = Constants.ALPHA_ADD;
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
 export const cloudMaterial = (name: string, scene: Scene, noise: BaseTexture): ShaderMaterial => {
   const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'cloud' }, {
     attributes: ['position', 'uv'],
     uniforms: ['world', 'worldViewProjection', 'eye', 'centre', 'colour', 'radius', 'seed', 'time', 'flicker', 'steps'],
+    samplers: ['noiseMap'],
+    needAlphaBlending: true,
+  });
+  material.setTexture('noiseMap', noise);
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const waterMaterial = (name: string, scene: Scene, noise: BaseTexture): ShaderMaterial => {
+  const material = new ShaderMaterial(name, scene, { vertex: 'space', fragment: 'water' }, {
+    attributes: ['position', 'uv'],
+    uniforms: ['world', 'worldViewProjection', 'eye', 'centre', 'sunDirection', 'colour', 'haze', 'radius', 'murk', 'time', 'within'],
     samplers: ['noiseMap'],
     needAlphaBlending: true,
   });

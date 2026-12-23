@@ -1,0 +1,623 @@
+{
+  "formatVersion": 1,
+  "system": "vrindavan",
+  "theme": "Everything hangs on one thread. Do what is yours to do, do it well and kindly, and let go of what you will get for it.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "meera",
+      "name": "Meera Joshi",
+      "role": "Rings the bell and lights the lamps",
+      "station": "bell-and-lamp"
+    },
+    {
+      "id": "kavi",
+      "name": "Kavi",
+      "role": "Plays the flute, all day, nearly well",
+      "station": "everybody-eats"
+    },
+    {
+      "id": "lata",
+      "name": "Auntie Lata",
+      "role": "Cooks for anybody who turns up",
+      "station": "everybody-eats"
+    },
+    {
+      "id": "arun",
+      "name": "Arun",
+      "role": "Has a hard thing to do",
+      "station": "the-stopped-chariot"
+    },
+    {
+      "id": "nandini",
+      "name": "Nandini",
+      "role": "Looks after the cows",
+      "station": "cowbell-corner"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "meera-doors",
+      "who": "meera",
+      "about": "The doors",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s a Lotus Door in every system there is, and they all come out here. People ask me what’s in the middle of the galaxy. I say, a flower, and a queue for the kitchen.",
+          "choices": [
+            {"says": "Who made them?", "then": "who"},
+            {"says": "I’ll join the queue."}
+          ]
+        },
+        {
+          "id": "who",
+          "says": "They were here when we came. The lotus doesn’t seem to mind which one you use. There are two that aren’t on my list, by the way. If you count the threads, you’ll find that they go somewhere.",
+          "choices": [
+            {"says": "I’ll count the threads."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meera-krishna",
+      "who": "meera",
+      "about": "Krishna",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You want to know who Krishna is? How long have you got? He’s God, and he’s also a little boy who steals butter. People here love him both ways.",
+          "choices": [
+            {"says": "He steals butter?", "then": "butter"},
+            {"says": "I’ll come back when I’ve got longer."}
+          ]
+        },
+        {
+          "id": "butter",
+          "says": "From the high shelf, with his friends holding him up. And his mum looks into his mouth to see if he’s eaten it, and she sees the whole universe in there. Then he shuts his mouth, and he’s her little boy again. I’ve always liked that she still told him off.",
+          "choices": [
+            {"says": "So would I."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meera-still",
+      "who": "meera",
+      "about": "Keeping still",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’ve had a bad day, go and stop by the lotus, and turn everything off. The petals open for you. They’ll do it for anybody.",
+          "choices": [
+            {"says": "Why does it do that?", "then": "why"},
+            {"says": "I might do that."}
+          ]
+        },
+        {
+          "id": "why",
+          "says": "I think that it’s always open, love. It’s only that you’ve stopped long enough to see it.",
+          "choices": [
+            {"says": "That sounds about right."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kavi-tune",
+      "who": "kavi",
+      "about": "The tune",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Did you hear it on your way in? It’s five notes. If you leave gaps, it sounds as though you’re being deep. Really I’m getting my breath back.",
+          "choices": [
+            {"says": "It’s beautiful.", "then": "nice"},
+            {"says": "It was very deep."}
+          ]
+        },
+        {
+          "id": "nice",
+          "says": "You can’t hold on to a tune, that’s what I like about it. You can’t put it in a box. It’s only there while you’re giving it away.",
+          "choices": [
+            {"says": "Then carry on."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lata-pay",
+      "who": "lata",
+      "about": "What it costs",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Sit, sit. Have you eaten? You don’t pay here. People keep trying to. I’ve got a jar full of buttons.",
+          "choices": [
+            {"says": "What if somebody takes too much?", "then": "much"},
+            {"says": "I’m starving, thank you."}
+          ]
+        },
+        {
+          "id": "much",
+          "says": "Then they were hungrier than I thought. Kings sit on that floor, next to people who’ve got no shoes, and they all get the same dal. After about five minutes, I can’t tell which is which. Can you?",
+          "choices": [
+            {"says": "Not from here."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lata-help",
+      "who": "lata",
+      "about": "Helping",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You can stir that, if you like. Everybody stirs something. A lot of people come here feeling sorry for themselves, and I’ve found that it’s very hard to keep it up with a spoon in your hand.",
+          "choices": [
+            {"says": "Pass me the spoon."},
+            {"says": "What is it?"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arun-horses",
+      "who": "arun",
+      "about": "The horses",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "They’re called Sorry, Late, Again and Doris. I only named one of them. They’ll go wherever you point them, and they’ll also go wherever they like, if you stop paying attention.",
+          "choices": [
+            {"says": "How do you steer them?", "then": "steer"},
+            {"says": "Hello, Doris."}
+          ]
+        },
+        {
+          "id": "steer",
+          "says": "Gently, and all of the time. Meera says that it’s the same with your own head. You’re not the horses, and you’re not even the chariot. You’re whoever’s holding on.",
+          "choices": [
+            {"says": "I’ll remember that."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nandini-cows",
+      "who": "nandini",
+      "about": "The cows",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "That’s Butter, that’s Moon, that’s Big Moon, and that one’s Kevin. They all come when you play the flute, except for Kevin.",
+          "choices": [
+            {"says": "What does Kevin do?", "then": "kevin"},
+            {"says": "Hello, Kevin."}
+          ]
+        },
+        {
+          "id": "kevin",
+          "says": "He looks at me, as if to say, “I was coming anyway.” He never is. I love him the most, but don’t tell the others.",
+          "choices": [
+            {"says": "Your secret’s safe."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "the-stopped-chariot-story",
+      "name": "The Middle of the Field",
+      "description": "Arun has a hard thing to do. He got halfway there, stopped, and sat down. That was four days ago.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Meera at Bell and Lamp",
+          "do": "talk",
+          "who": "meera",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Hello, love. Mind the lamps on the steps. You came through one of the doors, so you’ll have seen it: all of those doors, and one flower in the middle. Now, are you any good with people who don’t want to talk?",
+              "choices": [
+                {"says": "Who doesn’t want to talk?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Arun. His cousins have shut the gates on the Yamuna. There’s water for their farms, and none for anybody else’s. It’s his job to go and open them. He got halfway, and he saw his own family lined up on the other side. He stopped his chariot, and he sat down. That was four days ago.",
+              "choices": [
+                {"says": "Can’t somebody else open them?", "then": "else"},
+                {"says": "What does he need?", "then": "need"}
+              ]
+            },
+            {
+              "id": "else",
+              "says": "They could. Then the gates would be open, and Arun would still be sitting there.",
+              "choices": [
+                {"says": "What does he need?", "then": "need"}
+              ]
+            },
+            {
+              "id": "need",
+              "says": "Somebody in the seat next to him. There’s a very old book about this. Arjuna’s a soldier, and he stops between two armies, because he loves people in both of them. He puts down his bow, and he says, “I can’t.” And his driver is Krishna, who’s his friend, and a good deal more than that. They talk.",
+              "choices": [
+                {"says": "Does he get going again?", "then": "going"}
+              ]
+            },
+            {
+              "id": "going",
+              "says": "He does. It’s called the Bhagavad Gita, and it’s eighteen chapters, so take a sandwich. You don’t need to know any of it. Just go and be his friend. He’s behind the lotus, and you can’t miss the horses.",
+              "choices": [
+                {"says": "I’ll go and sit with him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "arun",
+          "task": "Sit with Arun at The Stopped Chariot",
+          "do": "talk",
+          "who": "arun",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "If Meera sent you, tell her that I’m thinking.",
+              "choices": [
+                {"says": "What about?", "then": "about"},
+                {"says": "You’ve been thinking for four days.", "then": "about"}
+              ]
+            },
+            {
+              "id": "about",
+              "says": "If I open the gates, my cousins lose their crops, and my uncle never speaks to me again. If I don’t, everybody at Gokul goes thirsty. Whatever I do, somebody that I love gets hurt. So I’m not doing anything.",
+              "choices": [
+                {"says": "Not doing anything is doing something, too.", "then": "nothing"},
+                {"says": "That sounds horrible.", "then": "horrible"}
+              ]
+            },
+            {
+              "id": "horrible",
+              "says": "It is. Thank you. Everybody else told me to cheer up.",
+              "choices": [
+                {"says": "Is sitting here helping?", "then": "nothing"}
+              ]
+            },
+            {
+              "id": "nothing",
+              "says": "... No. I hadn’t counted that one. The cows are thirsty while I sit here, aren’t they? I’ve looked at it for so long that I can’t see it any more. Would you look for me? Go to the Yamuna, and then to Gokul. Tell me what’s really there, and not what I’m afraid of.",
+              "choices": [
+                {"says": "I’ll be your eyes.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "river",
+          "task": "Scan the Yamuna from close by",
+          "do": "ping",
+          "to": "yamuna"
+        },
+        {
+          "id": "nandini",
+          "task": "Talk to Nandini at Cowbell Corner, on Gokul",
+          "do": "talk",
+          "who": "nandini",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Mind the calf. That’s Butter. She bites, but she means it nicely. Have you come about the water?",
+              "choices": [
+                {"says": "How bad is it?", "then": "bad"}
+              ]
+            },
+            {
+              "id": "bad",
+              "says": "They’re licking the tap. But don’t you go shouting at Arun’s cousins. They had a dry year, and they got scared that there wouldn’t be enough. That’s all it is. Scared people shut gates.",
+              "choices": [
+                {"says": "You’re not angry?", "then": "angry"},
+                {"says": "What can I do?", "then": "do"}
+              ]
+            },
+            {
+              "id": "angry",
+              "says": "I was, all of Tuesday. It was very tiring, and the cows still wanted milking.",
+              "choices": [
+                {"says": "What can I do?", "then": "do"}
+              ]
+            },
+            {
+              "id": "do",
+              "says": "Bring us a bit of water, to be going on with. And don’t do it so that I’ll thank you, because I’ll have my hands full. Do it because they’re thirsty. You’d be surprised how much lighter it is to carry.",
+              "choices": [
+                {"says": "I’ll fetch some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "task": "Take 6 water to Nandini at Cowbell Corner",
+          "do": "bring",
+          "who": "nandini",
+          "good": "water",
+          "count": 6
+        },
+        {
+          "id": "lotus",
+          "task": "Be still beside the lotus, and watch the light",
+          "do": "still",
+          "to": "rohini",
+          "seconds": 30
+        },
+        {
+          "id": "talk",
+          "task": "Go back to Arun",
+          "do": "talk",
+          "who": "arun",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You look different. What did you see?",
+              "choices": [
+                {"says": "Thirsty cows, and frightened cousins.", "then": "two"},
+                {"says": "A light, with a thread going to every door.", "then": "thread"}
+              ]
+            },
+            {
+              "id": "thread",
+              "says": "I know that one. If you look for long enough, you can’t find the place where one thread stops and the next one starts. It’s all the same light. It only looks like a lot of things because it’s going to a lot of places.",
+              "choices": [
+                {"says": "So who’s on the other side?", "then": "two"}
+              ]
+            },
+            {
+              "id": "two",
+              "says": "... Nobody is. There isn’t another side. There’s one family, and half of it’s thirsty, and half of it’s scared.",
+              "choices": [
+                {"says": "So what’s yours to do?", "then": "yours"}
+              ]
+            },
+            {
+              "id": "yours",
+              "says": "Open the gates. That’s all. That was always all. But what if they hate me for it? What if it goes wrong?",
+              "choices": [
+                {"says": "Is that part yours?", "then": "part"}
+              ]
+            },
+            {
+              "id": "part",
+              "says": "No. The doing is mine. How it turns out never was. I’ve been trying to carry both, and I couldn’t get up. I can put the second one down. I don’t have to win, and nobody has to thank me. I just have to do it properly, and be kind about it.",
+              "choices": [
+                {"says": "Are you still scared?", "then": "scared"}
+              ]
+            },
+            {
+              "id": "scared",
+              "says": "Yes. But it’s only weather. There’s something underneath it that isn’t moving at all. Will you fly on ahead? It’s easier with a friend in front.",
+              "choices": [
+                {"says": "I’ll be right there.", "leads": "next"},
+                {"says": "Try to keep up.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gates",
+          "task": "Fly to the Yamuna, with Arun behind you",
+          "do": "go",
+          "to": "yamuna"
+        },
+        {
+          "id": "meera",
+          "task": "Tell Meera at Bell and Lamp",
+          "do": "talk",
+          "who": "meera",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Have you heard? He got to the gates, and they were already opening! His uncle had watched him sit there for four days. He said, “Nobody who wanted to hurt us would find it that hard.”",
+              "choices": [
+                {"says": "So he didn’t need to go?", "then": "need"},
+                {"says": "How’s Arun?", "then": "arun"}
+              ]
+            },
+            {
+              "id": "need",
+              "says": "Of course he did. They opened the gates because he came. But he didn’t know that when he set off, and he set off anyway. Do the right thing as well as you can, and don’t hang on to what you’ll get for it. That’s chapter two, love. It took me forty years, and I still have to look it up.",
+              "choices": [
+                {"says": "How’s Arun?", "then": "arun"}
+              ]
+            },
+            {
+              "id": "arun",
+              "says": "Asleep. When he woke up, he drove one of his cousins home. He wasn’t puffed up about it, and he wasn’t worried. He was just steady. I’ve never seen him steady.",
+              "choices": [
+                {"says": "I only sat with him.", "then": "gift"}
+              ]
+            },
+            {
+              "id": "gift",
+              "says": "That’s the best seat there is. Here. This fell off a peacock, so it didn’t cost me anything. Put it on your ship. After a while, you start to notice how many other people have got one.",
+              "choices": [
+                {"says": "Thank you, Meera.", "leads": "end"},
+                {"says": "I’ll wear it where everybody can see it.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 4000, "standing": [{"faction": "the-doorkeepers", "by": 30}], "finery": "peacock-feather"}
+        }
+      ]
+    },
+    {
+      "id": "pearls-on-a-string",
+      "name": "Pearls on a String",
+      "description": "Somebody has given Kavi a new flute, and they didn’t leave a name. He’d like to say thank you.",
+      "needs": {"after": "the-stopped-chariot-story"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Kavi at Everybody Eats",
+          "do": "talk",
+          "who": "kavi",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Look at this! It’s a new flute. I’ve been playing one with a crack in it for six years, and this was on my chair this morning. There wasn’t a note. I can’t say thank you to nobody! Will you find out who it was?",
+              "choices": [
+                {"says": "Who might know?", "then": "who"}
+              ]
+            },
+            {
+              "id": "who",
+              "says": "Auntie Lata. She’s in the kitchen, and she sees everything. Tell whoever it is that I’ve already played it for nine hours. My neighbours have been very quiet about it.",
+              "choices": [
+                {"says": "I’ll find them.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lata",
+          "task": "Ask Auntie Lata about the flute",
+          "do": "talk",
+          "who": "lata",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Yes, all right, it was me. But don’t thank me. My shelves were empty last month, and somebody sent forty crates of apples, and wouldn’t take a penny. So for once I had some money left. They came from Hettie, in The Orchard. Thank her.",
+              "choices": [
+                {"says": "So it was really Hettie?", "leads": "next"},
+                {"says": "I’ll go and see her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hettie",
+          "task": "Thank Hettie at The Packing House, in The Orchard",
+          "do": "talk",
+          "who": "the-orchard/hettie",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "The apples? Oh, love, sit down, you look thin. I only had them to give because my sorting machine was running. It broke in the middle of the harvest. The people at The Foundry came and mended it, and they wouldn’t send a bill. If you’re thanking people, you want Bet.",
+              "choices": [
+                {"says": "This is going to take a while, isn’t it?", "leads": "next"},
+                {"says": "I’ll go and see Bet.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bet",
+          "task": "Thank Bet at Works Number One, in The Foundry",
+          "do": "talk",
+          "who": "the-foundry/bet",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "That machine? We’d had a good week. Forty of my people were coming home through a storm, and the light at Lantern Reach came on just in time to show them the way in. After that, I’d have mended anything for anybody. It’s Wick that you want.",
+              "choices": [
+                {"says": "I might have known.", "leads": "next"},
+                {"says": "I’ll go and see Wick.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wick",
+          "task": "Thank Wick at Lantern Station, in Lantern Reach",
+          "do": "talk",
+          "who": "lantern-reach/wick",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I just keep it lit. But it was a close thing that week. I’d run out of oil. Then a crate of it came through the Lotus Door, with no name on it. It smelled of marigolds. Do you know anybody who smells of marigolds?",
+              "choices": [
+                {"says": "I think I do.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "meera",
+          "task": "Ask Meera at Bell and Lamp about the oil",
+          "do": "talk",
+          "who": "meera",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Yes, that was mine. I’d been keeping it back, in case our own lamps ran dry. Then the river came back, and the farms with it, and I had plenty. So I thought, somebody will be short. And why did the river come back?",
+              "choices": [
+                {"says": "Because Arun opened the gates.", "then": "arun"}
+              ]
+            },
+            {
+              "id": "arun",
+              "says": "And why did Arun get up?",
+              "choices": [
+                {"says": "Because I sat with him.", "then": "you"}
+              ]
+            },
+            {
+              "id": "you",
+              "says": "There you are, then. You gave Kavi a flute. It just went the long way round.",
+              "choices": [
+                {"says": "I didn’t know that I was doing that!", "then": "know"}
+              ]
+            },
+            {
+              "id": "know",
+              "says": "Nobody ever does. There’s a line in the Gita that I like. It says that everything there is hangs on one thread, like pearls on a string. You can’t pull one without moving all the others. So you may as well pull gently. Go and tell him.",
+              "choices": [
+                {"says": "I’ll go and tell him.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kavi",
+          "task": "Go back to Kavi",
+          "do": "talk",
+          "who": "kavi",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Well? Who was it? Who do I thank?",
+              "choices": [
+                {"says": "It was Lata, Hettie, Bet, Wick, Meera, Arun and me.", "then": "all"},
+                {"says": "It was everybody.", "then": "all"}
+              ]
+            },
+            {
+              "id": "all",
+              "says": "All of you? For one flute? But then who gave you... and who gave them... It doesn’t stop, does it? It goes all the way round, and comes in at the back.",
+              "choices": [
+                {"says": "So who will you thank?", "then": "thank"}
+              ]
+            },
+            {
+              "id": "thank",
+              "says": "Whoever’s next, I suppose. I’ll play it with the window open. Somebody out there’s having a bad day, and they’ll never know that it was me, or you, or a crate of apples. Here, take this, and give it to somebody. No, don’t tell me who.",
+              "choices": [
+                {"says": "It’ll find its way.", "leads": "end"},
+                {"says": "Play something, Kavi.", "then": "play"}
+              ]
+            },
+            {
+              "id": "play",
+              "says": "I only know the one tune. But I think that it might be the same one as everybody else’s.",
+              "choices": [
+                {"says": "I think so, too.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 3500, "standing": [{"faction": "the-doorkeepers", "by": 20}]}
+        }
+      ]
+    }
+  ]
+}

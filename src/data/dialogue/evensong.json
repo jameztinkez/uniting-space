@@ -211,6 +211,126 @@
           ]
         }
       ]
+    },
+    {
+      "id": "forty-places",
+      "name": "Forty Places",
+      "description": "They set the table for each other every evening. Nobody has said thank you since the second year.",
+      "needs": {"after": "the-empty-seat"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Ada at The Porch",
+          "do": "talk",
+          "who": "ada",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You remember the table, laid for forty? We cried, that first night. Somebody we’d never met had made us dinner. Now we lay it ourselves, every evening, and last night somebody complained about the forks.",
+              "choices": [
+                {"says": "People get used to things.", "then": "used"}
+              ]
+            },
+            {
+              "id": "used",
+              "says": "They do, and I’m the worst of them. It was me that complained. Eleven years of dinners, and I looked at it and saw a fork. I’d like to know how you get it back. Sister Hush always seems to have it. Ask her how she does it.",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hush",
+          "task": "Ask Sister Hush at Candle End how she stays grateful",
+          "do": "talk",
+          "who": "hush",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Oh, I’m not good at it. I’m only in the habit. Every night, before I sleep, I say three things from that day that I was glad of. They have to be small. Yesterday it was tea, the bells, and that Tobias had a cold and couldn’t talk.",
+              "choices": [
+                {"says": "Does it work?", "then": "work"}
+              ]
+            },
+            {
+              "id": "work",
+              "says": "The first week, you can’t think of any. After a month, you start noticing them in the daytime, because you know that you’ll need three. It’s all the same day as before. You’re just there for more of it. Try it. Go and stop above Compline, and find three.",
+              "choices": [
+                {"says": "I’ll have a go.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "three",
+          "task": "Be still above Compline, and think of three things that you’re glad of",
+          "do": "still",
+          "to": "compline",
+          "seconds": 20
+        },
+        {
+          "id": "tobias",
+          "task": "Talk to Tobias at The Porch",
+          "do": "talk",
+          "who": "tobias",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Ah! You’ve been doing Hush’s three things. I tried it last night. It’s easy. One, my sign. Two, my book. Three... well. I got stuck, and then it was Ada.",
+              "choices": [
+                {"says": "Ada?", "then": "ada"}
+              ]
+            },
+            {
+              "id": "ada",
+              "says": "She held the gate for me, you know. On the first day. It was heavy, and she stood there and held it, and I went through and never said thank you. I’ve been arguing with her for eleven years, because I didn’t know how to bring it up. Don’t tell her.",
+              "choices": [
+                {"says": "I might tell her.", "leads": "next"},
+                {"says": "You should tell her.", "then": "should"}
+              ]
+            },
+            {
+              "id": "should",
+              "says": "Me? Good heavens. You do it. Say that you overheard it.",
+              "choices": [
+                {"says": "All right.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ada",
+          "task": "Tell Ada what Tobias said",
+          "do": "talk",
+          "who": "ada",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He said that? Tobias? Was he feverish?",
+              "choices": [
+                {"says": "He said thank you for holding the gate.", "then": "gate"}
+              ]
+            },
+            {
+              "id": "gate",
+              "says": "Silly old goat. He was first through it, you know. I’d stopped to do up my shoe. I’ve let him be nearly right for eleven years. I look forward to it, all day. I don’t know what I’d do at dinner without him to argue with.",
+              "choices": [
+                {"says": "That sounds like one of your three.", "then": "three"}
+              ]
+            },
+            {
+              "id": "three",
+              "says": "It does, doesn’t it? Well. We said thank you for the forks tonight, all forty of us, and it took so long that the soup went cold, and nobody complained. This is for you. And don’t you dare tell him about the shoe.",
+              "choices": [
+                {"says": "Your secret’s safe.", "leads": "end"},
+                {"says": "I’ll tell him that it was a very close second.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "the-scholars", "by": 15}]}
+        }
+      ]
     }
   ]
 }

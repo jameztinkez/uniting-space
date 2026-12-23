@@ -41,6 +41,9 @@ export const approach = (current: number, target: number, tau: number, dt: numbe
 export const identity = (): Quat => ({ x: 0, y: 0, z: 0, w: 1 });
 
 /** Hamilton product: applying the result is "b first, then a". `mul(q, local)` turns in the ship's own frame. */
+/** The turn that undoes another. */
+export const conjugate = ({ x, y, z, w }: Quat): Quat => ({ x: -x, y: -y, z: -z, w });
+
 export const mul = (a: Quat, b: Quat): Quat => ({
   x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
   y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
@@ -94,6 +97,27 @@ export const slerp = (a: Quat, b: Quat, t: number): Quat => {
 };
 
 /** Orientation facing `dir` with no roll. +Z is forward, +Y is up, +X is right. */
+/** Turns +Z to face `forward`, with +Y towards `up`. The two have to be at right angles. */
+export const standRotation = (forward: Vec3, up: Vec3): Quat => {
+  const right = cross(up, forward);
+  const [a, b, c] = [right.x, up.y, forward.z];
+  const of = (n: number): number => Math.sqrt(Math.max(0, 1 + n)) * 2;
+  if (a + b + c > 0) {
+    const s = of(a + b + c);
+    return { w: s / 4, x: (up.z - forward.y) / s, y: (forward.x - right.z) / s, z: (right.y - up.x) / s };
+  }
+  if (a > b && a > c) {
+    const s = of(a - b - c);
+    return { w: (up.z - forward.y) / s, x: s / 4, y: (up.x + right.y) / s, z: (forward.x + right.z) / s };
+  }
+  if (b > c) {
+    const s = of(b - a - c);
+    return { w: (forward.x - right.z) / s, x: (up.x + right.y) / s, y: s / 4, z: (forward.y + up.z) / s };
+  }
+  const s = of(c - a - b);
+  return { w: (right.y - up.x) / s, x: (forward.x + right.z) / s, y: (forward.y + up.z) / s, z: s / 4 };
+};
+
 export const lookRotation = (dir: Vec3): Quat => {
   const d = normalize(dir);
   const yaw = Math.atan2(d.x, d.z);

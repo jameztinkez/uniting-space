@@ -4,12 +4,13 @@
   "name": "Lantern Reach",
   "author": "Uniting Space",
   "description": "A cold, bright star with one lamp left burning beside its wormhole.",
-  "sky": { "colour": "#1f7a78", "seed": 317 },
+  "theme": "harbour",
+  "sky": { "colour": "#1f7a78", "glow": "#2f5f9a", "seed": 317 },
   "spawn": { "position": [-88900, 4700, 23700], "facing": "lantern-station" },
   "factions": [
-    { "id": "lamp-keepers", "name": "Lamp Keepers", "description": "They light the way for everyone, and remember who said thank you.", "colour": "#ffd98a", "starts": 5, "home": true, "ships": "Lamp Keeper", "rivals": ["toll-keepers"] },
-    { "id": "mere-traders", "name": "Mere Traders", "description": "Island people. They will sell you anything but the island.", "colour": "#6fdcc8", "starts": 0, "home": true, "ships": "Mere Trader", "abroad": [{ "faction": "growers", "feeling": 25 }, { "faction": "foundry-union", "feeling": 15 }], "rivals": ["toll-keepers"] },
-    { "id": "toll-keepers", "name": "Toll Keepers", "description": "There is a charge for using this road. There is a charge for asking about it.", "colour": "#ff5a3c", "starts": -60, "home": true, "ships": "Toll Keeper" }
+    { "id": "lamp-keepers", "name": "Lamp Keepers", "description": "They light the way for everyone, and remember who said thank you.", "colour": "#ffd98a", "theme": "harbour", "starts": 5, "home": true, "ships": "Lamp Keeper", "rivals": ["toll-keepers"] },
+    { "id": "mere-traders", "name": "Mere Traders", "description": "Island people. They will sell you anything but the island.", "colour": "#6fdcc8", "theme": "harbour", "starts": 0, "home": true, "ships": "Mere Trader", "abroad": [{ "faction": "growers", "feeling": 25 }, { "faction": "foundry-union", "feeling": 15 }], "rivals": ["toll-keepers"] },
+    { "id": "toll-keepers", "name": "Toll Keepers", "description": "There is a charge for using this road. There is a charge for asking about it.", "colour": "#ff5a3c", "theme": "harbour", "starts": -60, "home": true, "ships": "Toll Keeper" }
   ],
   "star": {
     "id": "vigil",
@@ -117,9 +118,10 @@
       "id": "lantern-station",
       "name": "Lantern Station",
       "faction": "lamp-keepers",
-      "description": "Its keepers light the lamp for every ship that comes through the door, expected or not.",
+      "description": "The lighthouse that Lantern Reach is named after. Its keepers light the lamp for every ship that comes through the wormhole.",
       "position": [-88300, 4600, 22900],
-      "design": "gantry",
+      "design": "lighthouse",
+      "turned": 350,
       "sells": ["machinery", "crystals"],
       "wants": ["medicine", "electronics", "scrap"]
     },
@@ -211,6 +213,20 @@
       "description": "The only thing in the Reach without a lantern. Pilgrims on the way to Lotus Rise carry their own.",
       "position": [84000, 0, 80000],
       "leadsTo": { "system": "lotus-rise", "wormhole": "pilgrims-door" }
+    },
+    {
+      "id": "puddle-door",
+      "name": "The Puddle Door",
+      "description": "There is always a small pool of water in front of it. Nobody has ever seen where it comes from.",
+      "position": [-40000, -9000, -112000],
+      "leadsTo": { "system": "the-deep-end", "wormhole": "the-plughole" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-13500, 20000, -77000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-lantern-reach" }
     }
   ],
   "clouds": [
@@ -326,6 +342,24 @@
         "name": "The Mason's Key",
         "description": "Cut stone, and warm. It pulls, very gently, towards First Light."
       }
+    }
+  ],
+  "secrets": [
+    {
+      "id": "spare-lantern",
+      "name": "The Spare Lantern",
+      "description": "A lamp for the lighthouse, still in its wrapping. It was ordered ninety years ago, and the invoice says \"urgent\".",
+      "position": [-40000, 16000, 40000],
+      "look": "buoy",
+      "gives": {"credits": 1500}
+    },
+    {
+      "id": "ships-bell-crate",
+      "name": "A Crate Marked \"Bell\"",
+      "description": "It really is a bell. It rang once as you opened the lid, and nobody was touching it.",
+      "position": [20000, -16000, 40000],
+      "look": "chest",
+      "gives": {"credits": 400, "finery": "bell"}
     }
   ]
 }

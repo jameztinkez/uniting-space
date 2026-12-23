@@ -1,7 +1,7 @@
 import { isAgainst, isOutlaw } from './factions';
 import { type Vec3, add, distance, normalize, scale, sub, vec } from './math';
 import { createGroup, sendHome } from './raiders';
-import { type FactionDef, type SystemDef, heatReach } from './system';
+import { type FactionDef, type SystemDef, isCrossroads } from './system';
 import type { Place, World } from './world';
 
 /** Ships from other systems, passing through. */
@@ -19,7 +19,8 @@ const HEAD_START = 14_000;
 const jumpsFrom = (from: string, network: SystemDef[]): Map<string, number> => {
   const byId = new Map(network.map((s) => [s.id, s]));
   const jumps = new Map([[from, 0]]);
-  for (const [id, far] of jumps) for (const { leadsTo } of byId.get(id)?.wormholes ?? []) if (leadsTo && byId.has(leadsTo.system) && !jumps.has(leadsTo.system)) jumps.set(leadsTo.system, far + 1);
+  // Nearly everything is one jump from the crossroads in the middle, so ways through that make nobody a neighbour.
+  for (const [id, far] of jumps) if (id === from || !isCrossroads(byId.get(id)!)) for (const { leadsTo } of byId.get(id)?.wormholes ?? []) if (leadsTo && byId.has(leadsTo.system) && !jumps.has(leadsTo.system)) jumps.set(leadsTo.system, far + 1);
   return jumps;
 };
 
@@ -38,9 +39,9 @@ const gapTo = (point: Vec3, from: Vec3, to: Vec3): number => {
 };
 
 /** A way round some of the sights that runs into nothing, or null if none turns up. */
-const planRoute = (world: World, roll: () => number, clearOf: Vec3 | null): Vec3[] | null => {
-  const still = world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'comet');
-  const room = (p: Place): number => (p.kind === 'star' ? p.radius + heatReach(p.radius) : p.kind === 'hole' ? p.gravityRadius : p.radius) + CLEARANCE;
+export const planRoute = (world: World, roll: () => number, clearOf: Vec3 | null): Vec3[] | null => {
+  const still = world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'comet' && p.kind !== 'train');
+  const room = (p: Place): number => (p.kind === 'star' ? Math.max(p.radius, p.heatRadius) : p.kind === 'hole' ? p.gravityRadius : p.radius) + CLEARANCE;
   const sights = still.filter((p) => ['station', 'planet', 'wormhole', 'field'].includes(p.kind) && !p.hidden && !p.enclosure);
   const isClear = (from: Vec3, to: Vec3): boolean => still.every((p) => gapTo(p.position, from, to) > room(p));
   const points: Vec3[] = [];
@@ -68,7 +69,7 @@ export const bringVisitors = (world: World, roll: () => number, gentle = false):
   world.guests = [];
   if (def.ground) return;
   const jumps = jumpsFrom(def.id, network);
-  const homes = [...homesIn(network).values()].filter(({ faction, system }) => system.id !== def.id && !def.factions.some((f) => f.id === faction.id) && !(gentle && isOutlaw(faction)));
+  const homes = [...homesIn(network).values()].filter(({ faction, system }) => system.id !== def.id && !def.factions.some((f) => f.id === faction.id) && !((gentle || def.peaceful) && isOutlaw(faction)));
   const wanted = 1 + Number(roll() < 0.65) + Number(roll() < 0.3);
   let outlaws = 0;
   while (homes.length > 0 && world.guests.length < Math.min(MOST, wanted)) {

@@ -9,7 +9,7 @@ import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
-import { followed, objective } from '../sim/stories';
+import { calmOf, followed, objective } from '../sim/stories';
 import { credits, storyNews } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { distance, length, normalize, scale, sub } from '../sim/math';
@@ -18,8 +18,12 @@ import { isSealed } from '../sim/gates';
 import { wayOut } from '../sim/holes';
 import { describeYields } from '../sim/mining';
 import type { Mine } from '../sim/mines';
-import { RAIDER } from '../sim/raiders';
+import { ANSWER_TIME, BANISHED_FOR, MEETING_RANGE, rivalShip, tally } from '../sim/duel';
+import { strengthOfEscort } from '../sim/escort';
+import { DUEL_COLOURS } from '../render/styles';
+import { JAM_TIME } from '../sim/bandits';
 import { type Crate, type Salvage, TRACTOR_RANGE, isOutOfReach } from '../sim/salvage';
+import { tunnelsAround } from '../sim/carved';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import { write } from './dom';
@@ -49,6 +53,9 @@ const UNCHARTED: Record<Place['kind'], string> = {
   fortress: 'Unknown moon',
   ruin: 'Unknown stonework',
   nest: 'Unknown tangle',
+  warren: 'Unknown mass',
+  train: 'Unknown train',
+  image: 'Reflection',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -61,12 +68,22 @@ const STANDING_NEWS: Record<(typeof LEVELS)[number], { better: string; worse: st
   allied: { better: 'The best prices they have, on everything.', worse: '' },
 };
 
-const hostileRange = (t: Target): number => (t.kind === 'raider' ? 8000 : t.kind === 'beast' ? (t.hunting ? 12_000 : 6000) : HOSTILE_RANGE[t.part]);
-const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? RAIDER : t.kind === 'beast' ? { shield: 0, hull: BEAST_HULL[t.species] } : STRENGTH[t.part]);
+const hostileRange = (t: Target): number => (t.kind === 'raider' ? (t.role === 'rival' ? 60_000 : 8000) : t.kind === 'beast' ? (t.hunting ? 12_000 : 6000) : HOSTILE_RANGE[t.part]);
+const strengthOf = (t: Target): { shield: number; hull: number } => (t.kind === 'raider' ? t.build : t.kind === 'beast' ? { shield: 0, hull: BEAST_HULL[t.species] } : STRENGTH[t.part]);
 /** Seconds of notice before gravity ends a warp, enough to cut the engine and keep the speed. */
 const GRAVITY_WARNING = 2.5;
 
-export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.kind]);
+/** A length of time in words. */
+export const minutes = (seconds: number): string => {
+  const n = Math.ceil(seconds / 60);
+  return n === 1 ? 'minute' : `${n} minutes`;
+};
+
+/** Keeps places of a kind together, in an order that says nothing about them. */
+const shuffled = (p: Place): number =>
+  Object.keys(UNCHARTED).indexOf(p.image?.kind ?? p.kind) + ([...p.id].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7) % 997) / 1000;
+
+export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.water ? 'Uncharted water' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.image?.kind ?? p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
   if (s.kind === 'key') return s.name;
@@ -86,10 +103,13 @@ export const formatDistance = (metres: number): string =>
 
 export class Hud {
   target: Place | null = null;
+  private signalShown = '';
+  private burntUntil = 0;
   private course: string | null = null;
   /** Called when the pilot picks a target, but not when a scan does. */
   onChoose: (place: Place) => void = () => {};
   private highlighted: Place[] = [];
+  private scanned: Target[] = [];
   private highlightUntil = 0;
   private readonly rows = new Map<string, { button: HTMLButtonElement; name: HTMLElement; range: HTMLElement }>();
   private readonly root = el('hud');
@@ -108,6 +128,7 @@ export class Hud {
   private readonly settings = el('settings');
   private readonly hurt = el('hurt');
   private readonly heat = el('heat');
+  private toldOfLamp = false;
   private readonly gale = el('gale');
   private readonly shelter = new Marker(el('markers'), 'shelter');
   private readonly stone = new Marker(el('markers'), 'stone');
@@ -131,6 +152,7 @@ export class Hud {
     el('system-name').textContent = world.def.name;
     this.target = world.places.find((p) => p.id === world.def.spawn.facing) ?? null;
     this.highlighted = [];
+    this.scanned = [];
     this.highlightUntil = 0;
     this.rows.clear();
     this.list.replaceChildren();
@@ -152,6 +174,11 @@ export class Hud {
   show(): void {
     this.root.hidden = false;
     this.help.hidden = false;
+  }
+
+  /** Something the pilot should know about a flight through several systems. */
+  tellTrip(text: string): void {
+    this.toast('', text);
   }
 
   explainFullScreen(): void {
@@ -208,6 +235,7 @@ export class Hud {
     const now = tale && objective(this.world, tale);
     if (!now) return this.toast('', 'You are not following a story. People at stations have them.');
     if (now.place) return this.choose(now.place);
+    if (now.quarry) return this.toast(tale.def.name, `${now.task}. The nearest is ${formatDistance(distance(now.quarry.position, this.world.ship.position))} away. Follow the marker.`);
     const where = now.isLost ? 'It is not on your charts yet' : this.elsewhere(now.system);
     this.toast(tale.def.name, `${now.task}.${where ? ` ${where}.` : ''}`);
   }
@@ -223,7 +251,7 @@ export class Hud {
   private updateStory(frame: Frame, toScreen: ToScreen): void {
     const tale = followed(this.world);
     const now = tale && objective(this.world, tale);
-    const details = now && [now.progress, now.place ? null : now.isLost ? 'Not on your charts yet' : this.elsewhere(now.system)].filter(Boolean).join(', ');
+    const details = now && [now.progress, now.place || now.quarry ? null : now.isLost ? 'Not on your charts yet' : now.away ? 'They will be back. Fly off for a couple of minutes' : this.elsewhere(now.system)].filter(Boolean).join(', ');
     const line = now ? [tale.def.name, now.task, details].join('\n') : '';
     if (line !== this.storyShown) {
       this.storyShown = line;
@@ -231,6 +259,15 @@ export class Hud {
       el('story-name').textContent = tale?.def.name ?? '';
       el('story-task').textContent = now?.task ?? '';
       el('story-details').textContent = details ?? '';
+    }
+    el('breath').hidden = calmOf(this.world) === 0;
+    const quarry = now?.quarry;
+    if (quarry) {
+      const offset = frame.offsetOf(quarry);
+      // Up close, or just after a scan, it has a marker of its own.
+      const isScanned = this.world.time < this.highlightUntil && this.scanned.includes(quarry);
+      if (quarry === this.world.lock || isScanned || length(offset) < hostileRange(quarry)) return this.storyMarker.hide();
+      return this.storyMarker.show(toScreen(offset), `${quarry.name}  ${formatDistance(length(offset))}`);
     }
     if (!now?.place || now.place === this.target) return this.storyMarker.hide();
     const offset = frame.offsetTo(now.place.position);
@@ -246,8 +283,11 @@ export class Hud {
     switch (event.type) {
       case 'charted':
         return this.toast(event.place.name, event.place.description);
-      case 'wormhole':
-        return this.toast(event.place.name, 'The way through is closed.');
+      case 'wormhole': {
+        const to = event.place.leadsTo?.system;
+        const left = to ? this.world.pilot.banished[to] : undefined;
+        return this.toast(event.place.name, left ? `You lost a duel in ${this.nameOf(to!)}, and cannot go back for another ${minutes(left)}.` : 'The way through is closed.');
+      }
       case 'scan':
         return this.showScan(event);
       case 'comet':
@@ -321,10 +361,14 @@ export class Hud {
         return;
       }
       case 'cloud':
+        if (event.place.water) return event.inside ? this.toast('Under water', 'Everything is slower down here. Nothing out in space can see you.') : this.toast('', 'You are out of the water, and dripping.');
         if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('', 'Hidden in the plasma. Nothing can lock on to you.');
         return;
       case 'sphere':
         this.toast('', event.inside ? `Inside ${event.place.name}. Nobody outside can see you.` : `Clear of ${event.place.name}.`);
+        return;
+      case 'bubble':
+        if (event.inside && this.world.raiders.some((r) => r.alive && r.mode === 'attack')) this.toast('Safe', 'Nothing can hurt you in the bubble round a wormhole, and no weapons work here.');
         return;
       case 'debris':
         if (event.inside) this.toast('', 'Debris has choked your engine. Thrusters only until you are clear.');
@@ -372,16 +416,42 @@ export class Hud {
         return this.toast('', event.on ? 'Turret on. It will fire at anyone attacking you.' : 'Turret off.');
       case 'heat':
         return this.toast('Too close to the star', 'Its heat burns through your shield, then your hull. Turn away.');
+      case 'lamp':
+        // Once is enough. After that everybody knows.
+        if (!event.on && !this.toldOfLamp) this.toast('Lights out', `${this.world.def.star.name} has switched itself off. It will be back on in half a minute, and until then it is quite cold.`);
+        this.toldOfLamp = true;
+        return;
+      case 'scorched':
+        if (this.world.time > this.burntUntil) this.toast('Mind the walls', 'Every time you touch them, they burn you.');
+        this.burntUntil = this.world.time + 20;
+        return;
       case 'mined-out':
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
         return this.toast('', event.by === 'warp'
           ? 'Weapons are offline during warp. Cut the engine with Z to coast and fire.'
+          : event.by === 'bubble' ? 'No weapons work this close to a wormhole. Nobody can fire at you here either.'
           : `You cannot fire through the shield. Press ${gearKey(raisedShield(this.world) ?? 'aegis')} to lower it.`);
       case 'no-torpedoes':
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
         return this.toast(event.raider.name, 'Hostile, and closing on you.');
+      case 'secret':
+        return this.toast(event.secret.name, `${event.secret.description}${event.got.length > 0 ? ` You found ${event.got.length > 1 ? `${event.got.slice(0, -1).join(', ')} and ${event.got.at(-1)}` : event.got[0]}.` : ''}`);
+      case 'duel':
+        return this.showDuel(event);
+      case 'duel-refused':
+        return event.reason === 'safe' ? this.toast('', `Nobody may fight a duel in ${this.world.def.name}. It is a safe place to meet.`)
+          : event.reason === 'escort' ? this.toast('', 'You have no companions to fight for you. Hire some at any station.')
+          : this.toast('', 'There is no room for a duel here. Fly out into the open first.');
+      case 'pardoned':
+        return this.toast('', `You may go back to ${this.nameOf(event.system)} now.`);
+      case 'bandits':
+        return this.toast('Bandits', `${event.count === 2 ? 'Two' : 'Three'} of them, right behind you.`);
+      case 'jammed':
+        return event.on
+          ? this.toast('Warp drive knocked out', `It needs ${JAM_TIME} seconds to restart. Fight them off, or dodge until it does.`)
+          : this.toast('', 'The warp drive is working again.');
       case 'lock-broken':
         if (this.world.cloud) return;
         return this.toast('', 'You shook them off. They will need a moment to find you.');
@@ -397,6 +467,23 @@ export class Hud {
         if (event.phase === 'dark') return this.toast(`${name} has gone dark`, 'Its eyes are all gone. It will need time to grow more.');
         return this.toast(name, 'It is firing at you. Shoot out its six eyes, or dive through the middle where it cannot see.');
       }
+      case 'image': {
+        const { places, ships } = event;
+        const what = [places.length === 1 && ships === 0 ? 'one' : '', places.length > 0 && places.length + ships > 1 ? `${places.length} ${places.length === 1 ? 'place' : 'places'}` : '', ships > 0 ? `${ships} ${ships === 1 ? 'ship' : 'ships'}` : ''].filter(Boolean).join(' and ');
+        return this.toast(places.length + ships === 1 && places[0] ? places[0].name : 'Only reflections', places.length + ships === 1 && places[0] ? places[0].description : `The scanner has seen through ${what}. There is nothing there.`);
+      }
+      case 'shatter':
+        return;
+      case 'whale-song':
+        return event.first ? this.toast('That was a whale', 'There are whales down here. They are very big, and they mean no harm.') : undefined;
+      case 'slip':
+        if (event.phase === 'soon') this.toast('Time is slipping', 'The fire is about to move. Keep away from the walls for a few seconds.');
+        return;
+      case 'tap':
+        return this.toast('', event.growing ? `${this.world.def.star.name} is growing back. Look at it now.` : `${this.world.def.star.name} is getting smaller.`);
+      case 'train':
+        return event.phase === 'noticed' ? this.toast('', `The driver of ${labelOf(event.place)} has seen you. Keep up with it for a few seconds.`)
+          : this.toast('', 'The driver waves, and throws you a parcel.');
       case 'freighter': {
         const { name } = event.place;
         if (event.phase === 'firing') return this.toast(name, 'Its turrets are firing. Destroy them all to stop the ship.');
@@ -404,19 +491,27 @@ export class Hud {
         return this.toast('Cargo doors open', 'Fly in from behind and hold N to take what you want.');
       }
       case 'player-destroyed':
-        return this.toast('Ship destroyed', 'A new one is being readied. Its cargo is lost.');
+        return this.toast('Ship destroyed', this.world.duel?.stage === 'fight' ? 'A new one is being readied. Your cargo is safe.' : 'A new one is being readied. Its cargo is lost.');
       case 'relaunched':
         return this.toast('', 'Relaunched with a fresh ship.');
       case 'hit':
         if (event.onPlayer) this.flashHurt(event.layer);
         return;
       case 'ship': {
+        if (this.world.jammed > 0 && !event.gravitySource) {
+          if (event.event === 'warp-blocked') this.toast('', `The warp drive is knocked out for another ${Math.ceil(this.world.jammed)} seconds.`);
+          return;
+        }
         const source = event.gravitySource ? labelOf(event.gravitySource) : 'something large';
         if (event.gravitySource?.debris) {
           if (event.event === 'warp-blocked') this.toast('', 'The warp drive will not run among debris. Thrust clear first.');
           return;
         }
         const plasma = event.gravitySource?.kind === 'cloud';
+        if (event.gravitySource?.water) {
+          if (event.event === 'warp-blocked') this.toast('', 'The warp drive will not run under water. Swim up first.');
+          return;
+        }
         if (event.event === 'warp-blocked') this.toast('', plasma ? 'The warp drive will not run in plasma. Fly clear first.' : `Too close to ${source} to warp. Fly clear first.`);
         // The autopilot meant to stop there.
         if (event.event === 'warp-interrupted' && !this.world.autopilot) this.toast('', `${plasma ? 'The plasma stopped your warp drive' : `Pulled out of warp by ${source}`}. Cut the engine first to coast through.`);
@@ -452,18 +547,38 @@ export class Hud {
     this.updateContacts(frame);
     this.updatePlaces(frame, toScreen);
     this.updateHostiles(frame, toScreen);
+    this.updateSignal();
     this.updateWeather(frame, toScreen);
     this.updateStones(frame, toScreen);
     this.updateStory(frame, toScreen);
     this.updateLoose(frame, toScreen);
   }
 
+  private nameOf(system: string): string {
+    return this.world.network.find((s) => s.id === system)?.name ?? 'that system';
+  }
+
+  private showDuel({ phase, rival, mine, theirs, ours }: Extract<WorldEvent, { type: 'duel' }>): void {
+    const left = (n: number): string => (n === 1 ? 'one companion' : `${n} companions`);
+    switch (phase) {
+      case 'met': return this.toast(rival.name, this.world.duel!.safe ? 'Another pilot, passing through. Nobody fights here.' : 'Another pilot, and not looking for trouble. You could challenge them.');
+      case 'challenged': return this.toast(`${rival.name} challenges you`, `Press Enter to fight. Backspace turns it down, which counts as a retreat, and so does no answer within ${ANSWER_TIME} seconds.`);
+      case 'begun': return this.toast('The duel is on', `Shoot down the companions of ${rival.name} before yours are gone.`);
+      case 'down': return ours ? this.toast('', `You have lost a companion. ${mine > 0 ? `${mine} left.` : 'That was the last.'}`) : this.toast('', `Companion down. ${theirs > 0 ? `${rival.name} has ${left(theirs)} left.` : 'That was the last.'}`);
+      case 'won': return this.toast('You won', `${rival.name} has to leave the system. Your companions will be ready for the next one.`);
+      case 'lost': return this.toast('You lost', `Your companions are gone, and you are banished from ${this.world.def.name} for ${minutes(BANISHED_FOR)}.`);
+      case 'retreated': return this.toast('You retreated', 'You are back at a wormhole, where nobody can fire at you.');
+      case 'fled': return this.toast(`${rival.name} turned you down`, 'Your escort was too strong for them. It counts as a retreat on their record.');
+    }
+  }
+
   private showAutopilot({ status, place }: Extract<WorldEvent, { type: 'autopilot' }>): void {
     const name = labelOf(place);
     if (status === 'engaged') this.toast('', `Autopilot on. Heading for ${name}.`);
     else if (status === 'lost') this.toast('', 'The autopilot cannot see debris. You have the controls.');
+    else if (status === 'stopped') this.toast('Autopilot off', 'You are under attack, so it has given you the controls.');
     else if (status === 'off') this.toast('', 'Autopilot off. You have the controls.');
-    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : place.hasLand ? '; fly on down to enter its air' : ''}.`);
+    else this.toast('', `Autopilot off. Arrived at ${name}${place.kind === 'wormhole' && isSealed(place) ? '' : place.kind === 'wormhole' ? `; fly in to go ${this.course ? `to ${this.course}` : 'through'}` : place.kind === 'sphere' && !this.world.sphere ? '; the way in is ahead' : place.kind === 'freighter' ? ', just out of reach of its guns' : place.kind === 'train' ? '. Fly along with it, and the driver may notice' : place.kind === 'ring' ? '; the way through is straight ahead' : place.kind === 'comet' ? ' and riding along with it' : place.kind === 'hole' ? ', just outside its pull' : place.kind === 'derelict' ? '; the way in is straight ahead' : place.kind === 'fortress' ? ', just out of reach of its guns' : place.kind === 'ruin' ? '; its face is straight ahead' : place.kind === 'nest' ? ', and no closer than is wise' : place.hasLand ? '; fly on down to enter its air' : ''}.`);
   }
 
   private showGear({ id, phase }: Extract<WorldEvent, { type: 'gear' }>): void {
@@ -482,6 +597,7 @@ export class Hud {
     const { name } = GEAR[id];
     if (reason === 'missing') return `No ${id === 'emp' ? 'EMP' : name.toLowerCase()} fitted. Stations sell them.`;
     if (reason === 'shield') return id === 'emp' ? 'The EMP cannot reach through your shield.' : 'You already have a shield up.';
+    if (reason === 'bubble') return `${name} will not work this close to a wormhole.`;
     if (reason === 'warp') return `${name} will not work during warp.`;
     if (reason === 'debris') return `${name} will not work among debris.`;
     return `${name} is still recharging.`;
@@ -502,6 +618,18 @@ export class Hud {
       item.append(...line.split('\t').map((text) => Object.assign(document.createElement('span'), { textContent: text })));
       return item;
     }));
+  }
+
+  /** Something is out there. More bars mean that it is closer. */
+  private updateSignal(): void {
+    const { signal } = this.world;
+    const line = el('signal');
+    line.hidden = signal <= 0;
+    const share = `${Math.ceil(signal * 10) * 10}%`;
+    if (this.signalShown === share) return;
+    this.signalShown = share;
+    line.style.setProperty('--signal', share);
+    line.firstChild!.textContent = signal > 0.75 ? 'Very strong signal' : signal > 0.4 ? 'Strong signal' : 'Faint signal';
   }
 
   /** Counts down to a storm and through it, and points at the nearest place to hide. */
@@ -535,6 +663,12 @@ export class Hud {
     const landing = canDock(this.world) ? this.world.haven : null;
     const inwards = mustFlyIn(this.world) ? this.world.haven : null;
     const below = this.world.gravitySource?.hasLand ? this.world.gravitySource : null;
+    const duel = this.duelPrompt();
+    if (duel) {
+      prompt.hidden = false;
+      write(prompt, duel);
+      return;
+    }
     prompt.hidden = !(mining.target || tractor.target || landing || inwards || below) || relaunchIn > 0;
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
@@ -551,6 +685,17 @@ export class Hud {
     if (holdSpace(hold, stats) < 1) write(prompt, 'Your hold is full');
     else if (mining.target.gas) write(prompt, mining.active ? `Gathering ${what}` : `Hold N to gather ${what}`);
     else write(prompt, mining.active ? `Mining ${what}` : `Hold N to mine ${what}`);
+  }
+
+  private duelPrompt(): string | null {
+    const { duel, pilot, ship, relaunchIn } = this.world;
+    if (!duel?.rival || relaunchIn > 0) return null;
+    const { rival } = duel;
+    const match = `their strength is ${strengthOfEscort(rival.escort)}, yours is ${strengthOfEscort(pilot.escort)}`;
+    if (duel.stage === 'challenged') return `Enter to fight ${rival.name}, Backspace to retreat (${Math.ceil(duel.left)} s): ${match}`;
+    if (duel.stage === 'fight') return 'Backspace to retreat';
+    if (duel.stage !== 'met' || duel.safe || distance(rivalShip(this.world)!.position, ship.position) > MEETING_RANGE * 1.6) return null;
+    return `Enter to challenge ${rival.name}: ${match}`;
   }
 
   private describeMode(speed: number): string {
@@ -570,23 +715,30 @@ export class Hud {
     if (breaking) return `Get clear: ${formatCountdown(breaking.left)}`;
     const waking = this.world.ruins.find((r) => r.open === 0 && awakeIn(r) > 0);
     if (waking) return `Stones ${awakeIn(waking)} of ${waking.stones.length}: ${Math.ceil(Math.min(...waking.stones.filter((s) => s > 0)))} s`;
+    if (this.world.duel?.stage === 'fight') {
+      const { mine, theirs } = tally(this.world);
+      return `Duel: ${mine} of yours, ${theirs} of theirs`;
+    }
+    if (this.world.jammed > 0) return `Warp knocked out: ${Math.ceil(this.world.jammed)} s`;
     if (autopilot) {
       if (ship.drive === 'charging') return `Autopilot, warp ${Math.round(ship.warpCharge * 100)}%`;
       if (ship.drive === 'warp') return 'Autopilot, in warp';
+      if (tunnelsAround(this.world.places, ship.position)) return 'Autopilot, slow through tunnels';
       return gravitySource && gravitySource !== autopilot ? 'Autopilot, leaving gravity' : 'Autopilot on';
     }
     if (debris) return ship.thrusterLockout ? 'Thrusters recharging' : 'Debris: thrusters only';
     const { phase } = this.world.gear.timers.cloak;
+    if (this.world.bubble && ship.drive === 'normal') return 'Safe bubble, no weapons';
     if (raisedShield(this.world) && ship.drive === 'normal') return 'Shield up, weapons blocked';
     if (phase === 'engaging') return 'Cloaking: no thrust or weapons';
-    if (cloud) return 'Hidden in plasma, no warp';
+    if (cloud) return cloud.water ? 'Under water, no warp' : 'Hidden in plasma, no warp';
     if (phase === 'active' && ship.drive === 'normal') return 'Cloaked';
     if (ship.drive === 'charging') return `Warp charging ${Math.round(ship.warpCharge * 100)}%`;
     if (ship.drive === 'warp') {
       const ahead = gravityAhead(this.world, GRAVITY_WARNING);
       if (!ahead) return 'Warp, weapons offline';
       if (ahead.debris) return 'Debris ahead';
-      return ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
+      return ahead.water ? 'Water ahead' : ahead.kind === 'cloud' ? 'Plasma ahead, Z to coast' : 'Gravity ahead, Z to coast';
     }
     if (this.world.ride) return 'Riding the comet';
     const out = wayOut(this.world);
@@ -611,8 +763,9 @@ export class Hud {
     [...el('torpedoes').children].forEach((pip, i) => pip.classList.toggle('loaded', i < arms.torpedoes));
   }
 
-  private showScan({ nearby, revealed, faintNear }: Extract<WorldEvent, { type: 'scan' }>): void {
+  private showScan({ nearby, ships, revealed, faintNear }: Extract<WorldEvent, { type: 'scan' }>): void {
     this.highlighted = nearby;
+    this.scanned = ships;
     this.highlightUntil = this.world.time + HIGHLIGHT_SECONDS;
     const found = revealed[0];
     if (found) {
@@ -624,7 +777,7 @@ export class Hud {
       const name = faintNear.charted ? faintNear.name : `an ${UNCHARTED[faintNear.kind].toLowerCase()}`;
       this.toast('Faint signal', `Strongest near ${name}, now your target. Fly there and scan again.`);
     } else {
-      this.toast('', nearby.length > 0 ? 'Scan complete. Nearby places are marked in blue.' : 'Scan complete. Nothing in range.');
+      this.toast('', `Scan complete. ${nearby.length > 0 ? `Nearby places are marked in blue${ships.length > 0 ? ', and enemy ships in red' : ''}.` : ships.length > 0 ? 'Enemy ships are marked in red.' : 'Nothing in range.'}`);
     }
   }
 
@@ -635,10 +788,14 @@ export class Hud {
 
   private updateContacts(frame: Frame): void {
     const places = knownPlaces(this.world);
-    const fixed = this.world.places.filter((p) => p.kind !== 'freighter');
+    const fixed = this.world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'train' && !p.image);
+    // One that has been seen through is no use on a list.
+    for (const p of this.world.places) if (p.image) this.rows.get(p.id)?.button.parentElement!.toggleAttribute('hidden', p.charted);
     const charted = fixed.filter((p) => p.charted).length;
     write(el('chart-count'), `${charted} of ${fixed.length} places charted`);
-    for (const p of places) {
+    // Reflections would give themselves away if they always came last.
+    const listed = places.some((p) => p.image) ? [...places].sort((a, b) => shuffled(a) - shuffled(b)) : places;
+    for (const p of listed) {
       let row = this.rows.get(p.id);
       if (!row) {
         const button = document.createElement('button');
@@ -749,16 +906,19 @@ export class Hud {
   private updateHostiles(frame: Frame, toScreen: ToScreen): void {
     const { lock, ship, stats } = this.world;
     const lost = (t: Target): boolean => t.kind === 'raider' && t.lostFor > 0;
-    const label = (t: Target): string => (lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
+    const label = (t: Target): string => (t.kind === 'raider' && t.role === 'rival' ? `${t.name}  ${formatDistance(distance(t.position, ship.position))}` : lost(t) ? 'Lost you' : t.kind === 'beast' ? t.name : t.kind === 'gun' && t.part === 'mast' ? 'Mast' : t.kind === 'gun' && t.part === 'core' ? 'Core' : '');
     const awake = new Set(targets(this.world));
+    const scanned = this.world.time < this.highlightUntil ? this.scanned : [];
     const peaceful = (t: Target): string | null => {
       const ship = t.kind === 'raider' ? t : t.kind === 'gun' ? this.world.freighters.find((f) => f.guns.includes(t)) : undefined;
+      if (t.kind === 'raider' && t.role) return DUEL_COLOURS[t.role];
       return ship && !isAgainst(this.world, ship) ? factionOf(this.world, ship.faction)!.colour : null;
     };
     for (const [target, marker] of this.hostileMarkers) {
       marker.tint(peaceful(target));
       const offset = frame.offsetOf(target);
-      if (target.alive && awake.has(target) && target !== lock && length(offset) < hostileRange(target)) marker.show(toScreen(offset), label(target));
+      const isFar = length(offset) >= hostileRange(target);
+      if (target.alive && awake.has(target) && target !== lock && (!isFar || scanned.includes(target))) marker.show(toScreen(offset), isFar ? `${target.name}  ${formatDistance(length(offset))}` : label(target));
       else marker.hide();
     }
     this.lead.hidden = true;

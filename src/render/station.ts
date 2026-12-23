@@ -67,13 +67,13 @@ export const buildHull = (scene: Scene, root: TransformNode, hull: Hull, colour:
 };
 
 export const buildStationOf = (
-  scene: Scene, name: string, design: StationDesign, noise: BaseTexture, theme?: Theme,
+  scene: Scene, name: string, design: StationDesign, noise: BaseTexture, theme?: Theme, colour?: string,
 ): { root: TransformNode; surfaces: Surface[]; spins: boolean; tick?: (time: number) => void } => {
   if (design === 'city') return { ...buildCity(scene, name, noise), spins: false };
   const hull = STATION_HULLS[design];
   if (!hull) return { root: buildStation(scene, name, theme), surfaces: [], spins: true };
   const root = new TransformNode(name, scene);
-  if (isLandmark(design)) return { root, surfaces: buildLandmark(scene, root, design, noise), spins: false };
+  if (isLandmark(design)) return { root, ...buildLandmark(scene, root, design, noise, colour), spins: false };
   const style = theme && STYLES[theme];
   const { kit, surfaces } = buildHull(scene, root, hull, style ? style.plates : design === 'refinery' ? '#a39a8a' : '#a4a6a8', noise);
   const amber = glow(scene, `${name}-amber`, style?.lamp ?? '#ffb45e');

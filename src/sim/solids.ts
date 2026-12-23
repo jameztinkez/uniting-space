@@ -3,6 +3,8 @@ import { SHIP_ROOM, type Solid, blockAhead, boreAhead, isInHull, overlap, toHull
 import { type HollowPlace, alongDoor, doorAt, isHollow, meetsBall } from './shell';
 import { skim } from './ground';
 import { brush } from './scenery';
+import { type CarvedPlace, awayFromWall, isCarved, wallAhead } from './carved';
+import { TRACK, TRAIN_SPEED, isInTrain, trainAt } from './trains';
 import type { Place, World } from './world';
 
 const HULL_CLEARANCE = 30;
@@ -15,7 +17,7 @@ const CLOSING_RATE = 1.5;
 const TOUCH_SPEED = 260;
 
 /** Places a ship can fly into. */
-const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole';
+const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole' || p.kind === 'image';
 
 interface Mover {
   position: Vec3;
@@ -29,9 +31,20 @@ export const collide = (world: World, mover: Mover): boolean => {
     hit = brush(world.ground, mover) > 0;
     hit = skim(world.ground, mover) > 0 || hit;
   }
+  for (const train of world.trains) {
+    const { rail, trucks } = trainAt(train, mover.position, mover.velocity);
+    for (const truck of trucks) hit = bounceOffHull(truck, mover, scale(truck.way, TRAIN_SPEED)) || hit;
+    if (rail) hit = bounce(mover, add(rail, scale(train.up, -84)), TRACK) || hit;
+  }
   for (const p of world.places) {
+    // A train is dealt with above, truck by truck.
+    if (p.kind === 'train') continue;
     // The stone round a gate is solid, though the wormhole in it is not.
     if (isOpen(p) && !p.hull) continue;
+    if (isCarved(p)) {
+      hit = bounceOffWalls(p, mover) || hit;
+      continue;
+    }
     if (isHollow(p)) {
       hit = bounceOffShell(p, mover) || hit;
       continue;
@@ -59,7 +72,12 @@ export const collide = (world: World, mover: Mover): boolean => {
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
     // What matters near a fortress or a city is whether there is metal ahead, not where its middle is.
-    if (isOpen(p) || p.kind === 'field' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
+    // The ship's computer is as easily fooled by a reflection as anybody, until it has been seen through.
+    if ((isOpen(p) && !(p.image && !p.charted)) || p.kind === 'field' || p.kind === 'train' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
+    if (isCarved(p)) {
+      softenWalls(p, mover);
+      continue;
+    }
     if (isHollow(p)) {
       softenShell(p, mover);
       continue;
@@ -72,6 +90,33 @@ export const softenApproach = (world: World, mover: Mover): void => {
     const limit = TOUCH_SPEED + gap * CLOSING_RATE;
     if (closing > limit) mover.velocity = sub(mover.velocity, scale(towards, closing - limit));
   }
+};
+
+/** Only slows a ship that has a wall ahead of it. Along a tunnel or through a gap, it keeps all its speed. */
+const softenWalls = (p: CarvedPlace, mover: Mover): void => {
+  const speed = length(mover.velocity);
+  const sight = speed / CLOSING_RATE;
+  const from = sub(mover.position, p.position);
+  if (speed <= TOUCH_SPEED || length(from) > p.carve.reach + sight + HULL_CLEARANCE) return;
+  const ahead = wallAhead(p.carve, from, scale(mover.velocity, 1 / speed), sight, HULL_CLEARANCE);
+  if (ahead === null) return;
+  const limit = TOUCH_SPEED + ahead * CLOSING_RATE;
+  if (speed > limit) mover.velocity = scale(mover.velocity, limit / speed);
+};
+
+/** Where two walls meet it takes more than one push to get clear. */
+const bounceOffWalls = (p: CarvedPlace, mover: Mover): boolean => {
+  if (distance(p.position, mover.position) > p.carve.reach + HULL_CLEARANCE) return false;
+  let hit = false;
+  for (let i = 0; i < 4; i++) {
+    const offset = sub(mover.position, p.position);
+    const gap = p.carve.free(offset);
+    if (gap >= HULL_CLEARANCE) break;
+    const normal = awayFromWall(p.carve, offset);
+    mover.position = add(mover.position, scale(normal, HULL_CLEARANCE - gap + 0.01));
+    hit = rebound(mover, normal) || hit;
+  }
+  return hit;
 };
 
 /** Brakes a ship about to hit the metal of a ring. Through the middle or past the outside, it keeps all its speed, even in warp. */
@@ -201,9 +246,14 @@ const softenShell = (p: HollowPlace, mover: Mover): void => {
 /** True if a point is inside a star, planet, station or rock, so shots stop there. */
 export const insideSolid = (world: World, point: Vec3): boolean => {
   if (world.ground && point.y < world.ground.surface(point.x, point.z)) return true;
+  if (world.trains.some((t) => isInTrain(t, point))) return true;
   for (const p of world.places) {
-    if (isOpen(p)) continue;
+    if (isOpen(p) || p.kind === 'train') continue;
     const range = distance(p.position, point);
+    if (isCarved(p)) {
+      if (range < p.carve.reach && p.carve.free(sub(point, p.position)) < 0) return true;
+      continue;
+    }
     if (isHollow(p)) {
       if (range > p.shell.inner && range < p.radius && !doorAt(p.shell, sub(point, p.position))) return true;
       continue;

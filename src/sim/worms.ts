@@ -47,7 +47,7 @@ export const BELLY = { every: 0.7, damage: 7, enough: 110, longest: 15 };
 /** How far away the player can be heard. A ship with its engine cut makes no sound at all. */
 export const loudness = (world: World, events: WorldEvent[]): number => {
   const { ship } = world;
-  if (world.relaunchIn > 0 || world.haven || ship.drive === 'warp') return 0;
+  if (world.relaunchIn > 0 || world.haven || world.bubble || ship.drive === 'warp') return 0;
   if (ship.drive === 'charging' || events.some((e) => e.type === 'shot' && e.from === 'player')) return 5500;
   if (ship.thrusterActive) return 4500;
   return ship.engineCut ? 0 : 900 + length(ship.velocity) * 5;
@@ -206,7 +206,7 @@ const think = (world: World, worm: Worm, noise: number, dt: number, events: Worl
   const { ship } = world;
   if (worm.mode === 'leaving') {
     worm.awayFor -= dt;
-    makeFor(worm, add(worm.position, vec(2000, -5000, 0)), worm.time < 30 ? 900 : 0, 0.7, dt);
+    makeFor(worm, add(worm.position, vec(2000, -5000, 0)), worm.time < (worm.def.look === 'eel' ? 9 : 30) ? 900 : 0, 0.7, dt);
     if (worm.awayFor > 0) return;
     worm.alive = true;
     worm.defences.hull = BEAST_HULL.worm;

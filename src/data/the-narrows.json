@@ -4,7 +4,8 @@
   "name": "The Narrows",
   "author": "Uniting Space",
   "description": "Two black holes, one star, and the fastest race in the network between them.",
-  "sky": { "colour": "#2d4f9a", "seed": 4242 },
+  "theme": "neon",
+  "sky": { "colour": "#2d4f9a", "glow": "#a8288a", "seed": 4242 },
   "spawn": {
     "position": [36500, 3000, -33000],
     "facing": "the-paddock"
@@ -23,6 +24,7 @@
       "name": "The Stewards",
       "description": "They run the race. They have a rule for everything, and a flag for every rule.",
       "colour": "#ffe45c",
+      "theme": "neon",
       "starts": 0,
       "home": true,
       "ships": "Steward",
@@ -34,6 +36,7 @@
       "name": "The Spoilers",
       "description": "They cannot win, so they see to it that nobody does.",
       "colour": "#ff4f7b",
+      "theme": "neon",
       "starts": -60,
       "home": true,
       "ships": "Spoiler"
@@ -129,10 +132,11 @@
     {
       "id": "long-odds",
       "name": "Long Odds",
-      "description": "You can bet on anything here. There is a very old bet that the station will still be here tomorrow.",
+      "description": "You can bet on anything here. The wheel on the front really works, but it takes a week to settle.",
       "position": [-58000, 3500, -24000],
       "faction": "stewards",
-      "design": "wheel",
+      "design": "casino",
+      "turned": 70,
       "sells": ["food", "hydrogen"],
       "wants": ["relics", "crystals", "medicine"]
     }
@@ -177,7 +181,15 @@
       "id": "slack-water",
       "name": "Slack Water",
       "description": "A quiet eddy off the racing line. Things drift out of it that nobody here has lost.",
-      "position": [90000, 0, -80000]
+      "position": [90000, 0, -80000],
+      "leadsTo": { "system": "welcome-home", "wormhole": "front-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [96500, -14000, -17000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-narrows" }
     }
   ],
   "holes": [
@@ -285,6 +297,24 @@
       "colour": "#a8c8ff",
       "yields": ["water", "helium", "titanium"],
       "seed": 909
+    }
+  ],
+  "secrets": [
+    {
+      "id": "missing-trophy",
+      "name": "The Missing Trophy",
+      "description": "First prize from the year that two ships crossed the line together. Neither pilot would share it, so somebody threw it out here.",
+      "position": [60000, 16000, -6000],
+      "look": "statue",
+      "gives": {"credits": 1700}
+    },
+    {
+      "id": "wasp-prototype",
+      "name": "A Sealed Case",
+      "description": "\"Not legal in any race, anywhere. Do not fit.\" It has been fitted at least twice.",
+      "position": [-60000, 14000, -50000],
+      "look": "chest",
+      "gives": {"credits": 500, "part": "lasers-wasp"}
     }
   ]
 }

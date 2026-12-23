@@ -1,6 +1,7 @@
+import { alongTrack } from '../sim/trains';
 import { orbitSamples } from '../sim/comets';
 import { isSealed } from '../sim/gates';
-import { type Vec3, clamp, normalize } from '../sim/math';
+import { type Vec3, add, clamp, normalize } from '../sim/math';
 import { type PlanetDef, toVec } from '../sim/system';
 import type { Place, World } from '../sim/world';
 import { type Child, s } from './dom';
@@ -57,6 +58,10 @@ export const zoomView = (view: View, by: number, least: number, most: number, x 
 };
 
 /** Draws one place, and says how much room it takes. */
+/** The ways through something, seen from above. */
+const burrows = (view: View, { position, carve }: Place): Child[] => (carve?.tunnels ?? []).map(({ path }) => s('polyline', {
+  points: path.map((o) => onChart(view, add(position, o)).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+
 export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[]; clear: number } => {
   const [x, y] = onChart(view, p.position);
   const { def } = world;
@@ -65,6 +70,9 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
   switch (p.kind) {
     case 'star': {
       const r = Math.max(size, 6);
+      if (p.id === def.star.id && def.star.look === 'dead') {
+        return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: '#2a2628', stroke: def.star.colour, 'stroke-width': 1.5 }), ...(known ? burrows(view, p) : [])] };
+      }
       const colour = p.id === def.star.id ? def.star.colour : def.spheres.find((x) => x.core?.id === p.id)?.core?.colour ?? '#ffffff';
       return { clear: r, nodes: [
         p.heatRadius > 0 ? s('circle', { cx: x, cy: y, r: p.heatRadius * view.scale, class: 'heat' }) : null,
@@ -77,8 +85,11 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       const [sx, sy] = onChart(view, toVec(def.star.position));
       const lean = (Math.atan2(sy - y, sx - x) * 180) / Math.PI;
       return { clear: planet.rings ? r * 1.9 : r, nodes: [
-        s('circle', { cx: x, cy: y, r, fill: known ? PLANET_COLOURS[planet.kind] : UNCHARTED }),
-        s('circle', { cx: 0, cy: 0, r: r + 0.4, fill: 'url(#night)', transform: `translate(${x} ${y}) rotate(${lean})` }),
+        planet.shape === 'cube' && known
+          ? s('rect', { x: x - r * 0.58, y: y - r * 0.58, width: r * 1.16, height: r * 1.16, fill: PLANET_COLOURS[planet.kind] })
+          : s('circle', { cx: x, cy: y, r, fill: known ? PLANET_COLOURS[planet.kind] : UNCHARTED }),
+        planet.shape === 'cube' ? null : s('circle', { cx: 0, cy: 0, r: r + 0.4, fill: 'url(#night)', transform: `translate(${x} ${y}) rotate(${lean})` }),
+        ...(known ? burrows(view, p) : []),
         planet.rings ? s('ellipse', { cx: x, cy: y, rx: r * 1.8, ry: r * 0.5, class: 'outline', transform: `rotate(-18 ${x} ${y})` }) : null] };
     }
     case 'station':
@@ -102,6 +113,11 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       const r = Math.max(size, 9);
       const colour = def.clouds.find((x) => x.id === p.id)?.colour ?? UNCHARTED;
       return { clear: r, nodes: [1, 0.72, 0.42].map((part) => s('circle', { cx: x, cy: y, r: r * part, fill: colour, opacity: 0.2 })) };
+    }
+    case 'warren': {
+      const r = Math.max(size, 9);
+      const warren = def.warrens.find((x) => x.id === p.id)!;
+      return { clear: r, nodes: [s('circle', { cx: x, cy: y, r, fill: known ? warren.colour : UNCHARTED, opacity: 0.55 }), ...(known ? burrows(view, p) : [])] };
     }
     case 'sphere': {
       const r = Math.max(size, 8);
@@ -140,6 +156,16 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       return { clear: 11, nodes: [s('path', { d: 'M-9 1h18l-9-9ZM-9 3h18l-9 9Z', class: known ? 'ruin' : 'ruin unknown', transform: `translate(${x} ${y - 2})` })] };
     case 'derelict':
       return { clear: 10, nodes: [s('path', { d: 'M-10-3-1-4 1 0-1 4-10 3ZM4-3 10 0 5 4 4 1Z', class: known ? 'derelict' : 'derelict unknown', transform: `translate(${x} ${y})` })] };
+    case 'image': {
+      if (known) return { clear: 0, nodes: [] };
+      const real = world.places.find((x) => x.id === p.image!.of)!;
+      return drawPlace(world, { ...real, position: p.position, charted: false, detected: false }, view);
+    }
+    case 'train': {
+      const track = world.trains.find((t) => t.place === p)!;
+      const points = Array.from({ length: 73 }, (_, i) => onChart(view, alongTrack(track, (i / 72) * Math.PI * 2).position).join()).join(' ');
+      return { clear: 9, nodes: [known ? s('polyline', { points, fill: 'none', stroke: '#c08d54', 'stroke-width': 2, 'stroke-dasharray': '2 3' }) : null, s('circle', { cx: x, cy: y, r: 4.5, fill: known ? '#cf3226' : UNCHARTED })] };
+    }
     case 'freighter': {
       const turn = (Math.atan2(p.velocity.x, p.velocity.z) * 180) / Math.PI;
       return { clear: 9, nodes: [s('path', { d: 'M0-8 5-2V7H-5V-2Z', class: known ? 'freighter' : 'freighter unknown', transform: `translate(${x} ${y}) rotate(${turn})` })] };

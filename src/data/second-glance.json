@@ -1,0 +1,279 @@
+{
+  "formatVersion": 1,
+  "id": "second-glance",
+  "name": "Second Glance",
+  "author": "Uniting Space",
+  "description": "Half of what you can see here is not there. The scanner knows which half.",
+  "theme": "ice",
+  "sky": {
+    "colour": "#4a6f9a",
+    "glow": "#9a86c8",
+    "seed": 1221
+  },
+  "spawn": {
+    "position": [4000, 9000, -62000],
+    "facing": "twice"
+  },
+  "star": {
+    "id": "twice",
+    "name": "Twice",
+    "description": "There are three of these in the sky. This is the one that gives you a sunburn.",
+    "position": [0, 0, 0],
+    "radius": 7000,
+    "colour": "#dfeaff"
+  },
+  "factions": [
+    {
+      "id": "the-glaziers",
+      "name": "The Glaziers",
+      "description": "They hang the mirrors, and they clean them. They are very polite, and they always check who they are talking to.",
+      "colour": "#9fd8ff",
+      "theme": "ice",
+      "starts": 10,
+      "home": true,
+      "ships": "Glazier",
+      "rivals": ["the-doubles"]
+    },
+    {
+      "id": "the-doubles",
+      "name": "The Doubles",
+      "description": "There are never as many of them as there seem to be. The ones that shoot are real.",
+      "colour": "#c86bff",
+      "theme": "neon",
+      "starts": -70,
+      "home": true,
+      "ships": "Double",
+      "rivals": ["the-glaziers"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "spitting-image",
+      "name": "Spitting Image",
+      "description": "The sea is so still that the gulls keep landing on themselves.",
+      "position": [52000, 2000, 34000],
+      "kind": "terran",
+      "radius": 8500,
+      "seed": 88,
+      "land": {
+        "description": "Flat, bright water, and small islands with neat white houses. Every one of them has a very clean window.",
+        "wet": 0.6,
+        "rugged": 0.45
+      }
+    },
+    {
+      "id": "vanity",
+      "name": "Vanity",
+      "description": "It has rings, and it would like you to notice them.",
+      "position": [-34000, -5000, -64000],
+      "kind": "gas",
+      "radius": 13000,
+      "seed": 77,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "the-looking-glass",
+      "name": "The Looking Glass",
+      "description": "The glaziers’ workshop. Please do not lean on anything.",
+      "position": [26000, 3000, -24000],
+      "faction": "the-glaziers",
+      "design": "crystal",
+      "turned": 40,
+      "sells": ["silicates", "electronics", "crystals"],
+      "wants": ["food", "machinery"]
+    },
+    {
+      "id": "the-other-one",
+      "name": "The Other One",
+      "description": "It is exactly like The Looking Glass, except that the doors open the other way.",
+      "position": [-26000, 3000, 24000],
+      "faction": "the-glaziers",
+      "design": "crystal",
+      "turned": 220,
+      "sells": ["silicates", "medicine"],
+      "wants": ["food", "relics", "water"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "seven-years",
+      "name": "Seven Years",
+      "description": "Broken glass, and a great deal of bad luck.",
+      "position": [70000, -2000, -22000],
+      "radius": 5200,
+      "count": 340,
+      "rockSize": [10, 110],
+      "yields": ["silicates", "crystals"],
+      "colour": "#b8d4e6",
+      "seed": 707
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "after-you",
+      "name": "After You",
+      "description": "Everybody stops here to let somebody else go first, and it is always themselves.",
+      "position": [-92000, 4000, -10000],
+      "leadsTo": {"system": "the-long-second", "wormhole": "any-minute-now"}
+    },
+    {
+      "id": "tother-side",
+      "name": "The Other Side",
+      "description": "It is the right way round. You are the one who is backwards.",
+      "position": [20000, -4000, 96000],
+      "leadsTo": { "system": "the-deep-end", "wormhole": "the-steps" }
+    },
+    {
+      "id": "no-you",
+      "name": "No, After You",
+      "description": "Nobody has ever got through this one first.",
+      "position": [94000, 3000, 16000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [41500, 20000, -89000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-second-glance" }
+    }
+  ],
+  "raiders": [
+    {
+      "id": "doubles-one",
+      "name": "Double",
+      "faction": "the-doubles",
+      "position": [-4000, 6000, 44000],
+      "count": 1,
+      "images": 4
+    },
+    {
+      "id": "doubles-two",
+      "name": "Double",
+      "faction": "the-doubles",
+      "position": [46000, -4000, -46000],
+      "count": 2,
+      "images": 3
+    },
+    {
+      "id": "doubles-three",
+      "name": "Double",
+      "faction": "the-doubles",
+      "position": [-62000, 4000, 24000],
+      "count": 1,
+      "images": 4
+    },
+    {
+      "id": "window-cleaners",
+      "name": "Glazier",
+      "faction": "the-glaziers",
+      "position": [20000, 9000, -34000],
+      "count": 1,
+      "images": 1,
+      "route": [[20000, 9000, -34000], [42000, 10000, -14000], [14000, 9000, -46000]]
+    }
+  ],
+  "images": [
+    {
+      "id": "twice-again",
+      "of": "twice",
+      "position": [-78000, 12000, 56000]
+    },
+    {
+      "id": "twice-more",
+      "of": "twice",
+      "position": [72000, -14000, -74000]
+    },
+    {
+      "id": "image-two",
+      "of": "spitting-image",
+      "position": [-52000, 2000, -14000]
+    },
+    {
+      "id": "image-three",
+      "of": "spitting-image",
+      "position": [52000, 2000, 76000]
+    },
+    {
+      "id": "vanity-two",
+      "of": "vanity",
+      "position": [-26000, -5000, 70000]
+    },
+    {
+      "id": "glass-two",
+      "of": "the-looking-glass",
+      "position": [26000, 3000, 18000]
+    },
+    {
+      "id": "glass-three",
+      "of": "the-looking-glass",
+      "position": [-24000, 3000, -26000]
+    },
+    {
+      "id": "glass-four",
+      "of": "the-looking-glass",
+      "position": [2000, 3000, -38000]
+    },
+    {
+      "id": "other-two",
+      "of": "the-other-one",
+      "position": [-6000, 3000, 26000]
+    }
+  ],
+  "mirrors": [
+    {
+      "id": "hall-mirror",
+      "position": [5200, 8200, -59000],
+      "towards": [-0.3, 0.1, -1],
+      "width": 1700,
+      "height": 1050
+    },
+    {
+      "id": "long-mirror",
+      "position": [24000, 3400, -27000],
+      "towards": [0.5, 0, -1],
+      "width": 2400,
+      "height": 900
+    },
+    {
+      "id": "tall-mirror",
+      "position": [28500, 3000, -20800],
+      "towards": [-1, 0, -0.4],
+      "width": 800,
+      "height": 1800
+    },
+    {
+      "id": "back-mirror",
+      "position": [-29000, 3000, 27000],
+      "towards": [1, 0, -0.7],
+      "width": 1700,
+      "height": 1100
+    },
+    {
+      "id": "shaving-mirror",
+      "position": [-88000, 4200, -8200],
+      "towards": [0.4, 0, -1],
+      "width": 900,
+      "height": 900
+    }
+  ],
+  "secrets": [
+    {
+      "id": "a-good-side",
+      "name": "Somebody’s Good Side",
+      "description": "Half of a portrait. The other half is probably not as nice.",
+      "position": [30000, 24000, 52000],
+      "look": "statue",
+      "gives": {"credits": 2100}
+    },
+    {
+      "id": "lost-comb",
+      "name": "A Lost Comb",
+      "description": "There is a note on it: “If found, please return to me. If you are me, hello.”",
+      "position": [-20000, -20000, -20000],
+      "look": "chest",
+      "gives": {"credits": 1700, "goods": {"good": "crystals", "count": 5}}
+    }
+  ]
+}

@@ -104,6 +104,15 @@ const driven = (kit: Kit, drive: number, level: number): Kit => {
 /** Slight pitch changes keep repeated shots from sounding like a machine. */
 const vary = (): number => 0.96 + Math.random() * 0.08;
 
+/** Notes above the first of the scale, and how long each lasts. All of them from the five of one old evening tune. */
+const SA = 293.7;
+const TUNES: [note: number, long: number][][] = [
+  [[0, 0.7], [2, 0.35], [4, 1.5], [2, 0.4], [4, 0.4], [7, 2.2]],
+  [[12, 1.6], [9, 0.4], [7, 0.4], [9, 0.8], [7, 0.4], [4, 1.9]],
+  [[4, 0.4], [7, 0.4], [9, 0.8], [12, 1.8], [14, 0.4], [12, 2.1]],
+  [[7, 1.1], [4, 0.4], [2, 0.4], [4, 0.7], [2, 0.4], [0, 2.4]],
+  [[9, 0.9], [7, 0.3], [9, 0.3], [12, 1.2], [9, 0.5], [7, 0.5], [4, 0.5], [2, 0.5], [0, 2]],
+];
 export const EFFECTS = {
   laser: (kit, at) => {
     const v = vary();
@@ -187,6 +196,16 @@ export const EFFECTS = {
     rush(kit, at, 'lowpass', 1400, 120, { attack: 0.02, hold: 0.1, decay: 0.8, peak: 1 });
     tone(kit, at, 'sine', 95, 34, { after: 0.55, attack: 0.03, decay: 0.8, peak: 0.8 });
   },
+  splash: (kit, at) => {
+    rush(kit, at, 'lowpass', 5200, 300, { attack: 0.01, hold: 0.12, decay: 1.1, peak: 0.8 });
+    rush(kit, at, 'bandpass', 1800, 500, { after: 0.18, attack: 0.05, decay: 0.9, peak: 0.35 });
+    for (const [i, pitch] of [420, 560, 380, 690, 510].entries()) tone(kit, at, 'sine', pitch, pitch * 1.9, { after: 0.4 + i * 0.13, attack: 0.01, decay: 0.09, peak: 0.12 });
+  },
+  whale: (kit, at) => {
+    tone(kit, at, 'sine', 190, 330, { attack: 0.5, hold: 0.3, decay: 0.9, peak: 0.4 });
+    tone(kit, at, 'sine', 330, 150, { after: 1.3, attack: 0.3, hold: 0.2, decay: 1.4, peak: 0.42 });
+    tone(kit, at, 'triangle', 96, 74, { after: 0.2, attack: 0.6, hold: 0.8, decay: 1.5, peak: 0.12 }, 400);
+  },
   refused: (kit, at) => {
     for (const after of [0, 0.1]) tone(kit, at, 'square', 150, 115, { after, decay: 0.08, peak: 0.24 }, 900);
   },
@@ -247,6 +266,7 @@ export const EFFECTS = {
     tone(kit, at, 'sine', 520, 90, { decay: 0.6, peak: 0.35 });
     rush(kit, at, 'bandpass', 3000, 300, { decay: 0.5, peak: 0.35 });
   },
+  ping: (kit, at) => chime(kit, at, [1480], 0.05, 0.035),
   collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),
   autopilotOn: (kit, at) => chime(kit, at, [494, 740], 0.1, 0.09),
   autopilotOff: (kit, at) => chime(kit, at, [740, 494], 0.1, 0.09),
@@ -262,6 +282,65 @@ export const EFFECTS = {
     rush(kit, at, 'bandpass', 240, 5200, { attack: 0.05, decay: 1.5, peak: 0.85 }, 0.7);
   },
   /** Fills the length of a wormhole tunnel, rising all the way. */
+  /** Somebody a long way off, playing a bamboo flute. A few notes at a time, never quite the same. */
+  flute: (kit, at) => {
+    const tune = TUNES[Math.floor(Math.random() * TUNES.length)]!;
+    const { ctx, out } = kit;
+    const [voice, reed, breath, level, wobble, depth] = [ctx.createOscillator(), ctx.createOscillator(), ctx.createBufferSource(), ctx.createGain(), ctx.createOscillator(), ctx.createGain()];
+    const [soft, air, airLevel, reedLevel] = [ctx.createBiquadFilter(), ctx.createBiquadFilter(), ctx.createGain(), ctx.createGain()];
+    voice.type = 'sine';
+    reed.type = 'triangle';
+    reedLevel.gain.value = 0.22;
+    soft.type = 'lowpass';
+    soft.frequency.value = 1900;
+    breath.buffer = kit.noise;
+    breath.loop = true;
+    air.type = 'bandpass';
+    air.Q.value = 1.6;
+    airLevel.gain.value = 0.05;
+    wobble.frequency.value = 5.1;
+    depth.gain.value = 0;
+    level.gain.setValueAtTime(0.0001, at);
+    let from = at;
+    tune.forEach(([note, long], i) => {
+      const pitch = SA * 2 ** (note / 12);
+      for (const [param, times] of [[voice.frequency, 1], [reed.frequency, 1], [air.frequency, 2]] as const) {
+        // Fingers slide off the holes, so every note leans into the next.
+        if (i === 0) param.setValueAtTime(pitch * 0.94 * times, from);
+        param.setTargetAtTime(pitch * times, from, i === 0 ? 0.07 : 0.05);
+      }
+      level.gain.setTargetAtTime(0.055, from, 0.09);
+      level.gain.setTargetAtTime(0.034, from + long * 0.6, 0.2);
+      // The wobble only comes in on the long ones.
+      depth.gain.setTargetAtTime(long > 0.9 ? pitch * 0.007 : 0, from + long * 0.35, 0.25);
+      from += long;
+    });
+    level.gain.setTargetAtTime(0.0001, from - 0.15, 0.3);
+    wobble.connect(depth);
+    depth.connect(voice.frequency);
+    depth.connect(reed.frequency);
+    voice.connect(soft);
+    reed.connect(reedLevel).connect(soft);
+    breath.connect(air).connect(airLevel).connect(level);
+    soft.connect(level).connect(out);
+    for (const source of [voice, reed, breath, wobble]) {
+      source.start(at);
+      source.stop(from + 2);
+    }
+  },
+  /** Lub, dub. */
+  heartbeat: (kit, at) => {
+    for (const [after, note, peak] of [[0, 62, 0.85], [0.36, 78, 0.6]] as const) {
+      tone(kit, at, 'sine', note, note * 0.55, { after, attack: 0.025, hold: 0.05, decay: 0.3, peak });
+      tone(kit, at, 'triangle', note * 2, note, { after, attack: 0.02, decay: 0.12, peak: peak * 0.3 }, 300);
+    }
+  },
+  /** Two short blasts on a wooden whistle. */
+  whistle: (kit, at) => {
+    for (const [after, hold] of [[0, 0.1], [0.24, 0.38]] as const) {
+      for (const [note, peak] of [[622, 0.1], [784, 0.08], [932, 0.05]] as const) tone(kit, at, 'triangle', note, note * 0.985, { after, attack: 0.03, hold, decay: 0.12, peak }, 2600);
+    }
+  },
   wormholeEnter: (kit, at) => {
     const hot = driven(kit, 2.5, 0.8);
     tone(hot, at, 'sine', 150, 30, { hold: 0.1, decay: 1.6, peak: 1 });

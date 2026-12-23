@@ -1,4 +1,6 @@
 import { factionOf, isOutlaw } from '../sim/factions';
+import { DUEL_COLOURS } from './styles';
+import { rivalShip } from '../sim/duel';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
@@ -102,7 +104,7 @@ export class CombatView {
     const colours = new Map<string | null, RaiderPaint>();
     for (const raider of world.raiders) {
       const def = factionOf(world, raider.faction);
-      const colour = isOutlaw(def) ? null : def!.colour;
+      const colour = raider.role ? DUEL_COLOURS[raider.role] : isOutlaw(def) ? null : def!.colour;
       const theme = def?.theme;
       if (!colours.has(colour)) colours.set(colour, raiderPaint(scene, colour, theme));
       const model = buildRaider(scene, raider.id, colours.get(colour)!, theme);
@@ -188,6 +190,19 @@ export class CombatView {
       // Smaller on the player's own ship, which sits right in front of the camera.
       const size = (shield ? 26 : 14) * (event.onPlayer ? 0.6 : 1);
       this.flash(relative(event.position), event.velocity, shield ? 'shield' : 'spark', size, 0.22);
+    }
+    if (event.type === 'duel' && ['begun', 'won', 'fled'].includes(event.phase)) {
+      // Ships that come and go do it with a flash.
+      const crew = event.phase === 'begun' ? world.raiders.filter((r) => r.alive && r.role && r.role !== 'rival') : [rivalShip(world)!];
+      for (const { position, velocity } of crew) this.flash(relative(position), velocity, 'shield', 90, 0.5);
+    }
+    if (event.type === 'fizzled') this.flash(relative(event.position), vec(), 'shield', 46, 0.35);
+    if (event.type === 'shatter') {
+      // Bits of glass, going everywhere.
+      for (let i = 0; i < 16; i++) {
+        const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+        this.flash(relative(event.position), add(event.velocity, scale(way, 130)), 'shield', 5 + Math.random() * 13, 0.5 + Math.random() * 0.7);
+      }
     }
     if (event.type === 'explosion') {
       const at = relative(event.position);

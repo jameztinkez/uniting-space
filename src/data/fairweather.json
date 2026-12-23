@@ -187,6 +187,20 @@
       "name": "The Weather Door",
       "description": "It opens and closes with the weather. At the moment it is closed.",
       "position": [88000, 4000, -40000]
+    },
+    {
+      "id": "tangled-door",
+      "name": "The Tangled Door",
+      "description": "The clouds round it have been pulled into long threads.",
+      "position": [-30000, -9000, 88000],
+      "leadsTo": { "system": "the-tangle", "wormhole": "soft-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [25500, -14000, -94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-fairweather" }
     }
   ],
   "clouds": [
@@ -286,6 +300,24 @@
       "bird": "Old Thunder",
       "cargo": ["relics", "crystals", "alloys"],
       "credits": 3200
+    }
+  ],
+  "secrets": [
+    {
+      "id": "lost-kite",
+      "name": "A Lost Kite",
+      "description": "It came down here, two hundred thousand kilometres from any wind. The string is still tied to something, somewhere.",
+      "position": [-20000, -14000, 24000],
+      "look": "statue",
+      "gives": {"credits": 1300}
+    },
+    {
+      "id": "old-propeller",
+      "name": "A Crate of Straw",
+      "description": "There is a propeller in the straw, polished every day for years by somebody who could not say what it was for.",
+      "position": [24000, 17000, -24000],
+      "look": "chest",
+      "gives": {"credits": 300, "finery": "propeller"}
     }
   ]
 }

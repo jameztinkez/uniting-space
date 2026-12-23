@@ -105,6 +105,149 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
     { z: -98, wide: 12, tall: 8, top: 0.8, tint: MARBLE!, sides: 4, steps: 2 }, { z: -98, y: 8, wide: 5, tall: 52, top: 0.6, tint: [0.7, 0.42, 0.34], sides: 4 },
     { z: -98, y: 60, wide: 3, tall: 6, tint: GOLD!, sides: 4 },
   ],
+  // A homestead: a water tower, two cabins, a fence and a fire that somebody has left burning.
+  frontier: (roll) => {
+    const [plank, roof]: Tint[] = [[0.5, 0.36, 0.22], [0.36, 0.22, 0.16]];
+    return [
+      ...[[-7, -7], [7, -7], [-7, 7], [7, 7]].map(([x, z]) => ({ x: x!, z: z!, wide: 1.6, tall: 32, top: 0.9, tint: plank!, sides: 4 })),
+      { y: 31, wide: 14, tall: 20, top: 1, tint: [0.6, 0.42, 0.26], sides: 10 }, { y: 51, wide: 16, tall: 9, tint: roof!, sides: 10 },
+      ...[[52, 14], [44, -44]].flatMap(([x, z]) => [
+        { x: x!, z: z!, wide: 15, tall: 14 + roll() * 6, top: 1, tint: plank!, sides: 4 }, { x: x!, z: z!, y: 14, wide: 20, tall: 16, tint: roof!, sides: 4 },
+      ]),
+      ...Array.from({ length: 12 }, (_, i) => ({ x: Math.sin(i * 0.4) * 88, z: Math.cos(i * 0.4) * 88, wide: 1.3, tall: 9, top: 0.9, tint: plank!, sides: 4 })),
+      { x: 8, z: 48, wide: 3.4, tall: 8, tint: [2.4, 1, 0.25] },
+    ];
+  },
+  // A small lighthouse in red and white, and huts on legs.
+  harbour: (roll) => {
+    const wall: Tint = [0.95, 0.93, 0.88];
+    return [
+      ...Array.from({ length: 5 }, (_, i) => ({ y: i * 13, wide: 11 - i * 1.1, tall: 13, top: (9.9 - i * 1.1) / (11 - i * 1.1), tint: i % 2 ? [0.72, 0.16, 0.13] as Tint : wall, sides: 10 })),
+      { y: 65, wide: 8, tall: 2, top: 1, tint: [0.3, 0.32, 0.36], sides: 10 }, { y: 67, wide: 4.2, tall: 8, top: 1, tint: [2.4, 2, 1.1], sides: 8 },
+      { y: 75, wide: 6.4, tall: 7, tint: [0.72, 0.16, 0.13], sides: 10 },
+      ...Array.from({ length: 4 }, (_, i) => {
+        const [x, z] = [Math.sin(i * 1.3 + 0.6) * 58, Math.cos(i * 1.3 + 0.6) * 58];
+        const paint: Tint = ([[0.3, 0.52, 0.62], [0.86, 0.74, 0.42], [0.74, 0.4, 0.34], [0.84, 0.86, 0.84]] as Tint[])[Math.floor(roll() * 4)]!;
+        return [
+          { x, z, wide: 5, tall: 9, top: 1, tint: [0.36, 0.28, 0.22] as Tint, sides: 4 }, { x, z, y: 9, wide: 11, tall: 11, top: 1, tint: paint, sides: 4 },
+          { x, z, y: 20, wide: 14, tall: 10, tint: [0.34, 0.36, 0.4] as Tint, sides: 4 },
+        ];
+      }).flat(),
+    ];
+  },
+  // A smooth pyramid with a gold point, at the end of a road of obelisks.
+  egyptian: (roll) => {
+    const [stone, tall]: [Tint, number] = [[0.84, 0.7, 0.46], 52 + roll() * 28];
+    return [
+      { wide: 52, tall: tall * 0.86, top: 0.14, tint: stone, sides: 4 }, { y: tall * 0.86, wide: 7.3, tall: tall * 0.14, tint: GOLD!, sides: 4 },
+      ...[92, 128, 164].flatMap((z) => [-20, 20].flatMap((x) => [
+        { x, z, wide: 4.2, tall: 34, top: 0.68, tint: [0.72, 0.5, 0.38] as Tint, sides: 4 }, { x, z, y: 34, wide: 2.9, tall: 5, tint: GOLD!, sides: 4 },
+      ])),
+    ];
+  },
+  // Dark towers ringed with coloured light.
+  neon: (roll) => Array.from({ length: 5 }, (_, i) => {
+    const [x, z, tall] = [Math.cos(i * 1.7) * i * 17, Math.sin(i * 1.7) * i * 17, 34 + roll() * 62];
+    const light = ([[2.4, 0.3, 1.5], [0.2, 1.9, 2.4], [2.3, 1.9, 0.3], [0.9, 0.5, 2.5]] as Tint[])[Math.floor(roll() * 4)]!;
+    return [
+      { x, z, wide: 9, tall, top: 0.86, tint: [0.12, 0.12, 0.2] as Tint, sides: 6 },
+      ...[0.35, 0.6, 0.85].map((up) => ({ x, z, y: tall * up, wide: 9.6, tall: 2.6, top: 1, tint: light, sides: 6 })), { x, z, y: tall, wide: 1.5, tall: 14, tint: light, sides: 4 },
+    ];
+  }).flat(),
+  // Trees as flat as tables, a thatched hut or two, and a tower of earth that ants made.
+  safari: (roll) => [
+    ...Array.from({ length: 4 }, (_, i) => {
+      const [x, z, tall] = [Math.cos(i * 1.7 + 0.5) * (18 + i * 17), Math.sin(i * 1.7 + 0.5) * (18 + i * 17), 27 + roll() * 16];
+      const leaf: Tint = [0.32 + roll() * 0.1, 0.4 + roll() * 0.08, 0.14];
+      return [
+        { x, z, wide: 2.4, tall, top: 0.6, tint: [0.36, 0.26, 0.18] as Tint, tree: true }, { x, z, y: tall - 3, wide: 23, tall: 6, top: 0.72, tint: leaf, tree: true, sides: 9 },
+        { x: x + 5, z: z + 3, y: tall + 3, wide: 14, tall: 5, top: 0.6, tint: leaf, tree: true, sides: 9 },
+      ];
+    }).flat(),
+    ...[[-34, 40], [-58, 18]].flatMap(([x, z]) => [
+      { x: x!, z: z!, wide: 9, tall: 9, top: 1, tint: [0.62, 0.44, 0.28] as Tint, sides: 10 }, { x: x!, z: z!, y: 8, wide: 14, tall: 14, tint: [0.76, 0.62, 0.34] as Tint, sides: 10 },
+    ]),
+    { x: 58, z: -52, wide: 9, tall: 22 + roll() * 12, top: 0.25, lean: 4, tint: [0.56, 0.32, 0.2], sides: 7 },
+  ],
+  // White blocks and drums, all the same distance apart, that light up for nobody.
+  machine: () => [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => {
+    const [x, z, tall] = [i * 38, j * 38, 18 + ((i + j + 4) % 3) * 16];
+    return [
+      { x, z, wide: 11, tall, top: 1, tint: [0.86, 0.9, 0.93] as Tint, sides: (i + j) % 2 ? 16 : 4 },
+      { x, z, y: tall, wide: 11.4, tall: 1.6, top: 1, tint: [0.3, 1.7, 2.3] as Tint, sides: (i + j) % 2 ? 16 : 4 },
+    ];
+  })),
+  // Ribs that nobody has asked about, and something round that breathes.
+  living: (roll) => [
+    ...[-1, 1].flatMap((s) => [-2, -1, 0, 1, 2].map((i) => ({ x: s * 30, z: i * 24, wide: 5, tall: 58 - Math.abs(i) * 9, top: 0.12, lean: -s * 9, tint: [0.93, 0.87, 0.78] as Tint, sides: 9 }))),
+    { wide: 15, tall: 13, top: 0.6, tint: [0.74, 0.26, 0.3], sides: 14 }, { y: 13, wide: 9, tall: 6 + roll() * 6, top: 0.3, tint: [0.9, 0.42, 0.42], sides: 14 },
+  ],
+  // A castle of coloured bricks, and skittles standing in a row.
+  toy: (roll) => {
+    const bright: Tint[] = [[0.86, 0.16, 0.12], [0.12, 0.36, 0.82], [0.95, 0.76, 0.1], [0.12, 0.6, 0.26]];
+    return [
+      ...[[-26, -26], [26, -26], [-26, 26], [26, 26]].flatMap(([x, z], i) => [0, 1, 2].map((n) => ({ x: x!, z: z!, y: n * 15, wide: 10, tall: 15, top: 1, tint: bright[(i + n) % 4]!, sides: 4 }))
+        .concat([{ x: x!, z: z!, y: 45, wide: 13, tall: 18, top: 0, tint: bright[(i + 3) % 4]!, sides: 12 }])),
+      { wide: 22, tall: 26, top: 1, tint: bright[Math.floor(roll() * 4)]!, sides: 4 },
+      ...Array.from({ length: 6 }, (_, i) => ({ x: -50 + i * 20, z: 74, wide: 4.6, tall: 17, top: 0.35, tint: i % 2 ? [0.95, 0.93, 0.88] as Tint : bright[0]!, sides: 12 })),
+    ];
+  },
+  // A pitch with nobody on it: a goal at each end, a floodlight in each corner, and somewhere to stand in the rain.
+  football: (roll) => {
+    const [post, steel, light, seat]: Tint[] = [[0.98, 0.98, 0.96], [0.5, 0.54, 0.58], [2.2, 2.1, 1.7], roll() < 0.5 ? [0.8, 0.1, 0.12] : [0.1, 0.28, 0.72]];
+    return [
+      // The posts are tall, and the bar is a row of short ones.
+      ...[-62, 62].flatMap((z) => [...[-13, 13].map((x) => ({ x, z, wide: 1.3, tall: 17, top: 1, tint: post!, sides: 8 })),
+        ...Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) * 3.2, z, y: 16, wide: 2.3, tall: 1.6, top: 1, tint: post!, sides: 4 }))]),
+      ...[-46, 46].flatMap((x) => [-70, 70].flatMap((z) => [{ x, z, wide: 1.8, tall: 58, top: 0.6, tint: steel!, sides: 6 }, { x, z, y: 56, wide: 8, tall: 9, top: 1, tint: light!, sides: 4 }])),
+      ...[-30, -10, 10, 30].flatMap((z) => [{ x: 56, z, wide: 13, tall: 7, top: 1, tint: seat!, sides: 4 }, { x: 66, z, wide: 13, tall: 14, top: 1, tint: seat!, sides: 4 }]),
+      { y: 0.5, wide: 3, tall: 5, top: 0.7, tint: post!, sides: 12 },
+    ];
+  },
+  // Flat rocks to lie on, a tree to lie under, and a stone lion on a block.
+  // A small temple with a curved tower, lamps along the way to it, and heaps of marigolds.
+  hindu: (roll) => {
+    const [stone, gold, saffron]: Tint[] = [[0.86, 0.7, 0.5], [1.15, 0.78, 0.22], [1.1, 0.52, 0.1]];
+    return [
+      { wide: 44, tall: 5, top: 0.96, tint: stone!, sides: 4 }, { y: 5, wide: 26, tall: 15, top: 0.96, tint: stone!, sides: 4 },
+      ...[0, 1, 2, 3].map((i) => ({ y: 20 + i * 8, wide: 25 - i * 3.6 - i * i * 0.7, tall: 9, top: 0.8 - i * 0.05, tint: stone!, sides: 12 })),
+      { y: 51, wide: 11, tall: 5, top: 0.7, tint: gold!, sides: 12 }, { y: 55, wide: 4, tall: 12 + roll() * 4, top: 0, tint: gold!, sides: 8 },
+      ...[0, 1, 2].flatMap((i) => [-1, 1].flatMap((s) => [
+        { x: s * 15, z: 36 + i * 20, wide: 2, tall: 13, top: 0.7, tint: stone!, sides: 8 }, { x: s * 15, z: 36 + i * 20, y: 13, wide: 4, tall: 4, top: 0.2, tint: [2.2, 1.5, 0.5] as Tint, sides: 8 },
+      ])),
+      ...[[-32, 8], [31, -12], [-26, -28]].map(([x, z]) => ({ x: x!, z: z!, wide: 11, tall: 5 + roll() * 3, top: 0.25, tint: saffron!, sides: 9 })),
+    ];
+  },
+  lions: (roll) => {
+    const [rock, gold, mane]: Tint[] = [[0.66, 0.46, 0.28], [0.8, 0.58, 0.26], [0.45, 0.24, 0.1]];
+    return [
+      ...[[-40, 26, 34], [34, -34, 26]].flatMap(([x, z, wide]) => [
+        { x: x!, z: z!, wide: wide!, tall: 7 + roll() * 4, top: 0.84, tint: rock!, sides: 8 }, { x: x! + 3, z: z! - 2, y: 6, wide: wide! * 0.66, tall: 7 + roll() * 5, top: 0.86, tint: rock!, sides: 7 },
+      ]),
+      { x: -30, z: -40, wide: 2.6, tall: 30, top: 0.6, tint: [0.36, 0.26, 0.18] as Tint, tree: true }, { x: -30, z: -40, y: 27, wide: 28, tall: 7, top: 0.72, tint: [0.42, 0.44, 0.15] as Tint, tree: true, sides: 9 },
+      { x: 36, z: 34, wide: 22, tall: 12, top: 0.92, tint: rock!, sides: 4 }, { x: 36, z: 34, y: 12, wide: 11, tall: 14, top: 0.8, tint: gold!, sides: 8 },
+      { x: 36, z: 34, y: 23, wide: 17, tall: 13, top: 0.8, tint: mane!, sides: 9 }, { x: 36, z: 39, y: 25, wide: 9, tall: 9, top: 0.9, tint: gold!, sides: 8 },
+    ];
+  },
+  // Scratching posts, and wool that has been played with.
+  cats: (roll) => {
+    const [white, black, rope]: Tint[] = [[0.95, 0.95, 0.94], [0.06, 0.06, 0.07], [0.6, 0.58, 0.54]];
+    return [[-34, 10], [6, -20], [40, 24]].flatMap(([x, z], i) => {
+      const tall = 26 + roll() * 34;
+      return [{ x: x!, z: z!, wide: 13, tall: 4, top: 1, tint: black!, sides: 4 }, { x: x!, z: z!, y: 3, wide: 4, tall, top: 1, tint: rope!, sides: 12 },
+        { x: x!, z: z!, y: 3 + tall, wide: 11, tall: 3, top: 1, tint: i % 2 ? black! : white!, sides: 12 }];
+    });
+  },
+  // A chapel with a tall spire and its windows lit, and what is left of an older one.
+  gothic: (roll) => {
+    const [stone, slate, window]: Tint[] = [[0.52, 0.49, 0.56], [0.24, 0.24, 0.33], [2.1, 1.35, 0.6]];
+    return [
+      ...[0, -18, -36].flatMap((z) => [{ z, wide: 12, tall: 24, top: 1, tint: stone!, sides: 4 }, { z, y: 24, wide: 13, tall: 18, top: 0.1, tint: slate!, sides: 4 }]),
+      { z: 20, wide: 11, tall: 48, top: 0.94, tint: stone!, sides: 4 }, { z: 20, y: 30, wide: 11, tall: 9, top: 1, tint: window!, sides: 4 }, { z: 20, y: 48, wide: 11.5, tall: 50, tint: slate!, sides: 4 },
+      ...[-10, 10].flatMap((x) => [10, 30].map((z) => ({ x, z, y: 46, wide: 2.6, tall: 17, tint: stone!, sides: 4 }))),
+      ...Array.from({ length: 8 }, (_, i) => ({ x: i % 2 ? 72 : 52, z: (Math.floor(i / 2) - 1.5) * 24, wide: 3, tall: 10 + roll() * 24, top: 0.7, tint: stone!, sides: 6 })),
+    ];
+  },
 };
 
 const works = ({ theme, seed, pads }: GroundDef, height: Ground['height'], px: number, pz: number): Prop[] => {

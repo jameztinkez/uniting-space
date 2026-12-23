@@ -236,6 +236,13 @@
       "description": "The balloon crews from Fairweather come through here to buy apples.",
       "position": [96000, 0, 60000],
       "leadsTo": { "system": "fairweather", "wormhole": "orchard-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, -14000, -94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-orchard" }
     }
   ],
   "clouds": [
@@ -313,6 +320,24 @@
       "colour": "#ffe066",
       "yields": ["water", "food", "crystals"],
       "seed": 606
+    }
+  ],
+  "secrets": [
+    {
+      "id": "seed-tin",
+      "name": "A Tin of Seeds",
+      "description": "Labels in very small writing: \"Do not plant near people.\" Somebody will pay well for these, and you decide not to ask why.",
+      "position": [10000, 16000, 22000],
+      "look": "chest",
+      "gives": {"credits": 1600, "goods": {"good": "food", "count": 6}}
+    },
+    {
+      "id": "wild-antlers",
+      "name": "Something With Antlers",
+      "description": "A carving of an animal that nobody has ever seen. The antlers are real.",
+      "position": [-60000, -14000, 8000],
+      "look": "statue",
+      "gives": {"credits": 300, "finery": "antlers"}
     }
   ]
 }

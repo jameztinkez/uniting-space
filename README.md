@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: thirteen solar systems joined by wormholes, some of them with a theme of their own (ice, fire, clouds, forest, Buddhist, Maya and Roman), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: twenty-eight solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -72,6 +72,18 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 `holes` are black holes. `radius` is the point nothing comes back from, and the pull reaches nine times as far: from half way in an ordinary engine cannot get out, and closer still not even thrusters can. A ship that cuts its engine falls past freely, which bends its path. Nothing else may sit within the pull. See `src/sim/holes.ts`.
 
+Every wormhole sits in a bubble 1000 metres across each way. Nothing can be fired inside it, and nothing fired from outside gets in, so nobody can lie in wait there. See `src/sim/bubble.ts`.
+
+Bandits can strike in any system, on trips through empty space. How often, how many and what they do to the warp drive is at the top of `src/sim/bandits.ts`. New pilots are left alone for their first few minutes.
+
+The inventory (key 9, or its tab at a station) shows the ship and the hold. It remembers what every station paid for each kind of cargo when you were last there, and the autopilot can fly you to any of them, through wormholes and down to planets. See `src/sim/prices.ts` and `src/sim/trips.ts`.
+
+Some things are on no map: `secrets` in a system file never show up as places. The ship picks up a faint signal within 14 km, and it gets stronger and quicker the closer you are. See `src/sim/secrets.ts`.
+
+Tunnels, worlds in pieces and anything else that is not simply round share one idea: a function that says how far a point is from the nearest wall. Collisions, the autopilot and the drawing all use it. See `src/sim/carved.ts` and `src/render/nets.ts`.
+
+Other pilots, all flown by the computer, can be met in most systems. Hire companions at a station and you can challenge them to a duel: whoever shoots down the other's companions first wins. Turning a challenge down or leaving a duel is a retreat, and puts you back at a wormhole. The loser's companions are gone, and the loser may not come back to that system for ten minutes. Nobody can fight a duel in the first system. The rules are in `src/sim/duel.ts`, prices and strengths in `src/sim/escort.ts`, and the other pilots in `src/sim/rivals.ts`.
+
 `storms` make the star flare now and then: about `minutes` apart, lasting `seconds`. They strip the shield off every ship in the open, raiders included. A planet between you and the star keeps one off, and so does a station, a Dyson sphere or the inside of a wreck. See `src/sim/storms.ts`.
 
 `ruins` are what an ancient people left: a `temple` or a `colossus`, with standing stones round it. Wake every stone by flying close, before the first falls quiet again, and the way in opens for good. `cargo` and `credits` lie inside, `words` are cut into the wall, and a ruin can hold the `key` to a gate. See `src/sim/ruins.ts`.
@@ -86,13 +98,13 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 `factions` are the people of a system. `starts` is what one thinks of a new pilot, from -100 to 100; below -40 it attacks on sight. `rivals` fight each other wherever they meet. Give a station, a group of `raiders` or a cargo ship a `faction` and it belongs to them. Raiders of a faction that is not hostile are peaceful patrols, and can have a `route` to fly instead of a place to wait. Trade and shooting down rivals raise a pilot's standing, and shooting at a faction's ships lowers it. A faction with the same id in another system is the same one, so its name, colour and `starts` have to match. See `src/sim/factions.ts`.
 
-`theme` gives a system a look: its stations, ships, dust and the buildings on its planets. It can be `ice`, `fire`, `cloud`, `forest`, `buddhist`, `maya` or `roman`. A faction can have a `theme` too, which its ships and stations keep wherever they are. `sky.glow` is a second colour for the sky. Each theme has a grand station, made by setting a station's `design` to `crystal`, `furnace`, `balloon`, `tree`, `pagoda`, `pyramid` or `forum`. See `src/sim/themes.ts`.
+`theme` gives a system a look: its stations, ships, dust and the buildings on its planets. It can be `ice`, `fire`, `cloud`, `forest`, `buddhist`, `maya`, `roman`, `frontier`, `harbour`, `egyptian`, `neon`, `safari`, `gothic`, `machine`, `toy`, `living`, `football`, `cats`, `lions` or `hindu`. A faction can have a `theme` too, which its ships and stations keep wherever they are. `sky.glow` is a second colour for the sky, and `sky.figure` draws a constellation in it, which can be `lion` or `feather`. Each theme has a grand station, made by setting a station's `design` to `crystal`, `furnace`, `balloon`, `tree`, `pagoda`, `pyramid`, `forum`, `township`, `lighthouse`, `sphinx`, `casino`, `lodge`, `cathedral`, `toybox`, `siphon`, `boot`, `whistle`, `cat`, `lion`, `mandir` or `chariot`. See `src/sim/themes.ts`.
 
 A faction with `"home": true` lives in this system, and its ships visit others: up to three groups of visitors are passing through whenever you arrive somewhere. `ships` is what those ships are called. `friends` help each other as `rivals` fight, and `abroad` says how a faction feels about factions in other systems, from -100 to 100. Pilots can change all of this by carrying peace offers or rumours between stations, by who they shoot at, and through a story's `relations` reward. See `src/sim/relations.ts`, `src/sim/errands.ts` and `src/sim/visitors.ts`.
 
 `people`, `conversations` and `stories` give a system its voices. They can go in the system file or in a dialogue file, `src/data/dialogue/<system>.json`, which can be swapped for a new one without touching the system. A person stands at a `station`. A conversation is a list of `nodes`: what they say, and up to five `choices` for the pilot. A choice goes on to another node with `then`, or ends the talk.
 
-A story is a list of `steps`, and each does one thing: `talk` to someone, `go` somewhere, `bring` goods to someone, or `defeat` ships of a `group` or a `faction`. The first is always talk, since that is how the story is offered. In a story's talk, a choice with `leads` moves the story: to the `next` step, to a step by name, or to its `end`. Steps can lead into other systems with ids like `lantern-reach/wick`. Rewards can be credits, standing, how two factions get on, goods, a hidden place on the charts, a prize part or something to wear. The game turns down a story with loose ends: talk nobody can reach, steps that lead nowhere, or no way to finish. See `src/sim/story-file.ts` for everything a story can hold.
+A story is a list of `steps`, and each does one thing: `talk` to someone, `go` somewhere, `ping` something with the scanner from close by, `zip` past something very fast, be `still` beside something for a number of `seconds`, `bring` goods to someone, or `defeat` ships of a `group` or a `faction`. The first is always talk, since that is how the story is offered. In a story's talk, a choice with `leads` moves the story: to the `next` step, to a step by name, or to its `end`. Steps can lead into other systems with ids like `lantern-reach/wick`. Rewards can be credits, standing, how two factions get on, goods, a hidden place on the charts, a prize part or something to wear. The game turns down a story with loose ends: talk nobody can reach, steps that lead nowhere, or no way to finish. See `src/sim/story-file.ts` for everything a story can hold.
 
 To have Claude write something new for a system to talk about:
 
@@ -110,6 +122,8 @@ Prize parts and decorations are in `src/sim/parts.ts`, next to the parts on sale
 
 A planet with `land` can be flown down to. `wet` and `rugged`, from 0 to 1, decide how much of it is sea and how high its hills are, and `rows` plants its trees in lines. It can list `stations`, `raiders`, `derelicts` and `ruins` as a system does, with positions in metres from the middle of the map and heights above the ground. Stations there use the `port` design. On the surface engines are slower, a ship under power skims over the land, bounces over trees and is thrown aside by rocks, and one with its engine cut falls and can crash. Warping, or climbing past 9000 metres, leads back to space. Gas planets have no ground. See `src/sim/ground.ts`, `src/sim/scenery.ts` and `src/sim/surface.ts`.
 
+Vrindavan is in the middle of the galaxy, with a wormhole to every other system. Any system with more than twelve wormholes counts as a crossroads: its doors have signs on from the start, and the galaxy map puts it in the centre. A star with the `look` `lotus` sits in a flower of light with a thread to every door, and opens when a pilot is still. No bandits, duels or outlaws come to a system that is `peaceful`. The flower is in `src/render/lotus.ts`.
+
 A system can also list `clouds` of plasma. Ships inside one cannot be locked on to or use warp. Anything can sit in a cloud; a wormhole there that is also `hidden` only shows up on a scan made from inside.
 
 ## Putting it online
@@ -118,3 +132,13 @@ The game is only files, so any web server will do, in any folder: `npm run build
 
 - `checks.yml` runs the community check, the build and the tests on every pull request, and on `main` and `testing`.
 - `pages.yml` puts `main` on GitHub Pages, which is free for a public repository. It does nothing until Pages is switched on. To do that, open the repository's Settings, choose Pages, and set Source to GitHub Actions. Then run the Website workflow from the Actions tab, or push to `main`.
+
+## Licences
+
+Copyright © 2026 James Walsh.
+
+- The code is under the [GNU Affero General Public License, version 3](LICENSE). You may use, change and share it. If you give out a changed version, or let people play it online, you have to offer them its code under the same licence.
+- The solar systems, planets and stories are under [CC BY 4.0](LICENSE-CONTENT.md). You may use them anywhere if you credit whoever made them.
+- The name Uniting Space is not included in either.
+
+Before you send in code, read [CONTRIBUTING.md](CONTRIBUTING.md). `npm run build` lists the licences of everything the game is built with in `dist/third-party-licences.md`.

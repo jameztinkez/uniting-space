@@ -227,6 +227,132 @@
           ]
         }
       ]
+    },
+    {
+      "id": "somebody-else-can-listen",
+      "name": "Somebody Else Can Listen",
+      "description": "Sunny has been on shift for thirty-one hours, because nobody else is there to do it. Nobody else has been asked.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Sunny at Bellows Intake",
+          "do": "talk",
+          "who": "sunny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Sorry. Did you say something, or was that the planet? I’ve been on for thirty-one hours. Somebody’s got to listen to it, or we won’t know when it’s about to breathe in.",
+              "choices": [
+                {"says": "Can’t anybody else do it?", "then": "else"}
+              ]
+            },
+            {
+              "id": "else",
+              "says": "There isn’t anybody else. Well. I haven’t asked. They’re all busy, and it’s my job, and I don’t want them to think that I can’t manage.",
+              "choices": [
+                {"says": "Can you manage?", "then": "manage"}
+              ]
+            },
+            {
+              "id": "manage",
+              "says": "I put my boots in the oven this morning. No. No, I don’t think that I can. Would you ask Moss for me? Moss is quiet. I think that somebody quiet would be good at it.",
+              "choices": [
+                {"says": "I’ll ask. You sit down.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "moss",
+          "task": "Ask Moss at Cold Corner to help",
+          "do": "talk",
+          "who": "moss",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Hello. Sit there. Not there, that’s hot.",
+              "choices": [
+                {"says": "Sunny needs somebody to listen to Bellows.", "then": "listen"}
+              ]
+            },
+            {
+              "id": "listen",
+              "says": "I can do that. I like listening.",
+              "choices": [
+                {"says": "Why didn’t you say?", "then": "say"}
+              ]
+            },
+            {
+              "id": "say",
+              "says": "Sunny always said that everything was fine. I thought it was rude to argue.",
+              "choices": [
+                {"says": "It wasn’t fine.", "then": "bet"}
+              ]
+            },
+            {
+              "id": "bet",
+              "says": "No. It usually isn’t, when people say it that fast. Tell Bet. She’ll want to write it down.",
+              "choices": [
+                {"says": "I’ll go and see her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bet",
+          "task": "Tell Bet at Works Number One",
+          "do": "talk",
+          "who": "bet",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Thirty-one hours? Who said that Sunny could do that?",
+              "choices": [
+                {"says": "Nobody said not to.", "then": "nobody"},
+                {"says": "Sunny didn’t want to be a bother.", "then": "nobody"}
+              ]
+            },
+            {
+              "id": "nobody",
+              "says": "I’ll tell you something about bolts. You can tighten one until it holds, and then you stop. If you keep going, the thread strips, and it never holds anything again. We’d never do that to a bolt. We’ve been doing it to Sunny.",
+              "choices": [
+                {"says": "What will you do?", "then": "rota"}
+              ]
+            },
+            {
+              "id": "rota",
+              "says": "I’ll make a rota. Three people, eight hours each, and one day a week when nobody’s allowed to ask how you’re getting on with it. We won’t even need a meeting. Go and tell Sunny to go to bed.",
+              "choices": [
+                {"says": "Gladly.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sunny",
+          "task": "Tell Sunny to go to bed",
+          "do": "talk",
+          "who": "sunny",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve slept! I slept for eleven hours, and then I had a bath, and then I sat in the bath and ate a sandwich. The planet breathed in and out the whole time, and it didn’t need me at all.",
+              "choices": [
+                {"says": "How does that feel?", "then": "feel"}
+              ]
+            },
+            {
+              "id": "feel",
+              "says": "A bit insulting, for about a minute. Then wonderful. And Moss heard something that I’ve never noticed. There’s a little whistle, just before it turns. I’d been too tired to hear it. Have this, will you? It’s my overtime. I don’t want to see it again.",
+              "choices": [
+                {"says": "Go and have another bath.", "leads": "end"},
+                {"says": "Next time, ask sooner.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2400, "standing": [{"faction": "foundry-union", "by": 15}]}
+        }
+      ]
     }
   ]
 }

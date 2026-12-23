@@ -1,0 +1,305 @@
+{
+  "formatVersion": 1,
+  "system": "the-sleeper",
+  "theme": "Being a good guest in somebody else, and being grateful for the room.",
+  "author": "Claude",
+  "people": [
+    {
+      "id": "mrs-pell",
+      "name": "Mrs Pell",
+      "role": "Landlady, in as much as anybody can be",
+      "station": "halfway-house"
+    },
+    {
+      "id": "doctor-amari",
+      "name": "Doctor Amari",
+      "role": "Has had the same patient for thirty years",
+      "station": "the-surgery"
+    },
+    {
+      "id": "young-tobin",
+      "name": "Tobin",
+      "role": "Eight years old. Born in the stomach",
+      "station": "halfway-house"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "pell-rules",
+      "who": "mrs-pell",
+      "about": "The house rules",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Shoes off, no shouting, and nobody lights a fire. It's not a long list, but we do mean it.",
+          "choices": [
+            {"says": "What happens if somebody shouts?", "then": "shout"},
+            {"says": "I'll behave myself."}
+          ]
+        },
+        {
+          "id": "shout",
+          "says": "My grandfather sneezed once, in the left lung. The whole place rolled over. It took them a week to find all the chairs.",
+          "choices": [
+            {"says": "I'll keep my voice down."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tobin-school",
+      "who": "young-tobin",
+      "about": "School",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We did a project on where we live. I got top marks. I said that we live in a tummy, and that when you hear a gurgle it means that it likes us.",
+          "choices": [
+            {"says": "And what do the others think it means?", "then": "others"},
+            {"says": "That's a good project."}
+          ]
+        },
+        {
+          "id": "others",
+          "says": "Lunch.",
+          "choices": [
+            {"says": "Let's go with yours."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "amari-eyes",
+      "who": "doctor-amari",
+      "about": "The eyes",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "They're open, yes. They've always been open. I've shone a light in them every morning for thirty years, and nothing has ever happened.",
+          "choices": [
+            {"says": "It was watching me when I flew in.", "then": "watching"},
+            {"says": "That must be a big torch."}
+          ]
+        },
+        {
+          "id": "watching",
+          "says": "Everybody says that. It's only a reflex. At least, that's what I've been writing down.",
+          "choices": [
+            {"says": "I'd keep writing it down."}
+          ]
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "open-wide",
+      "name": "Open Wide",
+      "description": "The Sleeper has started to toss and turn, and a whole town lives in its stomach.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Find out what is worrying Mrs Pell",
+          "do": "talk",
+          "who": "mrs-pell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Did you feel that? It rolled over again. That's three times this week. In two hundred years, it's never so much as twitched.",
+              "choices": [
+                {"says": "Is it waking up?", "then": "waking"}
+              ]
+            },
+            {
+              "id": "waking",
+              "says": "I don't know, love, and I've four hundred people in here who'd like to. Something's bothering it. Would you fetch the doctor's opinion? The Surgery is out past the head.",
+              "choices": [
+                {"says": "I'll go and ask.", "leads": "next"},
+                {"says": "I can't just now."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "doctor",
+          "task": "See Doctor Amari at The Surgery",
+          "do": "talk",
+          "who": "doctor-amari",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I've looked at the heart, the lungs and the liver. All perfect. So I went back to the beginning and did what I should have done first. I looked in its mouth.",
+              "choices": [
+                {"says": "And?", "then": "tooth"}
+              ]
+            },
+            {
+              "id": "tooth",
+              "says": "Toothache! Upper row, near the middle. It must be agony. I can treat it, but it's a tooth the size of an office block, and I've got one box of painkillers. I need rather more than that.",
+              "choices": [
+                {"says": "How much more?", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "medicine",
+          "task": "Bring 6 medicine to Doctor Amari",
+          "do": "bring",
+          "who": "doctor-amari",
+          "good": "medicine",
+          "count": 6,
+          "reward": {"credits": 1600}
+        },
+        {
+          "id": "teeth",
+          "task": "Take the painkillers to The Teeth",
+          "do": "go",
+          "to": "the-teeth"
+        },
+        {
+          "id": "cells",
+          "task": "Hold off four White Cells while the painkillers work",
+          "do": "defeat",
+          "count": 4,
+          "faction": "white-cells"
+        },
+        {
+          "id": "thanks",
+          "task": "Tell Mrs Pell that the worst is over",
+          "do": "talk",
+          "who": "mrs-pell",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It's stopped! I felt it go, about an hour ago. It gave one big sigh, and everything went still. All the washing blew off the line.",
+              "choices": [
+                {"says": "Did anything else happen?", "then": "else"}
+              ]
+            },
+            {
+              "id": "else",
+              "says": "Well, it's a funny thing. The doctor says that both of the eyes looked at your ship, and then they closed. Just for a second, the way a cat does when it likes you. That isn't a reflex, is it?",
+              "choices": [
+                {"says": "I don't think so.", "then": "knows"}
+              ]
+            },
+            {
+              "id": "knows",
+              "says": "So it knows that we're here. All this time. And it's let us stay. I'd better tell people to wipe their feet as well. Here, the doctor says you should have this. It fell out years ago.",
+              "choices": [
+                {"says": "Thank you, Mrs Pell.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 4800, "standing": [{"faction": "the-lodgers", "by": 30}], "finery": "milk-tooth"}
+        }
+      ]
+    },
+    {
+      "id": "what-do-we-give-back",
+      "name": "What Do We Give Back?",
+      "description": "Young Tobin has homework about where they all live, and the page is still blank.",
+      "needs": {"after": "open-wide"},
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Young Tobin at the Halfway House",
+          "do": "talk",
+          "who": "young-tobin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve got homework. It’s called “Where We Live, Part Two”. The first half was easy. It’s “what does it give us?” Heat, air, somewhere to put the beds. I did three pages. The second half is “what do we give back?” I haven’t got anything.",
+              "choices": [
+                {"says": "Nothing at all?", "then": "nothing"}
+              ]
+            },
+            {
+              "id": "nothing",
+              "says": "I asked Mum, and she said, “Well, we wipe our feet.” That’s not a whole page, is it? We’ve lived in here for two hundred years. If it was my house, I think that I’d have said something. Would you ask the doctor?",
+              "choices": [
+                {"says": "I’ll ask her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "doctor",
+          "task": "Ask Doctor Amari at The Surgery",
+          "do": "talk",
+          "who": "doctor-amari",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "That child asks better questions than the medical council. What do we give back? I’ve been its doctor for thirty years, and I’ve only ever asked what it might do to us.",
+              "choices": [
+                {"says": "Does it need anything?", "then": "need"}
+              ]
+            },
+            {
+              "id": "need",
+              "says": "I looked last night, properly. There’s soot in the left lung, from our stoves. And it can’t sleep, because we leave all the lamps on. It’s not cross about it. It’s just a very big, patient animal with four hundred people inside it, all being a bit thoughtless.",
+              "choices": [
+                {"says": "What can we do?", "then": "do"}
+              ]
+            },
+            {
+              "id": "do",
+              "says": "Take a bit less, and leave it as we found it. It’s not hard. I’d like to wash the soot out, for a start. Bring me some water, would you? Then go and be quiet by the Heart for a while. I do that when I forget that it’s somebody.",
+              "choices": [
+                {"says": "I’ll fetch some.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "water",
+          "task": "Take 6 water to Doctor Amari",
+          "do": "bring",
+          "who": "doctor-amari",
+          "good": "water",
+          "count": 6
+        },
+        {
+          "id": "heart",
+          "task": "Be still near the Heart, and listen to it",
+          "do": "still",
+          "to": "the-heart",
+          "seconds": 20
+        },
+        {
+          "id": "tobin",
+          "task": "Go back to Young Tobin",
+          "do": "talk",
+          "who": "young-tobin",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’ve finished it! It’s not a page of writing. It’s a thing that we did. We turned all of the lamps off for an hour. Everybody. Even Mum. Four hundred people, sitting in the dark, and not saying anything.",
+              "choices": [
+                {"says": "What was it like?", "then": "like"}
+              ]
+            },
+            {
+              "id": "like",
+              "says": "You could hear it breathing. You can always hear it, I suppose, but we’re always talking. And then old Mr Pike said “thank you”, out loud, to the floor. Then everybody did. And the floor went warm! All of it, all at once!",
+              "choices": [
+                {"says": "It heard you.", "then": "heard"}
+              ]
+            },
+            {
+              "id": "heard",
+              "says": "I think that it was saying, “You’re welcome.” We’re going to do it every week. And we’ve let half of the stoves go out, and nobody’s cold, because we all sit together now. I got top marks again. Miss wrote, “Not where we live. WHO we live with.” I’ve put a bit aside for you.",
+              "choices": [
+                {"says": "She’s right.", "leads": "end"},
+                {"says": "You’re a good guest, Tobin.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2800, "standing": [{"faction": "the-lodgers", "by": 15}]}
+        }
+      ]
+    }
+  ]
+}

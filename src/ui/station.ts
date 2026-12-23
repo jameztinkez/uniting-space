@@ -1,10 +1,10 @@
 import { GOODS, type GoodId, holdSpace, holdUsed } from '../sim/goods';
 import {
-  MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, sellGoods, sellPrice, sellsHere,
+  MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, reshape, sellGoods, sellPrice, sellsHere,
   toggleFinery, toggleGear, wantsHere,
 } from '../sim/market';
 import {
-  FINERY, GEAR, GEAR_IDS, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
+  FINERY, GEAR, GEAR_IDS, SHIP_SHAPES, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
 import { PEACE_PAID, RUMOUR_PRICE, canDeliverTo, deliverErrand, dropErrand, errandNow, offersAt, takeErrand } from '../sim/errands';
@@ -12,14 +12,18 @@ import { type Level, TERMS, called, factionsIn, fineFor, isOutlaw, levelWith, ow
 import { areFriends, areRivals, metBy, relationLevel } from '../sim/relations';
 import type { FactionDef } from '../sim/system';
 import { homesIn } from '../sim/visitors';
+import { HIRE_PRICE, MOST_COMPANIONS, RANKS, hire, hireProblem, strengthOfEscort, train, trainPrice, trainProblem } from '../sim/escort';
+import { RETREAT_POINTS, UPSET_POINTS, WIN_POINTS, league } from '../sim/rivals';
 import { RELATION_NAMES, relationNews } from './names';
 import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow, nodesOf, objective, topicsAt } from '../sim/stories';
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
+import type { Trip } from '../sim/trips';
 import { h } from './dom';
+import { Inventory } from './inventory';
 
-type Tab = 'trade' | 'people' | 'ship' | 'equipment' | 'factions';
-const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', ship: 'Ship', equipment: 'Equipment', factions: 'Factions' };
+type Tab = 'trade' | 'people' | 'inventory' | 'ship' | 'equipment' | 'escort' | 'factions';
+const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', inventory: 'Inventory', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -27,6 +31,8 @@ export interface StationEvents {
   /** Something was bought, sold, fitted or painted. */
   onChange(kind: 'trade' | 'fit' | 'paint' | 'story'): void;
   onLeave(): void;
+  onTrip(trip: Trip): void;
+  tripProblem(trip: Trip): string | null;
 }
 
 /** The screen shown while docked: trading on one side, the ship itself in view on the other. */
@@ -40,7 +46,10 @@ export class Station {
   /** What the last thing said led to. */
   private news: string[] = [];
 
+  private readonly inventory: Inventory;
+
   constructor(private readonly events: StationEvents) {
+    this.inventory = new Inventory({ onFit: () => events.onChange('fit'), onTrip: (trip) => events.onTrip(trip), tripProblem: (trip) => events.tripProblem(trip) }, () => this.draw());
     window.addEventListener('keydown', (e) => {
       if (this.root.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.code !== 'KeyL' && e.code !== 'Escape') return;
@@ -69,7 +78,7 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const sheets = { trade: () => this.trade(), people: () => this.people(), ship: () => this.ship(), equipment: () => this.equipment(), factions: () => this.factions() };
+    const sheets = { trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
@@ -274,10 +283,23 @@ export class Station {
         ...compare('Turning', (stats.yawRate * 180) / Math.PI, (STARTER_SHIP.yawRate * 180) / Math.PI, '°/s'),
         ...compare('Shield', stats.shield, STARTER_SHIP.shield),
         ...compare('Laser damage', stats.laser.damage, STARTER_SHIP.laser.damage)),
+      ...this.shapes(),
       h('section', {}, h('h3', {}, 'Hull', this.colour('hull', 'Hull'))),
       ...SLOTS.map((slot) => this.slot(slot)),
       ...this.finery(),
     ];
+  }
+
+  private shapes(): Node[] {
+    const { pilot } = this.world;
+    if (pilot.shapes.length === 0) return [];
+    const options = (['standard', ...pilot.shapes] as const).map((id) => {
+      const fitted = pilot.loadout.shape === id;
+      return this.option(id, SHIP_SHAPES[id].name, SHIP_SHAPES[id].note, 'Changes nothing but how you look', {
+        fitted, label: fitted ? 'In use' : 'Use', problem: null, action: () => this.act('fit', reshape(this.world, id)),
+      });
+    });
+    return [h('section', {}, h('h3', {}, 'Shape'), h('ul', { className: 'options' }, ...options))];
   }
 
   private finery(): Node[] {
@@ -327,6 +349,34 @@ export class Station {
     return [
       h('ul', { className: 'options wide' }, mines, ...items),
       h('p', { className: 'note', textContent: 'Swapping what you own is free at any station. A bigger engine powers more at once.' }),
+    ];
+  }
+
+  private escort(): Node[] {
+    const { world } = this;
+    const { escort } = world.pilot;
+    const companions = escort.map((rank, i) => {
+      const { name, shield, hull, strength } = RANKS[rank]!;
+      const price = trainPrice(rank);
+      return this.option(`train-${i}`, `Companion ${i + 1}: ${name}`, `Shield ${shield}, hull ${hull}.`, `Strength ${strength}`, {
+        fitted: true, label: price === null ? 'Fully trained' : `Train ${credits(price)}`, problem: trainProblem(world, i), action: () => this.act('fit', train(world, i)),
+      });
+    });
+    const problem = hireProblem(world);
+    const table = league(world.pilot);
+    const head = ['', 'Pilot', 'Strength', 'Won', 'Lost', 'Retreated', 'Points'];
+    return [
+      h('p', { className: 'note', textContent: 'Companions only turn up when you duel another pilot. Shoot down theirs before they shoot down yours and you win. If you lose, your companions are gone and you have to leave the system for a while, but you keep your ship, your money and your cargo.' }),
+      h('ul', { className: 'options wide' }, ...companions,
+        this.option('hire', 'Hire a companion', `A ${RANKS[0].name.toLowerCase()}, ready to fight. You can have up to ${MOST_COMPANIONS}.`, `Your escort has a strength of ${strengthOfEscort(escort)}`, {
+          fitted: false, label: `Hire ${credits(HIRE_PRICE)}`, problem, action: () => this.act('fit', hire(world)),
+        })),
+      h('section', {}, h('h3', { textContent: 'League table' }),
+        h('table', { className: 'league' }, h('thead', {}, h('tr', {}, ...head.map((textContent) => h('th', { textContent, scope: 'col' })))),
+          h('tbody', {}, ...table.map((row, i) => h('tr', { className: row.isPlayer ? 'you' : '' },
+            h('td', { textContent: String(i + 1) }), h('th', { textContent: row.name, scope: 'row' }),
+            ...[row.strength, row.wins, row.losses, row.retreats, row.points].map((n) => h('td', { textContent: String(n) })))))),
+        h('p', { className: 'note', textContent: `A win is worth ${WIN_POINTS} points, or ${UPSET_POINTS} against a stronger escort. A retreat costs ${-RETREAT_POINTS}. The other pilots are flown by the computer.` })),
     ];
   }
 

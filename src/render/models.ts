@@ -4,6 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder';
+import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -13,6 +14,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Theme } from '../sim/themes';
+import { TOOTH } from '../sim/world';
 import { createNoise, layered } from './noise';
 import { STYLES } from './styles';
 
@@ -92,6 +94,8 @@ export interface ShipModel {
 
 export interface RaiderPaint {
   hull: StandardMaterial;
+  /** The second colour of the theme, for ships that have patches. */
+  patch: StandardMaterial;
   trim: StandardMaterial;
   flame: StandardMaterial;
 }
@@ -100,13 +104,15 @@ export interface RaiderPaint {
 export const raiderPaint = (scene: Scene, colour: string | null = null, theme?: Theme): RaiderPaint => {
   const hullPaint = paint(scene, 'raider-hull', !colour ? '#5b4f55' : theme ? STYLES[theme].hull : '#a8adb4', 0.2);
   // A little of its own light, so raiders stay readable on the dark side of a planet.
-  hullPaint.emissiveColor = new Color3(0.05, 0.03, 0.035);
+  hullPaint.emissiveColor = theme === 'cats' ? new Color3(0.26, 0.26, 0.27) : theme === 'lions' ? new Color3(0.3, 0.21, 0.09) : theme === 'hindu' ? new Color3(0.03, 0.16, 0.2) : new Color3(0.05, 0.03, 0.035);
   const trim = glow(scene, 'raider-trim', colour ?? '#e0402c');
   const flame = glow(scene, 'raider-flame', colour ?? '#ff5a3c');
   flame.alphaMode = Constants.ALPHA_ADD;
   flame.alpha = 0.6;
-  for (const m of [hullPaint, trim, flame]) m.backFaceCulling = false;
-  return { hull: hullPaint, trim, flame };
+  const patch = paint(scene, 'raider-patch', theme ? STYLES[theme].paint : '#3a3236', 0.2);
+  patch.emissiveColor = theme === 'lions' ? new Color3(0.17, 0.08, 0.03) : theme === 'hindu' ? new Color3(0.2, 0.1, 0.02) : new Color3(0.03, 0.03, 0.034);
+  for (const m of [hullPaint, patch, trim, flame]) m.backFaceCulling = false;
+  return { hull: hullPaint, patch, trim, flame };
 };
 
 export const buildStation = (scene: Scene, name: string, theme?: Theme): TransformNode => {
@@ -228,4 +234,51 @@ export const buildRock = (scene: Scene, seed: number, detail = 3): Mesh => {
   VertexData.ComputeNormals(positions, rock.getIndices()!, normals);
   rock.setVerticesData(VertexBuffer.NormalKind, normals);
   return rock;
+};
+
+/** A quarter of a dead warship: bow, two lengths of hull, or stern. Each is 1.8 long, about 1.2 wide, and points along +Z. */
+export const buildTooth = (scene: Scene, name: string, variant: number): Mesh => {
+  // Turned on a lathe, from the gum to the tip, and cut where one piece meets the next.
+  const outline: [along: number, wide: number][][] = [
+    [[-0.9, 0.62], [-0.55, 0.86], [-0.1, 0.96], [0.35, 0.95], [0.62, 0.9]],
+    [[0.62, 0.9], [1, 0.84], [1.35, 0.75], [1.68, 0.65]],
+    [[1.68, 0.65], [2, 0.54], [2.3, 0.42], [2.56, 0.32]],
+    [[2.56, 0.32], [2.8, 0.23], [3.02, 0.14], [3.14, 0.06], [3.17, 0]],
+  ];
+  const { wide, at } = TOOTH[variant]!;
+  const tooth = CreateLathe(name, { shape: [...outline[variant]!].reverse().map(([along, r]) => new Vector3(r / wide, (along - at) / wide, 0)), tessellation: 18, sideOrientation: Mesh.DOUBLESIDE }, scene);
+  tooth.rotation.x = Math.PI / 2;
+  // Broader than it is deep.
+  tooth.scaling.set(1, 1, 0.8);
+  tooth.bakeCurrentTransformIntoVertices();
+  tooth.removeVerticesData(VertexBuffer.UVKind);
+  return tooth;
+};
+
+export const buildHulk = (scene: Scene, name: string, variant: number): Mesh => {
+  const box = (width: number, height: number, depth: number, at: Point): Mesh => {
+    const mesh = CreateBox(name, { width, height, depth }, scene);
+    mesh.position.set(...at);
+    return mesh;
+  };
+  /** A length of hull with sloping sides. */
+  const hull = (z1: number, w1: number, h1: number, z2: number, w2: number, h2: number): Mesh => block(scene, name,
+    [[-w1, -h1 * 0.5, z1], [-w1 * 0.7, h1, z1], [w1 * 0.7, h1, z1], [w1, -h1 * 0.5, z1]], [[-w2, -h2 * 0.5, z2], [-w2 * 0.7, h2, z2], [w2 * 0.7, h2, z2], [w2, -h2 * 0.5, z2]]);
+  const gun = (y: number, z: number): Mesh[] => [box(0.34, 0.16, 0.34, [0, y, z]), box(0.05, 0.05, 0.5, [0.09, y + 0.02, z + 0.36]), box(0.05, 0.05, 0.5, [-0.09, y + 0.02, z + 0.3])];
+  const pieces = [
+    () => [hull(-0.92, 0.6, 0.5, 0.9, 0.12, 0.2), box(0.1, 0.12, 1.5, [0, -0.3, 0.1]), ...gun(0.5, -0.45)],
+    () => [hull(-0.92, 0.66, 0.52, 0.92, 0.6, 0.5), box(1.44, 0.1, 1.3, [0, 0.02, 0]), box(0.5, 0.14, 0.9, [0, 0.58, -0.3]), ...gun(0.6, 0.45), box(0.12, 0.3, 0.4, [0.62, -0.1, 0.2]), box(0.12, 0.3, 0.4, [-0.62, -0.1, 0.2])],
+    () => [hull(-0.92, 0.62, 0.52, 0.92, 0.66, 0.52), box(0.5, 0.42, 0.8, [0, 0.66, 0.1]), box(0.7, 0.12, 0.3, [0, 0.9, 0.2]), box(0.04, 0.7, 0.04, [0.14, 1.15, 0]), box(0.04, 0.5, 0.04, [-0.12, 1.05, -0.1]), box(1.5, 0.12, 0.6, [0, -0.1, -0.4])],
+    () => [hull(-0.7, 0.5, 0.44, 0.92, 0.62, 0.52), box(0.12, 0.62, 0.7, [0, 0.62, -0.35]), box(1.5, 0.08, 0.55, [0, 0.1, -0.4]),
+      ...[-0.3, 0.3].flatMap((x) => [-0.02, 0.28].map((y) => {
+        const bell = CreateCylinder(name, { height: 0.34, diameterTop: 0.2, diameterBottom: 0.3, tessellation: 8 }, scene);
+        bell.rotation.x = Math.PI / 2;
+        bell.position.set(x, y - 0.06, -0.85);
+        return bell;
+      }))],
+  ][variant]!();
+  for (const piece of pieces) if (piece.isVerticesDataPresent(VertexBuffer.UVKind)) piece.removeVerticesData(VertexBuffer.UVKind);
+  const hulk = Mesh.MergeMeshes(pieces, true)!;
+  hulk.convertToFlatShadedMesh();
+  return hulk;
 };

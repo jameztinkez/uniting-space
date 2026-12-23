@@ -221,7 +221,15 @@
       "id": "zero-door",
       "name": "The Zero Door",
       "description": "It leads to nothing, so they named it after zero. They are proud of having thought of zero.",
-      "position": [0, 0, 99000]
+      "position": [0, 0, 99000],
+      "leadsTo": { "system": "the-pieces", "wormhole": "count-door" }
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-17000, 20000, -96500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-long-count" }
     }
   ],
   "clouds": [
@@ -308,6 +316,24 @@
       "colour": "#6dffcf",
       "yields": ["water", "crystals", "helium"],
       "seed": 584
+    }
+  ],
+  "secrets": [
+    {
+      "id": "spare-day",
+      "name": "The Spare Day",
+      "description": "The calendar has one day too many, and this is where they keep it. You feel oddly well rested.",
+      "position": [-60000, 14000, -50000],
+      "look": "chest",
+      "gives": {"credits": 1700}
+    },
+    {
+      "id": "deep-pocket",
+      "name": "A Box Inside a Box",
+      "description": "You take the small box out of the big one. It does not fit back in. The label says \"hold extension\".",
+      "position": [56000, -15000, 10000],
+      "look": "pod",
+      "gives": {"credits": 300, "part": "hold-pocket"}
     }
   ]
 }

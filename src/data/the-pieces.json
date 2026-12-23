@@ -1,0 +1,217 @@
+{
+  "formatVersion": 1,
+  "id": "the-pieces",
+  "name": "The Pieces",
+  "author": "Uniting Space",
+  "description": "It used to be one world, called Hearth. Now it is seven, and nobody has moved out.",
+  "theme": "forest",
+  "sky": {
+    "colour": "#3d5f7a",
+    "glow": "#8a4a2c",
+    "seed": 707
+  },
+  "spawn": {
+    "position": [14000, 6000, 44000],
+    "facing": "new-middle"
+  },
+  "star": {
+    "id": "mantel",
+    "name": "Mantel",
+    "description": "A warm, yellow sun. It looks as though it is trying to cheer everybody up.",
+    "position": [0, 0, 0],
+    "radius": 9000,
+    "colour": "#ffd79a"
+  },
+  "factions": [
+    {
+      "id": "the-borough",
+      "name": "The Borough",
+      "description": "The people of Hearth. They are spread over seven pieces of world, and they still have one council, one school and one bus.",
+      "colour": "#8fd18a",
+      "theme": "forest",
+      "starts": 10,
+      "home": true,
+      "ships": "Borough bus",
+      "rivals": ["chisel-boys"]
+    },
+    {
+      "id": "chisel-boys",
+      "name": "The Chisel Boys",
+      "description": "They break bits off the edges and sell them. They say that a few more will not make any difference.",
+      "colour": "#e0713a",
+      "theme": "frontier",
+      "starts": -65,
+      "home": true,
+      "ships": "Chisel Boy",
+      "rivals": ["the-borough"]
+    }
+  ],
+  "planets": [
+    {
+      "id": "hearth",
+      "name": "Hearth",
+      "description": "Seven pieces of a world, still going round together. You can fly between them, but keep away from the core in the middle. It is as hot as it looks.",
+      "position": [56000, 2000, 24000],
+      "kind": "terran",
+      "radius": 15000,
+      "seed": 5,
+      "shape": "broken",
+      "heart": 2600
+    },
+    {
+      "id": "pebble",
+      "name": "Pebble",
+      "description": "It used to be the moon of Hearth. It is still waiting to be told what to go round.",
+      "position": [88000, 9000, -14000],
+      "kind": "desert",
+      "radius": 3200,
+      "seed": 60
+    },
+    {
+      "id": "aunt-vi",
+      "name": "Aunt Vi",
+      "description": "A big, stripy world that keeps an eye on everybody.",
+      "position": [-60000, -3000, -52000],
+      "kind": "gas",
+      "radius": 18000,
+      "seed": 39,
+      "rings": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "new-middle",
+      "name": "New Middle",
+      "description": "The council built it so that nobody would have to argue about which piece was the most important. They argue about who gets the window seats.",
+      "position": [30000, 8000, 34000],
+      "faction": "the-borough",
+      "design": "wheel",
+      "sells": ["food", "water", "medicine"],
+      "wants": ["machinery", "electronics", "alloys"]
+    },
+    {
+      "id": "clockside",
+      "name": "Clockside",
+      "description": "The town with the clock. It hangs in the gap where the high street used to be.",
+      "position": [53413, 197, 34741],
+      "faction": "the-borough",
+      "design": "tree",
+      "sells": ["food", "machinery"],
+      "wants": ["silicates", "titanium", "medicine"]
+    },
+    {
+      "id": "bellside",
+      "name": "Bellside",
+      "description": "The town with the bell. You could walk here from Clockside once. It took four minutes.",
+      "position": [48530, -1136, 31739],
+      "faction": "the-borough",
+      "design": "tree",
+      "sells": ["crystals", "titanium"],
+      "wants": ["food", "electronics", "water"]
+    }
+  ],
+  "fields": [
+    {
+      "id": "the-garden-wall",
+      "name": "The Garden Wall",
+      "description": "The small bits. People still fish out flowerpots.",
+      "position": [20000, -6000, -50000],
+      "radius": 5600,
+      "count": 460,
+      "rockSize": [10, 120],
+      "yields": ["silicates", "iron", "relics"],
+      "colour": "#7d6a52",
+      "seed": 21
+    }
+  ],
+  "wormholes": [
+    {
+      "id": "mended-door",
+      "name": "The Mended Door",
+      "description": "Somebody has fixed it with an enormous amount of tape.",
+      "position": [-86000, 4000, 20000],
+      "leadsTo": {"system": "armistice", "wormhole": "broken-door"}
+    },
+    {
+      "id": "count-door",
+      "name": "The Counting Door",
+      "description": "There are marks scratched all round the edge, as if somebody was counting days.",
+      "position": [-6000, -4000, 96000],
+      "leadsTo": {"system": "long-count", "wormhole": "zero-door"}
+    },
+    {
+      "id": "garden-gap",
+      "name": "The Gap in the Wall",
+      "description": "There was a wall here once, with a gap in it. The wall has gone, and the gap is still here.",
+      "position": [-20000, 3000, -100000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-63000, -14000, 75000],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-the-pieces" }
+    }
+  ],
+  "derelicts": [
+    {
+      "id": "the-number-seven",
+      "name": "The Number Seven",
+      "description": "It was a very big bus. It was half way across town when the town stopped being there.",
+      "position": [49864, 6756, 19069],
+      "turned": 30,
+      "cargo": ["machinery", "crystals", "relics"],
+      "credits": 5000,
+      "log": "Running late. Tell them to hold the bell, we are only a minute away."
+    }
+  ],
+  "raiders": [
+    {
+      "id": "gap-boys",
+      "name": "Chisel Boy",
+      "faction": "chisel-boys",
+      "position": [53540, -6236, 19953],
+      "count": 3
+    },
+    {
+      "id": "edge-boys",
+      "name": "Chisel Boy",
+      "faction": "chisel-boys",
+      "position": [66448, 2494, 23076],
+      "count": 2
+    },
+    {
+      "id": "wall-boys",
+      "name": "Chisel Boy",
+      "faction": "chisel-boys",
+      "position": [26000, -2000, -45000],
+      "count": 3
+    },
+    {
+      "id": "school-run",
+      "name": "Borough bus",
+      "faction": "the-borough",
+      "position": [24000, 15000, 2000],
+      "count": 2,
+      "route": [[24000, 15000, 2000], [22000, 17000, 50000], [-14000, 16000, 30000], [-20000, 16000, -10000]]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "the-lever",
+      "name": "The Lever",
+      "description": "A big red lever, floating on its own. There is a label tied to it: “Do not pull. This means you, Gerald.”",
+      "position": [57438, 5894, 28600],
+      "look": "statue",
+      "gives": {"credits": 3600}
+    },
+    {
+      "id": "lost-kite",
+      "name": "A Lost Kite",
+      "description": "It must have been in the air when it happened. It has been in the air ever since.",
+      "position": [70000, 24000, 40000],
+      "look": "pod",
+      "gives": {"credits": 1400, "goods": {"good": "crystals", "count": 4}}
+    }
+  ]
+}

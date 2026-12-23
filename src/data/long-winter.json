@@ -194,6 +194,13 @@
       "name": "The Draughty Door",
       "description": "It does not lead anywhere, but there is a warm breeze coming under it.",
       "position": [90000, 0, -8000]
+    },
+    {
+      "id": "lotus-door",
+      "name": "The Lotus Door",
+      "description": "It sits in a small lotus of light. Leads to Vrindavan, in the middle of everything. Every system has one.",
+      "position": [-25500, 20000, 94500],
+      "leadsTo": { "system": "vrindavan", "wormhole": "door-to-long-winter" }
     }
   ],
   "clouds": [
@@ -285,6 +292,24 @@
       "colour": "#bfe4ff",
       "yields": ["water", "helium"],
       "seed": 22
+    }
+  ],
+  "secrets": [
+    {
+      "id": "frozen-post",
+      "name": "A Frozen Post Bag",
+      "description": "Letters, all addressed to Hearth, all fifty years late. You will drop them off. One of them just says \"I told you it was cold.\"",
+      "position": [-20000, 15000, -40000],
+      "look": "pod",
+      "gives": {"credits": 1300}
+    },
+    {
+      "id": "emergency-soup",
+      "name": "Emergency Soup",
+      "description": "Sixty tins, and a medal for whoever first has the sense to look here.",
+      "position": [60000, -12000, 20000],
+      "look": "chest",
+      "gives": {"credits": 1100, "goods": {"good": "food", "count": 8}}
     }
   ]
 }

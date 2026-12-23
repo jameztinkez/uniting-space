@@ -298,6 +298,8 @@ export class Designer {
     this.sending.replaceChildren(h('h2', { textContent: `Send in this ${what}` }), ...(left.length > 0
       ? [h('p', { textContent: 'A few things first:' }), h('ul', {}, ...left.map((textContent) => h('li', { textContent })))]
       : [h('p', { textContent: `Once it is approved, everyone who plays gets this ${what}. After that it cannot be changed, but you can take it down and send in another. You need a GitHub account, and your name there will be public.` }),
+        h('p', {}, `The ${what} stays yours, and carries your name. Sending it in means that anyone may use it if they credit you, including in versions of this game that show adverts or cost money. `,
+          h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener', textContent: 'The licence is CC BY 4.0' }), '.'),
         h('ol', {},
           h('li', {}, h('button', { type: 'button', textContent: 'Copy the file', onclick: () => void copy() }), copied),
           h('li', {}, h('a', { href: `https://github.com/${HOME_REPO}/new/main/community/${folder}?filename=${id}.json`, target: '_blank', rel: 'noopener', textContent: 'Open a new file on GitHub' }), ' and paste it in.'),

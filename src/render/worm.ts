@@ -4,6 +4,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -11,10 +12,12 @@ import type { Scene } from '@babylonjs/core/scene';
 import { approach, lerp, lookRotation, normalize, sub } from '../sim/math';
 import { WORM, type Worm } from '../sim/worms';
 import type { Frame } from './frame';
-import { type Point, block, paint } from './models';
+import { type Point, block, glow, paint } from './models';
 import { Kit } from './station';
 import { Surface } from './surface';
 
+/** Which link the key of a tin one is in. */
+const KEYED = 9;
 const PETALS = 5;
 const RIM = 88;
 /** How far each jaw leans in when the mouth is shut, and out when it is wide open. */
@@ -27,20 +30,23 @@ export class WormModel {
   private readonly links: TransformNode[] = [];
   private readonly jaws: TransformNode[] = [];
   private readonly flesh: StandardMaterial;
+  private key: TransformNode | null = null;
   private gape = 0;
 
   constructor(private readonly scene: Scene, private readonly worm: Worm, noise: BaseTexture) {
     const name = worm.id;
-    const hide = paint(scene, `${name}-hide`, '#7d5a48', 0.2);
-    hide.emissiveColor = Color3.FromHexString('#7d5a48').scale(0.14);
+    const tin = worm.def.look === 'windup';
+    const eel = worm.def.look === 'eel';
+    const hide = paint(scene, `${name}-hide`, tin ? '#2f9a4c' : eel ? '#23495c' : '#7d5a48', tin ? 0.6 : 0.2);
+    hide.emissiveColor = hide.diffuseColor.scale(tin ? 0.2 : 0.14);
     hide.backFaceCulling = false;
-    const bone = paint(scene, `${name}-bone`, '#a8987a', 0.15);
-    bone.emissiveColor = Color3.FromHexString('#a8987a').scale(0.12);
+    const bone = paint(scene, `${name}-bone`, tin ? '#f0bc2c' : eel ? '#8fd6d0' : '#a8987a', tin ? 0.5 : 0.15);
+    bone.emissiveColor = bone.diffuseColor.scale(tin ? 0.2 : 0.12);
     this.flesh = paint(scene, `${name}-flesh`, '#8a2a18', 0.3);
     this.flesh.backFaceCulling = false;
     const rib = paint(scene, `${name}-rib`, '#4a120a', 0.5);
     rib.emissiveColor = Color3.FromHexString('#2a0a06');
-    this.surfaces = [new Surface(hide, 'rock', noise)];
+    this.surfaces = tin || eel ? [] : [new Surface(hide, 'rock', noise)];
 
     const first = new TransformNode(`${name}-link`, scene);
     const kit = new Kit(scene, first);
@@ -59,6 +65,60 @@ export class WormModel {
       this.links.push(link);
     }
     for (const link of this.links) link.rotationQuaternion = Quaternion.Identity();
+    if (tin) {
+      // Every other link is painted yellow, there are eyes on stalks, and a key turns on its back.
+      this.links.forEach((link, i) => { if (i % 2) for (const m of link.getChildMeshes()) if (m.material === hide) m.material = bone; });
+      const [white, black] = [paint(scene, `${name}-white`, '#f4f0e4', 0.4), paint(scene, `${name}-black`, '#1c1820', 0.6)];
+      white.emissiveColor = white.diffuseColor.scale(0.35);
+      const face = new Kit(scene, first);
+      const ball = (material: StandardMaterial, x: number, y: number, z: number, across: number): void => {
+        const mesh = CreateSphere('eye', { diameter: across, segments: 14 }, scene);
+        mesh.position.set(x, y, z);
+        face.add(material, mesh);
+      };
+      for (const s of [1, -1]) {
+        ball(white, s * 48, 122, 18, 66);
+        ball(black, s * 50, 128, 46, 26);
+      }
+      face.finish();
+      this.key = new TransformNode(`${name}-key`, scene);
+      this.key.parent = this.links[KEYED]!;
+      this.key.position.y = WORM.thick;
+      const kit = new Kit(scene, this.key);
+      const stem = CreateCylinder('stem', { height: 120, diameter: 20, tessellation: 14 }, scene);
+      stem.position.y = 50;
+      kit.add(bone, stem);
+      for (const s of [1, -1]) {
+        const loop = CreateTorus('loop', { diameter: 92, thickness: 20, tessellation: 26 }, scene);
+        loop.rotation.x = Math.PI / 2;
+        loop.position.set(s * 48, 142, 0);
+        kit.add(bone, loop);
+      }
+      kit.finish();
+    }
+    if (eel) {
+      // The light is all that anybody sees of it, until it is too late.
+      const lamp = glow(scene, `${name}-lamp`, '#ffe9a0');
+      const spots = glow(scene, `${name}-spots`, '#58f0d8');
+      const stalk = CreateCylinder('stalk', { height: 190, diameterTop: 6, diameterBottom: 16, tessellation: 10 }, scene);
+      stalk.material = hide;
+      stalk.parent = first;
+      stalk.position.set(0, 165, 66);
+      stalk.rotation.x = 0.75;
+      const bulb = CreateSphere('bulb', { diameter: 46, segments: 14 }, scene);
+      bulb.material = lamp;
+      bulb.parent = first;
+      bulb.position.set(0, 236, 134);
+      this.links.forEach((link, i) => {
+        if (i % 2) return;
+        for (const side of [1, -1]) {
+          const spot = CreateSphere('spot', { diameter: 15, segments: 6 }, scene);
+          spot.material = spots;
+          spot.parent = link;
+          spot.position.set(side * (WORM.thick - 2), 12, 0);
+        }
+      });
+    }
     // Only the head has jaws, and rings of teeth down its throat.
     const throat = new Kit(scene, first);
     for (const [z, count, turned] of [[22, 16, 0], [-4, 14, 0.2], [-28, 12, 0.1]] as const) {
@@ -130,6 +190,7 @@ export class WormModel {
     this.gape = approach(this.gape, wanted, 0.25, seconds);
     const chew = worm.hunting ? 0.06 * Math.sin(time * 7) : 0.02 * Math.sin(time * 1.5);
     for (const jaw of this.jaws) jaw.rotation.x = SHUT + (WIDE - SHUT) * (this.gape + chew);
+    if (this.key) this.key.rotation.y = -time * (worm.hunting ? 3 : 0.8);
     const heat = 0.45 + 0.12 * Math.sin(time * 2.2);
     this.flesh.emissiveColor.set(heat, heat * 0.27, heat * 0.12);
   }

@@ -199,6 +199,116 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the-slow-lap",
+      "name": "The Slow Lap",
+      "description": "Vesna has run the race for twenty years, and she can’t remember why she liked it.",
+      "steps": [
+        {
+          "id": "ask",
+          "task": "Talk to Vesna at The Paddock",
+          "do": "talk",
+          "who": "vesna",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Four hundred and six rules, and I wrote most of them. I’ve started every race here for twenty years. Yesterday a little girl asked me what my favourite part was. I couldn’t think of one.",
+              "choices": [
+                {"says": "Do you never watch it?", "then": "watch"}
+              ]
+            },
+            {
+              "id": "watch",
+              "says": "I watch the clock. Somebody has to. Would you do something for me? Fly out to First Bell, and then go and stop beside Photo Finish. No timing, no points. Just tell me what’s there. I’ve only ever seen it on a chart.",
+              "choices": [
+                {"says": "A race with no clock?", "then": "clock"},
+                {"says": "I’d love to.", "leads": "next"}
+              ]
+            },
+            {
+              "id": "clock",
+              "says": "I know. I feel quite ill. Go on, before I write a rule about it.",
+              "choices": [
+                {"says": "I’m going.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bell",
+          "task": "Fly to First Bell, at whatever speed you like",
+          "do": "go",
+          "to": "first-bell"
+        },
+        {
+          "id": "see",
+          "task": "Be still beside Photo Finish, and look at it",
+          "do": "still",
+          "to": "photo-finish",
+          "seconds": 18
+        },
+        {
+          "id": "jory",
+          "task": "Talk to Jory at Front Row",
+          "do": "talk",
+          "who": "jory",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I saw you. You stopped right in the middle of a race track, and you just looked. My wife would have cheered for you.",
+              "choices": [
+                {"says": "Vesna can’t remember why she likes racing.", "then": "likes"}
+              ]
+            },
+            {
+              "id": "likes",
+              "says": "It’s easy to do. You start out loving a thing, and then you look after it, and then you only look after it. My wife never once looked at the scoreboard. She said that the scoreboard was only for people who’d missed it.",
+              "choices": [
+                {"says": "What should I tell Vesna?", "then": "tell"}
+              ]
+            },
+            {
+              "id": "tell",
+              "says": "Tell her that there’s a race on Sunday, and that there’s a seat free next to me. I’ve never lent it to anybody. She has to leave the clock at home, though.",
+              "choices": [
+                {"says": "I’ll tell her.", "leads": "next"}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vesna",
+          "task": "Tell Vesna about the empty seat",
+          "do": "talk",
+          "who": "vesna",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I went! I sat in her seat. I left the clock in a drawer. For the first ten minutes, I didn’t know what to do with my hands.",
+              "choices": [
+                {"says": "And then?", "then": "then"}
+              ]
+            },
+            {
+              "id": "then",
+              "says": "And then they all came round the star at once, with the light behind them, and I stood on the seat and screamed. I don’t even know who won. I spent twenty years making sure that it all went well, and I’d never been there.",
+              "choices": [
+                {"says": "So what’s your favourite part?", "then": "part"}
+              ]
+            },
+            {
+              "id": "part",
+              "says": "The bit where you forget what lap it is. I’ve written a new rule. Four hundred and seven: look up. Here, you should have this. It’s the prize money for coming nowhere at all.",
+              "choices": [
+                {"says": "My best result yet.", "leads": "end"},
+                {"says": "It’s a good rule.", "leads": "end"}
+              ]
+            }
+          ],
+          "reward": {"credits": 2600, "standing": [{"faction": "stewards", "by": 15}]}
+        }
+      ]
     }
   ]
 }

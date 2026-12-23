@@ -4,25 +4,85 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Needed for go-live
 
-- [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions) once `main` is ready. The workflow is waiting
-- [ ] Choose a licence for the code, and for what players send in
+- [ ] Ask somebody who follows the faith to read the Vrindavan stories before go-live
+- [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions), then run the Website workflow once from the Actions tab
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
 ## Being built
 
-Nothing at the moment.
+Nothing at the moment. Everything that was agreed on 23 December 2026 is in the game.
+
+## Being refined
+
+Ideas we are still thinking about. Nothing here gets built until James says so.
+
+- [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
+- [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
+- [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
+- [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
+- [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
+
+## Making money from it
+
+- [ ] Decide how it earns: a free Android version with adverts, and a paid one without. Adverts when travelling through wormholes, not on every trip, and perhaps some that players choose to watch for a reward
+- [ ] Touch controls for phones and tablets
+- [ ] Try it on real Android phones, and see how fast it runs and how readable it is
+- [ ] Package it as an Android app
+- [ ] Set up a Google Play account, a privacy policy, and asking players' consent for adverts
+- [ ] Have a lawyer read `CONTRIBUTING.md` before taking code from anyone else
+
+## Multiplayer: escort duels
+
+Players never fight each other directly. Each has an escort of companion ships, flown by the computer.
+
+The rules are built, against computer pilots. What is left is meeting real people:
+
+- [ ] A small online service, so that players in the same system can meet and challenge each other
+- [ ] Protect the people playing: nobody ever sees another player's IP address. Browsers only talk to our service, never straight to each other, so no direct WebRTC links
+- [ ] Still to decide: where the service runs, and how players talk (ready-made phrases to begin with, or free typing with blocking and reporting)
+- [ ] Perhaps: challenge the saved escort of a player who is not online
+- [ ] A league table shared by everybody
+- [ ] Companions must only ever be bought with money earned in the game
 
 ## Later
 
 - [ ] Fly together in real time
 - [ ] Chat, perhaps through Discord or IRC
 - [ ] Link solar systems through friends
-- [ ] Themes for the other six systems: First Light, Lantern Reach, The Hush, The Narrows, The Menagerie and Evensong
 - [ ] In the designer: write small talk and stories with Claude's help
 
 ## Done
 
+- [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there
+- [x] A wise story in every system, next to the ones that were there already: mindfulness in Lotus Rise, being brave in Leo, love and fun in Youw Velkome, fair play in Stadium, joy in the Toy Box, and one for everywhere else
+- [x] A story step for being still, with a ring to breathe with. Players can use it in their own stories
+- [x] Leo: a golden system next to where everyone starts, with friendly lions, the real constellation in its sky, and a cub to look after
+- [x] Youw Velkome: a hidden system with a beating heart for a sun, run by cats, with a game to win and prizes that nobody can buy
+- [x] Story steps for scanning something close by, and for flying past something very fast. Players can use them in their own stories
+- [x] The first ship shape to win: a small, low, curvy one
+- [x] The turret and every decoration now sit properly on the curvy ship, and ship shapes come first on the Ship tab
+- [x] Stories point to the ships you have to shoot down, and the scanner shows enemy ships as well as places
+- [x] Stadium: a hidden system that is all about football. The planets are footballs, the stations are football boots and whistles, and two factions, Liverpool in red and Everton in blue, are at war
+- [x] The Deep End: a vast ball of water with no planet under it. Ships are slower and cannot see far, whales sing, and an eel with a lamp hunts by sound
+- [x] Second Glance: a hall of mirrors. Planets, stations, bandits and even the sun have reflections, and only a scan shows which are real. Pilots can see their own ship in the mirrors
+- [x] The Long Second: a star that was stopped half way through blowing up. Pilots weave between still walls of fire, and about once a minute time slips and the walls move
+- [x] Half Light: a machine is drinking the star, which really does get smaller and dimmer as the story goes on. The pilot decides how it ends, and the star stays that way
+- [x] The Sleeper: the whole system is one animal. Its heart is the sun, the wormhole is in its throat behind two rows of teeth, its eyes follow you, and people live in its stomach. Beating stars, teeth, eyes and flesh are in the designer too
+- [x] The Toy Box: wooden planets, a clockwork sun, a train set that goes round one of the planets, and a wind-up space worm. Trains are in the designer too
+- [x] Welcome Home, a system built by machines for guests who never came: a sun with a switch, planets that are perfect cubes, and stations that are a different shape each time you come back
+- [x] The Pieces, a planet broken into seven, with towns in the gaps and a burning core. Broken and cube planets are in the designer too
+- [x] Armistice, a graveyard of dead warships, where two old fleets are still fighting. Fields of dead warships are in the designer too
+- [x] Last Ember, a dead sun: black rock with no light but the ship's own, tunnels to dig into, and something still warm in the middle. Dead stars are in the designer too
+- [x] Who made it, on the front screen
+- [x] The Tangle: a maze of tunnels through a ball of burning plasma. The autopilot flies it slowly, and hands over the controls when bandits attack. Two wrecks full of loot inside, and a station in the middle. In the designer, this is a ball of tunnels, in plasma, rock or flesh
+- [x] Hidden objects, two in every system, that never show on a map or a scan. A signal gets stronger and quicker as you get closer. They give money, goods, three new rare parts and three new decorations
+- [x] Inventory: the ship, its parts and the hold, who buys what and for how much, and an autopilot that flies there through any number of wormholes
+- [x] The fuller the hold, the likelier bandits are to knock out the warp drive: 10% when empty, 95% when full
+- [x] Escort duels against computer pilots: hire and train companions, challenge other pilots, retreat to a wormhole, ten minutes of banishment for the loser, First Light as a safe zone, and a league table
+- [x] A safe bubble round every wormhole, to stop camping. No weapons can be fired inside, and it works like a shield
+- [x] Bandits in empty space: a 30% chance of meeting them on each trip, in twos or threes, and a 10% chance that they knock out your warp drive for 20 seconds
+- [x] Licences: AGPL for the code, CC BY 4.0 for systems and stories, and a rule for contributions that keeps paid versions possible
 - [x] Flight: engines, thrusters, warp, and cutting the engine to coast and turn on a pursuer
 - [x] Lasers, torpedoes, raiders, and a key that swings you round to the next enemy
 - [x] Scanner and hidden places
@@ -66,5 +126,6 @@ Nothing at the moment.
 - [x] Quicker buttons and lists when the mouse is free, and no more missed clicks on the map
 - [x] Themed solar systems: ice, fire, clouds, forest, Buddhist, Maya and Roman, each with its own stations, ships, skies and buildings. Three of them are new systems, which makes thirteen
 - [x] Every faction has a home system, and its ships visit other systems as enemies, neutrals or friends
+- [x] Themes for the other six systems: First Light (frontier), Lantern Reach (harbour), The Hush (ancient Egypt), The Narrows (neon), The Menagerie (safari) and Evensong (Gothic)
 - [x] Every story and conversation rewritten in direct, simple, natural English, and the dialogue tool told to write the same way
 - [x] Changing how factions get on: carry peace offers, spread rumours, finish stories, and be careful who you shoot
