@@ -12,6 +12,7 @@ import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
@@ -39,7 +40,7 @@ import { BUBBLE_RADIUS } from '../sim/bubble';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { Carve } from '../sim/carved';
 import { atmosphereMaterial, bubbleMaterial, wormholeMaterial } from './shaders';
-import type { SystemPainting } from './painting';
+import type { Pixels, SystemPainting } from './painting';
 import { CometModel } from './comet';
 import { DerelictModel } from './derelict';
 import { FortressModel } from './fortress';
@@ -58,6 +59,7 @@ import { buildCarved } from './carved';
 import { TrainModel } from './train';
 import { type Tap, beatAt } from '../sim/stars';
 import { slipAt } from '../sim/slip';
+import { MirrorModel } from './mirror';
 import { StreamModel } from './stream';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
@@ -168,6 +170,10 @@ export class View {
   private shown = 1;
   private starId = '';
   private starBody: Mesh | null = null;
+  /** Reflections, and how much of each can still be seen. */
+  private readonly images: { place: Place; root: TransformNode; shown: number }[] = [];
+  private readonly mirrors: MirrorModel[] = [];
+  private readonly pictures = new Map<Pixels, Texture>();
   private stream: StreamModel | null = null;
   /** The fire of a star that was stopped while it blew up. It only flows while time slips. */
   private burst: { root: TransformNode; surfaces: Surface[]; time: number } | null = null;
@@ -232,6 +238,12 @@ export class View {
     this.headlight.range = HEADLIGHT_REACH;
     this.headlight.intensity = 0;
     for (const planet of world.def.planets) this.buildPlanet(planet);
+    for (const place of world.places) if (place.image) this.buildImage(place, world.def);
+    for (const mirror of world.def.mirrors) {
+      const model = new MirrorModel(this.scene, mirror, this.sun, toVec(star.position));
+      this.mirrors.push(model);
+      this.anchors.push({ node: model.root, position: model.position });
+    }
     for (const sphere of world.def.spheres) this.buildSphere(sphere, world);
     for (const { id, made, colour } of world.def.warrens) {
       const { position, radius, carve } = world.places.find((p) => p.id === id)!;
@@ -243,11 +255,12 @@ export class View {
       if (made === 'plasma') this.buildAir(id, radius, 0.06, colour, root, true);
     }
     for (const place of world.places) {
-      if (place.kind === 'station') {
-        const { design, faction } = world.def.stations.find((s) => s.id === place.id)!;
+      if (place.kind === 'station' || place.image?.kind === 'station') {
+        const { design, faction } = world.def.stations.find((s) => s.id === (place.image?.of ?? place.id))!;
         const theme = world.def.factions.find((f) => f.id === faction)?.theme ?? world.def.theme;
         const { root, surfaces, spins, tick } = buildStationOf(this.scene, place.id, design, this.noise, theme);
         this.anchors.push({ node: root, position: place.position });
+        if (place.image) this.images.push({ place, root, shown: 1 });
         this.surfaces.push(...surfaces);
         const { x, y, z, w } = place.orientation;
         if (tick) this.tickers.push(tick);
@@ -350,6 +363,7 @@ export class View {
 
     if (!world.ground) this.lightTunnels(world, position);
     this.dim(world.shine);
+    this.fadeImages(seconds);
     if (world.tap) this.sizeStar(world, world.tap, seconds);
     if (this.burst) {
       this.burst.root.scaling.setAll(world.swell);
@@ -368,6 +382,8 @@ export class View {
     if (world.docked) this.circleShip(orientation, seconds);
     else this.moveCamera(ship, orientation, seconds);
 
+    const { x: qx, y: qy, z: qz, w: qw } = this.ship.root.rotationQuaternion!;
+    for (const mirror of this.mirrors) mirror.update(position, { x: qx, y: qy, z: qz, w: qw }, this.camera.position, world.pilot.loadout, world.relaunchIn <= 0);
     for (const { material, position: centre, airRadius } of this.atmospheres) {
       const c = relative(centre);
       const inside = Vector3.Distance(c, this.camera.position) < airRadius * 1.002;
@@ -482,6 +498,7 @@ export class View {
   private refitShip(world: World): void {
     this.clouds.forget(this.ship.root.getChildMeshes() as Mesh[]);
     this.ship.dispose();
+    for (const mirror of this.mirrors) mirror.refit();
     this.fitShip(world);
   }
 
@@ -614,7 +631,7 @@ export class View {
   private buildStar(star: Pick<SystemDef['star'], 'id' | 'radius' | 'colour' | 'position'>, glare: number): void {
     const root = this.anchor(star.id, { x: star.position[0], y: star.position[1], z: star.position[2] });
     const surface = new StandardMaterial('star', this.scene);
-    surface.emissiveTexture = sphereTexture(this.scene, this.painting.stars.get(star.id)!);
+    surface.emissiveTexture = this.picture(this.painting.stars.get(star.id)!);
     surface.disableLighting = true;
     surface.useLogarithmicDepth = true;
     this.surfaces.push(new Surface(surface, 'star', this.noise));
@@ -625,7 +642,42 @@ export class View {
     if (star.id === this.starId) this.starBody = ball;
     this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
     const halo = this.buildGlare(star, glare, root);
-    if (star.id === this.starId) this.shining.push({ texture: surface.emissiveTexture, least: 0.1 }, { texture: halo, least: 0 });
+    if (star.id === this.starId) this.shining.push({ texture: surface.emissiveTexture!, least: 0.1 }, { texture: halo, least: 0 });
+  }
+
+  /** One picture serves for a place and all its reflections. */
+  private picture(pixels: Pixels): Texture {
+    const texture = this.pictures.get(pixels) ?? sphereTexture(this.scene, pixels);
+    this.pictures.set(pixels, texture);
+    return texture;
+  }
+
+  /** Something that is not there. It looks exactly the same as the real one. Stations are built with the others. */
+  private buildImage(place: Place, { star, planets }: SystemDef): void {
+    const { of, kind } = place.image!;
+    const at = { id: place.id, position: [place.position.x, place.position.y, place.position.z] as [number, number, number] };
+    if (kind === 'star') {
+      this.painting.stars.set(place.id, this.painting.stars.get(of)!);
+      this.buildStar({ ...star, ...at }, 11);
+    } else if (kind === 'planet') {
+      this.painting.planets.set(place.id, this.painting.planets.get(of)!);
+      this.buildPlanet({ ...planets.find((p) => p.id === of)!, ...at });
+    } else return;
+    this.images.push({ place, root: this.anchors.find((a) => a.node.name === place.id)!.node, shown: 1 });
+  }
+
+  /** Those that have been seen through ripple, and fade until they are hardly there. */
+  private fadeImages(seconds: number): void {
+    for (const image of this.images) {
+      if (!image.place.charted || image.shown <= 0) continue;
+      image.shown = Math.max(0, image.shown - seconds / 2.2);
+      const wobble = 1 + 0.04 * Math.sin(image.shown * 38) * image.shown;
+      image.root.scaling.set(wobble, 2 - wobble, wobble);
+      for (const mesh of image.root.getChildMeshes()) mesh.visibility = image.shown;
+      const air = this.atmospheres.find((a) => a.position === image.place.position || (a.position.x === image.place.position.x && a.position.z === image.place.position.z));
+      air?.material.setFloat('light', image.shown);
+      if (image.shown <= 0) image.root.setEnabled(false);
+    }
   }
 
   /** The light that spills out round something very bright. */
@@ -668,7 +720,7 @@ export class View {
       if (planet.rings) this.buildRings(planet, root);
       return;
     }
-    const texture = sphereTexture(this.scene, this.painting.planets.get(planet.id)!);
+    const texture = this.picture(this.painting.planets.get(planet.id)!);
     const surface = paint(this.scene, planet.id, '#ffffff', planet.kind === 'terran' ? 0.12 : 0.02);
     surface.diffuseTexture = texture;
     surface.specularPower = 24;

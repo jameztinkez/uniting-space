@@ -128,7 +128,7 @@ describe('the galaxy map', () => {
   it('counts the same places as the instruments do', () => {
     const universe = start();
     for (const def of loadSystems()) {
-      const fixed = createWorld(def, STARTER_SHIP).places.filter((p) => p.kind !== 'freighter' && p.kind !== 'train');
+      const fixed = createWorld(def, STARTER_SHIP).places.filter((p) => p.kind !== 'freighter' && p.kind !== 'train' && !p.image);
       expect(chartedIn(universe, def).total).toBe(fixed.length);
     }
   });

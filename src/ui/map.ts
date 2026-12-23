@@ -28,10 +28,10 @@ export interface MapEvents {
 
 const KINDS: Record<Place['kind'], string> = {
   star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
-  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress', ruin: 'Ancient ruin', nest: 'Nest', warren: 'Tunnels', train: 'Train',
+  sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress', ruin: 'Ancient ruin', nest: 'Nest', warren: 'Tunnels', train: 'Train', image: 'Reflection',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'warren', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter', 'train'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'warren', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter', 'train', 'image'];
 const MOST_ZOOM = 30;
 /** How far in pixels the mouse may slip during a click before it moves the chart: from empty space, and from a place. */
 const SLIP = { space: 5, place: 16 };
@@ -208,7 +208,7 @@ export class MapScreen {
         wanted.has(p) ? s('circle', { cx: x, cy: y, r: clear + 9, class: 'step' }) : null,
         s('circle', { cx: x, cy: y, r: Math.max(clear, 13), class: 'touch' }));
     });
-    const rank = new Map(places.map((p) => [labelOf(p), IMPORTANCE.indexOf(p.kind) + (p.charted ? 0 : 20)]));
+    const rank = new Map(places.map((p) => [labelOf(p), IMPORTANCE.indexOf(p.image?.kind ?? p.kind) + (p.charted ? 0 : 20)]));
     labels.sort((a, b) => Number(b.must) - Number(a.must) || rank.get(a.text)! - rank.get(b.text)!);
 
     const [sx, sy] = this.at(ship.position);
@@ -262,7 +262,7 @@ export class MapScreen {
     }
     return h('div', { className: 'details' },
       h('h3', { textContent: labelOf(p) }),
-      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
+      h('p', { className: 'kind', textContent: `${p.debris ? 'Debris field' : p.kind === 'wormhole' && p.hull ? 'Ancient gate' : KINDS[p.image && !p.charted ? p.image.kind : p.kind]}, ${formatDistance(this.rangeTo(p))} away` }),
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),

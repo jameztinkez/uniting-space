@@ -197,6 +197,13 @@ export class CombatView {
       for (const { position, velocity } of crew) this.flash(relative(position), velocity, 'shield', 90, 0.5);
     }
     if (event.type === 'fizzled') this.flash(relative(event.position), vec(), 'shield', 46, 0.35);
+    if (event.type === 'shatter') {
+      // Bits of glass, going everywhere.
+      for (let i = 0; i < 16; i++) {
+        const way = vec(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+        this.flash(relative(event.position), add(event.velocity, scale(way, 130)), 'shield', 5 + Math.random() * 13, 0.5 + Math.random() * 0.7);
+      }
+    }
     if (event.type === 'explosion') {
       const at = relative(event.position);
       this.flash(at, event.velocity, 'spark', event.size * 2.4, 0.3);

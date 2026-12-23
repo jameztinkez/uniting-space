@@ -41,6 +41,9 @@ export const approach = (current: number, target: number, tau: number, dt: numbe
 export const identity = (): Quat => ({ x: 0, y: 0, z: 0, w: 1 });
 
 /** Hamilton product: applying the result is "b first, then a". `mul(q, local)` turns in the ship's own frame. */
+/** The turn that undoes another. */
+export const conjugate = ({ x, y, z, w }: Quat): Quat => ({ x: -x, y: -y, z: -z, w });
+
 export const mul = (a: Quat, b: Quat): Quat => ({
   x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
   y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,

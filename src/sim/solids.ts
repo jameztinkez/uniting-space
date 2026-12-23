@@ -17,7 +17,7 @@ const CLOSING_RATE = 1.5;
 const TOUCH_SPEED = 260;
 
 /** Places a ship can fly into. */
-const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole';
+const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole' || p.kind === 'image';
 
 interface Mover {
   position: Vec3;
@@ -72,7 +72,8 @@ export const collide = (world: World, mover: Mover): boolean => {
 export const softenApproach = (world: World, mover: Mover): void => {
   for (const p of world.places) {
     // What matters near a fortress or a city is whether there is metal ahead, not where its middle is.
-    if (isOpen(p) || p.kind === 'field' || p.kind === 'train' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
+    // The ship's computer is as easily fooled by a reflection as anybody, until it has been seen through.
+    if ((isOpen(p) && !(p.image && !p.charted)) || p.kind === 'field' || p.kind === 'train' || p.kind === 'ring' || p.kind === 'fortress' || p.hull?.vast) continue;
     if (isCarved(p)) {
       softenWalls(p, mover);
       continue;

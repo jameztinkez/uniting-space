@@ -180,6 +180,27 @@ const raiders = z.strictObject({
   position,
   route: z.array(position).min(2).max(8).optional(),
   count: z.int().min(1).max(5),
+  /** Reflections that fly with them. Those do no harm, and break at the first touch or scan. */
+  images: z.int().min(0).max(5).default(0),
+});
+
+/** Something that looks just like the star, a planet or a station, until somebody scans it or tries to touch it. */
+const image = z.strictObject({
+  id: common.id,
+  /** Only for whoever made it. Pilots never see this. */
+  name: common.name.optional(),
+  of: common.id,
+  position,
+});
+
+/** A sheet of glass that pilots can see themselves in, and fly through. */
+const mirror = z.strictObject({
+  id: common.id,
+  name: common.name.optional(),
+  position,
+  towards: position,
+  width: z.number().min(200).max(4000).default(1600),
+  height: z.number().min(200).max(4000).default(1000),
 });
 
 /** An armed cargo ship that sails round its route for ever. Shoot its turrets away to get at the hold. */
@@ -395,6 +416,8 @@ export const systemSchema = z.strictObject({
   birds: z.array(bird).max(2).default([]),
   worms: z.array(worm).max(2).default([]),
   secrets: z.array(secret).max(6).default([]),
+  images: z.array(image).max(12).default([]),
+  mirrors: z.array(mirror).max(8).default([]),
   /** Who there is to talk to at the stations, what they say, and the stories they are part of. */
   people: z.array(person).max(24).default([]),
   conversations: z.array(conversation).max(80).default([]),
@@ -406,6 +429,8 @@ export type SystemDef = z.infer<typeof systemSchema> & { ground?: GroundDef };
 export type LandDef = z.infer<typeof land>;
 export type FactionDef = z.infer<typeof faction>;
 export type GroupDef = z.infer<typeof raiders>;
+export type ImageDef = z.infer<typeof image>;
+export type MirrorDef = z.infer<typeof mirror>;
 export type PlanetDef = z.infer<typeof planetSchema>;
 export type SphereDef = z.infer<typeof sphere>;
 export type FieldDef = z.infer<typeof field>;
@@ -503,6 +528,15 @@ const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden
   };
 };
 
+/** What a reflection shows, and how big that is. Null if it cannot be reflected. */
+export const reflected = (def: Pick<SystemDef, 'star' | 'planets' | 'stations'>, { of }: ImageDef): { kind: 'star' | 'planet' | 'station'; name: string; radius: number } | null => {
+  if (of === def.star.id) return def.star.look === 'burning' && !def.star.tap ? { kind: 'star', name: def.star.name, radius: def.star.radius } : null;
+  const planet = def.planets.find((p) => p.id === of);
+  if (planet) return planet.shape === 'ball' && planet.skin !== 'eye' ? { kind: 'planet', name: planet.name, radius: planet.radius } : null;
+  const station = def.stations.find((s) => s.id === of);
+  return station && station.design !== 'city' ? { kind: 'station', name: station.name, radius: STATION_REACH[station.design] } : null;
+};
+
 /** What does not fit in one place: open space, or the surface of one planet. */
 export const findLayoutProblems = (def: SystemDef): string[] => {
   const problems: string[] = [];
@@ -535,9 +569,13 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     ...def.ruins.map((r) => ({ ...r, radius: RUIN_REACH })),
     ...def.birds.map((b) => ({ ...b, radius: NEST_REACH })),
     ...def.warrens,
+    ...def.images.flatMap((i) => (reflected(def, i) ? [{ ...i, radius: reflected(def, i)!.radius }] : [])),
+    ...def.mirrors.map((m) => ({ ...m, radius: Math.hypot(m.width, m.height) / 2 })),
     // Everything keeps right out of the pull.
     ...def.holes.map((x) => ({ ...x, radius: x.radius * HOLE_REACH })),
   ];
+  for (const i of def.images) if (!reflected(def, i)) problems.push(`${i.id}: only the star, a planet or a station that is not a whole city can be reflected, and only if it is an ordinary one`);
+  for (const m of def.mirrors) if (Math.hypot(...m.towards) < 1e-6) problems.push(`${m.id}: it has to face some way`);
   const cores = def.spheres.flatMap((s) => (s.core ? [{ ...s.core, position: s.position }] : []));
   const all = [...solids, ...def.fields, ...def.clouds, ...def.raiders, ...def.spheres, ...cores];
   problems.push(...def.spheres.flatMap((s) => sphereProblems(def, s, solids)));

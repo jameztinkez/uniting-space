@@ -39,6 +39,8 @@ export interface Raider {
   role: 'companion' | 'rival' | 'foe' | null;
   /** What it can take, and how hard it hits. */
   build: { shield: number; hull: number; damage: number };
+  /** Only a reflection of one. It harms nobody, and breaks when touched. */
+  image: boolean;
   /** Set on a bandit that has given up, and will not come back. */
   leaving: boolean;
   /** Seconds since it was destroyed. */
@@ -120,9 +122,10 @@ export const createRaiders = (def: SystemDef): Raider[] =>
   def.raiders.flatMap(({ position, route, ...group }: GroupDef) => createGroup({ ...group, position: toVec(position), route: route?.map(toVec) }));
 
 /** The ships of one group, flying together. */
-export const createGroup = (group: { id: string; name: string; faction?: string | undefined; count: number; position: Vec3; route?: Vec3[] | undefined }): Raider[] => {
+export const createGroup = (group: { id: string; name: string; faction?: string | undefined; count: number; images?: number | undefined; position: Vec3; route?: Vec3[] | undefined }): Raider[] => {
   const route = group.route ? measure(group.route) : null;
-  return Array.from({ length: group.count }, (_, i) => {
+  return Array.from({ length: group.count + (group.images ?? 0) }, (_, i) => {
+    const image = i >= group.count;
     const raider: Raider = {
       kind: 'raider',
       id: `${group.id}-${i + 1}`,
@@ -146,7 +149,8 @@ export const createGroup = (group: { id: string; name: string; faction?: string 
       alive: true,
       summoned: false,
       role: null,
-      build: ORDINARY,
+      build: image ? { shield: 0, hull: 1, damage: 0 } : ORDINARY,
+      image,
       leaving: false,
       deadFor: 0,
       phase: i * 2.1,
@@ -165,6 +169,12 @@ export const createGroup = (group: { id: string; name: string; faction?: string 
     sendHome(raider);
     return raider;
   });
+};
+
+/** The end of a reflection. Nobody is paid for it, and there is nothing left to pick up. */
+export const shatter = (raider: Raider, events: WorldEvent[]): void => {
+  raider.alive = false;
+  events.push({ type: 'shatter', position: raider.position, velocity: raider.velocity });
 };
 
 const measure = (points: Vec3[]): NonNullable<Raider['route']> => {

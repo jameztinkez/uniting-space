@@ -55,6 +55,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   nest: 'Unknown tangle',
   warren: 'Unknown mass',
   train: 'Unknown train',
+  image: 'Reflection',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -78,7 +79,11 @@ export const minutes = (seconds: number): string => {
   return n === 1 ? 'minute' : `${n} minutes`;
 };
 
-export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.kind]);
+/** Keeps places of a kind together, in an order that says nothing about them. */
+const shuffled = (p: Place): number =>
+  Object.keys(UNCHARTED).indexOf(p.image?.kind ?? p.kind) + ([...p.id].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7) % 997) / 1000;
+
+export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.image?.kind ?? p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
   if (s.kind === 'key') return s.name;
@@ -449,6 +454,13 @@ export class Hud {
         if (event.phase === 'dark') return this.toast(`${name} has gone dark`, 'Its eyes are all gone. It will need time to grow more.');
         return this.toast(name, 'It is firing at you. Shoot out its six eyes, or dive through the middle where it cannot see.');
       }
+      case 'image': {
+        const { places, ships } = event;
+        const what = [places.length === 1 && ships === 0 ? 'one' : '', places.length > 0 && places.length + ships > 1 ? `${places.length} ${places.length === 1 ? 'place' : 'places'}` : '', ships > 0 ? `${ships} ${ships === 1 ? 'ship' : 'ships'}` : ''].filter(Boolean).join(' and ');
+        return this.toast(places.length + ships === 1 && places[0] ? places[0].name : 'Only reflections', places.length + ships === 1 && places[0] ? places[0].description : `The scanner has seen through ${what}. There is nothing there.`);
+      }
+      case 'shatter':
+        return;
       case 'slip':
         if (event.phase === 'soon') this.toast('Time is slipping', 'The fire is about to move. Keep away from the walls for a few seconds.');
         return;
@@ -756,10 +768,14 @@ export class Hud {
 
   private updateContacts(frame: Frame): void {
     const places = knownPlaces(this.world);
-    const fixed = this.world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'train');
+    const fixed = this.world.places.filter((p) => p.kind !== 'freighter' && p.kind !== 'train' && !p.image);
+    // One that has been seen through is no use on a list.
+    for (const p of this.world.places) if (p.image) this.rows.get(p.id)?.button.parentElement!.toggleAttribute('hidden', p.charted);
     const charted = fixed.filter((p) => p.charted).length;
     write(el('chart-count'), `${charted} of ${fixed.length} places charted`);
-    for (const p of places) {
+    // Reflections would give themselves away if they always came last.
+    const listed = places.some((p) => p.image) ? [...places].sort((a, b) => shuffled(a) - shuffled(b)) : places;
+    for (const p of listed) {
       let row = this.rows.get(p.id);
       if (!row) {
         const button = document.createElement('button');

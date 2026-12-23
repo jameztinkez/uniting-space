@@ -38,9 +38,12 @@ interface Obstacle {
   radius: number;
 }
 
+/** Where its gravity should begin. A ship's computer cannot tell a reflection from the real thing. */
+const pullOf = (p: Place): number => p.image?.pull ?? p.gravityRadius;
+
 /** How far from the centre of a place to stop. */
 const stopDistance = (p: Place): number => {
-  switch (p.kind) {
+  switch (p.image?.kind ?? p.kind) {
     case 'station': return p.radius + 350;
     case 'wormhole': return p.radius + 400;
     case 'field': return p.radius + 700;
@@ -49,7 +52,7 @@ const stopDistance = (p: Place): number => {
     // Well inside, where it hides you and a scan can search it.
     case 'cloud': return p.radius * 0.6;
     // Nothing to do at the surface, and warp is close at hand again from here.
-    default: return p.gravityRadius - 300;
+    default: return pullOf(p) - 300;
   }
 };
 
@@ -189,13 +192,13 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const walls = tunnelsAround(world.places, destination.position);
   const atTheMouth = walls !== null && distance(walls.position, ship.position) < walls.carve.reach + MOUTH;
   const worthWarping =
-    range > place.gravityRadius &&
+    range > pullOf(place) &&
     !sharedCloud &&
     // The gravity of a sphere fills its inside.
     !world.sphere && !passage?.inDoorway && !atTheMouth &&
     // Warp leads away from a planet altogether.
     !world.ground &&
-    remaining / cruise > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
+    remaining / cruise > (wayOut + pullOf(place) - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
 
   const course = worthWarping && zones.length === 0
     ? around(ship.position, direct, range, warpObstacles(world, place))
@@ -206,7 +209,7 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
     // Warp turns so wide that a place too far to one side could be circled for ever.
     const turningCircle = (2 * speed) / (stats.yawRate * stats.warpTurnFactor);
     // Nothing else ends the warp in front of a ring, or outside the pull of a black hole.
-    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress' || destination.kind === 'nest' || destination.hull?.vast) && range < RING_BRAKING) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
+    controls.toggleWarp = ((destination.kind === 'ring' || destination.kind === 'hole' || destination.kind === 'fortress' || destination.kind === 'nest' || destination.hull?.vast) && range < RING_BRAKING) || (destination.image !== null && range < pullOf(destination)) || angle > WARP_ANGLE || (angle > 0.1 && turningCircle * Math.sin(angle) > range);
     return steer(world, controls, course, 5);
   }
 

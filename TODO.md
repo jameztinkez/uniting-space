@@ -14,7 +14,6 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A hall of mirrors: copies of planets and ships, and only the scanner knows which are real
 - [ ] An ocean with no planet: a vast ball of water to fly through, slower and in the murk
 - [ ] A secret system, which is an Easter egg. James has the details
 
@@ -23,7 +22,7 @@ Showpiece solar systems, on top of the thirteen we have:
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
 - [ ] A lion system called Leo, which is not hidden. Suggested: close to where everyone starts, with a sun called Regulus after the real star at the heart of the constellation, a station shaped like a sleeping lion, a pride of friendly ships and a cub to look after
-- [ ] A choice of ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Still to decide: whether they are bought, won in stories or free, and how the wings and parts we have now fit on to them
+- [ ] A choice of ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
@@ -59,6 +58,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Second Glance: a hall of mirrors. Planets, stations, bandits and even the sun have reflections, and only a scan shows which are real. Pilots can see their own ship in the mirrors
 - [x] The Long Second: a star that was stopped half way through blowing up. Pilots weave between still walls of fire, and about once a minute time slips and the walls move
 - [x] Half Light: a machine is drinking the star, which really does get smaller and dimmer as the story goes on. The pilot decides how it ends, and the star stays that way
 - [x] The Sleeper: the whole system is one animal. Its heart is the sun, the wormhole is in its throat behind two rows of teeth, its eyes follow you, and people live in its stomach. Beating stars, teeth, eyes and flesh are in the designer too

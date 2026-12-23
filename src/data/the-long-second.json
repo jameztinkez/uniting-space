@@ -121,8 +121,9 @@
     {
       "id": "any-minute-now",
       "name": "Any Minute Now",
-      "description": "It should open soon. That is what they said last year.",
-      "position": [-86000, 5000, 26000]
+      "description": "It took a while, but it did open in the end.",
+      "position": [-86000, 5000, 26000],
+      "leadsTo": { "system": "second-glance", "wormhole": "after-you" }
     },
     {
       "id": "late-arrivals",

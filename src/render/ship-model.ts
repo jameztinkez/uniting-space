@@ -343,6 +343,13 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     add(CreateCylinder('case', { height: 0.3, diameter: 1.7, tessellation: 32 }, scene), trim, 0, 2.2, -1.6).rotation.x = Math.PI / 2;
     add(CreateCylinder('face', { height: 0.34, diameter: 1.45, tessellation: 32 }, scene), face, 0, 2.2, -1.6).rotation.x = Math.PI / 2;
   }
+  if (finery.includes('wing-mirrors')) {
+    const silver = paint(scene, 'ship-mirrors', '#e8eef8', 0.9);
+    for (const side of [-1, 1]) {
+      add(CreateBox('arm', { width: 1.6, height: 0.14, depth: 0.14 }, scene), trim, side * 2.2, 1.2, 1.4);
+      add(CreateBox('mirror', { width: 1.2, height: 0.85, depth: 0.2 }, scene), silver, side * 3.3, 1.3, 1.4);
+    }
+  }
   if (finery.includes('bell')) {
     add(CreateCylinder('bell', { height: 1.1, diameterTop: 0.5, diameterBottom: 1.15, tessellation: 14 }, scene), trim, 0, -2.6, 2.4);
     add(CreateSphere('clapper', { segments: 5, diameter: 0.3 }, scene), trim, 0, -3.2, 2.4);

@@ -75,7 +75,7 @@ export const checkRoutes = (def: SystemDef, part: number): void => {
       // Nothing that moves can be stopped beside, but a train is there to be kept up with.
       if (target.kind === 'train') expect(length(sub(world.ship.velocity, target.velocity))).toBeLessThan(COMPANY.drift);
       else if (target.kind !== 'freighter' && target.kind !== 'comet') expect(length(world.ship.velocity)).toBeLessThan(20);
-      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.kind === 'hole' ? target.gravityRadius : target.kind === 'fortress' || target.kind === 'nest' ? 10_000 : target.gravityRadius - target.radius);
+      expect(distance(world.ship.position, target.position) - target.radius).toBeLessThan(target.kind === 'ring' ? 2500 : target.kind === 'hole' ? target.gravityRadius : target.kind === 'fortress' || target.kind === 'nest' ? 10_000 : (target.image?.pull ?? target.gravityRadius) - target.radius);
     }
   });
 };
