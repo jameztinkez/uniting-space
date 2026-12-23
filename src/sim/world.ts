@@ -303,7 +303,7 @@ const SIGHT_IN_CLOUD = 1000;
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot(), network: SystemDef[] = [def]): World => {
   const places: Place[] = [
     ...(def.ground ? [] : [def.star.look === 'dead' ? { ...place('star', def.star, def.star.radius, 1500, 20_000), carve: carveOf(def.star) } : sun(def.star, 20_000)]),
-    ...def.planets.map((p) => ({ ...place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000), hasLand: canLand(p) })),
+    ...def.planets.map((p) => ({ ...place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000), hasLand: canLand(p), carve: carveOf(p) })),
     ...def.spheres.flatMap((s) => [
       {
         ...place('sphere', s, s.radius, 3000, 12_000),

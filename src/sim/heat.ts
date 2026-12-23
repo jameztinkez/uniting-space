@@ -45,7 +45,11 @@ export const stepScorch = (world: World, dt: number, events: WorldEvent[]): void
   world.scorchedFor = Math.max(0, world.scorchedFor - dt);
   if (world.scorchedFor > 0 || world.relaunchIn > 0) return;
   const { position } = world.ship;
-  const wall = world.places.find((p) => isCarved(p) && p.carve.burns && distance(p.position, position) < p.carve.reach + 40 && p.carve.free(sub(position, p.position)) < 32);
+  const wall = world.places.find((p) => {
+    if (!isCarved(p) || (!p.carve.burns && !p.carve.hot) || distance(p.position, position) > p.carve.reach + 40) return false;
+    const offset = sub(position, p.position);
+    return p.carve.free(offset) < 32 && (p.carve.burns || p.carve.hot!(offset));
+  });
   if (!wall) return;
   world.scorchedFor = SCORCH_EVERY;
   absorb(world.defences, SCORCH);

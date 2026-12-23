@@ -149,7 +149,8 @@
       "id": "broken-door",
       "name": "The Broken Door",
       "description": "It works. It just leads somewhere broken.",
-      "position": [92000, -5000, -30000]
+      "position": [92000, -5000, -30000],
+      "leadsTo": { "system": "the-pieces", "wormhole": "mended-door" }
     }
   ],
   "derelicts": [

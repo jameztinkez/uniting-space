@@ -1,5 +1,6 @@
 import type { PlanetDef, SystemDef } from '../sim/system';
-import { carvingsIn } from '../sim/carved';
+import { type Carve, carvingsIn } from '../sim/carved';
+import { length, vec } from '../sim/math';
 import { type Shape, cellFor, meshOf } from './nets';
 import { createNoise, layered } from './noise';
 
@@ -144,7 +145,9 @@ const ICE: [number, Rgb][] = [
   [0.75, [244, 248, 250]],
 ];
 
-const paintPlanet = (planet: PlanetDef): Pixels => {
+const paintPlanet = (planet: PlanetDef): Pixels => paintSphere(1024, paintOf(planet));
+
+const paintOf = (planet: PlanetDef): Paint => {
   const paints: Record<PlanetDef['kind'], () => Paint> = {
     terran: () => terran(planet.seed),
     desert: () => rocky(planet.seed, DESERT, 2.4),
@@ -153,7 +156,21 @@ const paintPlanet = (planet: PlanetDef): Pixels => {
     cloud: () => rocky(planet.seed, CLOUDS, 3.2),
     gas: () => gas(planet.seed),
   };
-  return paintSphere(1024, paints[planet.kind]());
+  return paints[planet.kind]();
+};
+
+/** The skin of a planet, wrapped over whatever shape it is. Inside, there is dark rock that gets hotter with depth. */
+const paintShape = ({ positions }: Shape, { skin, reach }: Carve, planet: PlanetDef): Float32Array<ArrayBuffer> => {
+  const paint = paintOf(planet);
+  const colours = new Float32Array((positions.length / 3) * 4);
+  for (let i = 0; i < positions.length / 3; i++) {
+    const at = vec(positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!);
+    const out = skin?.(at);
+    const depth = 1 - length(at) / reach;
+    const [r, g, b] = out ? paint(out.x, out.y, out.z) : mix([74, 60, 54], [150, 62, 34], smooth(0.35, 0.85, depth));
+    colours.set([r / 255, g / 255, b / 255, out ? 0 : smooth(0.05, 0.75, depth)], i * 4);
+  }
+  return colours;
 };
 
 const paintStar = (colour: string): Pixels => {
@@ -196,5 +213,9 @@ export const paintSystem = (def: SystemDef): SystemPainting => ({
   stars: new Map([def.star, ...def.spheres.flatMap((s) => s.core ?? [])].map((s) => [s.id, paintStar(s.colour)])),
   nebula: paintNebula(def.sky),
   planets: new Map(def.planets.map((p) => [p.id, paintPlanet(p)])),
-  shapes: new Map(carvingsIn(def).map(({ def: { id }, carve }) => [id, meshOf(carve, cellFor(carve))])),
+  shapes: new Map(carvingsIn(def).map(({ def: thing, carve }) => {
+    const shape = meshOf(carve, cellFor(carve));
+    if ('shape' in thing) shape.colours = paintShape(shape, carve, thing);
+    return [thing.id, shape];
+  })),
 });

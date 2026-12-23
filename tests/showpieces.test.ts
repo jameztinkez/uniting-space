@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { distance, length } from '../src/sim/math';
+import { carveOf, mouthsOf } from '../src/sim/carved';
+import { add, distance, length, normalize, scale, vec } from '../src/sim/math';
+import { cube, cubeHalf } from '../src/sim/shapes';
 import { HULK_STEP, ROCK_VARIANTS } from '../src/sim/world';
-import { load, systems } from './routes';
+import { load, placeOf, step, systems } from './routes';
 
 const named = (id: string) => systems.find((s) => s.id === id)!;
 
@@ -20,5 +22,51 @@ describe('a field of dead warships', () => {
         expect(distance(ship[1]!.position, ship[2]!.position)).toBeLessThan(ship[0]!.radius * 4);
       }
     }
+  });
+});
+
+describe('a broken planet', () => {
+  const def = named('the-pieces');
+  const carve = carveOf(def.planets.find((p) => p.id === 'hearth')!)!;
+
+  it('has pieces to hit, gaps to fly through and a core in the middle', () => {
+    expect(carve.free(vec())).toBeLessThan(0);
+    const mouths = mouthsOf(carve);
+    expect(mouths.length).toBeGreaterThan(5);
+    for (const { path, bore } of carve.tunnels) for (const p of path) expect(carve.free(p)).toBeGreaterThan(bore * 0.7);
+    // Most of it is still there.
+    const spots = Array.from({ length: 500 }, (_, i) => {
+      const y = 1 - (i + 0.5) / 250;
+      const ring = Math.sqrt(1 - y * y);
+      return scale(vec(Math.cos(i * 2.4) * ring, y, Math.sin(i * 2.4) * ring), carve.reach * 0.7);
+    });
+    const solid = spots.filter((p) => carve.free(p) < 0).length / spots.length;
+    expect(solid).toBeGreaterThan(0.5);
+    expect(solid).toBeLessThan(0.9);
+  });
+
+  it('burns only close to the core', () => {
+    const hearth = placeOf(load(def), 'hearth');
+    const way = normalize(carve.tunnels.find((t) => t.path.length === 2)!.path[0]!);
+    const heatAt = (far: number) => {
+      const w = load(def);
+      w.ship.position = add(hearth.position, scale(way, far));
+      const before = w.defences.shield + w.defences.hull;
+      for (let i = 0; i < 60; i++) { w.ship.position = add(hearth.position, scale(way, far)); w.ship.velocity = vec(); step(w); }
+      return before - (w.defences.shield + w.defences.hull);
+    };
+    expect(heatAt(9000)).toBeLessThanOrEqual(0);
+    expect(heatAt(2600 + 25)).toBeGreaterThan(0);
+  });
+});
+
+describe('a cube planet', () => {
+  it('is flat on the sides, and reaches furthest at the corners', () => {
+    const carve = cube(6000);
+    const half = cubeHalf(6000);
+    expect(Math.abs(carve.free(vec(half, 0, 0)))).toBeLessThan(1);
+    expect(carve.free(vec(half, half * 0.8, 0))).toBeCloseTo(carve.free(vec(half, 0, 0)), 3);
+    expect(carve.free(scale(normalize(vec(1, 1, 1)), 6001))).toBeGreaterThan(0);
+    expect(carve.free(scale(normalize(vec(1, 1, 1)), 5700))).toBeLessThan(60);
   });
 });

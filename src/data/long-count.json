@@ -221,7 +221,8 @@
       "id": "zero-door",
       "name": "The Zero Door",
       "description": "It leads to nothing, so they named it after zero. They are proud of having thought of zero.",
-      "position": [0, 0, 99000]
+      "position": [0, 0, 99000],
+      "leadsTo": { "system": "the-pieces", "wormhole": "count-door" }
     }
   ],
   "clouds": [

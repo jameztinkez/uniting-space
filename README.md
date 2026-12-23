@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: sixteen solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: seventeen solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
 
 ## Run it
 

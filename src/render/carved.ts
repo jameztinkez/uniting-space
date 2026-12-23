@@ -12,7 +12,9 @@ export const buildCarved = (scene: Scene, id: string, shape: Shape, look: Surfac
   const mesh = new Mesh(id, scene);
   const data = new VertexData();
   Object.assign(data, { positions: shape.positions, normals: shape.normals, indices: shape.indices });
+  if (shape.colours) data.colors = shape.colours;
   data.applyToMesh(mesh);
+  mesh.hasVertexAlpha = false;
   const material = paint(scene, id, colour, look === 'flesh' ? 0.35 : 0.04);
   if (look === 'plasma' || look === 'blaze') {
     material.disableLighting = true;

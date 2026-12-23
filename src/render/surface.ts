@@ -7,7 +7,10 @@ import { type Vec3, add, vec } from '../sim/math';
 import type { Door } from '../sim/shell';
 
 const VARYING = `
-varying vec3 vLocal;`;
+varying vec3 vLocal;
+#ifdef VERTEXCOLOR
+varying float vGlow;
+#endif`;
 
 /**
  * A painted sphere map goes soft up close, so these add detail as the camera nears: each layer is finer than
@@ -157,7 +160,7 @@ const DIFFUSE = `
 #endif`;
 
 const GLOW = `
-#if defined(SURFACE_PLASMA) || defined(SURFACE_BLAZE)
+#if defined(SURFACE_PLASMA) || defined(SURFACE_BLAZE) || defined(SURFACE_CORE)
 {
   // Rolling folds of light with bright threads through them. Further off it all sinks into haze, so tunnels look deep.
   float foot = length(fwidth(vLocal));
@@ -169,14 +172,19 @@ const GLOW = `
   float thread = pow(1.0 - abs(swirl * 2.0 - 1.0), 9.0) + 0.5 * pow(1.0 - abs(fine * 2.0 - 1.0), 12.0) * visible(110.0, foot);
   float facing = abs(dot(viewDirectionW, normalW));
   vec3 base = vEmissiveColor;
-#ifdef SURFACE_BLAZE
+#if defined(SURFACE_BLAZE) || defined(SURFACE_CORE)
   vec3 deep = base * base * vec3(0.55, 0.2, 0.1);
   color.rgb = mix(deep, base, smoothstep(0.25, 0.8, fold * 0.5 + swirl * 0.6)) + vec3(1.0, 0.8, 0.5) * thread * 0.55;
 #else
   color.rgb = base * base * (0.14 + 0.95 * swirl * fold) + mix(base, vec3(1.0), 0.45) * thread * 0.62;
 #endif
+#ifdef SURFACE_CORE
+  // Something this hot is brightest in the middle, and as bright from far away.
+  color.rgb = (color.rgb * 1.15 + base * 0.45) * (0.55 + 0.75 * facing);
+#else
   color.rgb *= 0.7 + 0.5 * (1.0 - facing);
   color.rgb = mix(base * base * 0.16, color.rgb, exp(-away / 5200.0) * 0.8 + 0.2);
+#endif
 }
 #endif
 #ifdef SURFACE_CINDER
@@ -187,6 +195,11 @@ const GLOW = `
   float bend = grain(vLocal / 260.0) * 1.3;
   float crack = pow(1.0 - abs(grain(TURN * vLocal / 640.0 + bend) * 2.0 - 1.0), 26.0) + 0.6 * pow(1.0 - abs(grain(vLocal / 170.0 + bend) * 2.0 - 1.0), 22.0) * visible(170.0, foot);
   float beat = 0.75 + 0.25 * sin(surfaceTime * 0.4 + grain(vLocal / 900.0) * 9.0);
+#ifdef VERTEXCOLOR
+  // Only where the rock below shows, and more of it further down.
+  beat *= vGlow * 2.0;
+  patch_ = mix(patch_, 1.0, vGlow * vGlow);
+#endif
   color.rgb += vec3(1.0, 0.33, 0.08) * crack * patch_ * beat * surfaceLit;
 }
 #endif
@@ -316,7 +329,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'cinder', 'flesh'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'core', 'cinder', 'flesh'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;
@@ -361,6 +374,10 @@ const LOCAL = `#ifdef THIN_INSTANCES
 vLocal = position * length(world0.xyz) + fract(world3.xyz / 7919.0) * 900.0;
 #else
 vLocal = position;
+#endif
+#ifdef VERTEXCOLOR
+// The engine only passes this on for things that can be seen through.
+vGlow = color.a;
 #endif`;
 
 export class Surface extends MaterialPluginBase {

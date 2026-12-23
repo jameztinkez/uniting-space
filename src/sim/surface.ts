@@ -12,7 +12,7 @@ const SUN_RANGE = 400_000;
 
 /** True for planets with a surface to fly over. */
 export const canLand = (planet: PlanetDef): planet is PlanetDef & { land: NonNullable<PlanetDef['land']>; kind: GroundKind } =>
-  Boolean(planet.land) && planet.kind !== 'gas';
+  planet.shape === 'ball' &&   Boolean(planet.land) && planet.kind !== 'gas';
 
 export const surfaceId = (system: string, planet: string): string => `${system}/${planet}`;
 

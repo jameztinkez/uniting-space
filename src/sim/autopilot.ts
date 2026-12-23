@@ -6,7 +6,7 @@ import { watchingPoint } from './birds';
 import { flyover } from './ground';
 import { GUN } from './guns';
 import { fromHull, toHull } from './hulls';
-import { isCarved, tunnelsAround, wayThroughTunnels } from './carved';
+import { isCarved, isOpenBetween, tunnelsAround, wayThroughTunnels } from './carved';
 import { isHollow, isInside, nearestDoorstep, wayThrough } from './shell';
 import { type Place, type World, type WorldEvent, knownPlaces } from './world';
 
@@ -169,11 +169,14 @@ export const fly = (world: World, destination: Place, pilot: Controls, events: W
   const sharedCloud = zones.some((p) => p.kind === 'cloud' && p.id === place.cloud);
   // Chasing something that is running away takes longer.
   const cruise = Math.max(CRUISE_ESTIMATE / 4, CRUISE_ESTIMATE - dot(sub(destination.velocity, carriedBy(world)), direct));
+  // At the mouth of a gap with the target further in, turning back to warp round would never end.
+  const walls = tunnelsAround(world.places, destination.position);
+  const atTheMouth = walls !== null && distance(walls.position, ship.position) < walls.carve.reach + MOUTH;
   const worthWarping =
     range > place.gravityRadius &&
     !sharedCloud &&
     // The gravity of a sphere fills its inside.
-    !world.sphere && !passage?.inDoorway &&
+    !world.sphere && !passage?.inDoorway && !atTheMouth &&
     // Warp leads away from a planet altogether.
     !world.ground &&
     remaining / cruise > (wayOut + place.gravityRadius - stopDistance(place)) / CRUISE_ESTIMATE + WARP_OVERHEAD + remaining / WARP_ESTIMATE;
@@ -236,6 +239,8 @@ const solidObstacles = (world: World, target: Place, clearance = SURFACE_CLEARAN
     if (p.kind === 'cloud' || p.debris || p === world.sphere) continue;
     // Among tunnels or broken pieces the walls themselves are what matters.
     if (isCarved(p) && (distance(p.position, from) < p.carve.reach || clearance === TUNNEL_CLEARANCE)) continue;
+    // Nor is the whole of it in the way of something in a gap that can be seen from here.
+    if (isCarved(p) && distance(p.position, target.position) < p.carve.reach && isOpenBetween(p, from, target.position, OPENING)) continue;
     const inside = distance(p.position, from) < p.radius * 1.1;
     if (p.kind === 'field' && inside) {
       for (const rock of world.rocks.get(p.id) ?? []) {
@@ -278,6 +283,11 @@ const around = (from: Vec3, wanted: Vec3, reach: number, obstacles: Obstacle[]):
   }
   return course;
 };
+
+/** Room to leave on each side when flying straight at something between walls. */
+const OPENING = 70;
+/** How close to broken pieces or tunnels a ship is on its way in. */
+const MOUTH = 700;
 
 const steer = (world: World, controls: Controls, course: Vec3, gain: number): Controls => {
   const { x, y, z, w } = world.ship.orientation;
