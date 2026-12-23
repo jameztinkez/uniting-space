@@ -240,6 +240,8 @@ const progressOn = (path: Vec3[], from: Vec3): number => {
 
 const lengthOf = (path: Vec3[]): number => path.slice(1).reduce((sum, p, i) => sum + distance(path[i]!, p), 0);
 
+/** How many metres longer a way counts as when something is parked in it. */
+const BLOCKED = 200_000;
 /** How far out from a mouth ships line up. */
 const PORCH = 1600;
 /** Room to leave on each side when deciding whether to fly straight there. */
@@ -264,9 +266,16 @@ export const wayThroughTunnels = (world: World, { id, position: target }: Pick<P
     const straight = isOpenBetween(p, from, target, ROOM);
     if (straight && amIn === isIn) continue;
     const out = (m: Crossing, far: number): Vec3 => add(m.at, scale(normalize(m.at), far));
+    // Something parked in a gap leaves no room to get by, so any other way is better.
+    const parked = world.places.filter((x) => x.id !== id && (x.kind === 'derelict' || x.kind === 'station') && distance(x.position, position) < carve.reach + PORCH)
+      .map((x) => ({ at: sub(x.position, position), berth: x.radius + ROOM }));
+    const detour = (way: Vec3[]): number => BLOCKED * parked.filter(({ at, berth }) => way.some((b, i) => i > 0 && nearestOn(at, way[i - 1]!, b).off < berth && distance(here, at) > berth)).length;
     if (!amIn) {
       // Line up with whichever way in makes the shortest trip, then go straight down the middle of it.
-      const trip = (m: Crossing): number => distance(here, out(m, PORCH)) + lengthOf(pathBetween(network, m.at, there) ?? [vec(), vec(1e9)]);
+      const trip = (m: Crossing): number => {
+        const way = [out(m, PORCH), ...(pathBetween(network, m.at, there) ?? [vec(), vec(1e9)])];
+        return distance(here, way[0]!) + lengthOf(way) + detour(way);
+      };
       const lined = network.mouths.find((m) => {
         const axis = normalize(m.at);
         const along = dot(here, axis);
@@ -282,7 +291,7 @@ export const wayThroughTunnels = (world: World, { id, position: target }: Pick<P
       let best = Infinity;
       for (const m of network.mouths) {
         const way = pathBetween(network, here, m.at);
-        const long = way ? lengthOf(way) + distance(out(m, PORCH), there) : Infinity;
+        const long = way ? lengthOf(way) + distance(out(m, PORCH), there) + detour([...way, out(m, PORCH)]) : Infinity;
         if (long < best) [best, path] = [long, [...way!, out(m, PORCH)]];
       }
     }
