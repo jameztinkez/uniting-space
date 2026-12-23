@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { densityFor } from '../src/render/engine';
 import { Pace, SHARPNESS } from '../src/render/pace';
 
 const feed = (pace: Pace, frame: number, seconds: number): number => {
@@ -86,4 +87,45 @@ it('sharpens again somewhere easier to draw', () => {
   pace.forgive();
   chip(pace, 0.008, 120);
   expect(pace.sharpness).toBe(1);
+});
+
+/** A chip that takes this long at full sharpness, on a screen or limit of so many frames a second. */
+const steady = (pace: Pace, full: number, rate: number, seconds: number): number => {
+  let changes = 0;
+  for (let t = 0; t < seconds; t += 1 / rate) if (pace.add(1 / rate, full * pace.sharpness ** 2)) changes += 1;
+  return changes;
+};
+
+it('gives up detail nobody would see to keep a computer cool', () => {
+  const pace = new Pace();
+  pace.unnoticed = SHARPNESS.length - 1;
+  // Quick enough, but the chip would be busy three quarters of the time.
+  expect(steady(pace, 0.0125, 60, 1)).toBe(1);
+  expect(0.0125 * pace.sharpness ** 2).toBeLessThan(1 / 120);
+  expect(steady(pace, 0.0125, 60, 120)).toBe(0);
+});
+
+it('never softens a plain screen only to keep cool', () => {
+  const pace = new Pace();
+  expect(steady(pace, 0.0125, 60, 60)).toBe(0);
+  expect(pace.sharpness).toBe(1);
+});
+
+it('leaves a cool computer alone, and does not take saved power for slowness', () => {
+  const cool = new Pace();
+  cool.unnoticed = 3;
+  expect(steady(cool, 0.005, 60, 60)).toBe(0);
+  const saving = new Pace();
+  saving.limit = 30;
+  expect(feed(saving, 1 / 30, 60)).toBe(0);
+  expect(saving.sharpness).toBe(1);
+});
+
+it('draws no more pixels than anyone can see', () => {
+  // A plain screen, a sharp laptop, and a very large sharp screen.
+  expect(densityFor(1, 1920, 1080)).toBe(1);
+  expect(densityFor(2, 1200, 700)).toBe(2);
+  expect(densityFor(2, 1512, 982) ** 2 * 1512 * 982).toBeCloseTo(4_000_000);
+  expect(densityFor(1, 5120, 2880)).toBe(1);
+  expect(densityFor(0.8, 1920, 1080)).toBe(0.8);
 });
