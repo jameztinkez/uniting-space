@@ -24,6 +24,7 @@ Showpiece solar systems, on top of the thirteen we have:
 - [ ] A frozen explosion: a star caught in the middle of blowing up, where time sometimes moves for a few seconds
 - [ ] A hall of mirrors: copies of planets and ships, and only the scanner knows which are real
 - [ ] An ocean with no planet: a vast ball of water to fly through, slower and in the murk
+- [ ] A secret system, which is an Easter egg. James has the details
 
 ## Making money from it
 
@@ -56,6 +57,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Who made it, on the front screen
 - [x] The Tangle: a maze of tunnels through a ball of burning plasma. The autopilot flies it slowly, and hands over the controls when bandits attack. Two wrecks full of loot inside, and a station in the middle. In the designer, this is a ball of tunnels, in plasma, rock or flesh
 - [x] Hidden objects, two in every system, that never show on a map or a scan. A signal gets stronger and quicker as you get closer. They give money, goods, three new rare parts and three new decorations
 - [x] Inventory: the ship, its parts and the hold, who buys what and for how much, and an autopilot that flies there through any number of wormholes
