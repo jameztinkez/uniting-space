@@ -57,6 +57,7 @@ import { tunnelsAround } from '../sim/carved';
 import { buildCarved } from './carved';
 import { TrainModel } from './train';
 import { type Tap, beatAt } from '../sim/stars';
+import { slipAt } from '../sim/slip';
 import { StreamModel } from './stream';
 import { buildStarWorks } from './star-works';
 import { buildStationOf } from './station';
@@ -168,6 +169,8 @@ export class View {
   private starId = '';
   private starBody: Mesh | null = null;
   private stream: StreamModel | null = null;
+  /** The fire of a star that was stopped while it blew up. It only flows while time slips. */
+  private burst: { root: TransformNode; surfaces: Surface[]; time: number } | null = null;
 
   /** The size of the picture on the page, read once a frame. Asking in between makes the browser lay the page out each time. */
   private size: { width: number; height: number };
@@ -212,6 +215,7 @@ export class View {
       ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.55);
       ambient.groundColor = Color3.FromHexString(this.land.look.low).scale(0.4);
     } else if (star.look === 'dead') this.buildEmber(star);
+    else if (star.look === 'burst') this.buildBurst(star);
     else {
       this.starId = star.id;
       this.buildStar(star, 11);
@@ -347,6 +351,11 @@ export class View {
     if (!world.ground) this.lightTunnels(world, position);
     this.dim(world.shine);
     if (world.tap) this.sizeStar(world, world.tap, seconds);
+    if (this.burst) {
+      this.burst.root.scaling.setAll(world.swell);
+      if (slipAt(world.time) !== null) this.burst.time += seconds * 5;
+      for (const surface of this.burst.surfaces) surface.time = this.burst.time;
+    }
     if (world.def.star.look === 'pulse' && !world.ground && !this.calm) this.starBody?.scaling.setAll(1 + 0.05 * beatAt(world.time));
     if (world.pilot.loadout !== this.shownLoadout) this.refitShip(world);
     this.ship.root.setEnabled(world.relaunchIn <= 0);
@@ -580,6 +589,16 @@ export class View {
     if (star.heart > 0) this.buildHeart(star.id, star.heart, star.colour, root);
   }
 
+  /** A star that was stopped half way through blowing up. */
+  private buildBurst(star: SystemDef['star']): void {
+    const root = this.anchor(star.id, toVec(star.position));
+    const { mesh, surface } = buildCarved(this.scene, star.id, this.painting.shapes.get(star.id)!, 'burst', star.colour, this.noise);
+    mesh.parent = root;
+    this.buildHeart(star.id, star.heart, '#fff2d0', root);
+    this.buildGlare(star, 4, root);
+    this.burst = { root, surfaces: [surface, this.surfaces.pop()!], time: 0 };
+  }
+
   /** The burning middle of something. The rock is drawn a little inside this, so all that shows is the fire. */
   private buildHeart(id: string, radius: number, colour: string, root: TransformNode): void {
     const heart = CreateSphere(`${id}-heart`, { diameter: radius * 2.06, segments: 48 }, this.scene);
@@ -605,7 +624,12 @@ export class View {
     this.spinners.push({ node: ball, rate: 0.004 });
     if (star.id === this.starId) this.starBody = ball;
     this.buildAir(star.id, star.radius, 0.1, star.colour, root, true);
+    const halo = this.buildGlare(star, glare, root);
+    if (star.id === this.starId) this.shining.push({ texture: surface.emissiveTexture, least: 0.1 }, { texture: halo, least: 0 });
+  }
 
+  /** The light that spills out round something very bright. */
+  private buildGlare(star: { radius: number; colour: string }, glare: number, root: TransformNode): DynamicTexture {
     const size = 512;
     const halo = new DynamicTexture('halo', size, this.scene, true);
     const context = halo.getContext();
@@ -630,7 +654,7 @@ export class View {
     plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
     plane.material = spill;
     plane.parent = root;
-    if (star.id === this.starId) this.shining.push({ texture: surface.emissiveTexture, least: 0.1 }, { texture: halo, least: 0 });
+    return halo;
   }
 
   private buildPlanet(planet: PlanetDef): void {

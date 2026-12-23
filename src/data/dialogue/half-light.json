@@ -150,19 +150,19 @@
             },
             {
               "id": "farmers",
-              "says": "Every night, I think about the farmers. Look, there isn't time for this. The Moths have seen the light, and they're coming for the bottles. Whatever you think of us, please don't let them have it.",
+              "says": "Every night, I think about the farmers. Look, there isn't time for this. The Lampflies have seen the light, and they're coming for the bottles. Whatever you think of us, please don't let them have it.",
               "choices": [
-                {"says": "I'll deal with the Moths.", "leads": "next"}
+                {"says": "I'll deal with the Lampflies.", "leads": "next"}
               ]
             }
           ]
         },
         {
           "id": "moths",
-          "task": "Shoot down four Moths before they get to the bottles",
+          "task": "Shoot down four Lampflies before they get to the bottles",
           "do": "defeat",
           "count": 4,
-          "faction": "the-moths"
+          "faction": "lampflies"
         },
         {
           "id": "decide",

@@ -64,7 +64,7 @@
       "starts": 10,
       "home": true,
       "ships": "Daylighter",
-      "rivals": ["the-moths"]
+      "rivals": ["lampflies"]
     },
     {
       "id": "cinder-hands",
@@ -73,17 +73,17 @@
       "colour": "#ffb347",
       "theme": "frontier",
       "starts": 10,
-      "rivals": ["the-moths"]
+      "rivals": ["lampflies"]
     },
     {
-      "id": "the-moths",
-      "name": "The Moths",
+      "id": "lampflies",
+      "name": "The Lampflies",
       "description": "Nobody invited them. They go where the light is, and they would like all of it.",
       "colour": "#b9a7d8",
       "theme": "gothic",
       "starts": -75,
       "home": true,
-      "ships": "Moth",
+      "ships": "Lampfly",
       "rivals": ["daylighters"]
     }
   ],
@@ -186,22 +186,22 @@
   "raiders": [
     {
       "id": "moths-one",
-      "name": "Moth",
-      "faction": "the-moths",
+      "name": "Lampfly",
+      "faction": "lampflies",
       "position": [24000, 14000, -30000],
       "count": 3
     },
     {
       "id": "moths-two",
-      "name": "Moth",
-      "faction": "the-moths",
+      "name": "Lampfly",
+      "faction": "lampflies",
       "position": [-30000, 12000, 60000],
       "count": 3
     },
     {
       "id": "moths-three",
-      "name": "Moth",
-      "faction": "the-moths",
+      "name": "Lampfly",
+      "faction": "lampflies",
       "position": [66000, 8000, 50000],
       "count": 2
     },

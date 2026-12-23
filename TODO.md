@@ -14,7 +14,6 @@ All agreed on 23 December 2026, and built in this order.
 
 Showpiece solar systems, on top of the thirteen we have:
 
-- [ ] A frozen explosion: a star caught in the middle of blowing up, where time sometimes moves for a few seconds
 - [ ] A hall of mirrors: copies of planets and ships, and only the scanner knows which are real
 - [ ] An ocean with no planet: a vast ball of water to fly through, slower and in the murk
 - [ ] A secret system, which is an Easter egg. James has the details
@@ -60,6 +59,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The Long Second: a star that was stopped half way through blowing up. Pilots weave between still walls of fire, and about once a minute time slips and the walls move
 - [x] Half Light: a machine is drinking the star, which really does get smaller and dimmer as the story goes on. The pilot decides how it ends, and the star stays that way
 - [x] The Sleeper: the whole system is one animal. Its heart is the sun, the wormhole is in its throat behind two rows of teeth, its eyes follow you, and people live in its stomach. Beating stars, teeth, eyes and flesh are in the designer too
 - [x] The Toy Box: wooden planets, a clockwork sun, a train set that goes round one of the planets, and a wind-up space worm. Trains are in the designer too

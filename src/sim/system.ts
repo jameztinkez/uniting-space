@@ -65,11 +65,12 @@ const star = z.strictObject({
   /**
    * A dead star is a ball of cold rock. It gives no light or heat, so ships need their own lamps, and it can have tunnels.
    * A lamp switches itself off for half a minute now and then. A pulse beats like a heart.
+   * A burst is caught in the middle of blowing up, with gaps between its clouds of fire. Now and then they move.
    */
-  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse']).default('burning'),
+  look: z.enum(['burning', 'dead', 'lamp', 'clockwork', 'pulse', 'burst']).default('burning'),
   tunnels: tunnels.default([]),
   tap: tap.optional(),
-  /** For a dead star: how big the part in the middle is that still glows. */
+  /** For a dead star, how big the part in the middle is that still glows. For a burst, how big its core is. */
   heart: z.number().min(0).max(3000).default(0),
 });
 
@@ -436,7 +437,7 @@ const FORTRESS_SAFETY = 14_000;
 export const heatReach = (radius: number): number => Math.min(8000, Math.max(1500, radius * 0.4));
 
 /** The same for the star of a system. A dead one has none. */
-export const heatOf = (star: StarDef): number => (star.look === 'dead' ? 0 : heatReach(star.radius));
+export const heatOf = (star: StarDef): number => (star.look === 'dead' || star.look === 'burst' ? 0 : heatReach(star.radius));
 
 export const toVec = (p: readonly [number, number, number]): Vec3 => vec(p[0], p[1], p[2]);
 
@@ -510,7 +511,9 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     if (p.heart > p.radius * 0.24) problems.push(`${p.id}: the core is too big for it`);
   }
   const caves = carvingsIn(def).map(({ def: { id, position }, carve }) => ({ id, position: toVec(position), carve }));
-  if (def.star.look !== 'dead' && (def.star.tunnels.length > 0 || def.star.heart > 0)) problems.push(`${def.star.id}: only a dead star can have tunnels or a heart`);
+  if (def.star.look !== 'dead' && def.star.tunnels.length > 0) problems.push(`${def.star.id}: only a dead star can have tunnels`);
+  if (def.star.look !== 'dead' && def.star.look !== 'burst' && def.star.heart > 0) problems.push(`${def.star.id}: only a dead star or a burst can have a heart`);
+  if (def.star.look === 'burst' && (def.star.radius < 9000 || def.star.heart < 500 || def.star.heart > def.star.radius * 0.14)) problems.push(`${def.star.id}: a burst is at least 9,000 across, with a heart from 500 up to a seventh of that`);
   /** What a point is inside of, and how much room there is round it. */
   const caveAt = (at: readonly [number, number, number]) => {
     const cave = caves.find((c) => distance(c.position, toVec(at)) < c.carve.reach);

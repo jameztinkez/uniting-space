@@ -180,7 +180,7 @@ const DIFFUSE = `
 #endif`;
 
 const GLOW = `
-#if defined(SURFACE_PLASMA) || defined(SURFACE_BLAZE) || defined(SURFACE_CORE)
+#if defined(SURFACE_PLASMA) || defined(SURFACE_BLAZE) || defined(SURFACE_CORE) || defined(SURFACE_BURST)
 {
   // Rolling folds of light with bright threads through them. Further off it all sinks into haze, so tunnels look deep.
   float foot = length(fwidth(vLocal));
@@ -192,7 +192,7 @@ const GLOW = `
   float thread = pow(1.0 - abs(swirl * 2.0 - 1.0), 9.0) + 0.5 * pow(1.0 - abs(fine * 2.0 - 1.0), 12.0) * visible(110.0, foot);
   float facing = abs(dot(viewDirectionW, normalW));
   vec3 base = vEmissiveColor;
-#if defined(SURFACE_BLAZE) || defined(SURFACE_CORE)
+#if defined(SURFACE_BLAZE) || defined(SURFACE_CORE) || defined(SURFACE_BURST)
   vec3 deep = base * base * vec3(0.55, 0.2, 0.1);
   color.rgb = mix(deep, base, smoothstep(0.25, 0.8, fold * 0.5 + swirl * 0.6)) + vec3(1.0, 0.8, 0.5) * thread * 0.55;
 #else
@@ -201,6 +201,12 @@ const GLOW = `
 #ifdef SURFACE_CORE
   // Something this hot is brightest in the middle, and as bright from far away.
   color.rgb = (color.rgb * 1.15 + base * 0.45) * (0.55 + 0.75 * facing);
+#elif defined(SURFACE_BURST)
+  // Soot rolls over the outside of it, and the fire shows through the splits. Deeper in there is less soot.
+  float soot = smoothstep(0.43, 0.7, grain(vLocal / 2300.0 + swirl * 0.7) * 0.75 + fine * 0.12 + 0.12);
+  soot *= smoothstep(3500.0, 11000.0, length(vLocal));
+  vec3 smoke = vec3(0.085, 0.05, 0.05) * (0.5 + 1.1 * swirl) + base * base * thread * 0.35;
+  color.rgb = mix(color.rgb * (0.5 + 0.4 * facing), smoke, soot * 0.92);
 #else
   color.rgb *= 0.7 + 0.5 * (1.0 - facing);
   color.rgb = mix(base * base * 0.16, color.rgb, exp(-away / 5200.0) * 0.8 + 0.2);
@@ -353,7 +359,7 @@ const GLOW = `
 }
 #endif`;
 
-const KINDS = ['rock', 'gas', 'star', 'hull', 'works', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'core', 'cinder', 'flesh'] as const;
+const KINDS = ['rock', 'gas', 'star', 'hull', 'works', 'land', 'panel', 'wreck', 'stone', 'city', 'plasma', 'blaze', 'core', 'burst', 'cinder', 'flesh'] as const;
 export type SurfaceKind = (typeof KINDS)[number];
 
 const flagOf = (kind: SurfaceKind): string => `SURFACE_${kind.toUpperCase()}`;
