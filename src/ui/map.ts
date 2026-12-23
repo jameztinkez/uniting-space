@@ -11,6 +11,9 @@ import { h, s } from './dom';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
 import { formatDistance, labelOf } from './hud';
 
+/** The author of the ready-made systems. */
+const OURS = 'Uniting Space';
+
 export type MapTab = 'system' | 'galaxy';
 const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'M' }, galaxy: { name: 'Galaxy', key: 'J' } };
 
@@ -347,6 +350,8 @@ export class MapScreen {
     const { charted, total } = chartedIn(universe, def);
     const homes = def.factions.filter((f) => f.home).map(called);
     const head = [h('h3', { textContent: def.name }), text(`${charted} of ${total} places charted`, 'kind'), text(def.description),
+      // Players are always credited for their systems, as the licence of those asks.
+      ...(def.author === OURS ? [] : [text(`Made by ${def.author}.`, 'fact')]),
       ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
       ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: scan with V as you fly.', 'fact'));

@@ -10,7 +10,7 @@ Everything in this folder was made by people who play Uniting Space. Once someth
 
 You can also make the pull request by hand. A system goes in `systems/its-id.json` and a planet in `planets/its-name.json`. Leave `approved.json` alone. Checks run on every pull request and say what does not fit; run them yourself with `npm run community`.
 
-Only send in what you made yourself. Your GitHub name will be public, along with the name you gave as the author.
+Only send in what you made yourself. You stay its author, and it is released under [CC BY 4.0](../LICENSE-CONTENT.md): anyone may use it if they credit you, including in versions of this game that show adverts or cost money. Your GitHub name will be public, along with the name you gave as the author.
 
 ## What happens then
 
@@ -24,7 +24,7 @@ You can take down what is yours. Run this, and make a pull request of the result
 npm run community -- take-down systems/my-system
 ```
 
-To change something, take it down first, then send in the new one. It goes through approval again. Pilots who were in a system that is gone wake up in First Light with their ship and money.
+To change something, take it down first, then send in the new one. It goes through approval again. Pilots who were in a system that is gone wake up in First Light with their ship and money. Copies that people already have stay under the same licence.
 
 ## For whoever approves
 

@@ -5,13 +5,21 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 ## Needed for go-live
 
 - [ ] Switch on GitHub Pages (Settings, Pages, Source: GitHub Actions), then run the Website workflow once from the Actions tab
-- [ ] Choose a licence for the code, and for what players send in
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
 ## Being built
 
 Nothing at the moment.
+
+## Making money from it
+
+- [ ] Decide how it earns: a free Android version with adverts, and a paid one without. Adverts when travelling through wormholes, not on every trip, and perhaps some that players choose to watch for a reward
+- [ ] Touch controls for phones and tablets
+- [ ] Try it on real Android phones, and see how fast it runs and how readable it is
+- [ ] Package it as an Android app
+- [ ] Set up a Google Play account, a privacy policy, and asking players' consent for adverts
+- [ ] Have a lawyer read `CONTRIBUTING.md` before taking code from anyone else
 
 ## Later
 
@@ -22,6 +30,7 @@ Nothing at the moment.
 
 ## Done
 
+- [x] Licences: AGPL for the code, CC BY 4.0 for systems and stories, and a rule for contributions that keeps paid versions possible
 - [x] Flight: engines, thrusters, warp, and cutting the engine to coast and turn on a pursuer
 - [x] Lasers, torpedoes, raiders, and a key that swings you round to the next enemy
 - [x] Scanner and hidden places

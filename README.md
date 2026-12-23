@@ -118,3 +118,13 @@ The game is only files, so any web server will do, in any folder: `npm run build
 
 - `checks.yml` runs the community check, the build and the tests on every pull request, and on `main` and `testing`.
 - `pages.yml` puts `main` on GitHub Pages, which is free for a public repository. It does nothing until Pages is switched on. To do that, open the repository's Settings, choose Pages, and set Source to GitHub Actions. Then run the Website workflow from the Actions tab, or push to `main`.
+
+## Licences
+
+Copyright © 2026 James Walsh.
+
+- The code is under the [GNU Affero General Public License, version 3](LICENSE). You may use, change and share it. If you give out a changed version, or let people play it online, you have to offer them its code under the same licence.
+- The solar systems, planets and stories are under [CC BY 4.0](LICENSE-CONTENT.md). You may use them anywhere if you credit whoever made them.
+- The name Uniting Space is not included in either.
+
+Before you send in code, read [CONTRIBUTING.md](CONTRIBUTING.md). `npm run build` lists the licences of everything the game is built with in `dist/third-party-licences.md`.
