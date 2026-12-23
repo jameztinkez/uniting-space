@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadSystems } from '../src/data/systems';
 import { undock } from '../src/sim/docking';
-import { STATION_DESIGNS, STATION_HULLS, STATION_REACH, SHIP_ROOM, fromHull, isInHull, overlap, toHull } from '../src/sim/hulls';
-import { distance, dot, length, lookRotation, rotate, scale, sub, vec } from '../src/sim/math';
+import { LANDMARKS, STATION_DESIGNS, STATION_HULLS, STATION_REACH, SHIP_ROOM, fromHull, isInHull, overlap, toHull } from '../src/sim/hulls';
+import { distance, dot, length, lookRotation, normalize, rotate, scale, sub, vec } from '../src/sim/math';
 import { type Controls, NO_CONTROLS, STARTER_SHIP as S, forwardOf } from '../src/sim/ship';
 import { type Place, type World, type WorldEvent, createWorld, stepWorld } from '../src/sim/world';
 
@@ -66,8 +66,25 @@ describe('stations you can fly into', () => {
     }
   });
 
+  it.each(LANDMARKS)('the %s is solid from every side, even at full coasting speed', (design) => {
+    const def = loadSystems()[0]!;
+    const world = createWorld({ ...def, stations: def.stations.map((s) => (s.id === 'concord-station' ? { ...s, design } : s)) }, S);
+    world.raiders = [];
+    const station = world.places.find((p) => p.id === 'concord-station')!;
+    for (const [x, y, z] of [[1, 0, 0], [-1, 0.2, 0.1], [0.1, 0, 1], [0.3, 0.4, -1], [0, 1, 0], [0.2, -1, 0.2]] as const) {
+      const way = normalize(vec(x, y, z));
+      world.ship.position = world.ship.previousPosition = fromHull(station, scale(way, 2500));
+      world.ship.velocity = scale(rotate(station.orientation, way), -4500);
+      world.ship.engineCut = true;
+      for (let i = 0; i < 6 * 60; i++) {
+        step(world);
+        expect(overlap({ position: station.position, orientation: station.orientation, hull: station.hull! }, world.ship.position, 0)).toBeNull();
+      }
+    }
+  });
+
   it('a gantry can be flown straight through', () => {
-    const { world, station } = approach('lantern-station', 1, 250);
+    const { world, station } = approach('pilgrims-rest', loadSystems().findIndex((s) => s.id === 'lotus-rise'), 250);
     run(world, 6);
     expect(placeIn(world, station).z).toBeLessThan(-400);
   });

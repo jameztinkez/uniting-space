@@ -227,6 +227,11 @@ describe('warp drive', () => {
 
 describe('First Light', () => {
   const load = (): World => createWorld(parseSystem(firstLight), S);
+  /** With Concord Station as a wheel, which spins, so ships are kept right away from it. */
+  const loadWheel = (): World => {
+    const def = parseSystem(firstLight);
+    return createWorld({ ...def, stations: def.stations.map((s) => (s.id === 'concord-station' ? { ...s, design: 'wheel' } : s)) }, S);
+  };
   const run = (world: World, seconds: number, controls: Partial<Controls> = {}): WorldEvent[] => {
     const events: WorldEvent[] = [];
     for (let i = 0; i < seconds * 60; i++) events.push(...stepWorld(world, { ...NO_CONTROLS, ...controls }, 1 / 60));
@@ -292,7 +297,7 @@ describe('First Light', () => {
   });
 
   it.each(['cinder', 'concord-station', 'solace'])('brakes a ship coasting straight at %s', (id) => {
-    const world = load();
+    const world = loadWheel();
     const target = world.places.find((p) => p.id === id)!;
     coastPast(world, id, 0, target.radius + 6000);
     let fastestTouch = 0;
@@ -316,7 +321,7 @@ describe('First Light', () => {
   });
 
   it('keeps the ship outside solid things', () => {
-    const world = load();
+    const world = loadWheel();
     aimAt(world, 'concord-station');
     run(world, 20, { throttleChange: 1 });
     const station = world.places.find((p) => p.id === 'concord-station')!;

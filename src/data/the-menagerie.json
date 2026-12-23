@@ -4,7 +4,8 @@
   "name": "The Menagerie",
   "author": "Uniting Space",
   "description": "Everything that flies, swims or burrows between the stars comes here to have its young.",
-  "sky": { "colour": "#7a6a2c", "seed": 555 },
+  "theme": "safari",
+  "sky": { "colour": "#7a6a2c", "glow": "#a85a24", "seed": 555 },
   "spawn": {
     "position": [44000, 3000, 30500],
     "facing": "wardens-lodge"
@@ -23,6 +24,7 @@
       "name": "The Wardens",
       "description": "They look after the animals. It is less clear who looks after the wardens.",
       "colour": "#7ddb9b",
+      "theme": "safari",
       "starts": 5,
       "home": true,
       "ships": "Warden",
@@ -34,6 +36,7 @@
       "name": "The Poachers",
       "description": "They only ever take one. There are a great many of them.",
       "colour": "#d08a4b",
+      "theme": "safari",
       "starts": -60,
       "home": true,
       "ships": "Poacher"
@@ -140,11 +143,11 @@
     {
       "id": "wardens-lodge",
       "name": "Warden's Lodge",
-      "description": "Mind the animals. Mind the wardens as well, before breakfast.",
+      "description": "Home of the Wardens. The giraffe is a lookout tower, and there is usually somebody asleep in its head.",
       "position": [40500, 2400, 34000],
       "faction": "wardens",
-      "design": "gantry",
-      "turned": 140,
+      "design": "lodge",
+      "turned": 110,
       "sells": ["medicine", "food"],
       "wants": ["machinery", "electronics", "alloys"]
     },

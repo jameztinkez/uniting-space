@@ -4,7 +4,8 @@
   "name": "The Narrows",
   "author": "Uniting Space",
   "description": "Two black holes, one star, and the fastest race in the network between them.",
-  "sky": { "colour": "#2d4f9a", "seed": 4242 },
+  "theme": "neon",
+  "sky": { "colour": "#2d4f9a", "glow": "#a8288a", "seed": 4242 },
   "spawn": {
     "position": [36500, 3000, -33000],
     "facing": "the-paddock"
@@ -23,6 +24,7 @@
       "name": "The Stewards",
       "description": "They run the race. They have a rule for everything, and a flag for every rule.",
       "colour": "#ffe45c",
+      "theme": "neon",
       "starts": 0,
       "home": true,
       "ships": "Steward",
@@ -34,6 +36,7 @@
       "name": "The Spoilers",
       "description": "They cannot win, so they see to it that nobody does.",
       "colour": "#ff4f7b",
+      "theme": "neon",
       "starts": -60,
       "home": true,
       "ships": "Spoiler"
@@ -129,10 +132,11 @@
     {
       "id": "long-odds",
       "name": "Long Odds",
-      "description": "You can bet on anything here. There is a very old bet that the station will still be here tomorrow.",
+      "description": "You can bet on anything here. The wheel on the front really works, but it takes a week to settle.",
       "position": [-58000, 3500, -24000],
       "faction": "stewards",
-      "design": "wheel",
+      "design": "casino",
+      "turned": 70,
       "sells": ["food", "hydrogen"],
       "wants": ["relics", "crystals", "medicine"]
     }

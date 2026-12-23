@@ -270,6 +270,7 @@ const WILD: Point = [0.13, 0.27, 0.13];
 const LEAF: Record<Theme | 'rows' | 'wild', Point> = {
   rows: [0.3, 0.42, 0.16], wild: WILD, forest: [0.14, 0.34, 0.12], ice: [0.4, 0.52, 0.52], fire: [0.36, 0.24, 0.12], cloud: [0.56, 0.6, 0.4],
   buddhist: [1.2, 0.5, 0.68], maya: [0.1, 0.36, 0.14], roman: [0.12, 0.25, 0.15],
+  frontier: [0.3, 0.33, 0.15], harbour: [0.15, 0.4, 0.2], egyptian: [0.26, 0.38, 0.12], neon: [0.08, 0.32, 0.4], safari: [0.4, 0.4, 0.15], gothic: [0.34, 0.17, 0.3],
 };
 
 interface Shapes {

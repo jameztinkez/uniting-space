@@ -71,7 +71,8 @@ const LONG = new Set(['description', 'log', 'words', 'says', 'hint']);
 const NAMES: Record<string, string> = {
   wheel: 'Wheel', hangar: 'Hangar, open to fly into', gantry: 'Gantry, open to fly through', refinery: 'Refinery', city: 'City, very large', port: 'Port',
   crystal: 'Ice crystal', furnace: 'Furnace', balloon: 'Balloon ship', tree: 'Giant tree', pagoda: 'Pagoda', pyramid: 'Stepped pyramid', forum: 'Roman forum',
-  fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman',
+  township: 'Frontier town', lighthouse: 'Lighthouse', sphinx: 'Sphinx', casino: 'Casino', lodge: 'Safari lodge', cathedral: 'Cathedral',
+  fire: 'Heat', forest: 'Forest', buddhist: 'Buddhist', maya: 'Maya', roman: 'Roman', frontier: 'Frontier', harbour: 'Harbour', egyptian: 'Egyptian', neon: 'Neon', safari: 'Safari', gothic: 'Gothic',
   rock: 'Rocks', debris: 'Debris, which knocks ships out of warp', terran: 'Green', desert: 'Desert', ice: 'Ice', lava: 'Lava', cloud: 'Cloud, with islands of rock', gas: 'Gas, nowhere to land',
   friendly: 'Friendly', hostile: 'Hostile', temple: 'Temple', colossus: 'Seated giant', talk: 'Talk to somebody', go: 'Fly somewhere', bring: 'Bring something', defeat: 'Defeat ships',
 };

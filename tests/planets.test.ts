@@ -108,9 +108,10 @@ describe('trees and rocks', () => {
   });
 
   /** The biggest thing on the first planet that has some of the kind, and a ship flying level at the middle of it. */
+  // One that grew there. Whatever people built has more on top of it.
   const meet = (tree: boolean) => {
-    const { ground } = lands.find((l) => standing(l.ground).some((p) => p.tree === tree))!;
-    const prop = standing(ground).filter((p) => p.tree === tree).sort((a, b) => b.tall - a.tall)[0]!;
+    const { ground } = lands.find((l) => standing(l.ground).some((p) => p.tree === tree && !p.tint))!;
+    const prop = standing(ground).filter((p) => p.tree === tree && !p.tint).sort((a, b) => b.tall - a.tall)[0]!;
     const height = Math.min(prop.tall * 0.4, 30);
     const mover = { position: add(prop.foot, vec(-prop.wide - 60, height, 0)), velocity: vec(340, 0, 0) };
     return { ground, prop, mover };

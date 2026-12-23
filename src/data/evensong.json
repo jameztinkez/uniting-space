@@ -4,7 +4,8 @@
   "name": "Evensong",
   "author": "Uniting Space",
   "description": "Where they went. It is evening here, and somebody has left the lights on.",
-  "sky": { "colour": "#5a3f8c", "seed": 7 },
+  "theme": "gothic",
+  "sky": { "colour": "#5a3f8c", "glow": "#a8486a", "seed": 7 },
   "spawn": {
     "position": [-72000, 3500, -44500],
     "facing": "the-porch"
@@ -23,6 +24,7 @@
       "name": "The Scholars",
       "description": "They came to read The Hush. This is the next page.",
       "colour": "#b9a6ff",
+      "theme": "egyptian",
       "starts": 5,
       "rivals": ["unsung"]
     },
@@ -31,6 +33,7 @@
       "name": "The Unsung",
       "description": "They heard that there was treasure at the end. They have not found it, and they are getting cross.",
       "colour": "#ff6fa8",
+      "theme": "gothic",
       "starts": -60,
       "home": true,
       "ships": "Unsung"
@@ -127,10 +130,11 @@
     {
       "id": "candle-end",
       "name": "Candle End",
-      "description": "A small station inside a very large room. Everybody in it whispers, and nobody knows why.",
+      "description": "A cathedral that was already here when the scholars arrived, with all the candles lit. Fly in through the doors, and please whisper.",
       "position": [-46000, 8000, 52000],
       "faction": "the-scholars",
-      "design": "wheel",
+      "design": "cathedral",
+      "turned": 323,
       "sells": ["crystals", "relics"],
       "wants": ["water", "food", "machinery"]
     }

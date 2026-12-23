@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: thirteen solar systems joined by wormholes, some of them with a theme of their own (ice, fire, clouds, forest, Buddhist, Maya and Roman), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: thirteen solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -86,7 +86,7 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 
 `factions` are the people of a system. `starts` is what one thinks of a new pilot, from -100 to 100; below -40 it attacks on sight. `rivals` fight each other wherever they meet. Give a station, a group of `raiders` or a cargo ship a `faction` and it belongs to them. Raiders of a faction that is not hostile are peaceful patrols, and can have a `route` to fly instead of a place to wait. Trade and shooting down rivals raise a pilot's standing, and shooting at a faction's ships lowers it. A faction with the same id in another system is the same one, so its name, colour and `starts` have to match. See `src/sim/factions.ts`.
 
-`theme` gives a system a look: its stations, ships, dust and the buildings on its planets. It can be `ice`, `fire`, `cloud`, `forest`, `buddhist`, `maya` or `roman`. A faction can have a `theme` too, which its ships and stations keep wherever they are. `sky.glow` is a second colour for the sky. Each theme has a grand station, made by setting a station's `design` to `crystal`, `furnace`, `balloon`, `tree`, `pagoda`, `pyramid` or `forum`. See `src/sim/themes.ts`.
+`theme` gives a system a look: its stations, ships, dust and the buildings on its planets. It can be `ice`, `fire`, `cloud`, `forest`, `buddhist`, `maya`, `roman`, `frontier`, `harbour`, `egyptian`, `neon`, `safari` or `gothic`. A faction can have a `theme` too, which its ships and stations keep wherever they are. `sky.glow` is a second colour for the sky. Each theme has a grand station, made by setting a station's `design` to `crystal`, `furnace`, `balloon`, `tree`, `pagoda`, `pyramid`, `forum`, `township`, `lighthouse`, `sphinx`, `casino`, `lodge` or `cathedral`. See `src/sim/themes.ts`.
 
 A faction with `"home": true` lives in this system, and its ships visit others: up to three groups of visitors are passing through whenever you arrive somewhere. `ships` is what those ships are called. `friends` help each other as `rivals` fight, and `abroad` says how a faction feels about factions in other systems, from -100 to 100. Pilots can change all of this by carrying peace offers or rumours between stations, by who they shoot at, and through a story's `relations` reward. See `src/sim/relations.ts`, `src/sim/errands.ts` and `src/sim/visitors.ts`.
 

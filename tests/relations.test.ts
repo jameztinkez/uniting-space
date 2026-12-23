@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { THEMES } from '../src/sim/themes';
 import { loadSystems } from '../src/data/systems';
 import { damageTarget } from '../src/sim/combat';
 import { PEACE_PAID, RUMOUR_PRICE, canDeliverTo, deliverErrand, dropErrand, errandNow, offersAt, takeErrand } from '../src/sim/errands';
@@ -26,7 +27,7 @@ const worldOf = (id: string, pilot = createPilot()): World => {
 
 describe('themes and homes', () => {
   it('has a system for every theme', () => {
-    expect(new Set(systems.map((s) => s.theme).filter(Boolean))).toEqual(new Set(['ice', 'fire', 'cloud', 'forest', 'buddhist', 'maya', 'roman']));
+    expect(new Set(systems.map((s) => s.theme))).toEqual(new Set(THEMES));
   });
 
   it('gives every faction one home', () => {

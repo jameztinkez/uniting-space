@@ -196,6 +196,88 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
     w.body([[5, 0.3, 0.12, 0.55], [2.6, 0.7, 0.2, 1.1]], w.paint.trim);
     w.engine([0, 0.4, -6.5], 1.5);
   },
+  /** A steam engine that has left the rails. */
+  frontier: (w) => {
+    w.pod([0, 0.2, 1], 9.5, 2.6, 2.6, w.paint.hull, 12);
+    for (const z of [4.6, 1.6, -1.4]) w.hoop([0, 0.2, z], 2.7, 0.26, w.paint.trim, true);
+    w.ball([0, 0.2, 6], [1.5, 1.5, 0.9], w.paint.trim);
+    // The chimney, the cab, and the plough at the front.
+    w.pole([0, 1.2, 4], [0, 3.3, 4], 0.8, w.paint.hull, 10);
+    w.pole([0, 3.2, 4], [0, 3.9, 4], 1.5, w.paint.hull, 10);
+    w.body([[-3, 1.7, 1.6, 0.9], [-6.4, 1.7, 1.6, 0.9]]);
+    w.body([[-2.6, 2.1, 0.16, 2.6], [-6.8, 2.1, 0.16, 2.6]], w.paint.trim);
+    w.body([[8.6, 0.2, 0.15, -1.6], [5.6, 1.7, 0.7, -1]]);
+    for (const s of [1, -1]) {
+      for (const z of [3, 0, -3.4]) w.pole([s * 1.5, -1.1, z], [s * 2, -1.1, z], 2.1, w.paint.hull, 12);
+      w.pole([s * 2.15, -1.1, 3.2], [s * 2.15, -1.1, -3.6], 0.3, w.paint.trim);
+    }
+    w.blades([1.4, 0.2, -0.5, -4.5, 0.18], [5, 0.6, -3.2, -5.6, 0.1]);
+    w.engine([0, 0.6, -6.4], 1.8);
+  },
+  /** A fishing boat with two sails up and a lamp at the bow. */
+  harbour: (w) => {
+    w.body([[8, 0.15, 0.5, 0.4], [5, 1.1, 0.9, 0], [-3, 1.6, 1, -0.1], [-6.5, 1.2, 0.9, 0.2]]);
+    w.body([[-2.4, 0.9, 0.7, 1.4], [-5.4, 0.9, 0.7, 1.4]]);
+    w.pole([0, 0.6, 1.4], [0, 7.4, 0.6], 0.3);
+    w.fin([1.6, 0.9, -4.6, 0.06], [7, 0.5, 0, 0.04], w.paint.trim);
+    w.fin([1.2, 7, 1.7, 0.06], [6.6, 1.5, 1.1, 0.04], w.paint.trim);
+    w.ball([0, 1.2, 7.4], [0.7, 0.8, 0.7], w.paint.trim);
+    w.blades([1.3, -0.4, 1.5, -2.5, 0.16], [5, -1.2, -1.6, -3.8, 0.06]);
+    for (const s of [1, -1]) w.engine([s * 0.7, 0.1, -6.4], 1);
+  },
+  /** A boat of the sun: both ends curl up, and it carries a gold disc between two wings. */
+  egyptian: (w) => {
+    w.body([[9, 0.12, 0.25, 3.2], [7.4, 0.35, 0.4, 1.3], [4.5, 0.9, 0.7, 0.1], [0, 1.4, 0.9, -0.3], [-4, 1.1, 0.8, 0], [-6.6, 0.4, 0.45, 1.4], [-7.8, 0.14, 0.3, 3.4]]);
+    w.pole([0, 2.7, -0.3], [0, 2.7, 0.3], 3.4, w.paint.trim, 20);
+    w.pole([0, 0.4, 0], [0, 1.4, 0], 0.5);
+    for (let i = 0; i < 3; i++) w.blades([1.1, 0.2 + i * 0.1, 2.2 - i * 1.6, 0.8 - i * 1.6, 0.1], [7.2 - i * 1.5, 1.7 - i * 0.2, -0.2 - i * 1.8, -1.6 - i * 1.6, 0.05], i % 2 ? w.paint.trim : w.paint.hull);
+    w.body([[-1.5, 0.7, 0.6, 0.9], [-4, 0.7, 0.6, 0.9]]);
+    w.engine([0, 0, -5.6], 1.5);
+  },
+  /** A racer, all points, with its engines out on the ends of its arms. */
+  neon: (w) => {
+    w.body([[9, 0.1, 0.1, -0.3], [3, 0.8, 0.4, -0.1], [-3, 1.2, 0.8, 0.1], [-6, 0.6, 0.5, 0.2]]);
+    w.body([[3.6, 0.15, 0.1, 0.4], [0.4, 0.5, 0.3, 0.8], [-2.6, 0.3, 0.2, 0.9]], w.paint.trim);
+    for (const s of [1, -1]) {
+      w.pod([s * 3.7, 0, -3], 6.5, 0.7, 1.7);
+      for (const z of [-0.6, -2.8, -5]) w.hoop([s * 3.7, 0, z], 1.9, 0.2, w.paint.trim, true);
+      w.pole([s * 0.8, 0, -1.4], [s * 3.2, 0, -1.8], 0.4);
+      w.pole([s * 0.8, 0.2, -4], [s * 3.2, 0, -4], 0.4);
+      w.engine([s * 3.7, 0, -6.2], 1.5);
+    }
+    w.blades([0.5, -0.4, 7.4, 6.2, 0.08], [3, -0.6, 6.4, 5.4, 0.05], w.paint.trim);
+    w.blades([0.2, 2.2, -4.8, -6.4, 0.08], [3.4, 2.4, -5.2, -6.8, 0.06], w.paint.trim);
+    w.fin([0.6, -3.4, -6, 0.12], [2.2, -5, -6.6, 0.08]);
+  },
+  /** A hornbill: a very large beak, broad wings and a long tail. */
+  safari: (w) => {
+    w.ball([0, 0, -0.5], [2.7, 2.5, 7]);
+    w.ball([0, 0.9, 3.6], [1.9, 1.9, 2.4]);
+    w.body([[9.4, 0.1, 0.12, -0.5], [7, 0.4, 0.5, 0.4], [4.4, 0.6, 0.7, 0.8]], w.paint.trim);
+    w.body([[7.2, 0.12, 0.15, 1.3], [5.4, 0.35, 0.4, 1.7], [4, 0.3, 0.3, 1.8]], w.paint.trim);
+    w.blades([1, 0.3, 2, -2.6, 0.2], [4.6, 1.3, 1.8, -3.2, 0.12]);
+    for (let i = 0; i < 4; i++) w.blades([4.4, 1.25, 1.7 - i * 1.25, 0.7 - i * 1.25, 0.1], [8 - i * 0.7, 1.4 - i * 0.1, 0.4 - i * 1.5, -0.3 - i * 1.5, 0.04], i % 2 ? w.paint.trim : w.paint.hull);
+    w.blades([0.1, 0.1, -3.4, -7.8, 0.12], [1.6, 0.2, -5, -8.4, 0.05]);
+    for (const s of [1, -1]) w.engine([s * 0.9, -0.5, -3.6], 1.1);
+  },
+  /** Spires laid on their side, with pointed arches for wings. */
+  gothic: (w) => {
+    w.pod([0, 0, 5.6], 7, 0, 1.5, w.paint.hull, 6);
+    w.body([[2.4, 0.7, 0.8, 0], [-5.5, 0.9, 1.1, 0], [-6.5, 0.6, 0.7, 0]]);
+    for (const s of [1, -1]) {
+      w.pod([s * 2.7, 0.2, 1.4], 5, 0, 0.9, w.paint.hull, 6);
+      w.pod([s * 2.7, 0.2, -3.2], 4.4, 0.9, 0.9, w.paint.hull, 6);
+      for (const z of [-1.6, -3.4, -5]) w.pole([s * 0.6, 0.9, z], [s * 2.7, 0.3, z], 0.26);
+      w.pole([s * 2.9, 0.3, -2], [s * 5.4, 2.8, -4], 0.4);
+      w.pole([s * 5.4, 2.8, -4], [s * 6.2, -0.8, -6.4], 0.34);
+      w.engine([s * 2.7, 0.2, -5.4], 0.9);
+    }
+    w.blades([2.9, 0.2, -1.2, -4.4, 0.1], [6, -0.4, -4.6, -6.6, 0.05]);
+    // A round window on each side, and a crest of points along the back.
+    w.pole([-0.98, 0.1, -2], [0.98, 0.1, -2], 1.3, w.paint.trim, 12);
+    for (const z of [0.4, -1.6, -3.6]) w.fin([0.8, z + 0.5, z - 0.5, 0.12], [2.3 - z * 0.1, z - 0.4, z - 0.5, 0.03], w.paint.trim);
+    w.engine([0, 0, -6.4], 1.2);
+  },
 };
 
 /** An armed ship of the sort that people of one theme fly. */
