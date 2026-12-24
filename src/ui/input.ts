@@ -215,11 +215,6 @@ export class Input {
     return this.held.has(code);
   }
 
-  /** Lets go of the lasers, for a switch that would otherwise keep them firing. */
-  ceaseFire(): void {
-    if (this.touch) this.keyUp(LASER_KEY);
-  }
-
   /** Moves the speed slider: 0 to 1 is forward, and anything less is reverse. */
   slideTo(at: number): void {
     if (!this.enabled) return;
