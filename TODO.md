@@ -27,8 +27,8 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 One game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper. The controls for phones are built. What is left:
 
 - [ ] Try the tilting on a real phone, and adjust it until it feels right. James flew the rest on a Pixel 9 on 23 December 2026, found it natural, and preferred it to playing on a computer
-- [ ] Tablets: the controls spread out to fit, but nobody has tried them on one yet
-- [ ] Plainer graphics for slower tablets, if they need it. James has one that isn't very powerful to test on
+- [ ] Try more tablets. James played on a Kindle running LineageOS on 24 December 2026 and it worked surprisingly well, with the bigger screen a plus
+- [ ] Plainer graphics for slower tablets, if they turn out to need it. The Kindle managed without
 - [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
 - [ ] Game controllers, which would work on computers too
 - [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
