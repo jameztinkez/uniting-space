@@ -10,7 +10,14 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-Nothing at the moment. Everything that was agreed on 23 December 2026 is in the game.
+Nothing at the moment. Everything that was agreed so far is in the game.
+
+## Next
+
+James, 24 December 2026: once the racing and the planets are done and tested, start on getting it on to Android.
+
+- [ ] An Android app: the same game in a wrapper, so that there is still only one game to look after
+- [ ] Decide who puts it on Google Play. A new personal account has to have 12 people test it for 14 days first. An account for a registered company should not need that, but needs a D-U-N-S number and proof of the company's details, some of which show on the store page. Check Google's rules again before signing up
 
 ## Being refined
 
@@ -36,7 +43,6 @@ One game for everything: the same website notices a touch screen and shows touch
 - [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
 - [ ] Game controllers, which would work on computers too
 - [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
-- [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
 - [ ] Perhaps an app for iPhone and iPad after that. Check Apple's rules about our licence first
 - [ ] Designing solar systems stays on computers to begin with
 
@@ -79,6 +85,8 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 - [x] Tilting on tablets without a gyroscope, a tilt sensitivity slider, and a message in settings when a device can't tell how it is tilted
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
+- [x] Choose your own keys, with up to three for each thing. In a race the equipment is also on right Ctrl, / ' and #, for playing with the right hand
+- [x] Steering a race with the keys ignores small knocks of the mouse
 - [x] Better planets. Air that thickens with distance and has its own colours in every system, five giant sights to find on each planet, lamps that lead from one to the next, birds, a hidden find, bad weather that turns you back at the edge, and a map with the real hills and seas on it
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
 - [x] Save your game to a file on your computer, and load it back, there or on another computer

@@ -34,6 +34,7 @@ import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
 import { TouchControls } from './ui/touch';
 import { bindTouchSettings } from './ui/touch-settings';
 import { pickAt } from './ui/pick';
+import { setUpKeys } from './ui/key-settings';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
@@ -157,6 +158,7 @@ export class Game {
       }
     });
     bindMouseControls(this.input);
+    setUpKeys(() => this.pause());
     this.touch = new TouchControls(this.input);
     bindTouchSettings(this.input.tilt, this.touch);
     this.hud.asKey = (button, code) => this.touch.asKey(button, code);
@@ -172,6 +174,10 @@ export class Game {
       if (choice === 'story') this.hud.targetStory();
       else this.openInventory();
     };
+    // Ctrl can be a key for racing, and with W it closes the page. The browser then asks first.
+    window.addEventListener('beforeunload', (e) => {
+      if (this.race && this.input.ctrlDown) e.preventDefault();
+    });
     // A phone goes from one app to another without asking.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.input.touch) this.pause();
