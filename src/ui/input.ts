@@ -2,7 +2,7 @@ import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { heard, keysNow } from './keys';
-import { AHEAD, type Look, type MouseSettings, STILL, loadMouseSettings, lookFrom, nudge, steerFrom, stir, thumbSteer, wasMeant } from './steering';
+import { AHEAD, CURVE, type Look, type MouseSettings, STILL, loadMouseSettings, lookFrom, nudge, steerFrom, stir, thumbSteer, wasMeant } from './steering';
 import { Tilt } from './tilt';
 
 export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory' | 'display';
@@ -362,7 +362,7 @@ export class Input {
   private aimShip(): void {
     const { pointer } = this;
     this.steer = this.mouseFlight && pointer
-      ? steerFrom(pointer.x, pointer.y, window.innerWidth, window.innerHeight, this.mouse)
+      ? steerFrom(pointer.x, pointer.y, window.innerWidth, window.innerHeight, this.mouse, this.racing && this.touch ? CURVE.racing : CURVE.flying)
       : { x: 0, y: 0 };
   }
 

@@ -14,7 +14,7 @@ const SHARE: Record<Help, { usual: number; braking: number }> = {
 };
 
 /** How much of the pilot's own steering is left when the game does all it can. Whoever wants a wall can still have one. */
-const OWN = 0.45;
+const OWN = 0.5;
 /** The game leaves a racer alone until it is heading for this far out, as a share of the way to the wall. */
 const ROOM = 0.6;
 /** Off the ground it only straightens up a little, so that jumps stay the pilot's own. */
