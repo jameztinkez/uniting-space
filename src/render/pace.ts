@@ -4,6 +4,8 @@ export const SHARPNESS = [1, 0.82, 0.67, 0.55] as const;
 /** Judge the speed over this long, so a single hitch changes nothing. */
 const WINDOW = 2.5;
 const TOO_SLOW = 1 / 42;
+/** The same on a phone, where steering with a thumb suffers sooner, and slow enough there to go two steps softer at once. */
+const PHONE = { window: 1.2, tooSlow: 1 / 52, farTooSlow: 1 / 32 };
 const FAST_ENOUGH = 1 / 56;
 /** How long it must run well before trying a sharper picture. */
 const PATIENCE = 25;
@@ -40,9 +42,26 @@ export class Pace {
   limit = 60;
   /** The softest step that nobody would notice, to be used for keeping cool. Past it, only a slow game is worth a softer picture. */
   unnoticed = 0;
+  /** Set on phones and tablets. Their screens are never slow, so a late frame always means too much to do. */
+  phone = false;
+  /** On a phone, how long frames took and how sharp they were before the first step down for being late. */
+  private lateFrom: { average: number; step: number } | null = null;
 
   get sharpness(): number {
     return SHARPNESS[this.step]!;
+  }
+
+  /** Which of the steps it is at, from 0, the sharpest. */
+  get at(): number {
+    return this.step;
+  }
+
+  /** Goes to a step for somewhere new. Set the sharpness afterwards. */
+  startAt(step: number): void {
+    this.forgive();
+    this.step = Math.min(step, SHARPNESS.length - 1);
+    this.time = this.frames = this.cost = this.shown = this.goodFor = 0;
+    this.before = null;
   }
 
   /**
@@ -61,7 +80,7 @@ export class Pace {
     if (this.timed) return this.addTimed(seconds, cost);
     this.time += seconds;
     this.frames += 1;
-    if (this.time < WINDOW) return false;
+    if (this.time < (this.phone ? PHONE.window : WINDOW)) return false;
     const average = this.time / this.frames;
     const { time } = this;
     this.time = this.frames = 0;
@@ -80,11 +99,11 @@ export class Pace {
       return true;
     }
     this.before = null;
-    if (average > TOO_SLOW * slack) {
+    if (average > (this.phone ? PHONE.tooSlow : TOO_SLOW) * slack) {
       this.goodFor = 0;
       if (this.pointless || this.step === SHARPNESS.length - 1) return false;
       this.before = { average, step: this.step };
-      this.step += 1;
+      this.step = Math.min(this.step + (this.phone && average > PHONE.farTooSlow * slack ? 2 : 1), SHARPNESS.length - 1);
       // Going back up would only bring the trouble back.
       this.best = Math.max(this.best, this.step);
       return true;
@@ -106,10 +125,29 @@ export class Pace {
     if (this.time < TIMED_WINDOW || this.frames < TIMED_FRAMES) return false;
     const average = this.cost / this.frames;
     const { time, before, step } = this;
+    const between = time / this.shown;
     /** What a frame may cost without making the computer hot. */
     const cool = (time / this.shown) * BUSY;
     this.time = this.frames = this.cost = this.shown = 0;
     this.before = null;
+    // Phones are not good at timing their own chips, so there the frames themselves have the last word.
+    if (this.phone) {
+      const late = between > PHONE.tooSlow * (60 / this.limit);
+      if (!late) this.lateFrom = null;
+      else if (!this.pointless) {
+        this.goodFor = 0;
+        if (step < SHARPNESS.length - 1) {
+          this.lateFrom ??= { average: between, step };
+          this.step = this.best = step + 1;
+          return true;
+        }
+        if (!this.lateFrom || between < this.lateFrom.average * WORTHWHILE) return false;
+        this.pointless = true;
+        this.step = this.best = this.lateFrom.step;
+        this.lateFrom = null;
+        return true;
+      } else return false;
+    }
     if (before && average >= before.average * WORTHWHILE) {
       this.pointless = true;
       this.step = this.best = before.step;
@@ -140,5 +178,6 @@ export class Pace {
   forgive(): void {
     this.best = 0;
     this.pointless = false;
+    this.lateFrom = null;
   }
 }

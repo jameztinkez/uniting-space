@@ -169,6 +169,10 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border: 1px solid
 #settings p { margin-top: 2px; font-size: 0.9rem; color: var(--dim); }
 #settings .check { justify-content: flex-start; align-items: center; gap: 10px; cursor: pointer; }
 #settings .check input { width: 18px; height: 18px; }
+#settings select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; }
+#frame-rate { position: fixed; z-index: 5; top: 0; left: 50%; margin: 0; padding: 0 8px; background: rgb(9 11 20 / 0.7); font-size: 0.8rem; font-variant-numeric: tabular-nums; pointer-events: none; transform: translateX(-50%); }
+body.touch #frame-rate { top: auto; bottom: 0; left: 20%; transform: none; }
+body.touch.racing #frame-rate { left: 13%; }
 #settings button { margin-top: 14px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
 #settings button:hover { background: rgb(236 231 220 / 0.1); }
 #settings :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
@@ -426,7 +430,8 @@ body.racing #hud > :not(.panel) { display: none !important; }
 #race-best { margin-top: 4px; font-size: 1.1rem; min-height: 1.3em; }
 #race-map svg { display: block; width: 170px; height: 170px; margin-top: 8px; overflow: visible; }
 .way { fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 2.4; stroke-linejoin: round; }
-#race-map .way { filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6)); }
+/* Not a real shadow, which would be worked out again whenever a dot moved. */
+#race-map .under { stroke: rgb(0 0 0 / 0.4); stroke-width: 5; }
 .way + .line { stroke: var(--amber); stroke-width: 2.4; }
 #race-map .me { stroke: #14100a; stroke-width: 1.4; }
 #race-grip { position: absolute; top: 26px; left: 50%; width: min(400px, 34vw); transform: translateX(-50%); text-align: center; font-size: 1.3rem; font-weight: 600; }

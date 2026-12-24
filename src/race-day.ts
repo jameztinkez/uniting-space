@@ -1,9 +1,11 @@
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Sound } from './audio/sound';
+import type { Detail } from './render/race/detail';
 import { RaceView } from './render/race/race-view';
 import { clamp } from './sim/math';
 import { ABOUT, type Slots, gapBetween, missileIn } from './sim/race/equipment';
 import type { RaceDef } from './sim/race/events';
+import { type Help, helped } from './sim/race/help';
 import type { Skin } from './sim/race/skins';
 import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
 import { MISS, RACER, type Steering, speedOf } from './sim/race/racer';
@@ -19,6 +21,8 @@ const PATIENCE = 12;
 const SAVOUR = 2.6;
 
 export interface RaceDayEvents {
+  /** How much help with steering the pilot wants now. */
+  help(): Help;
   /** The pilot crossed the line for the last time. Pays them, and says what they won. */
   onFinish(race: Race): Winnings;
   onResults(): void;
@@ -47,11 +51,11 @@ export class RaceDay {
   private over: { since: number; winnings: Winnings; shown: boolean } | null = null;
 
   /** `brief` leaves out the look round the track, for somebody who has just seen it. */
-  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean, skin: Skin, brought?: Slots) {
+  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean, skin: Skin, detail: Detail, brought?: Slots) {
     this.race = createRace(def, seed, undefined, brought);
     [this.race.player.colour, this.race.player.trim] = [skin.colours[0], skin.trim];
     if (brief) this.race.clock = -COUNTDOWN - 0.7;
-    this.view = new RaceView(engine, this.race, skin);
+    this.view = new RaceView(engine, this.race, skin, detail);
     this.screen = new RaceScreen(this.race);
   }
 
@@ -111,7 +115,8 @@ export class RaceDay {
   private steering(): Steering {
     if (!this.input.enabled) return HANDS_OFF;
     const c = this.input.take();
-    return { turn: clamp(c.yaw + c.strafeX, -1, 1), boost: c.thruster || c.fireLaser, brake: c.brake || c.throttleChange < 0 || c.fireTorpedo, use: this.input.takeSlot() };
+    const steering = { turn: clamp(c.yaw + c.strafeX, -1, 1), boost: c.thruster || c.fireLaser, brake: c.brake || c.throttleChange < 0 || c.fireTorpedo, use: this.input.takeSlot() };
+    return this.input.touch ? helped(steering, this.race.player.racer, this.race.track, this.events.help()) : steering;
   }
 
   private announce(event: RaceEvent): void {
