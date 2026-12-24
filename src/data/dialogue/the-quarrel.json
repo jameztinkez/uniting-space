@@ -127,6 +127,157 @@
           "choices": [{"says": "I'd come and sit on that bench."}]
         }
       ]
+    },
+    {
+      "id": "sabine-racing",
+      "who": "sabine",
+      "about": "A better way to fight",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I told both sides, if you must win something, go and race. They’ve got a track in The Foundry, just through The West Door. It loops the loop. You can throw things at each other all day, and then everybody goes home for tea.",
+          "choices": [{"says": "What did they say?", "then": "said"}, {"says": "That’s sensible.", "shows": "west-door"}]
+        },
+        {
+          "id": "said",
+          "says": "They said that war was a serious business. I said, so is lunch, sit down. But I saw two of the young ones writing down the address. It’s Cold Corner, on Anvil, if you want to go.",
+          "choices": [{"says": "Show me The West Door.", "shows": "west-door"}]
+        }
+      ]
+    },
+    {
+      "id": "sabine-ships",
+      "who": "sabine",
+      "about": "The two worst ships",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are two ships I won’t serve. War Profits sells guns to both sides, and it’s doing very well. The other one’s The Last Word, and nobody’s on it.",
+          "choices": [{"says": "Nobody?", "then": "nobody"}, {"says": "Show me War Profits.", "shows": "war-profits"}]
+        },
+        {
+          "id": "nobody",
+          "says": "Each side built half, by accident. It belongs to nobody, so it shoots at everybody. If somebody took it apart, I’d give them free dinners for life. Bring friends if you try.",
+          "choices": [{"says": "Show me The Last Word.", "shows": "the-last-word"}, {"says": "I’ll stick to paying for my dinner."}]
+        }
+      ]
+    },
+    {
+      "id": "sabine-letter",
+      "who": "sabine",
+      "about": "A letter that was never sent",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My great-grandmother had this kitchen before me. She used to say that one of the generals sat at that table and wrote a letter, all night, the day before it all began. He cried on it.",
+          "choices": [{"says": "What did it say?", "then": "what"}, {"says": "Did he send it?", "then": "send"}]
+        },
+        {
+          "id": "what",
+          "says": "She only saw the top. It said “I’m sorry.”",
+          "choices": [{"says": "Did he send it?", "then": "send"}]
+        },
+        {
+          "id": "send",
+          "says": "No. He went out for a flight with it, and he came back without it. I think that the unsent apology’s still out there, between here and the star. If you ever find it, I know two people who should read it.",
+          "choices": [{"says": "I’ll look for it."}]
+        }
+      ]
+    },
+    {
+      "id": "lucan-flag",
+      "who": "lucan",
+      "about": "My grandmother’s sewing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I found my grandmother’s sewing box. It’s got red thread in it, and green. I asked her why she had green, and she went very quiet, and then she threw the box at me.",
+          "choices": [{"says": "What was she making?", "then": "what"}, {"says": "Was it a good throw?"}]
+        },
+        {
+          "id": "what",
+          "says": "My aunt says that it was a flag. Both colours, on one piece of cloth. She had it taken out past No Man’s Land and left there, so that nobody would find out. A folded flag, all this time. I’d quite like to see it.",
+          "choices": [{"says": "Show me No Man’s Land.", "shows": "no-mans-land"}]
+        }
+      ]
+    },
+    {
+      "id": "ysolde-planets",
+      "who": "ysolde",
+      "about": "What we’re fighting for",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you know what the prize is? The Spoils. That planet there, the pretty one. Whoever wins gets it. I’ve been fighting for it all my life, and I’ve never been.",
+          "choices": [{"says": "Why not go now?", "then": "now"}, {"says": "What else do you hold?", "then": "hold"}]
+        },
+        {
+          "id": "now",
+          "says": "Because of the guns. Ours, mostly. If you’re ever down there, tell me whether it’s nice.",
+          "choices": [{"says": "Show me The Spoils.", "shows": "the-spoils"}, {"says": "What else do you hold?", "then": "hold"}]
+        },
+        {
+          "id": "hold",
+          "says": "Belli. We’ve a post there, called Moral High Ground. I didn’t choose the name. Well, I did, but I was twenty. The other lot have half of Casus, and so do we, and it’s the same half. Nobody’s ever fought over Truce. I keep thinking that I ought to move there.",
+          "choices": [{"says": "Show me Belli.", "shows": "belli"}, {"says": "Show me Casus.", "shows": "casus"}]
+        }
+      ]
+    },
+    {
+      "id": "fenn-branch",
+      "who": "fenn",
+      "about": "Something I can see from here",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "When it’s clear, I can see a wreck. It’s called The Olive Branch. It was bringing a peace treaty, and both sides shot at it. It’s the only thing they’ve ever done together.",
+          "choices": [{"says": "Is the treaty still on board?", "then": "board"}, {"says": "Show me.", "shows": "the-olive-branch"}]
+        },
+        {
+          "id": "board",
+          "says": "I don’t know. I’m not supposed to leave the hill. But you’re not in my box, so you can go wherever you like. I’d only like to know how many pages it was. It can’t have been many.",
+          "choices": [{"says": "Show me where it is.", "shows": "the-olive-branch"}]
+        }
+      ]
+    },
+    {
+      "id": "sabine-doors",
+      "who": "sabine",
+      "about": "When it was over",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Go through The Neutral Door one day. It goes to Armistice. They had a war there, too, three hundred years ago. I take our young pilots, when they’ll come. They’re very quiet on the way home.",
+          "choices": [{"says": "What’s there?", "then": "there"}, {"says": "Show me The Neutral Door.", "shows": "neutral-door"}]
+        },
+        {
+          "id": "there",
+          "says": "All the ships. Nobody won, and nobody told the ships to stop. And there’s a table, still laid, for two admirals who never came to dinner. I lent them the spoons.",
+          "choices": [{"says": "Show me The Neutral Door.", "shows": "neutral-door"}]
+        }
+      ]
+    },
+    {
+      "id": "lucan-shield",
+      "who": "lucan",
+      "about": "How to be shot at",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ll give you some advice, one pilot to another. If you’re going to fly through a war, buy a battleship shield. Nothing can hurt you for a whole minute.",
+          "choices": [{"says": "What’s it like?", "then": "like"}, {"says": "I was going to go round."}]
+        },
+        {
+          "id": "like",
+          "says": "Peaceful. You can’t shoot, and nobody can hurt you, so there’s nothing to do but look at them. I noticed that one of theirs had a little plant on the dashboard. It rather put me off.",
+          "choices": [{"says": "Is there a cheaper one?", "then": "cheap"}, {"says": "I’d like to see that."}]
+        },
+        {
+          "id": "cheap",
+          "says": "There’s a one-shot kind, which burns out after you’ve used it. Or bolt a turret on, and let that do the shooting. It slows you down, but it never notices anybody’s plants.",
+          "choices": [{"says": "Thank you, my lord."}]
+        }
+      ]
     }
   ],
   "stories": [

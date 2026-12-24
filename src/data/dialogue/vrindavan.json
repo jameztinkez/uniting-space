@@ -59,50 +59,6 @@
       ]
     },
     {
-      "id": "meera-krishna",
-      "who": "meera",
-      "about": "Krishna",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "You want to know who Krishna is? How long have you got? He’s God, and he’s also a little boy who steals butter. People here love him both ways.",
-          "choices": [
-            {"says": "He steals butter?", "then": "butter"},
-            {"says": "I’ll come back when I’ve got longer."}
-          ]
-        },
-        {
-          "id": "butter",
-          "says": "From the high shelf, with his friends holding him up. And his mum looks into his mouth to see if he’s eaten it, and she sees the whole universe in there. Then he shuts his mouth, and he’s her little boy again. I’ve always liked that she still told him off.",
-          "choices": [
-            {"says": "So would I."}
-          ]
-        }
-      ]
-    },
-    {
-      "id": "meera-still",
-      "who": "meera",
-      "about": "Keeping still",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "If you’ve had a bad day, go and stop by the lotus, and turn everything off. The petals open for you. They’ll do it for anybody.",
-          "choices": [
-            {"says": "Why does it do that?", "then": "why"},
-            {"says": "I might do that."}
-          ]
-        },
-        {
-          "id": "why",
-          "says": "I think that it’s always open, love. It’s only that you’ve stopped long enough to see it.",
-          "choices": [
-            {"says": "That sounds about right."}
-          ]
-        }
-      ]
-    },
-    {
       "id": "kavi-tune",
       "who": "kavi",
       "about": "The tune",
@@ -142,21 +98,6 @@
           "says": "Then they were hungrier than I thought. Kings sit on that floor, next to people who’ve got no shoes, and they all get the same dal. After about five minutes, I can’t tell which is which. Can you?",
           "choices": [
             {"says": "Not from here."}
-          ]
-        }
-      ]
-    },
-    {
-      "id": "lata-help",
-      "who": "lata",
-      "about": "Helping",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "You can stir that, if you like. Everybody stirs something. A lot of people come here feeling sorry for themselves, and I’ve found that it’s very hard to keep it up with a spoon in your hand.",
-          "choices": [
-            {"says": "Pass me the spoon."},
-            {"says": "What is it?"}
           ]
         }
       ]
@@ -202,6 +143,243 @@
           "choices": [
             {"says": "Your secret’s safe."}
           ]
+        }
+      ]
+    },
+    {
+      "id": "lata-garland",
+      "who": "lata",
+      "about": "Who all these people are",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "It’s the racers, they’re always hungry. They fly round the lotus, down on Gokul, and then they come up here and eat like horses. Even the one who wins has to wash up.",
+          "choices": [{"says": "Can anybody race?", "then": "race"}, {"says": "I’ll help with the washing up."}]
+        },
+        {
+          "id": "race",
+          "says": "Of course. It’s called The Garland. Land on Gokul, at Cowbell Corner. Find Nandini and her cows, and she’ll lend you a racer. There’s no fighting in it. You can go upside down, if you eat afterwards and not before.",
+          "choices": [{"says": "Show me Gokul.", "shows": "gokul"}, {"says": "How does anybody win?", "then": "win"}]
+        },
+        {
+          "id": "win",
+          "says": "They fly their best, and they don’t think about the prize. That’s what Nandini tells them. The ones who listen are always faster, and they’re always a bit annoyed about it.",
+          "choices": [{"says": "Show me Gokul.", "shows": "gokul"}]
+        }
+      ]
+    },
+    {
+      "id": "kavi-start",
+      "who": "kavi",
+      "about": "My best audience",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I play for the start of the race, down on Gokul. It’s only five notes, but they’re off before I get to the fourth. I’m thinking of writing a shorter one.",
+          "choices": [{"says": "What race?", "then": "race"}, {"says": "Try three notes."}]
+        },
+        {
+          "id": "race",
+          "says": "The Garland. It goes round the lotus, and through it, and upside down in one place. They lend you everything. If you do well, they paint your racer like the night sky. I came last, and I got the same dinner as everybody else.",
+          "choices": [{"says": "Show me Gokul.", "shows": "gokul"}]
+        }
+      ]
+    },
+    {
+      "id": "meera-krishna",
+      "who": "meera",
+      "about": "Krishna",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You want to know who Krishna is? How long have you got? He’s God, and he’s also a little boy who steals butter. People here love him both ways.",
+          "choices": [
+            {"says": "He steals butter?", "then": "butter"},
+            {"says": "I’ll come back when I’ve got longer."}
+          ]
+        },
+        {
+          "id": "butter",
+          "says": "From the high shelf, with his friends holding him up. And his mum looks into his mouth to see if he’s eaten it, and she sees the whole universe in there. Then he shuts his mouth, and he’s her little boy again. I’ve always liked that she still told him off.",
+          "choices": [
+            {"says": "So would I."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meera-still",
+      "who": "meera",
+      "about": "Keeping still",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’ve had a bad day, go and stop by the lotus, and turn everything off. The petals open for you. They’ll do it for anybody.",
+          "choices": [
+            {"says": "Why does it do that?", "then": "why"},
+            {"says": "I might do that."}
+          ]
+        },
+        {
+          "id": "why",
+          "says": "I think that it’s always open, love. It’s only that you’ve stopped long enough to see it.",
+          "choices": [
+            {"says": "That sounds about right."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lata-help",
+      "who": "lata",
+      "about": "Helping",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You can stir that, if you like. Everybody stirs something. A lot of people come here feeling sorry for themselves, and I’ve found that it’s very hard to keep it up with a spoon in your hand.",
+          "choices": [
+            {"says": "Pass me the spoon."},
+            {"says": "What is it?"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nandini-race",
+      "who": "nandini",
+      "about": "Before the race",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you come for the race, or for the cows? You can say the race. They won’t be hurt. Kevin might.",
+          "choices": [{"says": "What’s the race like?", "then": "like"}, {"says": "The cows.", "then": "cows"}]
+        },
+        {
+          "id": "like",
+          "says": "Three times round the lotus. Nobody carries any weapons, and there’s nothing to be frightened of. Do your best with the corner you’re on. The one after it isn’t here yet.",
+          "choices": [{"says": "That’s good advice."}, {"says": "How do I enter?", "then": "enter"}]
+        },
+        {
+          "id": "cows",
+          "says": "Good answer. They come out and stand in a row for the start, so you can do both.",
+          "choices": [{"says": "How do I enter?", "then": "enter"}]
+        },
+        {
+          "id": "enter",
+          "says": "Tell me you want to race, and I’ll lend you a racer. It belongs to Dot, in The Narrows. She likes it to get out and see people.",
+          "choices": [{"says": "I’ll be back in a minute."}]
+        }
+      ]
+    },
+    {
+      "id": "lata-pot",
+      "who": "lata",
+      "about": "Somebody’s been at the butter",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I hang the butter up high. I have to. And I still lost a whole pot of it! I turned round, and it was gone, and there was a stool on the table that wasn’t there before.",
+          "choices": [{"says": "Who took it?", "then": "who"}, {"says": "How high was it?", "then": "high"}]
+        },
+        {
+          "id": "high",
+          "says": "Out by Makhan. That’s the little moon. You’d think that would be high enough.",
+          "choices": [{"says": "Who took it?", "then": "who"}]
+        },
+        {
+          "id": "who",
+          "says": "I’ve got an idea, but I’m not going to say, because I’d have to be cross with him, and I can’t keep it up. If you find a pot of butter, look for a very small handprint. Then have some. There’s plenty.",
+          "choices": [{"says": "Show me Makhan.", "shows": "makhan"}]
+        }
+      ]
+    },
+    {
+      "id": "nandini-bell",
+      "who": "nandini",
+      "about": "Butter’s bell",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Butter’s lost her bell. She keeps shaking her head and looking surprised. I’ve looked in every field. I think that it came off when the peacocks frightened her, and it just kept going up.",
+          "choices": [{"says": "Up into space?", "then": "space"}, {"says": "Poor Butter."}]
+        },
+        {
+          "id": "space",
+          "says": "It’s a light little bell. If you hear something pinging, not far off Gokul, that might be a lost bell, and not a treasure. You don’t have to bring it back to say that you found it. She’ll feel better anyway. They know.",
+          "choices": [{"says": "I’ll listen for it."}]
+        }
+      ]
+    },
+    {
+      "id": "meera-dancers",
+      "who": "meera",
+      "about": "The three dancers",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Those rings that go round and round each other are robots. The First Dancer leads, and The Second Dancer hums, and The Third Dancer’s always half a beat behind.",
+          "choices": [{"says": "Doesn’t that spoil it?", "then": "spoil"}, {"says": "What are they for?", "then": "for"}]
+        },
+        {
+          "id": "spoil",
+          "says": "It’s the best one! It’s having such a lovely time. I go out and watch that one when I’m tired.",
+          "choices": [{"says": "Show me The Third Dancer.", "shows": "dancer-three"}, {"says": "What are they for?", "then": "for"}]
+        },
+        {
+          "id": "for",
+          "says": "They look after people. If somebody’s followed you here, and they mean you harm, the dancers will step in. They’ve never had to. I think they’d stop the music and just look disappointed.",
+          "choices": [{"says": "Show me The First Dancer.", "shows": "dancer-one"}, {"says": "Show me The Second Dancer.", "shows": "dancer-two"}]
+        }
+      ]
+    },
+    {
+      "id": "meera-planets",
+      "who": "meera",
+      "about": "What’s round the lotus",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you seen Govardhan? It’s that great green hill. There was a storm, and Krishna picked the hill up on his little finger, and held it over everybody like an umbrella. The cows too.",
+          "choices": [{"says": "For how long?", "then": "long"}, {"says": "Show me Govardhan.", "shows": "govardhan"}]
+        },
+        {
+          "id": "long",
+          "says": "Seven days. When people tell me that they can’t help, I say, you’ve got a little finger, haven’t you? There’s Mor Pankh as well, that one’s all peacock feathers. It has thousands of eyes. Look at them kindly, they’re looking at you.",
+          "choices": [{"says": "Show me Mor Pankh.", "shows": "mor-pankh"}, {"says": "Show me Govardhan.", "shows": "govardhan"}]
+        }
+      ]
+    },
+    {
+      "id": "kavi-comet",
+      "who": "kavi",
+      "about": "Something quick",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Did you see that? No? Then it was The Butter Thief. It’s a comet. It goes straight past the dairy, and it’s gone before anybody can say anything.",
+          "choices": [{"says": "Can I catch it?", "then": "catch"}, {"says": "I must have blinked."}]
+        },
+        {
+          "id": "catch",
+          "says": "You can ride in its tail, for as long as it lets you. If you’re out that way and First Rain drifts over, stay in it for a bit. It’s a cloud, and it’s the same blue as a peacock’s neck. The farmers cheer when they see it. I play them something. They cheer less.",
+          "choices": [{"says": "Show me the comet.", "shows": "the-butter-thief"}, {"says": "Show me First Rain.", "shows": "first-rain"}]
+        }
+      ]
+    },
+    {
+      "id": "arun-pearls",
+      "who": "arun",
+      "about": "A place to think",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "When I can’t think, I go and drift about in The Pearls. They’re all on one thread, if you look at them long enough. The scanner says that it’s a field of rocks.",
+          "choices": [{"says": "Which one’s right?", "then": "right"}, {"says": "Show me The Pearls.", "shows": "the-pearls"}]
+        },
+        {
+          "id": "right",
+          "says": "Both, I should think. You can mine it, or you can sit in it. I’ve done both, and I was hungrier after the sitting.",
+          "choices": [{"says": "Show me The Pearls.", "shows": "the-pearls"}]
         }
       ]
     }

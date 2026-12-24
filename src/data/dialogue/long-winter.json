@@ -127,6 +127,169 @@
           "choices": [{"says": "Goodnight, Piet."}]
         }
       ]
+    },
+    {
+      "id": "noor-ivo",
+      "who": "noor",
+      "about": "No soup today",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’m afraid there’s no soup. There’s been no soup since Tuesday. The Frostbitten have taken Ivo, who makes it, and my patients are down to toast.",
+          "choices": [{"says": "Can’t somebody get him back?", "then": "back"}, {"says": "I like toast."}]
+        },
+        {
+          "id": "back",
+          "says": "They’ve got him out already, that’s the silly part. He’s sitting in the back of a racer down in Kettle, on Hearth, and they need somebody quick to get him home before the gang catches up. Are you quick?",
+          "choices": [{"says": "I’m quick. Show me Hearth.", "shows": "hearth"}, {"says": "Not on ice.", "then": "ice"}]
+        },
+        {
+          "id": "ice",
+          "says": "Nobody is, dear. Swing round the corners, and drop things behind you. Marit runs it. Tell her the doctor sent you, and that there are forty-one people up here with spoons.",
+          "choices": [{"says": "All right, show me Hearth.", "shows": "hearth"}, {"says": "I’ll think about it."}]
+        }
+      ]
+    },
+    {
+      "id": "wim-ivo",
+      "who": "wim",
+      "about": "What’s on the radio",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Shh, it’s the chase! They put it on the radio. Every time that Ivo gets taken, somebody has to race him home through the snow. I can’t see it, but the man who does the talking gets so excited that you can hear him fall off his chair.",
+          "choices": [{"says": "Who does the driving?", "then": "who"}, {"says": "I’ll leave you to listen."}]
+        },
+        {
+          "id": "who",
+          "says": "Anybody Marit can find. She’s down in Kettle, on Hearth. You’d get your racer painted black, if you brought him back, so that they can’t see you leave. We’d all listen to you.",
+          "choices": [{"says": "Show me Hearth.", "shows": "hearth"}, {"says": "No pressure, then."}]
+        }
+      ]
+    },
+    {
+      "id": "piet-ivo",
+      "who": "piet",
+      "about": "What Marit’s up to",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If Marit asks whether you can drive, think before you answer. I only said that I could knit, and look at me.",
+          "choices": [{"says": "Why does she need a driver?", "then": "why"}, {"says": "I can drive."}]
+        },
+        {
+          "id": "why",
+          "says": "To bring Ivo home. The Frostbitten want his soup, and they’re right behind him. It’s two laps round the valley, because the gate’s frozen shut. She’s just over there. She’s the one with the big hat. I made that hat.",
+          "choices": [{"says": "I’ll go and ask her."}]
+        }
+      ]
+    },
+    {
+      "id": "noor-tins",
+      "who": "noor",
+      "about": "For emergencies",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "One of my doctors was a worrier. He packed sixty tins of soup, and hid them somewhere out in space, in case of emergency. Then there was an emergency, and he couldn’t remember where he’d put them.",
+          "choices": [{"says": "Didn’t he write it down?", "then": "where"}, {"says": "That’s a lot of soup."}]
+        },
+        {
+          "id": "where",
+          "says": "On a tin. All he could tell us was that you could see The Thaw Door from there. If you ever get lost, look for the emergency soup. There’s a medal in with it, for having some sense.",
+          "choices": [{"says": "Show me The Thaw Door.", "shows": "thaw-door"}]
+        }
+      ]
+    },
+    {
+      "id": "agda-post",
+      "who": "agda",
+      "about": "The post is late",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’m still waiting for a letter from my sister. She wrote it before I was born, so I’m not cross with her. The post ship went out fifty years ago, and it never got here.",
+          "choices": [{"says": "What happened to it?", "then": "what"}, {"says": "What do you think it says?", "then": "says"}]
+        },
+        {
+          "id": "what",
+          "says": "It was chasing a comet. Not on purpose! The Second Snow got in its way, and the post bag came off. A frozen post bag, somewhere out there with everybody’s birthdays in it. If you hear your ship pinging, that’ll be us.",
+          "choices": [{"says": "Show me Second Snow.", "shows": "second-snow"}, {"says": "What do you think it says?", "then": "says"}]
+        },
+        {
+          "id": "says",
+          "says": "Knowing her? “I told you it was cold.”",
+          "choices": [{"says": "What happened to it?", "then": "what"}]
+        }
+      ]
+    },
+    {
+      "id": "agda-snow",
+      "who": "agda",
+      "about": "Snow, and more snow",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We’ve got two comets. The First Snow comes past, and all the children run out to see it. The Second Snow comes past after that, and nobody looks up. I always wave at the second one.",
+          "choices": [{"says": "Is there any other weather?", "then": "weather"}, {"says": "Show me First Snow.", "shows": "first-snow"}]
+        },
+        {
+          "id": "weather",
+          "says": "There’s Numb, where nothing’s happened for four thousand million years. They’ve got a small museum about it. There’s The Hail, which is ice going round and round looking for a roof. And White Out. You can’t see your own nose in there, so it’s a good place to hide, and a bad place to look for your nose.",
+          "choices": [{"says": "Show me White Out.", "shows": "white-out"}, {"says": "Show me The Hail.", "shows": "the-hail"}]
+        }
+      ]
+    },
+    {
+      "id": "agda-cellar",
+      "who": "agda",
+      "about": "Something in the cellar",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Something’s been getting into our food. We thought it was the Frostbitten, but they don’t leave fur.",
+          "choices": [{"says": "What sort of fur?", "then": "fur"}, {"says": "I had lunch before I came."}]
+        },
+        {
+          "id": "fur",
+          "says": "Brown, and a lot of it. It comes and goes by a way of its own, out past The Old Cold. I call it The Ice Cellar. There’s warm air coming out of it, and it smells of grass. I haven’t been in. I’ve got a fire to look after.",
+          "choices": [{"says": "Show me The Old Cold.", "shows": "the-old-cold"}]
+        }
+      ]
+    },
+    {
+      "id": "noor-room",
+      "who": "noor",
+      "about": "The warm room",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re ever down on Shiver, and you can’t feel your hands, look for The Warm Room. It’s an old ship. The snow never settles on it, and nobody knows why.",
+          "choices": [{"says": "Is it safe?", "then": "safe"}, {"says": "Show me Shiver.", "shows": "shiver"}]
+        },
+        {
+          "id": "safe",
+          "says": "I’ve sent people there for twenty years, and they’ve all come back. Some of them left things behind for whoever came next. So if you take something, leave something. If you can’t, don’t worry. Get warm first.",
+          "choices": [{"says": "Show me Shiver.", "shows": "shiver"}]
+        }
+      ]
+    },
+    {
+      "id": "agda-stove",
+      "who": "agda",
+      "about": "This old place",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you like her? Stovepipe’s been burning for ninety years. She rattles, she smells, and she’s never once gone out. People say that about me as well.",
+          "choices": [{"says": "Do you ever get away?", "then": "away"}, {"says": "She’s lovely."}]
+        },
+        {
+          "id": "away",
+          "says": "I went to The Narrows once, through The Thaw Door. Everybody was in such a hurry! They have races there, and they go round and end up where they started. I said, you could have stayed in and saved the fuel.",
+          "choices": [{"says": "I like the races."}]
+        }
+      ]
     }
   ],
   "stories": [

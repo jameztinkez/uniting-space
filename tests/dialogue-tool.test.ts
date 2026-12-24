@@ -35,7 +35,10 @@ describe('writing new dialogue', () => {
     const file = await writeDialogue(client, order);
     expect(file.people).toEqual(old.people);
     expect(file.stories.map((s) => s.id)).toEqual([...old.stories.map((s) => s.id), 'a-new-story']);
-    expect(file.conversations).toHaveLength(1);
+    // Talk that says where something is has to stay, or nobody would find it again.
+    const leads = old.conversations.filter((c) => JSON.stringify(c).includes('"shows"'));
+    expect(leads.length).toBeGreaterThan(5);
+    expect(file.conversations.map((c) => c.id)).toEqual([...leads.map((c) => c.id), talk.id]);
     expect(asked[0]!.model).toBe(MODEL);
   });
 
@@ -55,7 +58,7 @@ describe('writing new dialogue', () => {
   });
 
   it('drops the oldest story to make room, but not one that another waits for', async () => {
-    const full = { ...old, stories: [...old.stories, story('extra'), story('another')] };
+    const full = { ...old, stories: [...old.stories.slice(0, 4), story('extra'), story('another')] };
     const { client } = pretend({ theme: 'New', conversations: [talk], stories: [story()] });
     const file = await writeDialogue(client, { ...order, dialogue: full });
     expect(file.stories.map((s) => s.id)).toEqual(['the-short-shelf', 'room-for-the-others', 'the-wrong-map', 'extra', 'another', 'a-new-story']);

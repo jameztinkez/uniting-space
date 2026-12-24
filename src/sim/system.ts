@@ -536,16 +536,22 @@ export const parseSystem = (input: unknown): SystemDef => {
 };
 
 /** Everything in a system and on its planets that a story can mention. */
-const namesIn = (def: SystemDef): { stations: string[]; places: string[]; hidden: string[]; groups: string[]; factions: string[] } => {
+const namesIn = (def: SystemDef): Parameters<typeof storyProblems>[2] => {
   const lands = def.planets.flatMap((p) => p.land ?? []);
   const ids = (list: { id: string }[]): string[] => list.map((x) => x.id);
   const stations = ids([...def.stations, ...lands.flatMap((l) => l.stations)]);
+  const inSpace = ids([
+    def.star, ...def.planets, ...def.fields, ...def.wormholes, ...def.clouds, ...def.spheres, ...def.rings, ...def.comets, ...def.holes,
+    ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...def.trains, ...def.warrens,
+  ]);
+  const above = [...inSpace, ...ids(def.stations)];
   return {
     stations,
-    places: [...stations, ...ids([
-      def.star, ...def.planets, ...def.fields, ...def.wormholes, ...def.clouds, ...def.spheres, ...def.rings, ...def.comets, ...def.holes,
-      ...def.derelicts, ...def.fortresses, ...def.ruins, ...def.birds, ...def.freighters, ...def.trains, ...def.warrens, ...lands.flatMap((l) => [...l.derelicts, ...l.ruins]),
-    ])],
+    places: [...stations, ...inSpace, ...ids(lands.flatMap((l) => [...l.derelicts, ...l.ruins]))],
+    around: Object.fromEntries([
+      ...def.stations.map((s) => [s.id, above]),
+      ...lands.flatMap((l) => l.stations.map((s) => [s.id, ids([...l.stations, ...l.derelicts, ...l.ruins])])),
+    ]),
     hidden: ids([...def.wormholes.filter((w) => w.hidden), ...def.fields.filter((f) => f.kind === 'debris')]),
     groups: ids([...def.raiders, ...lands.flatMap((l) => l.raiders)]),
     factions: ids(def.factions),

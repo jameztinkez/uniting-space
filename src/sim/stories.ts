@@ -4,6 +4,7 @@ import { changeRelation } from './relations';
 import { GOODS, adjustHold, holdSpace } from './goods';
 import { distance, length } from './math';
 import { FINERY, PARTS, SHIP_SHAPES } from './parts';
+import { RACES } from './race/events';
 import { SKINS } from './race/skins';
 import type { Raider } from './raiders';
 import { type ChoiceDef, type ConversationDef, type NodeDef, type PersonDef, type RewardDef, type StepDef, type StoryDef, readRef } from './story-file';
@@ -130,16 +131,24 @@ export const calmOf = (world: World): number => {
   return step?.do === 'still' ? Math.min(1, (stillBy(world, tale!, step) ?? 0) / step.seconds) : 0;
 };
 
+/** The outpost that a race starts from, and the system that is in. */
+const hostOf = (step: StepDef & { do: 'race' }): { system: string; id: string } => {
+  const { surface, station } = RACES.find((r) => r.id === step.race)!;
+  return { system: surface.split('/')[0]!, id: station };
+};
+
 /** What the pilot has to do now, and where, if that is somewhere they can see from here. It `isLost` if it is here but still has to be found. For ships to shoot down, `quarry` is the nearest, and they are `away` if none are left for now. */
 export const objective = (world: World, tale: Tale): { task: string; progress: string | null; system: string; place: Place | null; isLost: boolean; quarry: Raider | null; away: boolean } | null => {
   const step = stepNow(world, tale);
   if (!step) return null;
   const target = step.do === 'go' || step.do === 'ping' || step.do === 'zip' || step.do === 'still' ? readRef(step.to, tale.system.id)
+    : step.do === 'race' ? hostOf(step)
     : step.do === 'defeat' ? { system: readRef(step.group ?? '', tale.system.id).system, id: '' }
     : (() => { const found = personIn(world, tale, step); return { system: found?.system ?? tale.system.id, id: found?.person.station ?? '' }; })();
   const progress = step.do === 'defeat' ? `${threadOf(world, tale)!.count} of ${step.count}`
     : step.do === 'ping' ? `Press V within ${PING_RANGE / 1000} km` : step.do === 'zip' ? `${ZIP_SPEED} m/s or more, within ${ZIP_RANGE / 1000} km`
     : step.do === 'still' ? stillness(world, tale, step)
+    : step.do === 'race' ? (step.win ? `Win it to carry on` : 'Any place will do')
     : step.do === 'bring' ? `${Math.min(step.count, world.hold[step.good] ?? 0)} of ${step.count} ${GOODS[step.good].name.toLowerCase()} aboard` : null;
   const near = target.system === systemOf(world);
   const quarry = step.do === 'defeat' ? quarryFor(world, tale, step) : null;
@@ -221,6 +230,12 @@ export const nodesOf = (topic: Topic): NodeDef[] => (topic.kind === 'chat' ? top
 /** Says something to them. Returns what they say back, or null if that was the end of it. */
 export const answer = (world: World, topic: Topic, choice: ChoiceDef | null, events: WorldEvent[]): NodeDef | null => {
   const { heard } = world.pilot;
+  const shown = choice?.shows ? world.places.find((p) => p.id === choice.shows) : undefined;
+  if (shown) {
+    // Even something hidden can be found once somebody has said where it is.
+    shown.named = shown.detected = true;
+    events.push({ type: 'lead', place: shown });
+  }
   if (choice?.reward) {
     // Small talk pays once, however often it is had.
     const receipt = topic.kind === 'chat' ? `${topic.key}!` : null;
@@ -261,10 +276,21 @@ export const followed = (world: World): Tale | null => {
   return tale && stepNow(world, tale) ? tale : null;
 };
 
+/** Moves on the stories that were waiting for a race. Also called straight after one, while the pilot is still at the outpost. */
+export const checkRaces = (world: World, events: WorldEvent[]): void => {
+  for (const tale of world.tales) {
+    const step = stepNow(world, tale);
+    if (step?.do !== 'race') continue;
+    const best = world.pilot.races[step.race];
+    if (best && (!step.win || best.place === 1)) moveOn(world, tale, step, undefined, events);
+  }
+};
+
 /** Watches for steps that are finished by flying somewhere or shooting somebody down. */
 export const stepStories = (world: World, events: WorldEvent[]): void => {
   const here = systemOf(world);
   const happened = [...events];
+  checkRaces(world, events);
   for (const tale of world.tales) {
     const step = stepNow(world, tale);
     if (step?.do === 'go') {

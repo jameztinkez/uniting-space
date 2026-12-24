@@ -89,6 +89,96 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tuttle-post",
+      "who": "mr-tuttle",
+      "about": "A quarter past nine",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The post’s not come yet. It’s due at a quarter past nine, and it’s only eleven minutes past. It’s been eleven minutes past for eighty-four years, so I can’t say that it’s late.",
+          "choices": [{"says": "Where is it now?", "then": "where"}, {"says": "I’d complain anyway."}]
+        },
+        {
+          "id": "where",
+          "says": "Stuck, just off the edge of Old Faithful. The morning post, all in one bag. If you’re quick, and you go between the bits of fire, you could have it here before it’s due. I’d let you off the two credits.",
+          "choices": [{"says": "Show me Old Faithful.", "shows": "old-faithful"}]
+        }
+      ]
+    },
+    {
+      "id": "posy-knitting",
+      "who": "posy-finch",
+      "about": "Something for the wait",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you knit? I did, for years, up here. I started a scarf for my mum, for when she came out. I’d done nine feet of it when I put it down on the rail, and off it went.",
+          "choices": [{"says": "Nine feet?", "then": "nine"}, {"says": "Where did it go?", "then": "where"}]
+        },
+        {
+          "id": "nine",
+          "says": "I told you, dear, it was a long wait.",
+          "choices": [{"says": "Where did it go?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Out past Sunny Side. Somebody’s knitting, going round and round out there with the needles still in it. If you find it, don’t bring it back. She’s got a coat now. Give it to somebody who’s cold.",
+          "choices": [{"says": "Show me Sunny Side.", "shows": "sunny-side"}]
+        }
+      ]
+    },
+    {
+      "id": "ottilie-bits",
+      "who": "ottilie-finch",
+      "about": "What got away",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I didn’t stop all of it, you know. I was half a second late. The First Bits had already gone past me. I’ve been apologising to them ever since.",
+          "choices": [{"says": "Are they dangerous?", "then": "danger"}, {"says": "Half a second’s very good."}]
+        },
+        {
+          "id": "danger",
+          "says": "They aren’t going anywhere, so you can mine them. It’s good metal, it’s only just been made. The planet called Sunny Side’s the one that I feel bad about. One half’s burnt, and the other half has still got snow on it.",
+          "choices": [{"says": "Show me The First Bits.", "shows": "the-first-bits"}, {"says": "Show me Sunny Side.", "shows": "sunny-side"}]
+        }
+      ]
+    },
+    {
+      "id": "tuttle-race",
+      "who": "mr-tuttle",
+      "about": "The competition",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I went to see another grandstand, once. In The Narrows. It’s a whole planet! They have races. I didn’t like it. Everything moved.",
+          "choices": [{"says": "What sort of races?", "then": "sort"}, {"says": "It’s not for everybody."}]
+        },
+        {
+          "id": "sort",
+          "says": "Small racers, down in a canyon, and all sorts of people having a go. I said to the man next to me, when does it stop? And he said, after three laps. I’ve never felt so hurried in my life. You’d love it.",
+          "choices": [{"says": "I think I might."}]
+        }
+      ]
+    },
+    {
+      "id": "posy-doors",
+      "who": "posy-finch",
+      "about": "If you want to go on",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’ve had enough of waiting, there’s a door called Any Minute Now. It goes to Second Glance. That’s all mirrors. I went for my eightieth, and there were eleven of me. We had a lovely time.",
+          "choices": [{"says": "Did you all get on?", "then": "on"}, {"says": "Show me the door.", "shows": "any-minute-now"}]
+        },
+        {
+          "id": "on",
+          "says": "Ten of us did. There was one who wouldn’t share the cake.",
+          "choices": [{"says": "Show me the door.", "shows": "any-minute-now"}]
+        }
+      ]
     }
   ],
   "stories": [

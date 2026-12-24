@@ -89,6 +89,123 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tobin-race",
+      "who": "young-tobin",
+      "about": "What I want to be",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "When I grow up, I’m going to be a racing pilot! I’m going to win The Grandstand Cup, and get gold paint, and never tidy my room.",
+          "choices": [{"says": "Where’s that?", "then": "where"}, {"says": "You should tidy your room anyway."}]
+        },
+        {
+          "id": "where",
+          "says": "It’s in The Narrows. You land on Grandstand and you ask. They let ANYBODY do it, even grown-ups. Will you go, and tell me what the big jump’s like? I’ve asked eleven people, and none of them came back and told me.",
+          "choices": [{"says": "I’ll come back and tell you."}]
+        }
+      ]
+    },
+    {
+      "id": "tobin-appendix",
+      "who": "young-tobin",
+      "about": "A secret from the grown-ups",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you want to know a secret? There’s a bit that nobody uses. It’s called the appendix. Doctor Amari says that it isn’t for anything. So that’s where I keep my money.",
+          "choices": [{"says": "How much have you got?", "then": "much"}, {"says": "Aren’t you worried I’ll take it?", "then": "take"}]
+        },
+        {
+          "id": "much",
+          "says": "Four credits. But somebody else has been keeping theirs there too, and it’s a lot more. I think that it’s been there since before Mrs Pell.",
+          "choices": [{"says": "Where is it?", "then": "where"}]
+        },
+        {
+          "id": "take",
+          "says": "You can have the big lot. Nobody’s been back for it. Just leave my four, please. They’re in a sock.",
+          "choices": [{"says": "Where is it?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Down the back of The Belly. You go past our house and keep going, and your ship makes a noise. Don’t tell anybody.",
+          "choices": [{"says": "I promise."}]
+        }
+      ]
+    },
+    {
+      "id": "amari-idea",
+      "who": "doctor-amari",
+      "about": "The last thing it thought",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I listen to The Head on Fridays. There isn’t much going on in there. But there’s one warm patch, and it’s never gone cold. I think that it’s the last thought it had before it dropped off.",
+          "choices": [{"says": "What sort of thought?", "then": "sort"}, {"says": "Can you get near it?", "then": "near"}]
+        },
+        {
+          "id": "sort",
+          "says": "You know when you’re nearly asleep, and you think, oh, that’s a good idea, and in the morning it’s gone? I think that it’s one of those. A good idea. I’d dearly like to know what it was.",
+          "choices": [{"says": "Can you get near it?", "then": "near"}]
+        },
+        {
+          "id": "near",
+          "says": "I can’t, I’m too old to fly up there. You could. Go in past The Right Eye, slowly, and listen for a signal. If it’s a very good one, you might write it down for me.",
+          "choices": [{"says": "Show me The Right Eye.", "shows": "the-right-eye"}]
+        }
+      ]
+    },
+    {
+      "id": "pell-worm",
+      "who": "mrs-pell",
+      "about": "The other lodger",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I should have told you when you came in. There’s The Tapeworm. It lives in Last Supper, that’s all the bits that never got digested. It doesn’t pay any rent.",
+          "choices": [{"says": "Is it dangerous?", "then": "danger"}, {"says": "Have you asked it to?"}]
+        },
+        {
+          "id": "danger",
+          "says": "Very. It can’t see, but it hears you coming. If you go to mine in there, switch off and drift. And don’t go on an empty stomach. Well. You know what I mean.",
+          "choices": [{"says": "Show me Last Supper.", "shows": "last-supper"}]
+        }
+      ]
+    },
+    {
+      "id": "pell-eyes",
+      "who": "mrs-pell",
+      "about": "What to look at",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Visitors like the eyes. The Left Eye’s open, but it’s not awake. The Right Eye follows you about. You get used to it. I used to dress up a bit, when I hung out the washing.",
+          "choices": [{"says": "What’s that smell?", "then": "smell"}, {"says": "Show me The Left Eye.", "shows": "the-left-eye"}]
+        },
+        {
+          "id": "smell",
+          "says": "Morning Breath, dear. It breathes out about once a year, and that’s left over from last time. It’s a good place to hide, if you don’t mind it. The gangs won’t go in, and I don’t blame them.",
+          "choices": [{"says": "Show me Morning Breath.", "shows": "morning-breath"}]
+        }
+      ]
+    },
+    {
+      "id": "amari-out",
+      "who": "doctor-amari",
+      "about": "Two ways out",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are two ways out of my patient. The front way goes to The Hush. The other way goes to Half Light. I’ll leave you to work out what that door’s called.",
+          "choices": [{"says": "The Other End?", "then": "end"}, {"says": "I’ll use the front."}]
+        },
+        {
+          "id": "end",
+          "says": "I had nothing to do with naming it. The farmers over there are very polite about it. They only ever ask us to knock.",
+          "choices": [{"says": "Show me The Other End.", "shows": "the-other-end"}, {"says": "I’ll use the front."}]
+        }
+      ]
     }
   ],
   "stories": [

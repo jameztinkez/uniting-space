@@ -274,6 +274,21 @@ vec4 painted(vec2 p) {
     float turn = step(0.0, sin(time * 9.0 + step(0.0, p.x) * 3.14159));
     return vec4(mix(paint, mix(third * 0.3, third + 0.15, turn), row), row * turn);
   }
+  if (pattern < 16.5) {
+    // Stickers, round ones and square ones, none of them quite straight.
+    vec3 paint = first;
+    vec2 q = p * 0.82, i = floor(q), r = rand(i + 5.0), b = rand(i + 31.0);
+    vec2 f = fract(q) - 0.5 - (r - 0.5) * 0.2;
+    float turn = (b.x - 0.5) * 1.3;
+    f = vec2(cos(turn) * f.x - sin(turn) * f.y, sin(turn) * f.x + cos(turn) * f.y);
+    float d = b.y < 0.5 ? length(f) : max(abs(f.x), abs(f.y) * 1.35);
+    float inner = r.x < 0.34 ? step(0.0, f.x * f.y) : r.x < 0.67 ? step(abs(f.x), 0.1) : step(length(f), 0.13);
+    vec3 ink = r.y < 0.22 ? second : r.y < 0.44 ? third : r.y < 0.62 ? vec3(0.85, 0.16, 0.24) : r.y < 0.8 ? vec3(0.12, 0.58, 0.36) : vec3(0.42, 0.22, 0.64);
+    paint = mix(paint, paint * 0.55, smoothstep(0.46, 0.42, d));
+    paint = mix(paint, vec3(0.86), smoothstep(0.43, 0.415, d));
+    paint = mix(paint, mix(ink, vec3(0.95, 0.84, 0.55), inner), smoothstep(0.38, 0.365, d));
+    return vec4(paint, 0.0);
+  }
   // Nearly nothing: panels that hardly show, and one thin line.
   vec2 q = p * vec2(0.9, 0.7);
   float panel = rand(floor(q)).x;

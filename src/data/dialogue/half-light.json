@@ -89,6 +89,96 @@
           ]
         }
       ]
+    },
+    {
+      "id": "oakes-doors",
+      "who": "foreman-oakes",
+      "about": "Where I came from",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I learnt my trade in The Foundry. It’s through The Delivery Hatch. They make things properly there. They’ve got a race track made of spare magnets, down on Anvil, and they made that properly as well.",
+          "choices": [{"says": "Did you ever race on it?", "then": "race"}, {"says": "Show me The Delivery Hatch.", "shows": "delivery-hatch"}]
+        },
+        {
+          "id": "race",
+          "says": "I tightened the bolts. There’s a spot at the top of the loop, and if you look down from there, you can see where I wrote my name. I was nineteen. If you’re ever upside down in The Coil, say hello to it.",
+          "choices": [{"says": "I’ll look out for it."}]
+        }
+      ]
+    },
+    {
+      "id": "wick-jar",
+      "who": "wick",
+      "about": "For Nan",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I filled my first bottle for my nan. She lives on Last Ember, and she’s never seen daylight. I wrote her name on it and everything. Then I dropped it out of the airlock.",
+          "choices": [{"says": "Did it break?", "then": "break"}, {"says": "Oh, Wick."}]
+        },
+        {
+          "id": "break",
+          "says": "No, they don’t. It just floated off. The first bottle I ever did! It’ll be out there on the other side of Marigold, still glowing. I’ve been too embarrassed to tell her. If you find it, keep it. Just open it somewhere dark, so it’s not wasted.",
+          "choices": [{"says": "Show me Marigold.", "shows": "marigold"}]
+        }
+      ]
+    },
+    {
+      "id": "hattie-scarecrow",
+      "who": "hattie-crane",
+      "about": "The best worker I’ve got",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve got a scarecrow. Best one I ever made. I put it out to keep the birds off Breadbasket, and the wind took it. It’s forty kilometres from the field now, and I’ve not seen one bird. So I’m leaving it where it is.",
+          "choices": [{"says": "Are there any birds here?", "then": "birds"}, {"says": "Can I see it?", "then": "see"}]
+        },
+        {
+          "id": "birds",
+          "says": "Not any more, there aren’t. That’s how good it is.",
+          "choices": [{"says": "Can I see it?", "then": "see"}]
+        },
+        {
+          "id": "see",
+          "says": "If you can find it. It’s out past Breadbasket somewhere. There’s some lunch in its pockets. You’re welcome to that, but put the hat back on straight.",
+          "choices": [{"says": "Show me Breadbasket.", "shows": "breadbasket"}]
+        }
+      ]
+    },
+    {
+      "id": "hattie-fields",
+      "who": "hattie-crane",
+      "about": "The rest of the farm",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "First Frost was a beach, until last spring. We had donkeys on it. Big Harvest’s that toast-coloured one, and we skim it for hydrogen, when I can get the lads up.",
+          "choices": [{"says": "What’s all the brown stuff?", "then": "chaff"}, {"says": "Show me First Frost.", "shows": "first-frost"}]
+        },
+        {
+          "id": "chaff",
+          "says": "The Chaff. It’s the bits you’re left with. There’s some good in it, if you’ve got a mining beam and you don’t mind sneezing.",
+          "choices": [{"says": "Show me The Chaff.", "shows": "the-chaff"}, {"says": "Show me Big Harvest.", "shows": "big-harvest"}]
+        }
+      ]
+    },
+    {
+      "id": "wick-sleeper",
+      "who": "wick",
+      "about": "The door in the back",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you been through The Back Door? It goes into an animal. A real one, the size of a whole system. I went for my birthday. I got to stroke a wall.",
+          "choices": [{"says": "What was it like?", "then": "like"}, {"says": "Show me The Back Door.", "shows": "back-door"}]
+        },
+        {
+          "id": "like",
+          "says": "Warm. It’s called The Sleeper. There’s a boy there who’s eight, and he told me all the rules. I’ve never been so quiet for so long. It snored, right at the end, and we all clapped, but only like this. With one finger.",
+          "choices": [{"says": "Show me The Back Door.", "shows": "back-door"}]
+        }
+      ]
     }
   ],
   "stories": [

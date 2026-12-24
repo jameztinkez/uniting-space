@@ -124,6 +124,118 @@
           ]
         }
       ]
+    },
+    {
+      "id": "wren-dance",
+      "who": "wren",
+      "about": "The night before",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There was a dance, the night before. Both fleets. I found it in the logs. They’d all stopped for a rest, in the same place, and somebody had a gramophone.",
+          "choices": [{"says": "And then they fought?", "then": "fought"}, {"says": "Who danced with whom?", "then": "card"}]
+        },
+        {
+          "id": "fought",
+          "says": "At nine the next morning. I had to go for a walk after I’d read that.",
+          "choices": [{"says": "Who danced with whom?", "then": "card"}]
+        },
+        {
+          "id": "card",
+          "says": "Nobody wrote it down, except for one officer. There’s a lost dance card out there, near The First Line. If you find it, I’d like to match up the names. I think it might be the most important list that I’ve got.",
+          "choices": [{"says": "Show me The First Line.", "shows": "the-first-line"}]
+        }
+      ]
+    },
+    {
+      "id": "brass-cat",
+      "who": "brass",
+      "about": "THE CAT",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "THE BLUE FLEET STOLE OUR CAT.",
+          "choices": [{"says": "Did they?", "then": "did"}, {"says": "What was it called?", "then": "called"}]
+        },
+        {
+          "id": "did",
+          "says": "THEY SAY THAT IT WALKED. IT IS MADE OF BRASS. IT IS OUT BEYOND QUIET STREET NOW. I HAVE HEARD IT ON THE SCANNER. IF YOU FIND THE SHIP’S CAT, PLEASE TELL IT THAT ITS BASKET IS READY.",
+          "choices": [{"says": "Show me Quiet Street.", "shows": "quiet-street"}, {"says": "What was it called?", "then": "called"}]
+        },
+        {
+          "id": "called",
+          "says": "ADMIRAL. IT WAS THE ONLY ONE THAT EVERYBODY LISTENED TO.",
+          "choices": [{"says": "Where is it now?", "then": "did"}]
+        }
+      ]
+    },
+    {
+      "id": "sextant-cat",
+      "who": "sextant",
+      "about": "AN OFFICIAL COMPLAINT",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I WISH TO REPORT THAT THE RED FLEET STOLE OUR CAT.",
+          "choices": [{"says": "They say that you stole it.", "then": "say"}, {"says": "I’ll make a note of it."}]
+        },
+        {
+          "id": "say",
+          "says": "THAT IS EXACTLY WHAT A CAT THIEF WOULD SAY. IT ONLY EVER SAT ON BLUE THINGS. THE CARPET WAS BLUE. I REST MY CASE.",
+          "choices": [{"says": "I’ll make a note of it."}]
+        }
+      ]
+    },
+    {
+      "id": "odile-lines",
+      "who": "odile",
+      "about": "How to go round them",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re going out there, go the way that they went. The First Line, then The Second Line. The second lot could see what had happened to the first, and they went in anyway. I always stop there for a minute.",
+          "choices": [{"says": "And after that?", "then": "after"}, {"says": "Show me The Second Line.", "shows": "the-second-line"}]
+        },
+        {
+          "id": "after",
+          "says": "The Stragglers. They were nearly home. You’ll find useful things on all of them, and I don’t think anybody would mind. I do ask people not to use the warp drive near them. It isn’t rude, it just doesn’t work.",
+          "choices": [{"says": "Show me The Stragglers.", "shows": "the-stragglers"}]
+        }
+      ]
+    },
+    {
+      "id": "wren-street",
+      "who": "wren",
+      "about": "The lights on Quiet Street",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "That planet with the lights on is Quiet Street. Everybody moved out before the battle. They left the lamps burning, so that it would look as though somebody was at home. The other one’s The Reason. That’s what they were fighting over. It’s mostly gravel.",
+          "choices": [{"says": "Did they come back?", "then": "back"}, {"says": "Show me.", "shows": "quiet-street"}]
+        },
+        {
+          "id": "back",
+          "says": "Not to live. Some of them went to The Pieces, through The Broken Door, and then that broke as well. They’re very calm people now.",
+          "choices": [{"says": "Show me The Broken Door.", "shows": "broken-door"}]
+        }
+      ]
+    },
+    {
+      "id": "odile-sport",
+      "who": "odile",
+      "about": "My sister sends her love",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you been to First Light? There’s another Odile Marsh there. We’re not related. We’ve been writing to each other for years, to work out how it happened.",
+          "choices": [{"says": "What does she say?", "then": "say"}, {"says": "That’s odd."}]
+        },
+        {
+          "id": "say",
+          "says": "Mostly work. But she says that there’s a sheriff on Ochre who needs quick pilots, to chase a man who’s stolen a hat. I told the admirals’ chairs about it. I thought that they’d enjoy a war that size.",
+          "choices": [{"says": "Over a hat?"}, {"says": "I might go and help."}]
+        }
+      ]
     }
   ],
   "stories": [
