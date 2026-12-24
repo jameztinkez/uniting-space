@@ -310,7 +310,7 @@ export class Input {
       thumb.from = at;
       return;
     }
-    const { from, pointer } = thumbSteer(thumb.from, at, window.innerWidth, window.innerHeight);
+    const { from, pointer } = thumbSteer(thumb.from, at, window.innerWidth, window.innerHeight, this.racing);
     thumb.from = from;
     this.pointer = pointer;
     this.aimShip();
@@ -400,7 +400,7 @@ export class Input {
     this.clicked = 0;
     const axis = (plus: string, minus: string): number =>
       (this.held.has(plus) ? 1 : 0) - (this.held.has(minus) ? 1 : 0);
-    const slide = this.touch ? this.tilt.follow() : { x: 0, y: 0 };
+    const slide = this.touch ? this.tilt.follow(this.racing) : { x: 0, y: 0 };
     const controls: Controls = {
       yaw: clamp(this.steer.x + axis('ArrowRight', 'ArrowLeft'), -1, 1),
       pitch: clamp(this.steer.y + axis('ArrowUp', 'ArrowDown'), -1, 1),

@@ -34,17 +34,20 @@ export const steerFrom = (
 
 /** How far a thumb slides for a full turn, in pixels, on a small screen and on a big one. */
 const THUMB_REACH = { share: 0.18, least: 55, most: 110 };
+/** How much further it slides in a race, where a small movement should only be a small correction. */
+const RACE_REACH = 1.4;
 
 /**
  * Turns a thumb sliding on the glass into a mouse position. It steers from wherever it landed. Past a full turn that point
- * comes along behind, so that sliding back turns back at once.
+ * comes along behind, so that sliding back turns back at once. Racers only go left and right, so in a race up and down
+ * mean nothing.
  */
 export const thumbSteer = (
-  from: { x: number; y: number }, at: { x: number; y: number }, width: number, height: number,
+  from: { x: number; y: number }, at: { x: number; y: number }, width: number, height: number, racing = false,
 ): { from: { x: number; y: number }; pointer: { x: number; y: number } } => {
   const side = Math.min(width, height);
-  const reach = Math.min(THUMB_REACH.most, Math.max(THUMB_REACH.least, side * THUMB_REACH.share));
-  const [dx, dy] = [at.x - from.x, at.y - from.y];
+  const reach = Math.min(THUMB_REACH.most, Math.max(THUMB_REACH.least, side * THUMB_REACH.share)) * (racing ? RACE_REACH : 1);
+  const [dx, dy] = [at.x - from.x, racing ? 0 : at.y - from.y];
   const far = Math.max(1, Math.hypot(dx, dy) / reach);
   const [x, y] = [dx / far, dy / far];
   const scale = (side * FULL_TURN_AT) / reach;

@@ -12,6 +12,24 @@ import { heightOf, speedAt, tapSpeed } from '../src/ui/touch';
 
 const load = (): World => createWorld(parseSystem(firstLight), STARTER_SHIP);
 
+it('leaves tilting out of races unless the pilot asks for it', () => {
+  const tilt = new Tilt();
+  expect([tilt.counts(false), tilt.counts(true)]).toEqual([true, false]);
+  tilt.races = true;
+  tilt.enabled = false;
+  expect([tilt.counts(false), tilt.counts(true)]).toEqual([false, true]);
+});
+
+it('takes a longer slide of the thumb to turn as hard in a race, and ignores up and down', () => {
+  const turn = (dx: number, dy: number, racing: boolean): number => {
+    const { pointer } = thumbSteer({ x: 600, y: 200 }, { x: 600 + dx, y: 200 + dy }, 915, 412, racing);
+    return steerFrom(pointer.x, pointer.y, 915, 412, MOUSE_DEFAULTS).x;
+  };
+  expect(turn(30, 0, true)).toBeLessThan(turn(30, 0, false) * 0.7);
+  expect(turn(200, 0, true)).toBeCloseTo(1);
+  expect(turn(60, 80, true)).toBeCloseTo(turn(60, 0, true));
+});
+
 describe('tilting', () => {
   // On its side with the top of the phone to the left, leaning back halfway, as most people hold one.
   const level = upFrom(0, -45, 90);

@@ -26,10 +26,14 @@ export interface LoopLevels {
 }
 
 const SETTLE = 0.09;
+/** Seconds of silence after which a sound is unplugged, so that nothing works on sounds that nobody hears. */
+const UNPLUG_AFTER = 1.5;
 
 /** Sounds that never stop, only rise and fall: engine, thruster, warp and nearby wormholes. */
 export class Loops {
   private readonly last = new Map<AudioParam, number>();
+  /** Every sound's volume, whether it is plugged in, and when it last went quiet. */
+  private readonly faders = new Map<AudioParam, { node: GainNode; on: boolean; quietAt: number }>();
   private readonly engine;
   private readonly thruster;
   private readonly charge;
@@ -174,12 +178,26 @@ export class Loops {
     this.glide(this.gas.gale.gain, gas * 0.045);
     this.glide(this.gas.chime.gain, gas * 0.005);
     this.glide(this.heat.alarm.gain, heat > 0 ? 0.012 + heat * 0.02 : 0);
+    const now = this.kit.ctx.currentTime;
+    for (const fader of this.faders.values()) {
+      if (!fader.on || now - fader.quietAt < UNPLUG_AFTER) continue;
+      fader.node.disconnect();
+      fader.on = false;
+    }
   }
 
   private glide(param: AudioParam, value: number): void {
     const previous = this.last.get(param);
     if (previous !== undefined && Math.abs(previous - value) <= Math.abs(value) * 0.004) return;
     this.last.set(param, value);
+    const fader = this.faders.get(param);
+    if (fader) {
+      fader.quietAt = value > 0 ? Infinity : this.kit.ctx.currentTime;
+      if (value > 0 && !fader.on) {
+        fader.node.connect(this.kit.out);
+        fader.on = true;
+      }
+    }
     param.setTargetAtTime(value, this.kit.ctx.currentTime, SETTLE);
   }
 
@@ -211,7 +229,8 @@ export class Loops {
   private fader(from: AudioNode): GainNode {
     const node = this.kit.ctx.createGain();
     node.gain.value = 0;
-    from.connect(node).connect(this.kit.out);
+    from.connect(node);
+    this.faders.set(node.gain, { node, on: false, quietAt: Infinity });
     return node;
   }
 }
