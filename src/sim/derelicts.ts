@@ -61,6 +61,9 @@ export const stow = ({ place, def }: Derelict, taken: string[]): Crate[] => {
   });
 };
 
+/** What is kept once the safe has been emptied, and the captain's log beside it read. */
+export const logMark = (id: string): string => `${id}/${CACHES.length + 1}`;
+
 /** What happens when something is taken from aboard a wreck. */
 export const disturb = (world: World, crate: Crate, events: WorldEvent[]): void => {
   const derelict = world.derelicts.find((d) => d.place === crate.stowedIn);

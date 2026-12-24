@@ -127,6 +127,9 @@ export const treasure = ({ def, place }: Ruin, taken: string[]): Crate[] => {
   });
 };
 
+/** What is kept once the chest has been opened, and the wall behind it read. */
+export const wordsMark = ({ id, design }: Ruin['def']): string => `${id}/${RUINS[design].caches.length}`;
+
 /** The words are cut into the wall behind the chest. */
 export const readWords = (world: World, crate: Crate, events: WorldEvent[]): void => {
   const ruin = world.ruins.find((r) => r.place === crate.stowedIn);

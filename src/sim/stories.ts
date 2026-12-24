@@ -245,11 +245,16 @@ export const answer = (world: World, topic: Topic, choice: ChoiceDef | null, eve
       if (receipt) heard.push(receipt);
     }
   }
-  const next = choice?.then ? nodesOf(topic).find((n) => n.id === choice.then) ?? null : null;
+  const nodes = nodesOf(topic);
+  const next = choice?.then ? nodes.find((n) => n.id === choice.then) ?? null : null;
+  if (topic.kind === 'chat') {
+    const said = [nodes.find((n) => !choice || n.choices.includes(choice)), next].flatMap((n) => n?.id ?? []);
+    world.pilot.notes[topic.key] = [...new Set([...(world.pilot.notes[topic.key] ?? []), ...said])];
+  }
   if (next) return next;
   if (topic.kind === 'chat') {
-    // Kept short: only the order matters, and only for things that could be said again.
-    world.pilot.heard = [...heard.filter((key) => key !== topic.key), topic.key].slice(-400);
+    // Only the order matters.
+    world.pilot.heard = [...heard.filter((key) => key !== topic.key), topic.key].slice(-2000);
   } else if (choice?.leads) moveOn(world, topic.tale, topic.step, choice.leads, events);
   return null;
 };

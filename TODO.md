@@ -8,32 +8,28 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
-## Being built
+## Being built: the rest of version 1
 
-Nothing at the moment. Everything that was agreed so far is in the game.
+James, 24 December 2026: these are the last features before the Android app, and together with everything below they are version 1 of the game.
 
-## Next
+- [ ] New ship shapes, for looks only, and a showroom at stations to look at them and buy them. Some are bought and some are won by finishing a story
+- [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
+- [ ] Music in space and in races, made in code like the rest of the sound, that can be turned off so that people can listen to their own
+- [ ] More race tracks, each in its own planet's style
 
-James, 24 December 2026: once the racing and the planets are done and tested, start on getting it on to Android.
+## Next: Android
 
 - [ ] An Android app: the same game in a wrapper, so that there is still only one game to look after
 - [ ] Decide who puts it on Google Play. A new personal account has to have 12 people test it for 14 days first. An account for a registered company should not need that, but needs a D-U-N-S number and proof of the company's details, some of which show on the store page. Check Google's rules again before signing up
 
-## Being refined
+## After version 1
 
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
-- [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
-- [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
-- [ ] More racing. Four races and two chases are built. What could come next:
-  - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
-  - Suggested: music while racing, made in code like the rest of the sound
-  - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
-- [ ] A journal of what you have heard, read and seen: what people told you and where, the logs and words you have read in wrecks and ruins, and the sights you have pictures of
-  - Suggested: one simple list to look through by system, with a button to fly to whatever was mentioned. Hidden objects keep only the hint until you find them
-  - Still to decide: where it opens from, and whether it keeps every chat or only the ones that lead somewhere
+- [ ] Race tracks in the designer, so that players can make their own
+- [ ] Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
@@ -77,6 +73,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] A journal of what you have heard, read and seen, beside the maps: a page for each system, with a button to fly to whatever was mentioned. Hidden things keep only the hint until you find them. Games from before it fill it in from what they remember
 - [x] Everything in the game can be heard about from somebody. All six races and chases, every named place, every hidden object and every system that is not a secret come up in conversation, and a test makes sure that it stays that way
 - [x] People can point somewhere out: its name goes on the map and it becomes the target
 - [x] Two stories about racing: The Sheriff’s Hat, in First Light, and The Sticker Collection, in The Narrows, with paint for the racer at the end. Players can put races in their own stories
