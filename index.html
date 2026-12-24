@@ -139,6 +139,10 @@
         <button class="full-screen" hidden>Full screen</button>
         <label class="check by-touch"><input id="tilt" type="checkbox" aria-describedby="tilt-note" /> Tilt to slide the ship</label>
         <p id="tilt-note" class="by-touch">Pause and continue to make the way you are holding it level again.</p>
+        <p id="tilt-missing" class="by-touch" role="status" hidden>This device isn't telling the game how it is tilted, so tilting won't do anything here.</p>
+        <label for="tilt-sensitivity" class="by-touch"><span>Tilt sensitivity</span> <output id="tilt-sensitivity-value"></output></label>
+        <input id="tilt-sensitivity" class="by-touch" type="range" step="0.1" aria-describedby="tilt-sensitivity-note" />
+        <p id="tilt-sensitivity-note" class="by-touch">Higher slides the ship faster for less tilt.</p>
         <label class="check by-touch"><input id="keep-firing" type="checkbox" aria-describedby="keep-firing-note" /> Tap to keep the lasers firing</label>
         <p id="keep-firing-note" class="by-touch">Tap again to stop. When this is off, they fire for as long as you hold the button.</p>
         <label for="sensitivity"><span><span class="by-mouse">Mouse</span><span class="by-touch">Steering</span> sensitivity</span> <output id="sensitivity-value"></output></label>

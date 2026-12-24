@@ -7,7 +7,7 @@ import { parseSystem } from '../src/sim/system';
 import { type World, createWorld, stepWorld } from '../src/sim/world';
 import { pickAt } from '../src/ui/pick';
 import { MOUSE_DEFAULTS, steerFrom, thumbSteer } from '../src/ui/steering';
-import { Tilt, slideFrom, upFrom } from '../src/ui/tilt';
+import { Tilt, slideFrom, upFelt, upFrom } from '../src/ui/tilt';
 import { heightOf, speedAt, tapSpeed } from '../src/ui/touch';
 
 const load = (): World => createWorld(parseSystem(firstLight), STARTER_SHIP);
@@ -64,6 +64,34 @@ describe('tilting', () => {
     expect(tilt.follow().y).toBeCloseTo(-1);
     tilt.enabled = false;
     expect(tilt.follow()).toEqual({ x: 0, y: 0 });
+  });
+
+  it('needs less tilt when it is more sensitive', () => {
+    const up = upFrom(0, -37, 90);
+    expect(slideFrom(up, level, 0.5).y).toBeCloseTo(0);
+    expect(slideFrom(up, level).y).toBeCloseTo(0.25);
+    expect(slideFrom(up, level, 2).y).toBeCloseTo(0.75);
+  });
+
+  it('works out the same from what a device without a gyroscope feels', () => {
+    const [b, g] = [20, -50].map((d) => (d * Math.PI) / 180) as [number, number];
+    // Lying flat, a device feels the table pushing up through its screen.
+    const felt = [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)].map((n) => n * 9.8) as [number, number, number];
+    for (const turned of [0, 90, 270]) expect(length(sub(upFelt(...felt, turned)!, upFrom(20, -50, turned)))).toBeCloseTo(0);
+    expect(upFelt(0, 0, 0, 0)).toBeNull();
+    expect(upFelt(0, 20, 0, 0)).toBeNull();
+  });
+
+  it('starts from level again when a better reading turns up', () => {
+    const tilt = new Tilt();
+    const found: boolean[] = [];
+    tilt.onFound = (works) => void found.push(works);
+    tilt.read(upFrom(0, -10, 90), 'felt');
+    tilt.follow();
+    tilt.read(level);
+    tilt.read(level);
+    expect(tilt.follow()).toEqual({ x: 0, y: 0 });
+    expect(found).toEqual([true, true]);
   });
 });
 

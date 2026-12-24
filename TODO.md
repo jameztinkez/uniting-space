@@ -26,7 +26,7 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 
 One game for everything: the same website notices a touch screen and shows touch controls. Apps for the shops come last, and are the same game in a wrapper. The controls for phones are built. What is left:
 
-- [ ] Try the tilting on a real phone, and adjust it until it feels right. James flew the rest on a Pixel 9 on 23 December 2026, found it natural, and preferred it to playing on a computer
+- [ ] Try the tilting on a real phone, and on the Kindle again. It did nothing there on 24 December 2026, most likely because Kindles have no gyroscope. The game now uses the movement sensor when that happens, and settings has a tilt sensitivity slider
 - [ ] Try more tablets. James played on a Kindle running LineageOS on 24 December 2026 and it worked surprisingly well, with the bigger screen a plus
 - [ ] Plainer graphics for slower tablets, if they turn out to need it. The Kindle managed without
 - [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
@@ -67,6 +67,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed
 - [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing
 - [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had
+- [x] Tilting on tablets without a gyroscope, a tilt sensitivity slider, and a message in settings when a device can't tell how it is tilted
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
