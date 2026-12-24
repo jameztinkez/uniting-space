@@ -8,6 +8,7 @@ import type { Skin } from './sim/race/skins';
 import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
 import { MISS, RACER, type Steering, speedOf } from './sim/race/racer';
 import type { Input } from './ui/input';
+import { keyFor } from './ui/keys';
 import { RaceScreen, lapTime } from './ui/race-screen';
 
 const STEP = 1 / 60;
@@ -179,7 +180,7 @@ export class RaceDay {
       sound.cue('collected');
       if (this.collected) return true;
       this.collected = true;
-      screen.tell(this.input.touch ? `${ABOUT[event.kind].name}! Tap it to use it` : `${ABOUT[event.kind].name}! Press ${event.slot + 1} to use it`, true);
+      screen.tell(this.input.touch ? `${ABOUT[event.kind].name}! Tap it to use it` : `${ABOUT[event.kind].name}! Press ${keyFor(`Digit${event.slot + 1}`, 'racing') ?? event.slot + 1} to use it`, true);
     } else if (event.type === 'full') screen.tell(`No room for the ${event.kind === 'emp' ? 'EMP' : ABOUT[event.kind].name.toLowerCase()}`, false);
     else if (event.type === 'nothing') sound.cue('refused');
     else if (event.type === 'used') sound.cue(({ shield: 'aegisOn', mine: 'mineDropped', rockets: 'torpedo', missile: 'torpedo', nuke: 'hullAlarm', cloak: 'cloakOn', emp: 'emp' } as const)[event.kind]);

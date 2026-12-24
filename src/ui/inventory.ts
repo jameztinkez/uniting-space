@@ -5,6 +5,7 @@ import { type Buyer, buyersOf, notePrices } from '../sim/prices';
 import type { Trip } from '../sim/trips';
 import type { World } from '../sim/world';
 import { h, s } from './dom';
+import { keyCap, meaningOf, press } from './keys';
 import { onTouch } from './touch';
 
 const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
@@ -48,7 +49,7 @@ export class Inventory {
         world.pilot.gear.length === 0 ? h('p', { className: 'note', textContent: 'None yet. Stations sell it.' })
           : h('ul', { className: 'options wide' }, ...GEAR_IDS.filter((id) => world.pilot.gear.includes(id)).map((id) => {
             const fitted = world.pilot.loadout.gear.includes(id);
-            return this.row(world, id, GEAR[id].name, `${onTouch() ? 'Uses' : `Key ${gearKey(id)}, uses`} ${GEAR[id].power} power`, fitted, fitted ? 'Remove' : 'Fit', gearProblem(world, id), () => toggleGear(world, id));
+            return this.row(world, id, GEAR[id].name, `${onTouch() ? 'Uses' : `Key ${press(`Digit${gearKey(id)}`)}, uses`} ${GEAR[id].power} power`, fitted, fitted ? 'Remove' : 'Fit', gearProblem(world, id), () => toggleGear(world, id));
           })),
         h('p', { className: 'note', textContent: `The engine gives ${powerSupply(world.pilot.loadout)} power, and ${powerUse(world.pilot.loadout)} of it is in use.` })),
     ];
@@ -159,7 +160,7 @@ export class InventoryScreen {
   constructor(events: InventoryEvents, private readonly onClose: () => void) {
     this.inventory = new Inventory(events, () => this.draw());
     window.addEventListener('keydown', (e) => {
-      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.code !== 'Digit9' && e.code !== 'Escape')) return;
+      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !['Digit9', 'Escape'].includes(meaningOf(e.code) ?? '')) return;
       e.preventDefault();
       // The flight controls listen to the same keys, and would open it again at once.
       e.stopImmediatePropagation();
@@ -186,7 +187,7 @@ export class InventoryScreen {
   private draw(): void {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
-    const leave = h('button', { type: 'button', className: 'leave', textContent: 'Close', onclick: () => this.onClose() }, h('kbd', { textContent: '9' }));
+    const leave = h('button', { type: 'button', className: 'leave', textContent: 'Close', onclick: () => this.onClose() }, keyCap('Digit9'));
     leave.dataset.key = 'leave';
     const sheet = h('div', { className: 'sheet' }, ...this.inventory.sheet(this.world));
     this.root.replaceChildren(

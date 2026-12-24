@@ -1,6 +1,7 @@
+import { meaningOf } from './keys';
 /** Letting go of the mouse with Escape pauses the game. Some browsers then report the same key press as well. */
 const SAME_PRESS = 250;
-const KEYS = ['KeyI', 'Pause', 'Escape'];
+const KEYS = ['KeyI', 'Escape'];
 
 export type MenuChoice = 'settings' | 'help' | 'inventory' | 'story' | 'race-again' | 'race-leave';
 
@@ -14,7 +15,7 @@ export class PauseScreen {
     for (const button of this.root.querySelectorAll<HTMLElement>('[data-menu]')) button.addEventListener('click', () => this.onMenu(button.dataset.menu as MenuChoice));
     this.go.addEventListener('click', () => this.onContinue());
     window.addEventListener('keydown', (e) => {
-      if (!this.isOpen || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey || !KEYS.includes(e.code)) return;
+      if (!this.isOpen || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey || !KEYS.includes(meaningOf(e.code) ?? '')) return;
       e.preventDefault();
       // The flight controls listen to the same keys, and would pause again at once.
       e.stopImmediatePropagation();

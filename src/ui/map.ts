@@ -15,13 +15,14 @@ import { RACES } from '../sim/race/events';
 import { h, s } from './dom';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
 import { formatDistance, labelOf, minutes } from './hud';
+import { keyCap, meaningOf, press } from './keys';
 import { onTouch } from './touch';
 
 /** The author of the ready-made systems. */
 const OURS = 'Uniting Space';
 
 export type MapTab = 'system' | 'galaxy';
-const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'M' }, galaxy: { name: 'Galaxy', key: 'J' } };
+const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'KeyM' }, galaxy: { name: 'Galaxy', key: 'KeyJ' } };
 
 export interface MapEvents {
   onChoose(place: Place): void;
@@ -67,13 +68,14 @@ export class MapScreen {
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.repeat && !['Equal', 'Minus'].includes(e.code)) return;
-      if (e.code === 'Escape') this.events.onClose();
-      else if (e.code === 'KeyM' || e.code === 'KeyJ') {
-        const tab = e.code === 'KeyM' ? 'system' : 'galaxy';
+      const does = meaningOf(e.code);
+      if (does === 'Escape') this.events.onClose();
+      else if (does === 'KeyM' || does === 'KeyJ') {
+        const tab = does === 'KeyM' ? 'system' : 'galaxy';
         if (tab === this.tab) this.events.onClose();
         else this.show(tab);
       }
-      else if (e.code === 'KeyP' && this.tab === 'system' && this.place) this.events.onFly(this.place);
+      else if (does === 'KeyP' && this.tab === 'system' && this.place) this.events.onFly(this.place);
       else if (e.code === 'Equal' || e.code === 'NumpadAdd') this.zoom(1.4);
       else if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.zoom(1 / 1.4);
       else return;
@@ -114,7 +116,7 @@ export class MapScreen {
     const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as MapTab[]).map((id) => {
       const button = h('button', { type: 'button', role: 'tab', ariaSelected: String(id === tab), onclick: () => this.show(id) },
         // Down on a planet it is a map of that instead.
-        id === 'system' && this.universe.current.ground ? this.universe.current.def.name : TABS[id].name, h('kbd', { textContent: TABS[id].key }));
+        id === 'system' && this.universe.current.ground ? this.universe.current.def.name : TABS[id].name, keyCap(TABS[id].key));
       return button;
     }));
     const zoom = h('div', { className: 'zoom', hidden: tab !== 'system' && !onTouch() },
@@ -336,7 +338,7 @@ export class MapScreen {
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),
-      h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'P')));
+      h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'KeyP')));
   }
 
   /** What there is to do down on a planet. */
@@ -354,7 +356,7 @@ export class MapScreen {
   }
 
   private action(text: string, key: string, onclick: () => void, shortcut: string | null = null, quiet = false): HTMLButtonElement {
-    const button = h('button', { type: 'button', className: quiet ? '' : 'go', onclick }, text, shortcut ? h('kbd', { textContent: shortcut }) : null);
+    const button = h('button', { type: 'button', className: quiet ? '' : 'go', onclick }, text, shortcut ? keyCap(shortcut) : null);
     button.dataset.key = key;
     return button;
   }
@@ -453,7 +455,7 @@ export class MapScreen {
       ...(def.author === OURS ? [] : [text(`Made by ${def.author}.`, 'fact')]),
       ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
-      ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: ' + (onTouch() ? 'scan as you fly.' : 'scan with V as you fly.'), 'fact'));
+      ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: ' + (onTouch() ? 'scan as you fly.' : `scan with ${press('KeyV')} as you fly.`), 'fact'));
     if (isBanished(universe, def.id)) {
       return h('div', { className: 'details' }, ...head, text(`You lost a duel here, and cannot come back for another ${minutes(universe.current.pilot.banished[def.id]!)}.`, 'fact'));
     }
@@ -463,7 +465,7 @@ export class MapScreen {
     }
     const nearest = this.nearestDoor();
     return h('div', { className: 'details' }, ...head,
-      text(nearest ? 'Course set. Any wormhole will take you here.' : 'Course set, but you have not found a wormhole in this system yet. ' + (onTouch() ? 'Scan for one as you fly.' : 'Scan for one with V as you fly.'), 'fact'),
+      text(nearest ? 'Course set. Any wormhole will take you here.' : 'Course set, but you have not found a wormhole in this system yet. ' + (onTouch() ? 'Scan for one as you fly.' : `Scan for one with ${press('KeyV')} as you fly.`), 'fact'),
       h('div', { className: 'actions' },
         nearest ? this.action(`Fly to ${labelOf(nearest)}`, 'course', () => this.events.onFly(nearest)) : null,
         this.action('Clear course', 'clear', () => this.setCourse(null), null, true)));

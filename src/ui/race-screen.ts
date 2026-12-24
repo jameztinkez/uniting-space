@@ -9,6 +9,7 @@ import type { Track } from '../sim/race/track';
 import { skinPictures } from '../render/race/skin-pictures';
 import { h, s, write } from './dom';
 import type { Input } from './input';
+import { keyFor } from './keys';
 import { equipmentIcon } from './race-icons';
 import { credits } from './station';
 
@@ -157,12 +158,13 @@ export class RaceScreen {
     const { player } = this.race;
     [...el('race-slots').children].forEach((node, i) => {
       const slot = player.slots[i] ?? null;
-      const now = slot ? `${slot.kind}${slot.count}` : '';
+      const keys = [0, 1].map((at) => keyFor(`Digit${i + 1}`, 'racing', at)?.replace('Right ', '')).filter((name) => name).join('  ');
+      const now = `${slot ? `${slot.kind}${slot.count}` : ''} ${keys}`;
       if (this.shown[i] === now) return;
       this.shown[i] = now;
       node.classList.toggle('empty', !slot);
       (node as HTMLElement).ariaLabel = slot ? `Use ${ABOUT[slot.kind].name}, ${slot.count} left` : 'Empty';
-      node.replaceChildren(h('b', { className: 'by-mouse', textContent: String(i + 1) }), ...(slot ? [equipmentIcon(slot.kind), h('span', { className: 'dots' }, ...Array.from({ length: slot.count }, () => h('i')))] : []));
+      node.replaceChildren(h('b', { className: 'by-mouse', textContent: keys }), ...(slot ? [equipmentIcon(slot.kind), h('span', { className: 'dots' }, ...Array.from({ length: slot.count }, () => h('i')))] : []));
       if (slot) node.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
     });
     const coming = player.time === null ? missileIn(this.race, player) : null;
