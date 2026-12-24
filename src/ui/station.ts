@@ -20,7 +20,7 @@ import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
 import type { Trip } from '../sim/trips';
 import { buildTrack } from '../sim/race/track';
-import { type RaceDef, raceAt } from '../sim/race/events';
+import { type RaceDef, racesAt } from '../sim/race/events';
 import { raceSheet, trackMap } from './race-screen';
 import { onTouch, withoutKeys } from './touch';
 import { h } from './dom';
@@ -65,12 +65,15 @@ export class Station {
     }, { capture: true });
   }
 
+  /** The race being looked at, where there are several. */
+  private racePicked = '';
+
   open(world: World, place: Place): void {
     this.world = world;
     this.place = place;
     this.talk = null;
     this.news = [];
-    if (this.tab === 'race' && !this.race) this.tab = 'trade';
+    if (this.tab === 'race' && this.races.length === 0) this.tab = 'trade';
     this.root.hidden = false;
     this.draw();
     this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
@@ -84,12 +87,12 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const { race } = this;
-    const sheets = { race: () => (race ? this.raceDay(race) : []), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
+    const { races } = this;
+    const sheets = { race: () => this.raceDay(races), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
-    const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).filter((id) => id !== 'race' || race).map((id) => {
+    const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).filter((id) => id !== 'race' || races.length > 0).map((id) => {
       const waiting = id === 'people' ? topicsAt(this.world, this.place.id).filter((t) => t.kind === 'story').length : 0;
       const tab = this.button(TABS[id], `tab-${id}`, () => {
         this.tab = id;
@@ -98,7 +101,7 @@ export class Station {
         this.draw();
       });
       if (waiting > 0) tab.append(h('span', { className: 'badge', textContent: String(waiting), title: 'Somebody has a story for you' }));
-      if (id === 'race' && !pilot.races[race!.id]) tab.append(h('span', { className: 'badge', textContent: 'New' }));
+      if (id === 'race' && races.some((r) => !pilot.races[r.id])) tab.append(h('span', { className: 'badge', textContent: 'New' }));
       tab.role = 'tab';
       tab.ariaSelected = String(id === this.tab);
       return tab;
@@ -141,15 +144,27 @@ export class Station {
     this.draw();
   }
 
-  /** The race held here, if there is one. */
-  private get race(): RaceDef | null {
-    return raceAt(this.world.def.id, this.place.id);
+  /** The races held here, if there are any. */
+  private get races(): RaceDef[] {
+    return racesAt(this.world.def.id, this.place.id);
   }
 
-  private raceDay(race: RaceDef): Node[] {
+  private raceDay(races: RaceDef[]): Node[] {
+    const race = races.find((r) => r.id === this.racePicked) ?? races[0];
+    if (!race) return [];
+    const { pilot } = this.world;
     const go = this.button('Race', 'race', () => this.events.onRace(race));
     go.className = 'go';
-    return raceSheet(race, this.world.pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing);
+    const picks = h('div', { className: 'picks', role: 'group', ariaLabel: 'Races' }, ...races.map((r) => {
+      const pick = this.button(r.name, `race-${r.id}`, () => {
+        this.racePicked = r.id;
+        this.draw();
+      });
+      pick.ariaPressed = String(r === race);
+      if (!pilot.races[r.id]) pick.append(h('span', { className: 'badge', textContent: 'New' }));
+      return pick;
+    }));
+    return [...(races.length > 1 ? [picks] : []), ...raceSheet(race, pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing, pilot.stockpile)];
   }
 
   private people(): Node[] {

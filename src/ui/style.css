@@ -430,7 +430,26 @@ body.racing #hud > :not(.panel) { display: none !important; }
 #race .keys { position: absolute; bottom: 100%; left: 50%; width: max-content; margin-bottom: 14px; padding: 8px 18px; border-radius: 4px; background: var(--panel); transform: translateX(-50%); transition: opacity 0.6s; opacity: 0; }
 #race.waiting .keys { opacity: 1; }
 #race .pads { font-weight: 600; }
-#race.over > :is(.dials, .pads, #race-message), body.paused #race > :is(.dials, .pads, #race-message) { visibility: hidden; }
+#race-slots { position: absolute; bottom: 22px; left: calc(50% + 226px); display: flex; gap: 8px; }
+#race-slots button { position: relative; display: grid; place-items: center; width: 66px; height: 66px; padding: 0; border: 1px solid rgb(236 231 220 / 0.45); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; }
+#race-slots .empty { opacity: 0.45; }
+#race-slots b { position: absolute; top: 2px; left: 6px; font-size: 0.95rem; font-weight: 600; }
+#race-slots .kit { width: 34px; height: 34px; }
+.kit { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#race-slots .dots { position: absolute; bottom: 5px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
+#race-slots .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+#race-warning { position: absolute; bottom: 26%; left: 50%; padding: 6px 20px; border-radius: 4px; background: #d8203c; color: #fff; font-size: 1.5rem; font-weight: 600; text-shadow: none; transform: translateX(-50%); }
+#race-news { position: absolute; top: 37%; left: 0; right: 0; text-align: center; font-size: 1.7rem; font-weight: 600; opacity: 0; color: #ff9d8a; }
+#race-news.good { color: #9dffbe; }
+#station h4:has(~ .racing-kit) { margin: 22px 0 4px; font-size: 1.15rem; }
+.racing-kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px 28px; margin-top: 14px; padding: 0; list-style: none; }
+.racing-kit li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; }
+.racing-kit .kit { width: 34px; height: 34px; }
+.racing-kit p { margin: 0; color: var(--dim); font-size: 0.95rem; line-height: 1.3; }
+.racing-kit span { color: var(--dim); font-variant-numeric: tabular-nums; }
+#station .picks { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0 4px; }
+#station .picks [aria-pressed='true'] { border-color: var(--amber); color: var(--amber); }
+#race.over > :is(.dials, .pads, #race-slots, #race-message, #race-news, #race-warning), body.paused #race > :is(.dials, .pads, #race-slots, #race-message, #race-news, #race-warning) { visibility: hidden; }
 #race-cover { position: fixed; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; background: #1a1024; }
 #race-cover h2 { font-size: 4rem; font-weight: 600; line-height: 1; }
 #race-cover p { color: var(--dim); font-size: 1.3rem; }
@@ -519,6 +538,12 @@ body.touch #race .speed span { font-size: 0.9rem; }
 body.touch #race .gauge { margin-top: 0; font-size: 0.85rem; gap: 8px; }
 body.touch #race .steer { margin: 9px 40px 4px; }
 body.touch #race-message { font-size: 2.6rem; }
+body.touch #race-news { top: 34%; font-size: 1.25rem; }
+body.touch #race-warning { bottom: 34%; font-size: 1.15rem; }
+/* Under the right thumb, and out of the way of steering. */
+body.touch #race-slots { left: auto; right: var(--edge-r); bottom: var(--edge-b); display: grid; grid-template-columns: 1fr 1fr; pointer-events: auto; }
+body.touch #race-slots button { width: clamp(54px, 16dvh, 72px); height: clamp(54px, 16dvh, 72px); touch-action: none; }
+body.touch #race-slots button:active { background: rgb(236 231 220 / 0.32); }
 body.touch #race-message:is(.light, .go) { font-size: 6.5rem; }
 body.touch #race-results { padding: 14px 20px 16px; }
 body.touch #race-results h2 { font-size: 1.8rem; }

@@ -9,10 +9,12 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, add, approach, approachVec, clamp, fromRotationVector, lerp, lookRotation, mul, normalize, rotate, scale, slerp, standRotation, sub, vec } from '../../sim/math';
+import { type Quat, type Vec3, add, approach, approachVec, clamp, fromRotationVector, length, lerp, lookRotation, mul, normalize, rotate, scale, slerp, standRotation, sub, vec } from '../../sim/math';
 import { COUNTDOWN, type Entrant, LOOK_ROUND, type Race, type RaceEvent } from '../../sim/race/race';
 import { MISS, RACER, isFalling, speedOf } from '../../sim/race/racer';
 import { isSharpScreen } from '../engine';
+import { EQUIPMENT_COLOURS } from './equipment-colours';
+import { EquipmentView } from './equipment-view';
 import { Kit } from './kit';
 import { RacerModel } from './racer-model';
 import { buildAirship, buildScenery } from './scenery';
@@ -48,6 +50,9 @@ interface Drawn {
   trail: Vec3[];
   position: Vec3;
   sideways: Vec3;
+  /** How long the spin it is in was to begin with, in seconds. */
+  spinFrom: number;
+  shield: Mesh | null;
 }
 
 interface Spark {
@@ -56,6 +61,8 @@ interface Spark {
   left: number;
 }
 
+/** The same turn, but never more than half way round, which is as much as one rotation can hold. */
+const turnOf = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 const toVector = (v: Vec3): Vector3 => new Vector3(v.x, v.y, v.z);
 const beforeOf = ({ racer }: Entrant): Before => ({ travelled: racer.travelled, x: racer.x, height: racer.height, nose: racer.nose });
 
@@ -74,6 +81,7 @@ export class RaceView {
   private readonly sparkPlaces = new Float32Array(SPARKS * 4 * 3);
   private readonly sparks: Spark[] = [];
   private readonly airship: Mesh;
+  private readonly equipment: EquipmentView | null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private time = 0;
   private trailIn = 0;
@@ -128,10 +136,11 @@ export class RaceView {
       under.material = shadow;
       return {
         entrant, model: new RacerModel(this.scene, this.paints, shine, entrant.colour, entrant.trim), shadow: under, before: beforeOf(entrant),
-        lean: 0, thrust: 0, trail: [], position: vec(), sideways: vec(1, 0, 0),
+        lean: 0, thrust: 0, trail: [], position: vec(), sideways: vec(1, 0, 0), spinFrom: 1, shield: null,
       };
     });
     [this.trails, this.trailPlaces] = this.buildTrails();
+    this.equipment = race.def.crates ? new EquipmentView(this.scene, this.paints, race) : null;
     this.dust = this.buildDust();
     this.sparkMesh = this.buildSparks();
 
@@ -181,6 +190,21 @@ export class RaceView {
       this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 8 + event.good * 10, true);
       if (event.entrant.isPlayer) this.kick = event.good;
     }
+    if (event.type === 'hit' || event.type === 'blocked') {
+      const d = this.drawn.find((o) => o.entrant === event.entrant)!;
+      if (event.type === 'hit') d.spinFrom = event.entrant.racer.spun;
+      this.throwSparks(d, 14, true);
+      if (event.entrant.isPlayer) this.shake = Math.max(this.shake, event.type === 'hit' && event.with !== 'emp' ? 0.9 : 0.4);
+    }
+    if (event.type === 'blast') {
+      const spot = this.race.track.at(event.at);
+      const at = add(add(spot.position, scale(spot.right, event.x)), scale(spot.up, event.height));
+      this.equipment?.burst(at, event.big ? '#d8ff9a' : '#ffb35c', event.big ? 105 : 9, event.big ? 1.1 : 0.45);
+      if (event.big) this.equipment?.burst(at, '#ffffff', 46, 0.6);
+      const near = 1 - clamp(length(sub(at, this.eye)) / 420, 0, 1);
+      if (event.big) this.shake = Math.max(this.shake, near);
+    }
+    if (event.type === 'used' && event.kind === 'emp') this.equipment?.burst(this.drawn.find((o) => o.entrant === event.entrant)!.position, EQUIPMENT_COLOURS.emp, 150, 0.7);
     if (event.type === 'lost') {
       if (event.into !== 'gap') this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 26, true);
       if (event.entrant.isPlayer) this.shake = event.into === 'gap' ? 0.3 : 1;
@@ -203,6 +227,7 @@ export class RaceView {
     const { race } = this;
     for (const d of this.drawn) this.place(d, blend, seconds);
     this.follow(this.drawn.find((d) => d.entrant === race.player)!, blend, seconds);
+    this.equipment?.update(seconds, 1 / 60, blend);
     this.updateTrails(seconds);
     this.updateSparks(seconds);
     const { track } = race;
@@ -225,6 +250,8 @@ export class RaceView {
     const mix = (key: keyof Before): number => d.before[key] + (racer[key] - d.before[key]) * blend;
     const spot = this.race.track.at(mix('travelled'));
     const bob = this.calm ? 0 : Math.sin(this.time * 2.1 + d.entrant.skill * 90) * 0.12;
+    // Whole turns, that slow down as it gets hold of itself.
+    const spin = racer.spun > 0 ? (clamp(racer.spun / d.spinFrom, 0, 1) ** 2) * Math.PI * 2 * (d.spinFrom > 0.9 ? 2 : 1) : 0;
     const [x, height, nose] = [mix('x'), mix('height') + bob, mix('nose')];
     d.position = add(add(spot.position, scale(spot.right, x)), scale(spot.up, height));
     d.lean = approach(d.lean, -racer.turn * (racer.braking ? 0.78 : 0.52) - racer.nose * 0.3, 0.12, seconds);
@@ -233,7 +260,8 @@ export class RaceView {
     const stand = standRotation(spot.forward, spot.up);
     // Out of control, and over it goes.
     const tumble = isFalling(racer) ? (MISS.costs - racer.lost) * (racer.x > 0 ? -1 : 1) * 2.6 : 0;
-    const q = mul(mul(stand, fromRotationVector(vec(0, nose, 0))), mul(fromRotationVector(vec(pitch + Math.abs(tumble) * 0.4, 0, 0)), fromRotationVector(vec(0, 0, d.lean + tumble))));
+    const q = mul(mul(stand, fromRotationVector(vec(0, turnOf(nose + spin), 0))), mul(fromRotationVector(vec(pitch + Math.abs(tumble) * 0.4, 0, 0)), fromRotationVector(vec(0, 0, d.lean + tumble))));
+    this.dress(d, stand);
     d.model.root.position = toVector(d.position);
     d.model.root.rotationQuaternion!.copyFromFloats(q.x, q.y, q.z, q.w);
     const speed = speedOf(racer) / RACER.top;
@@ -244,6 +272,25 @@ export class RaceView {
     d.shadow.rotationQuaternion!.copyFromFloats(s.x, s.y, s.z, s.w);
     // It shows where the racer would come down, so there is none when that is not on the track.
     d.shadow.scaling.setAll(Math.abs(x) > spot.half ? 0 : clamp(1.1 - height * 0.012, 0.7, 1.1));
+  }
+
+  /** Shows a shield round somebody, or hides them in a cloak. */
+  private dress(d: Drawn, stand: Quat): void {
+    const { equipment } = this;
+    if (!equipment) return;
+    const { shield, cloak, isPlayer } = d.entrant;
+    // It flickers when it is about to give out.
+    const there = (left: number): boolean => left > 1.2 || (left > 0 && Math.sin(this.time * 34) > 0);
+    d.model.hide(there(cloak) ? equipment.bubble(EQUIPMENT_COLOURS.cloak, isPlayer ? 0.8 : 0.14) : null);
+    d.shadow.isVisible = cloak <= 0 || isPlayer;
+    if (there(shield)) {
+      d.shield ??= equipment.ballOf(EQUIPMENT_COLOURS.shield, 0.75);
+      d.shield.rotationQuaternion ??= Quaternion.Identity();
+      d.shield.rotationQuaternion.copyFromFloats(stand.x, stand.y, stand.z, stand.w);
+      d.shield.position = toVector(d.position);
+      d.shield.scaling.set(5, 3, 7.4);
+    }
+    d.shield?.setEnabled(there(shield));
   }
 
   /** Follows close behind the player, a little late, so that turning and speed can be seen as well as felt. */

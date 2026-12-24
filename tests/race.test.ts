@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSystems } from '../src/data/systems';
 import { parseProgress, progressOf } from '../src/sim/pilot';
 import { readSaveFile, writeSaveFile } from '../src/sim/save-file';
-import { RACES, raceAt } from '../src/sim/race/events';
+import { RACES, racesAt } from '../src/sim/race/events';
 import { COUNTDOWN, HANDS_OFF, LOOK_ROUND, type Race, type RaceEvent, createRace, drive, placeOf, prizeFor, resultsOf, settle, standings, stepRace } from '../src/sim/race/race';
 import { Obstacles, createLand } from '../src/sim/race/land';
 import { MISS, RACER, type Steering, createRacer, speedOf, stepRacer } from '../src/sim/race/racer';
@@ -61,7 +61,7 @@ describe('race tracks', () => {
     const ground = surfaceOf(def, def.planets.find((p) => p.id === planet)!);
     expect(ground.id).toBe(surface);
     expect(ground.stations.map((s) => s.id)).toContain(station);
-    expect(raceAt(surface, station)?.rivals).toBe(rivals);
+    expect(racesAt(surface, station).map((r) => r.rivals)).toContain(rivals);
     expect(ground.factions.concat(def.factions).map((f) => f.id)).toContain(honour.faction);
   });
 });
