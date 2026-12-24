@@ -16,8 +16,8 @@ const CLOSING_RATE = 1.5;
 /** The most speed left when it touches. */
 const TOUCH_SPEED = 260;
 
-/** Places a ship can fly into. */
-const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole' || p.kind === 'image';
+/** Places a ship can fly into, or that something else keeps it out of. */
+const isOpen = (p: Place): boolean => p.kind === 'wormhole' || p.kind === 'cloud' || p.kind === 'hole' || p.kind === 'image' || p.kind === 'sight';
 
 interface Mover {
   position: Vec3;

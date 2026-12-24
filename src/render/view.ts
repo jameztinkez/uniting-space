@@ -251,8 +251,8 @@ export class View {
       // By day the light comes from everywhere, and the sun is a point in the sky too far away to reach.
       this.anchor('sun', toVec(world.def.star.position));
       this.sun.diffuse = Color3.FromHexString(this.land.look.sun);
-      ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.55);
-      ambient.groundColor = Color3.FromHexString(this.land.look.low).scale(0.4);
+      ambient.diffuse = Color3.FromHexString(this.land.look.horizon).scale(0.8);
+      ambient.groundColor = Color3.Lerp(Color3.FromHexString(this.land.look.low), Color3.FromHexString(this.land.look.horizon), 0.4).scale(0.55);
     } else if (star.look === 'dead') this.buildEmber(star);
     else if (star.look === 'burst') this.buildBurst(star);
     else {
@@ -332,7 +332,7 @@ export class View {
     this.dockLight.intensity = 0.6;
     this.dockLight.groundColor = new Color3(0.35, 0.35, 0.42);
     this.dockLight.setEnabled(false);
-    this.dust = new Dust(this.scene, 'dust', world.def.theme && !world.ground ? STYLES[world.def.theme].dust : undefined);
+    this.dust = new Dust(this.scene, 'dust', world.ground?.def.kind === 'ice' ? [1, 1, 1] : world.ground?.def.kind === 'lava' ? [1, 0.55, 0.2] : world.def.theme ? STYLES[world.def.theme].dust : undefined);
     this.flecks = new Dust(this.scene, 'flecks', [0.75, 0.95, 1]);
     this.embers = new Dust(this.scene, 'embers', [1, 0.72, 0.34]);
     this.combat = new CombatView(this.scene, world);
@@ -441,7 +441,7 @@ export class View {
       surface.time = this.time;
       surface.lamp.way = lampWay;
     }
-    this.land?.draw(position, this.camera.position, this.time);
+    this.land?.draw(position, this.camera.position, this.time, new Set(world.places.filter((p) => p.charted).map((p) => p.id)));
     this.clouds.update(relative, this.camera.position, position, this.time, this.anchors[0]!.position);
     this.seaLife.draw(frame, world.time - (1 - frame.blend) / 60, seconds);
     for (const { material, bubble, place } of this.wormholes) {

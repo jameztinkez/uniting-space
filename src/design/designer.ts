@@ -10,7 +10,7 @@ import { LISTS, type ListName, type Path, type Pick, type PlanetFile, type Probl
 import { foldAll, renderField } from './fields';
 import { formFor, isListName, stepOf } from './form';
 import { type Design, forgetDesign, keepDesign, loadDesigns, newKey } from './store';
-import { paintGround } from './ground-picture';
+import { paintLand } from '../render/land-picture';
 import { planetUnready, unready } from './submit';
 
 const SHIPPED = new Set(FILES.map((f) => f.system.id));
@@ -434,7 +434,14 @@ export class Designer {
     };
     const lists = listsIn(ground).filter((l) => l !== 'raiders');
     const holder = (ground === null ? draft : draft.planets.find((p) => p.id === ground)!.land!) as unknown as Record<string, { id: string }[]>;
-    const places = [...world.places].filter((p) => p.kind !== 'star' || p.id === world.def.star.id).sort((a, b) => b.radius - a.radius);
+    // The sights of a planet come with it, so they are only there to be built around.
+    const sights = world.places.filter((p) => p.kind === 'sight').flatMap((p) => {
+      const [x, y] = onChart(view, p.position);
+      const { nodes, clear } = drawPlace(world, p, view);
+      labels.push({ text: p.name, x, y, clear, className: 'faint', must: false });
+      return nodes;
+    });
+    const places = [...world.places].filter((p) => p.kind !== 'sight' && (p.kind !== 'star' || p.id === world.def.star.id)).sort((a, b) => b.radius - a.radius);
     const shapes = places.map((p) => {
       const list = p.id === draft.star.id ? 'star' as const : lists.find((l) => holder[l]?.some((x) => x.id === p.id))!;
       const [x, y] = onChart(view, p.position);
@@ -452,12 +459,12 @@ export class Designer {
     const turn = (Math.atan2(facing.x - world.def.spawn.position[0], facing.z - world.def.spawn.position[2]) * 180) / Math.PI;
     const start = spot({ ground: null, list: 'spawn', id: ground === null ? 'spawn' : '' }, sx, sy, 10, ground === null ? 'Pilots start' : 'Pilots come down here', [s('path', { d: 'M0-11 8 9 0 4-8 9Z', class: 'ship', transform: `translate(${sx} ${sy}) rotate(${turn})` })]);
     this.chart.replaceChildren(
-      nightShade(), ...(world.def.ground ? [this.groundPicture(world)] : []), ...this.routes(world), ...drawOrbits(world, world.places, view), ...shapes, ...ships, start, ...this.handles(),
+      nightShade(), ...(world.def.ground ? [this.groundPicture(world)] : []), ...this.routes(world), ...drawOrbits(world, world.places, view), ...sights as SVGElement[], ...shapes, ...ships, start, ...this.handles(),
       ...putLabels(labels.sort((a, b) => Number(b.must) - Number(a.must)), view), scaleBar(view));
   }
 
   private groundPicture(world: World): SVGElement {
-    const { url, reach } = paintGround(world);
+    const { url, reach } = paintLand(world);
     const [x, y] = this.at(-reach, reach);
     const size = reach * 2 * this.view.scale;
     return s('image', { href: url, x, y, width: size, height: size, preserveAspectRatio: 'none' });

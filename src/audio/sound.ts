@@ -155,6 +155,8 @@ export class Sound {
         return;
       case 'charted':
         return this.play('charted', 0.15);
+      case 'sight':
+        return this.play(event.seen === event.total && event.credits > 0 ? 'discovery' : 'charted', 0.15);
       case 'weapons-locked':
       case 'no-torpedoes':
         return this.play('refused');

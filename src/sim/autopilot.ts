@@ -47,6 +47,8 @@ const stopDistance = (p: Place): number => {
     case 'station': return p.radius + 350;
     case 'wormhole': return p.radius + 400;
     case 'field': return p.radius + 700;
+    // Far enough back to see the whole of it.
+    case 'sight': return p.radius + 420;
     // A point outside a door, rather than the sphere itself.
     case 'sphere': return p.radius + 250;
     // Well inside, where it hides you and a scan can search it.

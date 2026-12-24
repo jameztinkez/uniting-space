@@ -1,3 +1,4 @@
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -62,6 +63,12 @@ uniform vec3 shallow;
 uniform float peakAt;
 uniform float time;
 uniform float haze;
+// How high the ship is, and how far up the thick air goes.
+uniform float up;
+uniform float thick;
+// Where the middle of the land is from the ship, and how far off the weather starts.
+uniform vec2 middle;
+uniform float edge;
 // 0 for water, 1 for ice, 2 for molten rock and 3 for a sea of cloud.
 uniform float sea;
 // Where the ship is, wrapped round every 204.8 km so that small steps are not lost.
@@ -143,9 +150,122 @@ void main() {
     vec3 fill = mix(horizon * 0.22, zenith * 0.42 + 0.07, 0.5 + 0.5 * n.y);
     c = c * (sunColour * light * 1.12 + fill);
   }
+  // Lamps and lit windows shine by themselves.
+  glow += max(vTint.rgb - 1.15, 0.0) * step(0.5, vTint.a) * 0.55;
   c += sunColour * shine + glow;
-  float fog = 1.0 - exp(-pow(range * haze, 1.6));
+  // Air lies thickest in the valleys, so hilltops stand clear of it, and far ridges fade one behind the other.
+  float from = max(up + eye.y, 0.0) / thick;
+  float to = max(up + vWorld.y, 0.0) / thick;
+  float layer = abs(from - to) < 0.004 ? exp(-from) : (exp(-to) - exp(-from)) / (from - to);
+  float fog = 1.0 - exp(-pow(range * haze * layer, 1.35));
+  // Beyond the edge there is nothing but weather.
+  fog = max(fog, smoothstep(edge, edge + 3400.0, length(vWorld.xz - middle)));
   gl_FragColor = vec4(mix(c, skyColour(vec3(ray.x, max(ray.y, 0.0) * 0.4, ray.z)), fog), 1.0);
+  #include<logDepthFragment>
+}`;
+
+// The wall of weather all the way round the land. It boils slowly, and has lightning in it now and then.
+const WALL = `
+precision highp float;
+varying vec3 vWorld;
+varying vec2 vUV;
+uniform vec3 eye;
+uniform vec3 storm;
+uniform float time;
+uniform float haze;
+uniform float up;
+uniform float thick;
+uniform float flash;
+uniform float within;
+uniform sampler2D noiseMap;
+#include<logDepthDeclaration>
+${NOISE}${SKY}
+void main() {
+  vec3 toWall = vWorld - eye;
+  float range = length(toWall);
+  vec3 ray = toWall / range;
+  float around = vUV.x * 6.2831853;
+  vec3 p = vec3(cos(around) * 9.0, vUV.y * 3.4 - time * 0.012, sin(around) * 9.0);
+  float big = noise(p + vec3(time * 0.01, 0.0, 0.0));
+  float puffs = noise(p * 2.7 + 5.0) * 0.55 + noise(p * 6.1 + time * 0.03) * 0.3 + noise(p * 13.0) * 0.15;
+  float body = big * 0.55 + puffs * 0.45;
+  // Its top is ragged.
+  float cover = smoothstep(0.0, 0.16, body * 1.25 - vUV.y * 0.98);
+  float lit = clamp(0.5 + (puffs - noise(p * 2.7 + 5.0 + vec3(sunDirection.x, 0.5, sunDirection.z) * 0.5) * 0.55 - 0.2) * 1.5, 0.0, 1.0);
+  vec3 c = mix(storm * 0.55, mix(storm, horizon, 0.55) + sunColour * 0.12, lit * (0.45 + 0.55 * vUV.y));
+  c += vec3(0.75, 0.8, 1.0) * flash * smoothstep(0.86, 1.0, noise(vec3(around * 2.0, floor(time * 0.7), 1.0))) * (0.3 + puffs);
+  float from = max(up + eye.y, 0.0) / thick;
+  float to = max(up + vWorld.y, 0.0) / thick;
+  float layer = abs(from - to) < 0.004 ? exp(-from) : (exp(-to) - exp(-from)) / (from - to);
+  float fog = 1.0 - exp(-pow(range * haze * layer, 1.35));
+  gl_FragColor = vec4(mix(c, skyColour(vec3(ray.x, max(ray.y, 0.0) * 0.4, ray.z)), fog * 0.82), cover * (1.0 - within));
+  #include<logDepthFragment>
+}`;
+
+// A shaft of light over anything nobody has been to see yet.
+const SHAFT_VERTEX = `
+precision highp float;
+attribute vec3 position;
+uniform mat4 world;
+uniform mat4 viewProjection;
+uniform vec3 eye;
+varying vec2 vPlace;
+#include<logDepthDeclaration>
+void main() {
+  // It always turns its flat side to whoever is looking.
+  vec3 foot = (world * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec2 way = normalize(foot.xz - eye.xz + 0.001);
+  vPlace = position.xy;
+  gl_Position = viewProjection * vec4(foot + vec3(way.y * position.x * 46.0, position.y * 2600.0, -way.x * position.x * 46.0), 1.0);
+  #include<logDepthVertex>
+}`;
+const SHAFT = `
+precision highp float;
+varying vec2 vPlace;
+uniform vec3 colour;
+uniform float time;
+uniform float show;
+#include<logDepthDeclaration>
+void main() {
+  float across = 1.0 - abs(vPlace.x);
+  float core = pow(across, 6.0) * 0.9 + pow(across, 2.0) * 0.28;
+  gl_FragColor = vec4(colour * core * pow(1.0 - vPlace.y, 1.6) * (0.88 + 0.12 * sin(time * 1.4 - vPlace.y * 9.0)) * show, 1.0);
+  #include<logDepthFragment>
+}`;
+
+// Birds, flapping and gliding, each a pair of triangles.
+const BIRD_VERTEX = `
+precision highp float;
+attribute vec3 position;
+// Which bird, and how far out along the wing.
+attribute vec2 uv;
+uniform mat4 viewProjection;
+uniform vec3 flock;
+uniform float time;
+uniform float wide;
+varying float vWing;
+#include<logDepthDeclaration>
+void main() {
+  float bird = uv.x;
+  float turn = time * (0.1 + 0.03 * fract(bird * 0.37)) + bird * 0.21;
+  float r = 130.0 + 90.0 * fract(bird * 0.618);
+  vec3 at = flock + vec3(cos(turn) * r, sin(bird * 2.1 + time * 0.3) * 26.0, sin(turn) * r);
+  vec2 way = vec2(-sin(turn), cos(turn));
+  float beat = sin(time * 7.0 + bird * 1.9) * smoothstep(-0.4, 0.3, sin(time * 0.6 + bird));
+  vec3 p = vec3(position.x * way.y + position.z * way.x, uv.y * beat * 3.4 + uv.y * 0.6, -position.x * way.x + position.z * way.y) * wide;
+  vWing = uv.y;
+  gl_Position = viewProjection * vec4(at + p, 1.0);
+  #include<logDepthVertex>
+}`;
+const BIRD = `
+precision highp float;
+varying float vWing;
+uniform vec3 colour;
+uniform vec3 air;
+uniform float far;
+#include<logDepthDeclaration>
+void main() {
+  gl_FragColor = vec4(mix(colour * (0.8 + 0.3 * vWing), air, far), 1.0);
   #include<logDepthFragment>
 }`;
 
@@ -244,6 +364,11 @@ void main() {
 Effect.ShadersStore['landVertexShader'] = LAND_VERTEX;
 Effect.ShadersStore['landFragmentShader'] = LAND;
 Effect.ShadersStore['domeFragmentShader'] = DOME;
+Effect.ShadersStore['wallFragmentShader'] = WALL;
+Effect.ShadersStore['shaftVertexShader'] = SHAFT_VERTEX;
+Effect.ShadersStore['shaftFragmentShader'] = SHAFT;
+Effect.ShadersStore['birdVertexShader'] = BIRD_VERTEX;
+Effect.ShadersStore['birdFragmentShader'] = BIRD;
 Effect.ShadersStore['entryFragmentShader'] = ENTRY;
 
 const SKY_UNIFORMS = ['zenith', 'horizon', 'sunColour', 'sunDirection'];
@@ -251,7 +376,7 @@ const SKY_UNIFORMS = ['zenith', 'horizon', 'sunColour', 'sunDirection'];
 export const landMaterial = (scene: Scene, noise: BaseTexture): ShaderMaterial => {
   const material = new ShaderMaterial('land', scene, { vertex: 'land', fragment: 'land' }, {
     attributes: ['position', 'normal', 'color', 'uv'],
-    uniforms: ['world', 'worldViewProjection', 'eye', 'shore', 'low', 'high', 'cliff', 'peak', 'deep', 'shallow', 'peakAt', 'time', 'haze', 'sea', 'shift', ...SKY_UNIFORMS],
+    uniforms: ['world', 'worldViewProjection', 'eye', 'shore', 'low', 'high', 'cliff', 'peak', 'deep', 'shallow', 'peakAt', 'time', 'haze', 'up', 'thick', 'middle', 'edge', 'sea', 'shift', ...SKY_UNIFORMS],
     samplers: ['noiseMap'],
   });
   material.setTexture('noiseMap', noise);
@@ -269,6 +394,39 @@ export const domeMaterial = (scene: Scene, noise: BaseTexture): ShaderMaterial =
   material.setTexture('noiseMap', noise);
   material.backFaceCulling = false;
   material.disableDepthWrite = true;
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const wallMaterial = (scene: Scene, noise: BaseTexture): ShaderMaterial => {
+  const material = new ShaderMaterial('wall', scene, { vertex: 'space', fragment: 'wall' }, {
+    attributes: ['position', 'uv'],
+    uniforms: ['world', 'worldViewProjection', 'eye', 'storm', 'time', 'haze', 'up', 'thick', 'flash', 'within', ...SKY_UNIFORMS],
+    samplers: ['noiseMap'],
+    needAlphaBlending: true,
+  });
+  material.setTexture('noiseMap', noise);
+  material.backFaceCulling = false;
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const shaftMaterial = (scene: Scene): ShaderMaterial => {
+  const material = new ShaderMaterial('shaft', scene, { vertex: 'shaft', fragment: 'shaft' }, {
+    attributes: ['position'], uniforms: ['world', 'viewProjection', 'eye', 'colour', 'time', 'show'], needAlphaBlending: true,
+  });
+  material.alphaMode = Constants.ALPHA_ADD;
+  material.backFaceCulling = false;
+  material.disableDepthWrite = true;
+  material.useLogarithmicDepth = true;
+  return material;
+};
+
+export const birdMaterial = (scene: Scene): ShaderMaterial => {
+  const material = new ShaderMaterial('birds', scene, { vertex: 'bird', fragment: 'bird' }, {
+    attributes: ['position', 'uv'], uniforms: ['viewProjection', 'flock', 'time', 'wide', 'colour', 'air', 'far'],
+  });
+  material.backFaceCulling = false;
   material.useLogarithmicDepth = true;
   return material;
 };
