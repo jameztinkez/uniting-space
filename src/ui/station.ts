@@ -19,12 +19,15 @@ import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
 import type { Trip } from '../sim/trips';
+import { buildTrack } from '../sim/race/track';
+import { type RaceDef, raceAt } from '../sim/race/events';
+import { raceSheet, trackMap } from './race-screen';
 import { onTouch, withoutKeys } from './touch';
 import { h } from './dom';
 import { Inventory } from './inventory';
 
-type Tab = 'trade' | 'people' | 'inventory' | 'ship' | 'equipment' | 'escort' | 'factions';
-const TABS: Record<Tab, string> = { trade: 'Trade', people: 'People', inventory: 'Inventory', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
+type Tab = 'race' | 'trade' | 'people' | 'inventory' | 'ship' | 'equipment' | 'escort' | 'factions';
+const TABS: Record<Tab, string> = { race: 'Race', trade: 'Trade', people: 'People', inventory: 'Inventory', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -34,6 +37,7 @@ export interface StationEvents {
   onLeave(): void;
   onTrip(trip: Trip): void;
   tripProblem(trip: Trip): string | null;
+  onRace(race: RaceDef): void;
 }
 
 /** The screen shown while docked: trading on one side, the ship itself in view on the other. */
@@ -66,6 +70,7 @@ export class Station {
     this.place = place;
     this.talk = null;
     this.news = [];
+    if (this.tab === 'race' && !this.race) this.tab = 'trade';
     this.root.hidden = false;
     this.draw();
     this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
@@ -79,11 +84,12 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const sheets = { trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
+    const { race } = this;
+    const sheets = { race: () => (race ? this.raceDay(race) : []), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
-    const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).map((id) => {
+    const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).filter((id) => id !== 'race' || race).map((id) => {
       const waiting = id === 'people' ? topicsAt(this.world, this.place.id).filter((t) => t.kind === 'story').length : 0;
       const tab = this.button(TABS[id], `tab-${id}`, () => {
         this.tab = id;
@@ -92,6 +98,7 @@ export class Station {
         this.draw();
       });
       if (waiting > 0) tab.append(h('span', { className: 'badge', textContent: String(waiting), title: 'Somebody has a story for you' }));
+      if (id === 'race' && !pilot.races[race!.id]) tab.append(h('span', { className: 'badge', textContent: 'New' }));
       tab.role = 'tab';
       tab.ariaSelected = String(id === this.tab);
       return tab;
@@ -132,6 +139,17 @@ export class Station {
     if (!done) return;
     this.events.onChange(kind);
     this.draw();
+  }
+
+  /** The race held here, if there is one. */
+  private get race(): RaceDef | null {
+    return raceAt(this.world.def.id, this.place.id);
+  }
+
+  private raceDay(race: RaceDef): Node[] {
+    const go = this.button('Race', 'race', () => this.events.onRace(race));
+    go.className = 'go';
+    return raceSheet(race, this.world.pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing);
   }
 
   private people(): Node[] {

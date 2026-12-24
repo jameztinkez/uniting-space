@@ -9,6 +9,9 @@ import type { SystemPainting } from './render/painting';
 import { type Passage, Tunnel } from './render/tunnel';
 import { airOf } from './render/ground';
 import { View } from './render/view';
+import { RaceDay } from './race-day';
+import type { RaceDef } from './sim/race/events';
+import { settle } from './sim/race/race';
 import { leadPoint, lockOn } from './sim/combat';
 import { type Vec3, angleBetween, distance, normalize, sub } from './sim/math';
 import { undock } from './sim/docking';
@@ -20,7 +23,7 @@ import { type Trip, leadsOn, nextLeg, startTrip, tripProblem } from './sim/trips
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { MapScreen, type MapTab } from './ui/map';
-import { Input } from './ui/input';
+import { type Command, Input } from './ui/input';
 import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { InventoryScreen } from './ui/inventory';
@@ -54,6 +57,9 @@ const THUMB_AIM = 0.11;
 /** Narrower than this, upright, there is no room for the controls. */
 const NARROW = 600;
 
+/** What a command key may still do during a race. */
+const RACE_COMMANDS: ReadonlySet<Command> = new Set<Command>(['mute', 'full-screen', 'pause', 'settings']);
+
 interface Journey {
   /** Moves the ship to the other end. */
   arrive: () => World;
@@ -86,6 +92,9 @@ export class Game {
   private wiped = false;
   private saveIn = SAVE_EVERY;
   private journey: Journey | null = null;
+  private race: RaceDay | null = null;
+  /** How many races have started, so that no two are the same. */
+  private races = 0;
   private pending = 0;
   private started = false;
   /** Place to hand the autopilot at the next step, if the pilot asked. */
@@ -125,6 +134,9 @@ export class Game {
     const toggleMute = bindSoundControls(this.sound);
     const toggleFullScreen = bindFullScreen(() => this.hud.explainFullScreen());
     this.input = new Input(canvas, (command) => {
+      // The controls of a race are on the pause screen.
+      if (this.race && command === 'help') return this.pause();
+      if (this.race && !RACE_COMMANDS.has(command)) return;
       if (command === 'next-target') this.hud.nextTarget();
       else if (command === 'story') this.hud.targetStory();
       else if (command === 'mute') toggleMute();
@@ -150,6 +162,10 @@ export class Game {
     this.pauseScreen.onMenu = (choice) => {
       if (choice === 'settings') return this.hud.toggleSettings();
       if (choice === 'help') return this.hud.toggleHelp();
+      if (choice === 'race-leave' || choice === 'race-again') {
+        this.pauseScreen.close();
+        return choice === 'race-leave' ? this.leaveRace() : this.startRace(this.race!.def, true);
+      }
       this.unpause();
       if (choice === 'story') this.hud.targetStory();
       else this.openInventory();
@@ -177,6 +193,7 @@ export class Game {
         this.beginTrip(trip);
       },
       tripProblem: (trip) => tripProblem(this.universe, trip),
+      onRace: (race) => this.startRace(race),
     });
     this.inventory = new InventoryScreen({
       onFit: () => {},
@@ -242,7 +259,8 @@ export class Game {
     this.waited = 0;
     this.wiped = false;
     this.queue.add(() => {
-      if (this.journey) this.travel(this.journey, passed);
+      if (this.race) this.runRace(this.race, passed);
+      else if (this.journey) this.travel(this.journey, passed);
       else this.fly(passed);
     });
   }
@@ -250,7 +268,8 @@ export class Game {
   /** Paints the same moment again. */
   private redraw(): void {
     this.wiped = false;
-    if (this.journey) this.tunnel.render(Math.min(1, this.journey.elapsed / TUNNEL_SECONDS), 0);
+    if (this.race) this.race.redraw();
+    else if (this.journey) this.tunnel.render(Math.min(1, this.journey.elapsed / TUNNEL_SECONDS), 0);
     else this.view.render(new Frame(this.world, this.pending / STEP), 0, this.input.look);
   }
 
@@ -392,6 +411,55 @@ export class Game {
     this.save();
   }
 
+  /** Takes the pilot from an outpost to a race. Their own ship stays docked. */
+  private startRace(def: RaceDef, brief = false): void {
+    this.race?.dispose();
+    this.station.close();
+    // Only its panels can show during a race.
+    this.hud.closePanels();
+    this.hud.setAside(false);
+    this.input.racing = true;
+    this.input.lookAround(false);
+    this.sound.hush();
+    this.races += 1;
+    this.race = new RaceDay(this.engine, def, this.input, this.sound, {
+      onFinish: (race) => {
+        const winnings = settle(race, this.world, []);
+        this.save();
+        return winnings;
+      },
+      onResults: () => {
+        this.input.pause();
+        document.body.classList.remove('steering');
+      },
+      onAgain: () => this.startRace(def, true),
+      onLeave: () => this.leaveRace(),
+    }, Math.floor(performance.now()) + this.races, brief);
+    this.pace.forgive();
+    this.resume();
+    this.input.centre();
+  }
+
+  private runRace(race: RaceDay, seconds: number): void {
+    this.pace.unnoticed = unnoticed(SHARPNESS);
+    if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
+    document.body.classList.toggle('steering', this.input.enabled && this.input.mouseFlight);
+    race.frame(seconds);
+  }
+
+  private leaveRace(): void {
+    this.race?.dispose();
+    this.race = null;
+    this.input.racing = false;
+    this.input.pause();
+    document.body.classList.remove('steering');
+    this.sound.hush();
+    this.pace.forgive();
+    this.pending = 0;
+    flash(500);
+    if (this.world.docked) this.enterStation(this.world.docked);
+  }
+
   /** Hands the controls back after another screen. Anything pressed there should not take effect now. */
   private resume(): void {
     this.input.enabled = true;
@@ -435,7 +503,7 @@ export class Game {
   /** Picks whatever the pilot tapped. A second tap on a place flies there. */
   private tap(x: number, y: number): void {
     const { world, hud } = this;
-    if (this.journey || world.relaunchIn > 0) return;
+    if (this.race || this.journey || world.relaunchIn > 0) return;
     const found = pickAt(world, this.view.aimPoint(x, y, 1000));
     if (!found) return;
     if ('enemy' in found) lockOn(world, found.enemy);

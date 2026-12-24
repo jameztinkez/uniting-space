@@ -1,0 +1,146 @@
+import { approach, clamp } from '../math';
+import { PAD, type Spot, type Track } from './track';
+
+/** How racers handle. Speeds are in metres per second. */
+export const RACER = {
+  top: 235, boostTop: 305, padTop: 290,
+  /** How hard it pulls away from standing still. */
+  pull: 92,
+  /** Turning, in radians a second, and how much sharper with the air brake on. */
+  turn: 0.92, brakeTurn: 0.78,
+  brakeDrag: 62,
+  /** Seconds for a slide to die away: gripping, with the air brake on, and off the ground. */
+  grip: 0.13, slide: 0.42, float: 0.7,
+  /** How high it hovers, and how far up the track still holds on to it. */
+  hover: 1.7, reach: 5.5,
+  gravity: 62,
+  /** The most the track can hold a racer down over a crest. */
+  hold: 105,
+  /** Half as wide as a racer, for walls and for other racers, and its length. */
+  half: 3, length: 9,
+} as const;
+
+/** Shares of a full tank: what boosting uses in a second, what comes back in a second, and what a pad gives. */
+export const TANK = { use: 0.42, refill: 0.045, pad: 0.14 } as const;
+
+export interface Steering {
+  /** -1 to 1, right above zero. */
+  turn: number;
+  boost: boolean;
+  brake: boolean;
+}
+
+export const HANDS_OFF: Steering = { turn: 0, boost: false, brake: false };
+
+/** One craft in a race. Where it is, is measured along the track, to the right of its middle and up from it. */
+export interface Racer {
+  travelled: number;
+  x: number;
+  height: number;
+  climb: number;
+  /** Which way its nose points: radians to the right of the way the track goes. */
+  nose: number;
+  /** How fast it goes along the track, and to the right across it. */
+  along: number;
+  across: number;
+  /** How far the controls have moved, which takes a moment. */
+  turn: number;
+  tank: number;
+  boosting: boolean;
+  braking: boolean;
+  /** Seconds left of the push from a pad. */
+  pushed: number;
+  /** Set when it touches a wall, and dies away. */
+  scrape: number;
+  side: -1 | 0 | 1;
+}
+
+export type RacerEvent = { type: 'pad' } | { type: 'wall'; hard: number } | { type: 'landed'; hard: number } | { type: 'empty' };
+
+export const createRacer = (travelled: number, x: number): Racer => ({
+  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, pushed: 0, scrape: 0, side: 0,
+});
+
+export const speedOf = ({ along, across }: Racer): number => Math.hypot(along, across);
+
+/** `best` makes a racer faster or slower than the others. */
+export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Steering, dt: number, best = 1): RacerEvent[] => {
+  const events: RacerEvent[] = [];
+  const r = racer;
+  const flying = r.height > RACER.reach;
+  const before = r.travelled;
+
+  r.turn = approach(r.turn, clamp(steering.turn, -1, 1), 0.075, dt);
+  r.braking = steering.brake;
+  const wasBoosting = r.boosting;
+  r.boosting = steering.boost && r.tank > (r.boosting ? 0 : 0.06);
+  r.tank = clamp(r.tank + (r.boosting ? -TANK.use : TANK.refill) * dt, 0, 1);
+  if (wasBoosting && steering.boost && r.tank === 0) events.push({ type: 'empty' });
+  r.pushed = Math.max(0, r.pushed - dt);
+  r.scrape = Math.max(0, r.scrape - dt * 2.5);
+
+  // How far round the bend this step goes. The inside of a bend is shorter.
+  const pace = r.along / Math.max(0.3, 1 - spot.bend * r.x);
+  const round = spot.bend * pace * dt;
+  const speed = speedOf(r);
+  const bite = 0.6 + 0.4 * clamp(speed / RACER.top, 0, 1);
+  r.nose += r.turn * (RACER.turn + (r.braking ? RACER.brakeTurn : 0)) * bite * (flying ? 0.4 : 1) * dt - round;
+  [r.along, r.across] = [r.along + round * r.across, r.across - round * r.along];
+
+  // Split into how fast it goes the way it points, and how fast it slides sideways.
+  const [c, s] = [Math.cos(r.nose), Math.sin(r.nose)];
+  let ahead = r.along * c + r.across * s;
+  let slide = -r.along * s + r.across * c;
+  const was = Math.hypot(ahead, slide);
+  slide *= Math.exp(-dt / (flying ? RACER.float : r.braking ? RACER.slide : RACER.grip));
+  // Most of the speed lost from sliding goes into going forwards, or bends would feel like mud.
+  ahead += (Math.sqrt(Math.max(0, was * was - slide * slide)) - Math.abs(ahead)) * 0.93;
+
+  const top = (r.pushed > 0 ? Math.max(RACER.padTop, r.boosting ? RACER.boostTop : 0) : r.boosting ? RACER.boostTop : RACER.top) * best;
+  const pull = RACER.pull * (r.boosting || r.pushed > 0 ? 1.9 : 1) * (flying ? 0.5 : 1);
+  ahead += (ahead < top ? pull * (1 - (Math.max(0, ahead) / top) ** 2.4) : -(ahead - top) * 0.85) * dt;
+  if (r.braking) ahead -= Math.min(RACER.brakeDrag, Math.max(0, ahead - 55)) * (0.55 + 0.45 * (1 - Math.abs(r.turn))) * dt;
+  [r.along, r.across] = [Math.max(0, ahead * c - slide * s), ahead * s + slide * c];
+
+  // Up and down: a cushion of air below, and a pull that keeps hold until a crest is taken too fast.
+  const rise = -spot.dip * pace * pace;
+  if (r.height < RACER.reach) {
+    const held = Math.max(-RACER.hold, 130 * (RACER.hover - r.height) - 15 * r.climb);
+    r.climb += (held + rise) * dt;
+  } else r.climb += (rise - RACER.gravity) * dt;
+  r.height += r.climb * dt;
+  if (flying && r.height <= RACER.reach) events.push({ type: 'landed', hard: -r.climb });
+  if (r.height < 0.5) {
+    r.height = 0.5;
+    r.climb = Math.max(0, r.climb);
+  }
+
+  r.travelled += (r.along / Math.max(0.3, 1 - spot.bend * r.x)) * dt;
+  r.x += r.across * dt;
+  const edge = spot.half - RACER.half;
+  if (Math.abs(r.x) > edge) {
+    const side = Math.sign(r.x) as -1 | 1;
+    r.x = side * edge;
+    const into = r.across * side;
+    if (into > 0) {
+      if (into > 14) events.push({ type: 'wall', hard: into });
+      r.along *= 1 - clamp(into / 420, 0, 0.3);
+      r.across = into > 14 ? -r.across * 0.3 : 0;
+      // The wall turns the nose back along it.
+      if (r.nose * side > 0) r.nose *= Math.exp(-dt / 0.05) * (into > 14 ? 0.35 : 1);
+      r.along -= Math.min(r.along, 70 * dt);
+      r.scrape = 1;
+      r.side = side;
+    }
+  }
+
+  for (const pad of track.pads) {
+    const at = (((pad.at - before) % track.length) + track.length) % track.length;
+    if (at > r.travelled - before || Math.abs(r.x - pad.x) > PAD.half + 1 || r.height > 5) continue;
+    r.pushed = 0.9;
+    r.along += 26;
+    r.tank = Math.min(1, r.tank + TANK.pad);
+    events.push({ type: 'pad' });
+  }
+  return events;
+};

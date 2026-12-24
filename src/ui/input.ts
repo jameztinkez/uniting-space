@@ -42,6 +42,8 @@ export class Input {
   enabled = false;
   /** True while the pilot is using a touch screen, until they pick up a mouse or keyboard again. */
   touch = false;
+  /** True during a race, where Space is the air brake. */
+  racing = false;
   readonly tilt = new Tilt();
   /** Called when the pilot taps something in the view. */
   onTap: (x: number, y: number) => void = () => {};
@@ -170,6 +172,7 @@ export class Input {
   /** Presses a key, or a button on the glass that stands for one. False if it means nothing here. */
   keyDown(code: string, repeat = false): boolean {
     if (!this.enabled) return false;
+    if (this.racing && code === 'Space') return this.keyDown('KeyX', repeat);
     const flying = HELD.has(code) && !HANDS_OFF.has(code);
     if (!repeat && (flying || code === 'KeyZ' || code === 'KeyC')) this.manual = true;
     // The slider would otherwise still be braking.
@@ -208,7 +211,7 @@ export class Input {
   }
 
   keyUp(code: string): void {
-    this.held.delete(code);
+    this.held.delete(this.racing && code === 'Space' ? 'KeyX' : code);
   }
 
   isDown(code: string): boolean {

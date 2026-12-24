@@ -196,6 +196,22 @@ export const EFFECTS = {
     rush(kit, at, 'lowpass', 1400, 120, { attack: 0.02, hold: 0.1, decay: 0.8, peak: 1 });
     tone(kit, at, 'sine', 95, 34, { after: 0.55, attack: 0.03, decay: 0.8, peak: 0.8 });
   },
+  raceLight: (kit, at) => {
+    tone(kit, at, 'square', 392, 392, { attack: 0.005, hold: 0.16, decay: 0.22, peak: 0.16 }, 1500);
+    tone(kit, at, 'sine', 98, 70, { decay: 0.4, peak: 0.5 });
+  },
+  raceGo: (kit, at) => {
+    tone(kit, at, 'square', 784, 784, { attack: 0.005, hold: 0.42, decay: 0.5, peak: 0.17 }, 2600);
+    tone(kit, at, 'sine', 120, 42, { hold: 0.1, decay: 0.8, peak: 0.8 });
+    rush(kit, at, 'bandpass', 300, 2400, { attack: 0.08, hold: 0.2, decay: 0.9, peak: 0.5 });
+  },
+  cheer: (kit, at) => {
+    // Many people at once is mostly noise, in the places where voices are.
+    for (const [i, [from, to]] of [[620, 1050], [1150, 1500], [2300, 1900]].entries()) {
+      rush(kit, at, 'bandpass', from!, to!, { after: i * 0.07, attack: 0.35, hold: 0.7, decay: 1.9, peak: 0.2 - i * 0.05 }, 1.6);
+    }
+    for (const [i, pitch] of [520, 690, 610, 840].entries()) tone(kit, at, 'sawtooth', pitch * 0.8, pitch, { after: 0.12 + i * 0.17, attack: 0.12, hold: 0.25, decay: 0.7, peak: 0.018 }, 1500);
+  },
   splash: (kit, at) => {
     rush(kit, at, 'lowpass', 5200, 300, { attack: 0.01, hold: 0.12, decay: 1.1, peak: 0.8 });
     rush(kit, at, 'bandpass', 1800, 500, { after: 0.18, attack: 0.05, decay: 0.9, peak: 0.35 });
