@@ -29,7 +29,8 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - Racer skins, won from missions and races, in the way that ship designs are
   - Weapons and shields in some races, above all the chases. Agreed with James, 24 December 2026:
     - Equipment to collect on the track, used with the number keys. On phones it will need buttons
-    - Six kinds: shield, mine, rockets, homing missile, timed nuke, and timed invisibility cloak
+    - Seven kinds: shield, mine, rockets, homing missile, timed nuke, timed invisibility cloak, and an EMP that cuts engines for 1 second
+    - Four slots to carry them in during a race. Each holds one kind: up to 3 of it, or 1 nuke. With all four in use you can't pick up another kind, until you have used up everything in a slot
     - Everybody starts a race with none, so that it is fair. Whatever you finish with goes into your stockpile
     - The stockpile is for the chases. It holds 3 of each kind, but only 1 nuke
   - Still to decide: whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
