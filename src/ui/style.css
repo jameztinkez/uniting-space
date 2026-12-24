@@ -540,6 +540,19 @@ body.racing #hud > :not(.panel) { display: none !important; }
 .race-card h3 { font-size: 1.7rem; }
 .race-card .says { margin: 12px 0 8px !important; }
 .race-card svg { width: 210px; height: 210px; overflow: visible; }
+#station .showroom { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; align-items: end; margin-top: 8px; }
+#station .stage { display: block; width: 100%; height: clamp(220px, 42vh, 440px); border-radius: 4px; background: radial-gradient(ellipse at 50% 62%, #24304f, #0c1122 70%); cursor: grab; touch-action: pan-y; }
+#station .stage:active { cursor: grabbing; }
+#station .about p { margin-top: 8px; color: var(--dim); line-height: 1.4; }
+#station .about .problem { color: var(--amber); }
+#station .about button { margin-top: 16px; }
+#station .about .go { padding: 9px 22px; white-space: normal; background: var(--amber); border-color: var(--amber); color: #14100a; font-weight: 600; }
+#station .about .go[aria-disabled='true'] { background: none; border-color: var(--line); color: var(--dim); }
+#station .picks.ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); padding-top: 16px; }
+#station .ships button { display: grid; gap: 2px; padding: 9px 12px; text-align: left; }
+#station .ships span { color: var(--dim); font-size: 0.95rem; }
+@media (max-width: 700px) { #station .showroom { grid-template-columns: 1fr; } }
+body.touch #station .stage { height: clamp(150px, 44vh, 340px); }
 #station .race-card .go { margin-top: 18px; padding: 10px 44px; background: var(--amber); border-color: var(--amber); color: #14100a; font-size: 1.2rem; font-weight: 600; }
 #station .race-card .go:hover { background: #ffb869; }
 #station .race-card ~ .note { margin-top: 16px; max-width: 62ch; }

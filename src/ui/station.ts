@@ -1,10 +1,10 @@
 import { GOODS, type GoodId, holdSpace, holdUsed } from '../sim/goods';
 import {
   MINE_PRICE, buyGoods, buyMine, buyPrice, fitPart, gearPrice, gearProblem, listedGoods, partPrice, partProblem, repaint, reshape, sellGoods, sellPrice, sellsHere,
-  toggleFinery, toggleGear, wantsHere,
+  shapeProblem, showroom, toggleFinery, toggleGear, wantsHere,
 } from '../sim/market';
 import {
-  FINERY, GEAR, GEAR_IDS, SHIP_SHAPES, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
+  FINERY, GEAR, GEAR_IDS, SHAPE_COLOURS, SHIP_SHAPES, type ShipShape, type GearId, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type Slot, gearKey, partsFor, powerSupply, powerUse,
 } from '../sim/parts';
 import { STARTER_SHIP } from '../sim/ship';
 import { PEACE_PAID, RUMOUR_PRICE, canDeliverTo, deliverErrand, dropErrand, errandNow, offersAt, takeErrand } from '../sim/errands';
@@ -27,9 +27,10 @@ import { raceSheet, skinPicker, trackMap } from './race-screen';
 import { onTouch, withoutKeys } from './touch';
 import { h } from './dom';
 import { Inventory } from './inventory';
+import { ShipStage } from '../render/ship-stage';
 
-type Tab = 'race' | 'trade' | 'people' | 'inventory' | 'ship' | 'equipment' | 'escort' | 'factions';
-const TABS: Record<Tab, string> = { race: 'Race', trade: 'Trade', people: 'People', inventory: 'Inventory', ship: 'Ship', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
+type Tab = 'race' | 'trade' | 'people' | 'inventory' | 'ship' | 'showroom' | 'equipment' | 'escort' | 'factions';
+const TABS: Record<Tab, string> = { race: 'Race', trade: 'Trade', people: 'People', inventory: 'Inventory', ship: 'Ship', showroom: 'Showroom', equipment: 'Equipment', escort: 'Escort', factions: 'Factions' };
 
 export const credits = (n: number): string => `${n.toLocaleString('en-GB')} cr`;
 
@@ -56,6 +57,9 @@ export class Station {
   private news: string[] = [];
 
   private readonly inventory: Inventory;
+  private readonly stage = new ShipStage();
+  /** The ship being looked at in the showroom. */
+  private shapePicked: ShipShape | null = null;
 
   constructor(private readonly events: StationEvents) {
     this.inventory = new Inventory({ onFit: () => events.onChange('fit'), onTrip: (trip) => events.onTrip(trip), tripProblem: (trip) => events.tripProblem(trip) }, () => this.draw());
@@ -77,6 +81,7 @@ export class Station {
     this.world = world;
     this.place = place;
     this.talk = null;
+    this.shapePicked = null;
     this.news = events.flatMap(newsOf);
     if (this.news.length > 0) this.tab = 'people';
     if (this.tab === 'race' && this.races.length === 0) this.tab = 'trade';
@@ -86,6 +91,7 @@ export class Station {
   }
 
   close(): void {
+    this.stage.close();
     this.root.hidden = true;
     this.root.replaceChildren();
   }
@@ -94,7 +100,7 @@ export class Station {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
     const { races } = this;
-    const sheets = { race: () => this.raceDay(races), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
+    const sheets = { race: () => this.raceDay(races), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), showroom: () => this.showroom(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
@@ -128,6 +134,7 @@ export class Station {
         ...fact('Engine power', `${powerUse(pilot.loadout)} of ${powerSupply(pilot.loadout)} in use`)),
       tabs, sheet,
     );
+    if (this.tab !== 'showroom') this.stage.close();
     sheet.scrollTop = scrolled;
     if (focused) this.root.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
   }
@@ -330,23 +337,42 @@ export class Station {
         ...compare('Turning', (stats.yawRate * 180) / Math.PI, (STARTER_SHIP.yawRate * 180) / Math.PI, '°/s'),
         ...compare('Shield', stats.shield, STARTER_SHIP.shield),
         ...compare('Laser damage', stats.laser.damage, STARTER_SHIP.laser.damage)),
-      ...this.shapes(),
       h('section', {}, h('h3', {}, 'Hull', this.colour('hull', 'Hull'))),
       ...SLOTS.map((slot) => this.slot(slot)),
       ...this.finery(),
     ];
   }
 
-  private shapes(): Node[] {
-    const { pilot } = this.world;
-    if (pilot.shapes.length === 0) return [];
-    const options = (['standard', ...pilot.shapes] as const).map((id) => {
-      const fitted = pilot.loadout.shape === id;
-      return this.option(id, SHIP_SHAPES[id].name, SHIP_SHAPES[id].note, 'Changes nothing but how you look', {
-        fitted, label: fitted ? 'In use' : 'Use', problem: null, action: () => this.act('fit', reshape(this.world, id)),
-      });
+  /** Every ship there is, with the one being looked at turning round above them. */
+  private showroom(): Node[] {
+    const { world, stage } = this;
+    const { pilot } = world;
+    const ships = showroom(world);
+    const ship = ships.find((s) => s.id === this.shapePicked) ?? ships.find((s) => s.id === pilot.loadout.shape)!;
+    const { name, note } = SHIP_SHAPES[ship.id];
+    const using = pilot.loadout.shape === ship.id;
+    const problem = using ? null : shapeProblem(world, ship.id);
+    const go = this.button(using ? 'You’re flying it' : ship.owned ? 'Fly this one' : ship.price !== null ? `Buy ${credits(ship.price)}` : 'Not for sale', 'shape-go', () => {
+      if (!using) this.act('fit', reshape(world, ship.id));
+    }, problem);
+    go.className = using ? '' : 'go';
+    const colours = using ? pilot.loadout.colours : { ...SHAPE_COLOURS[ship.id], ...pilot.coats[ship.id] };
+    // Once this is on the page.
+    queueMicrotask(() => { if (stage.canvas.isConnected) stage.show({ ...pilot.loadout, shape: ship.id, colours }, name); });
+    const picks = ships.map((s) => {
+      const pick = h('button', { type: 'button', ariaPressed: String(s === ship), onclick: () => {
+        this.shapePicked = s.id;
+        this.draw();
+      } }, h('strong', { textContent: SHIP_SHAPES[s.id].name }),
+        h('span', { textContent: s.id === pilot.loadout.shape ? 'Flying' : s.owned ? 'Yours' : s.price !== null ? credits(s.price) : 'To be won' }));
+      pick.dataset.key = `shape-${s.id}`;
+      return pick;
     });
-    return [h('section', {}, h('h3', {}, 'Shape'), h('ul', { className: 'options' }, ...options))];
+    return [h('div', { className: 'showroom' }, stage.canvas,
+      h('div', { className: 'about' }, h('h3', { textContent: name }), h('p', { textContent: note }),
+        ship.how ? h('p', { className: 'problem', textContent: `${ship.how}.` }) : null, go)),
+      h('div', { className: 'picks ships', role: 'group', ariaLabel: 'Ships' }, ...picks),
+      h('p', { className: 'note', textContent: 'Every ship takes all of your parts and flies the same way, so buy the one you like the look of. Each keeps its own paint, which you can change under Ship.' })];
   }
 
   private finery(): Node[] {

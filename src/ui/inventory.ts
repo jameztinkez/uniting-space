@@ -1,9 +1,10 @@
 import { GOODS, GOOD_IDS, type GoodId, holdUsed } from '../sim/goods';
 import { fitPart, gearProblem, partProblem, toggleGear } from '../sim/market';
-import { GEAR, GEAR_IDS, PARTS, type PartId, SLOTS, SLOT_NAMES, gearKey, powerSupply, powerUse } from '../sim/parts';
+import { GEAR, GEAR_IDS, PARTS, type Painted, type PartId, SLOTS, SLOT_NAMES, type ShipShape, gearKey, powerSupply, powerUse } from '../sim/parts';
 import { type Buyer, buyersOf, notePrices } from '../sim/prices';
 import type { Trip } from '../sim/trips';
 import type { World } from '../sim/world';
+import { type Chord, FRAMES, fitted } from '../render/ship-frames';
 import { h, s } from './dom';
 import { keyCap, meaningOf, press } from './keys';
 import { onTouch } from './touch';
@@ -129,8 +130,52 @@ const fullness = (world: World): HTMLElement => {
 };
 
 /** The ship from above, in its own colours. Each part looks different when a different one is fitted. */
+interface Plan {
+  body: string;
+  wings: Chord[];
+  engines: { x: number; z: number }[];
+  /** Whatever else tells you which ship it is, with the part whose colour it has. */
+  more: [d: string, of: Painted | 'glass'][];
+}
+const round = (x: number, y: number, rx: number, ry = rx): string => `M${x - rx},${y}a${rx},${ry} 0 1 0 ${rx * 2},0a${rx},${ry} 0 1 0 ${-rx * 2},0`;
+/** The other ships from above, nose up. */
+const PLANS: Partial<Record<ShipShape, Plan>> = {
+  rocket: { ...FRAMES.rocket!, wings: FRAMES.rocket!.chords, body: 'M0,-78C12,-58 17,-30 16,0C15,24 10,40 8,46H-8C-10,40 -15,24 -16,0C-17,-30 -12,-58 0,-78Z',
+    more: [['M0,-78C6,-68 9,-60 10,-54H-10C-9,-60 -6,-68 0,-78Z', 'wings'], [round(0, -40, 4.5) + round(0, -20, 4.5) + round(0, 0, 4.5), 'glass'], ['M-2,18H2V62H-2Z', 'wings']] },
+  saucer: { ...FRAMES.saucer!, wings: [], body: round(0, 0, 57), more: [[round(0, 0, 34), 'wings'], [round(0, 0, 18), 'glass']] },
+  crosswind: { ...FRAMES.crosswind!, wings: FRAMES.crosswind!.chords, body: 'M0,-78L5,-50L10,-6V36L6,48H-6L-10,36V-6L-5,-50Z', more: [['M-4,-2H4V40H-4Z', 'hold'], [round(0, -18, 5, 12), 'glass']] },
+  manta: { ...FRAMES.manta!, wings: FRAMES.manta!.chords, body: 'M-8,-62L-13,-42C-18,-24 -14,20 -2,50L-1,88H1L2,50C14,20 18,-24 13,-42L8,-62L5,-46H-5Z', more: [[round(0, -20, 5, 10), 'glass']] },
+  hawk: { ...FRAMES.hawk!, wings: FRAMES.hawk!.chords, body: 'M0,-72L5,-56L4,-38L13,-6L10,28L18,64H-18L-10,28L-13,-6L-4,-38L-5,-56Z', more: [['M0,-74L3,-60H-3Z', 'shield'], [round(0, -46, 3.4, 6), 'glass']] },
+  ladybird: { ...FRAMES.ladybird!, wings: FRAMES.ladybird!.chords, body: round(0, 6, 26, 38),
+    more: [[round(0, -36, 14, 11), 'wings'], ['M-0.8,-26H0.8V44H-0.8Z', 'wings'], [[[12, -14, 5], [17, 6, 6], [8, 14, 5], [15, 28, 5]].map(([x, y, r]) => round(x!, y!, r!) + round(-x!, y!, r!)).join(''), 'wings'], [round(0, -40, 7, 4), 'glass']] },
+  sweetheart: { wings: [[1.8, 0.4, -4.6, 0, 0], [5.4, -3.4, -6.2, 0, 0]], engines: [{ x: 1.3, z: -5.4 }], body: 'M0,-50C10,-50 14,-40 14,-26C14,-10 11,0 14,20C15,36 12,44 8,46H-8C-12,44 -15,36 -14,20C-11,0 -14,-10 -14,-26C-14,-40 -10,-50 0,-50Z', more: [[round(0, 0, 7, 20), 'glass']] },
+};
+
+const drawPlan = (world: World, plan: Plan, label: string, engine: number, flame: number): SVGSVGElement => {
+  const { parts, colours, gear } = world.pilot.loadout;
+  const path = (d: string, fill: string): SVGElement => s('path', { d, fill, stroke: 'rgb(236 231 220 / 0.45)', 'stroke-width': 1.2, 'stroke-linejoin': 'round' });
+  const mirrored = (d: string, fill: string): SVGElement => {
+    const other = path(d, fill);
+    other.setAttribute('transform', 'scale(-1 1)');
+    return other;
+  };
+  const both = (d: string, fill: string): SVGElement[] => [path(d, fill), mirrored(d, fill)];
+  const chords = plan.wings.length > 0 ? fitted(plan.wings, PARTS[parts.wings].prize ?? parts.wings) : [];
+  const at = (x: number, z: number): string => `${(x * 7.4).toFixed(1)},${(-z * 7.2).toFixed(1)}`;
+  const outline = (part: Chord[]): string => `M${[...part.map(([x, front]) => at(x, front)), ...[...part].reverse().map(([x, , back]) => at(x, back))].join('L')}Z`;
+  return s('svg', { class: 'plan', viewBox: '-120 -84 240 184', role: 'img', 'aria-label': label },
+    ...plan.engines.flatMap(({ x, z }) => both(`M${x * 7.4 - engine * 0.8},${-z * 7.2}h${engine * 1.6}l${-engine * 0.8},${flame + 12}Z`, colours.thrusters)),
+    ...(chords.length > 0 ? both(outline(chords), colours.wings) : []),
+    ...(chords.length > 0 ? both(outline(chords.slice(-2)), colours.lasers) : []),
+    ...plan.engines.flatMap(({ x, z }) => both(`M${x * 7.4 - engine * 0.8},${-z * 7.2 - 14}h${engine * 1.6}v18h${-engine * 1.6}Z`, colours.engine)),
+    path(plan.body, colours.hull),
+    ...plan.more.map(([d, of]) => path(d, of === 'glass' ? '#14202c' : colours[of])),
+    ...(gear.includes('turret') ? [s('circle', { cx: 0, cy: 12, r: 6, fill: colours.turret, stroke: '#14202c' })] : []));
+};
+
 const drawShip = (world: World): SVGSVGElement => {
   const { parts, colours, gear } = world.pilot.loadout;
+  const plan = PLANS[world.pilot.loadout.shape];
   const has = (word: string): boolean => Object.values(parts).some((id) => id.includes(word));
   const shape = (points: string, fill: string): SVGElement => s('polygon', { points, fill, stroke: 'rgb(236 231 220 / 0.45)', 'stroke-width': 1.2, 'stroke-linejoin': 'round' });
   const both = (points: [number, number][], fill: string): SVGElement[] => [1, -1].map((side) => shape(points.map(([x, y]) => `${x * side},${y}`).join(' '), fill));
@@ -140,6 +185,7 @@ const drawShip = (world: World): SVGSVGElement => {
   const engine = has('colossus') || has('lodestar') ? 13 : has('kestrel') ? 10 : 8;
   const flame = has('thrusters-standard') ? 14 : has('thrusters-long') ? 26 : 22;
   const label = `Your ship from above: ${SLOTS.map((slot) => `${SLOT_NAMES[slot].toLowerCase()} ${PARTS[parts[slot]].name}`).join(', ')}`;
+  if (plan) return drawPlan(world, plan, label, engine, flame);
   return s('svg', { class: 'plan', viewBox: '-120 -84 240 172', role: 'img', 'aria-label': label },
     ...both([[engine * 0.6, 50], [engine * 2.2, 50], [engine * 1.4, 50 + flame]], colours.thrusters ?? '#8fd0ff'),
     ...both(wings, colours.wings ?? '#9aa3ad'),

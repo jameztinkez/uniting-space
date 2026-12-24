@@ -206,15 +206,22 @@ export const GEAR_IDS = Object.keys(GEAR) as [GearId, ...GearId[]];
 /** Mines take key 1. */
 export const gearKey = (id: GearId): string => String(GEAR_IDS.indexOf(id) + 2);
 
-/** What the ship looks like underneath its parts. It changes nothing else. */
+/** What the ship looks like underneath its parts. It changes nothing else. Those with a `price` are sold in the showroom, and the rest are won. */
 export const SHIP_SHAPES = {
   standard: { name: 'Standard', note: 'Pointed at the front, with wings on the sides. It does the job.' },
-  sweetheart: { name: 'Sweetheart', note: 'Small, low and curvy. It looks fast even when it is parked.' },
-} as const;
+  rocket: { name: 'Skyrocket', price: 6000, note: 'Round, pointed, and exactly what you drew when you were six.' },
+  saucer: { name: 'Teatime', price: 12_000, note: 'A saucer. No cup. People will say they have seen you, and nobody will believe them.' },
+  crosswind: { name: 'Crosswind', price: 20_000, note: 'Four wings, so there’s always one pointing at whoever you’re cross with.' },
+  manta: { name: 'Manta', price: 32_000, note: 'All wing and very quiet. It looks as if it is swimming.' },
+  hawk: { name: 'Goshawk', note: 'It always looks like it’s seen something small and slow.' },
+  ladybird: { name: 'Ladybird', note: 'Ten spots, two feelers, and a lot more engine than you’d think.' },
+  // Won somewhere secret, so nobody is told about it before.
+  sweetheart: { name: 'Sweetheart', secret: true, note: 'Small, low and curvy. It looks fast even when it is parked.' },
+} as const satisfies Record<string, { name: string; note: string; price?: number; secret?: boolean }>;
 export type ShipShape = keyof typeof SHIP_SHAPES;
 export const SHIP_SHAPE_IDS = Object.keys(SHIP_SHAPES) as [ShipShape, ...ShipShape[]];
 /** The ones that have to be won. */
-export const PRIZE_SHAPES = ['sweetheart'] as const satisfies readonly ShipShape[];
+export const PRIZE_SHAPES = ['sweetheart', 'hawk', 'ladybird'] as const satisfies readonly ShipShape[];
 
 /** Things on the ship whose colour the pilot picks. For thrusters it is the flame. */
 export const PAINTED = ['hull', ...SLOTS, 'turret', 'finery'] as const;
@@ -231,6 +238,12 @@ export interface Loadout {
 /** The paint each shape comes in. The pilot can change all of it. */
 export const SHAPE_COLOURS: Record<ShipShape, Record<Painted, string>> = {
   standard: { hull: '#b9b3a6', wings: '#b9b3a6', hold: '#d9812e', engine: '#4a4d55', thrusters: '#ffa658', shield: '#4a4d55', lasers: '#d9812e', turret: '#4a4d55', finery: '#8fe0ff' },
+  rocket: { hull: '#ece6d6', wings: '#d8402c', hold: '#2f5f9e', engine: '#8a8f98', thrusters: '#ffb04a', shield: '#2f5f9e', lasers: '#f0b429', turret: '#8a8f98', finery: '#ffe27a' },
+  saucer: { hull: '#c3cad3', wings: '#97a1b0', hold: '#5d6675', engine: '#3f4550', thrusters: '#7dffcf', shield: '#54b89c', lasers: '#e8b23a', turret: '#8e97a5', finery: '#7dffcf' },
+  crosswind: { hull: '#e6e8ea', wings: '#2f7f86', hold: '#e08a3c', engine: '#3c444c', thrusters: '#ffc27a', shield: '#2f7f86', lasers: '#e08a3c', turret: '#3c444c', finery: '#ffd9a0' },
+  manta: { hull: '#2b3f5a', wings: '#3a5877', hold: '#1b2738', engine: '#121a26', thrusters: '#58c8ff', shield: '#58c8ff', lasers: '#cfe8ff', turret: '#2b3f5a', finery: '#58c8ff' },
+  hawk: { hull: '#7a5232', wings: '#9a6c3e', hold: '#d9b98a', engine: '#3a2a1e', thrusters: '#ffb35c', shield: '#e0a93a', lasers: '#eadbb8', turret: '#6d4a2f', finery: '#ffcf6a' },
+  ladybird: { hull: '#d3261c', wings: '#1b1b20', hold: '#2a2a30', engine: '#2a2a30', thrusters: '#ffd873', shield: '#f2efe6', lasers: '#f2efe6', turret: '#1b1b20', finery: '#ffd873' },
   sweetheart: { hull: '#1746b8', wings: '#f2f4f8', hold: '#e2b23c', engine: '#f2f4f8', thrusters: '#ffd873', shield: '#e2b23c', lasers: '#e2b23c', turret: '#f2f4f8', finery: '#e2b23c' },
 };
 
