@@ -630,11 +630,13 @@ body.touch #race .steer { margin: 9px 40px 4px; }
 body.touch #race-message { font-size: 2.6rem; }
 body.touch #race-news { top: 34%; font-size: 1.25rem; }
 body.touch #race-warning { bottom: 34%; font-size: 1.15rem; }
-/* Under the right thumb, and out of the way of steering. */
 body:not(.touch) #race-slots button { height: 78px; }
 body:not(.touch) #race-slots .kit { margin-top: 10px; }
-body.touch #race-slots { left: auto; right: var(--edge-r); bottom: var(--edge-b); display: grid; grid-template-columns: 1fr 1fr; pointer-events: auto; }
-body.touch #race-slots button { width: clamp(54px, 16dvh, 72px); height: clamp(54px, 16dvh, 72px); touch-action: none; }
+/* Beside the air brake and the boost, for the left thumb. The right one steers, and would cover them. */
+body.touch #race-slots { --slot: clamp(54px, 15dvh, 72px); left: calc(var(--edge-l) + var(--round) * 1.55 + 12px); bottom: var(--edge-b); display: grid; grid-template-columns: 1fr 1fr; pointer-events: auto; }
+body.touch #race-slots button { width: var(--slot); height: var(--slot); touch-action: none; }
+/* Room for the speed as well. */
+@media (max-width: 780px) { body.touch #race-slots { --slot: 46px; gap: 6px; left: calc(var(--edge-l) + var(--round) * 1.55 + 6px); } body.touch #race-slots .kit { width: 28px; height: 28px; } body.touch #race .dials { width: 170px; } }
 body.touch #race-slots button:active { background: rgb(236 231 220 / 0.32); }
 body.touch #race-message:is(.light, .go) { font-size: 6.5rem; }
 body.touch #race-results { padding: 14px 20px 16px; }
