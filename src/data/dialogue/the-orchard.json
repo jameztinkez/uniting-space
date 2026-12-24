@@ -286,7 +286,7 @@
         {
           "id": "end",
           "task": "See how Ossian Quince's tree is doing",
-          "reward": { "finery": "garland", "credits": 2200, "standing": [{"faction": "growers", "by": 18}] },
+          "reward": { "finery": "garland", "shape": "ladybird", "credits": 2200, "standing": [{"faction": "growers", "by": 18}] },
           "do": "talk",
           "who": "ossian",
           "nodes": [
@@ -303,7 +303,12 @@
             {
               "id": "call",
               "says": "I'm going to call it the Later tree, for Mabel's grandmother. And I've made you something out of the flowers that fell off. Don't worry, I said sorry to it first.",
-              "choices": [{"says": "It's lovely. Thank you, Ossian.", "leads": "end"}, {"says": "Tell it that I'll come and visit.", "leads": "end"}]
+              "choices": [{"says": "It's lovely. Thank you, Ossian.", "then": "ladybird"}, {"says": "Tell it that I'll come and visit.", "then": "ladybird"}]
+            },
+            {
+              "id": "ladybird",
+              "says": "Oh, and there's a ship. The tree's full of ladybirds, so I built one with room for a person in it. I don't really go anywhere, though, and you do. It's in the showroom at any station. Look for the spots.",
+              "choices": [{"says": "I'll look after it.", "leads": "end"}]
             }
           ]
         }

@@ -1,5 +1,5 @@
 import { GOODS, GOOD_IDS, type GoodId, adjustHold, holdSpace, holdUsed } from './goods';
-import { GEAR, type GearId, PARTS, type PartId, powerSupply, powerUse, statsFor, SHAPE_COLOURS } from './parts';
+import { GEAR, type GearId, PARTS, type PartId, SHAPE_COLOURS, SHIP_SHAPES, SHIP_SHAPE_IDS, powerSupply, powerUse, statsFor } from './parts';
 import type { FineryId, Loadout, Painted, ShipShape } from './parts';
 import { ownerOf, termsAt, thankForTrade } from './factions';
 import { createRng } from './rng';
@@ -157,10 +157,39 @@ export const toggleGear = (world: World, id: GearId): boolean => {
   return true;
 };
 
-/** Gives the ship a shape the pilot has won, or its own one back. Each shape keeps its own paint. */
+/** What a pilot can do about a shape: use it, buy it, or find out who gives it away. */
+export interface ShapeOnShow {
+  id: ShipShape;
+  owned: boolean;
+  /** Null for the ones that are won. */
+  price: number | null;
+  how: string | null;
+}
+
+/** Everything in the showroom. Whatever is won somewhere secret stays out of it until then. */
+export const showroom = ({ pilot, tales }: World): ShapeOnShow[] => SHIP_SHAPE_IDS.flatMap((id): ShapeOnShow[] => {
+  const shape: { name: string; price?: number; secret?: boolean } = SHIP_SHAPES[id];
+  const tale = tales.find(({ def }) => def.steps.some((s) => s.reward?.shape === id));
+  // Stories finished before there was a prize count too.
+  const owned = id === 'standard' || pilot.shapes.includes(id) || (tale !== undefined && pilot.stories[tale.key]?.done === true);
+  if (shape.secret && !owned) return [];
+  return [{ id, owned, price: shape.price ?? null, how: owned || shape.price ? null : tale ? `Finish “${tale.def.name}”, a story in ${tale.system.name}` : 'Won in a story' }];
+});
+
+export const shapeProblem = (world: World, id: ShipShape): string | null => {
+  const shape = showroom(world).find((s) => s.id === id);
+  if (!shape) return 'Not on show';
+  if (shape.owned) return null;
+  return shape.price === null ? 'Not for sale' : shape.price > world.pilot.credits ? 'Not enough credits' : null;
+};
+
+/** Gives the ship another shape, and buys it first if it is new. Each shape keeps its own paint. */
 export const reshape = (world: World, shape: ShipShape): boolean => {
   const { pilot } = world;
-  if (shape === pilot.loadout.shape || (shape !== 'standard' && !pilot.shapes.includes(shape))) return false;
+  const wanted = showroom(world).find((s) => s.id === shape);
+  if (shape === pilot.loadout.shape || !wanted || shapeProblem(world, shape)) return false;
+  if (!wanted.owned) pilot.credits -= wanted.price!;
+  if (shape !== 'standard' && !pilot.shapes.includes(shape)) pilot.shapes.push(shape);
   const { shape: old, colours } = pilot.loadout;
   pilot.coats[old] = colours;
   pilot.loadout = { ...pilot.loadout, shape, colours: { ...SHAPE_COLOURS[shape], ...pilot.coats[shape] } };

@@ -20,7 +20,7 @@ import { targets } from '../sim/combat';
 import { carriedBy } from '../sim/comets';
 import type { World, WorldEvent } from '../sim/world';
 import type { Frame } from './frame';
-import { buildRaider } from './fleet';
+import { buildRaider, outlawShip } from './fleet';
 import { type RaiderPaint, type ShipModel, buildCrate, buildMine, glow, raiderPaint } from './models';
 
 const MAX_BOLTS = 240;
@@ -107,7 +107,7 @@ export class CombatView {
       const colour = raider.role ? DUEL_COLOURS[raider.role] : isOutlaw(def) ? null : def!.colour;
       const theme = def?.theme;
       if (!colours.has(colour)) colours.set(colour, raiderPaint(scene, colour, theme));
-      const model = buildRaider(scene, raider.id, colours.get(colour)!, theme);
+      const model = buildRaider(scene, raider.id, colours.get(colour)!, theme ?? (colour === null ? outlawShip(raider.id) : undefined));
       model.root.rotationQuaternion = Quaternion.Identity();
       this.raiders.set(raider.id, model);
     }

@@ -12,8 +12,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 James, 24 December 2026: these are the last features before the Android app, and together with everything below they are version 1 of the game.
 
-- [ ] New ship shapes, for looks only, and a showroom at stations to look at them and buy them. Some are bought and some are won by finishing a story
-- [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Music in space and in races, made in code like the rest of the sound, that can be turned off so that people can listen to their own
 - [ ] More race tracks, each in its own planet's style
 
@@ -73,6 +71,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] A showroom at every station, with each ship turning round so that you can look at it first. Four new ones to buy (a rocket, a flying saucer, a fighter with crossed wings and a manta ray) and two to win in stories (a hawk and a ladybird). They only change how your ship looks
+- [x] Bandits that fly five different kinds of ship
+- [x] The drawing in the inventory shows the ship you are really flying
 - [x] A journal of what you have heard, read and seen, beside the maps: a page for each system, with a button to fly to whatever was mentioned. Hidden things keep only the hint until you find them. Games from before it fill it in from what they remember
 - [x] Everything in the game can be heard about from somebody. All six races and chases, every named place, every hidden object and every system that is not a secret come up in conversation, and a test makes sure that it stays that way
 - [x] People can point somewhere out: its name goes on the map and it becomes the target

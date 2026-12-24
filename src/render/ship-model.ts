@@ -5,25 +5,16 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { type FineryId, type GearId, type Loadout, PARTS, SLOTS, type Slot, starterLoadout } from '../sim/parts';
 import { type Point, type ShipModel, block, glow, hull, paint } from './models';
+import { type Chord, FRAMES, type Nozzle, type Skin, curvy, fitted, gunsOf, moveFor, skinOf } from './ship-frames';
 
 export interface PlayerShip extends ShipModel {
   /** 1 is solid; lower is see-through, for the cloak. */
   setVisibility(amount: number): void;
   dispose(): void;
-}
-
-interface Nozzle {
-  x: number;
-  y: number;
-  /** Middle of the engine pod. */
-  z: number;
-  length: number;
-  radius: number;
 }
 
 const ENGINES: Record<string, Nozzle[]> = {
@@ -35,8 +26,6 @@ const ENGINES: Record<string, Nozzle[]> = {
   ],
 };
 
-/** A wing as chords from root to tip: [x, front z, back z, y, half thickness]. */
-type Chord = [number, number, number, number, number];
 const WINGS: Record<string, { chords: Chord[]; gun: Point; canard?: Chord[] }> = {
   'wings-standard': {
     chords: [[1.4, 2.2, -5, -0.1, 0.28], [6.6, -2.8, -6, -0.75, 0.1], [8.2, -4.4, -6.8, -0.95, 0.06]],
@@ -85,44 +74,13 @@ const NUDGES: Partial<Record<FineryId | GearId, Point>> = {
 };
 const STILL: Point = [0, 0, 0];
 
-/** A smooth skin through a series of rounded sections. */
-const curvy = (scene: Scene, name: string, keys: number[][]): Mesh => {
-  const ROUND = 28;
-  const rows: number[][] = [];
-  for (let i = 0; i < keys.length - 1; i++) for (let s = 0; s < 6 || (i === keys.length - 2 && s === 6); s++) {
-    const [a, b, c, d] = [keys[Math.max(0, i - 1)]!, keys[i]!, keys[i + 1]!, keys[Math.min(keys.length - 1, i + 2)]!];
-    const t = s / 6;
-    rows.push(b.map((_, k) => 0.5 * (2 * b[k]! + (c[k]! - a[k]!) * t + (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]!) * t * t + (3 * b[k]! - a[k]! - 3 * c[k]! + d[k]!) * t ** 3)));
-  }
-  const data = new VertexData();
-  const [positions, indices, normals]: number[][] = [[], [], []];
-  // Flatter than a circle on top, and rounder at the shoulders.
-  const bend = (n: number): number => Math.sign(n) * Math.abs(n) ** 0.8;
-  for (const [z, wide, up, down, y] of rows) for (let i = 0; i <= ROUND; i++) {
-    const turn = (i / ROUND) * Math.PI * 2;
-    positions!.push(bend(Math.cos(turn)) * Math.max(0.02, wide!), y! + bend(Math.sin(turn)) * Math.max(0.02, Math.sin(turn) > 0 ? up! : down!), z!);
-  }
-  for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < ROUND; i++) {
-    const [a, b] = [r * (ROUND + 1) + i, (r + 1) * (ROUND + 1) + i];
-    indices!.push(a, a + 1, b, a + 1, b + 1, b);
-  }
-  VertexData.ComputeNormals(positions!, indices!, normals!);
-  // Turned inside out if the light would fall on the wrong side.
-  const top = (3 * 6 * (ROUND + 1) + ROUND / 4) * 3 + 1;
-  if (normals![top]! < 0) {
-    indices!.reverse();
-    VertexData.ComputeNormals(positions!, indices!, normals!);
-  }
-  Object.assign(data, { positions, indices, normals });
-  const mesh = new Mesh(name, scene);
-  data.applyToMesh(mesh);
-  return mesh;
-};
-
 /** The player's ship, put together from the parts it carries. About 20 m long, nose towards +Z. */
 export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): PlayerShip => {
   const { gear, colours, finery } = loadout;
   const isCurvy = loadout.shape === 'sweetheart';
+  /** One of the ships from the showroom, which are built elsewhere. */
+  const frame = FRAMES[loadout.shape];
+  const isPlain = !isCurvy && !frame;
   let bounce = (): void => {};
   // Prizes borrow the shape of a part on sale, and shine.
   const parts = Object.fromEntries(SLOTS.map((slot) => [slot, PARTS[loadout.parts[slot]].prize ?? loadout.parts[slot]])) as Loadout['parts'];
@@ -149,6 +107,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
 
   const meshes: Mesh[] = [];
   let nudge = STILL;
+  let skin: Skin | null = null;
   const add = (mesh: Mesh, material: StandardMaterial, x = 0, y = 0, z = 0): Mesh => {
     mesh.material = material;
     mesh.parent = root;
@@ -158,11 +117,17 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
   };
   /** True for an extra that is on the ship. What is added next moves to where it fits. */
   const has = (id: FineryId | GearId): boolean => {
-    nudge = (isCurvy && NUDGES[id]) || STILL;
-    return (finery as string[]).includes(id) || (gear as string[]).includes(id);
+    const on = (finery as string[]).includes(id) || (gear as string[]).includes(id);
+    nudge = (isCurvy && NUDGES[id]) || (on && frame && moveFor(id, frame, skin!)) || STILL;
+    return on;
   };
-  /** Pulls a hoop in, to go round the low body. */
+  /** Pulls a hoop in, to go round a body that is not the standard one. */
   const hug = (mesh: Mesh, wide: number, high: number): void => {
+    if (frame && mesh.name !== 'scarf') {
+      mesh.scaling.x *= frame.ring.wide;
+      mesh.scaling.z *= frame.ring.high;
+      mesh.position.y = frame.ring.y;
+    }
     if (!isCurvy) return;
     mesh.scaling.x *= wide;
     mesh.scaling.z *= high;
@@ -203,48 +168,60 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     add(box(2.5, 0.09, 0.1), gold, 0, 0.44, -6.42);
     add(box(2.9, 0.1, 0.9), coats.wings, 0, 0.98, -5.9).rotation.x = 0.16;
     for (const side of [1, -1]) add(box(0.1, 0.4, 0.6), coats.wings, side * 0.95, 0.78, -5.8);
+  } else if (frame) {
+    frame.build({ scene, add, coats, steel, glass, parts });
+    skin = skinOf(meshes);
+    if (parts.hold !== 'hold-30') {
+      const { wide, long, y, z } = frame.hold;
+      const deep = parts.hold === 'hold-110' ? 1.5 : 0.95;
+      add(CreateSphere('belly', { segments: 12, diameter: 1 }, scene), coats.hold, 0, y, z).scaling.set(wide * 2, deep, long);
+    }
   } else add(hull(scene, 'body', [
     [10, 0.25, 0.15, -0.35], [6.5, 1.0, 0.55, -0.2], [2, 1.75, 1.0, 0], [-4, 1.9, 1.15, 0], [-7, 1.2, 0.8, 0.05],
   ]), coats.hull);
-  if (!isCurvy) add(CreateSphere('canopy', { segments: 12, diameter: 1 }, scene), glass, 0, 0.72, 3.1).scaling.set(1.5, 1.25, 4.2);
+  if (isPlain) add(CreateSphere('canopy', { segments: 12, diameter: 1 }, scene), glass, 0, 0.72, 3.1).scaling.set(1.5, 1.25, 4.2);
 
-  if (!isCurvy) add(hull(scene, 'spine', [[1.4, 0.35, 0.25, 1.0], [-1.5, 0.6, 0.45, 1.2], [-6.6, 0.4, 0.3, 0.9]]), coats.hold);
-  if (parts.hold !== 'hold-30' && !isCurvy) {
+  if (isPlain) add(hull(scene, 'spine', [[1.4, 0.35, 0.25, 1.0], [-1.5, 0.6, 0.45, 1.2], [-6.6, 0.4, 0.3, 0.9]]), coats.hold);
+  if (parts.hold !== 'hold-30' && isPlain) {
     const deep = parts.hold === 'hold-110' ? 1.5 : 1;
     add(hull(scene, 'belly', [
       [4.2, 0.7, 0.3, -1.1], [2.6, 1.5, 0.7 * deep, -1 - 0.45 * deep], [-4.4, 1.5, 0.7 * deep, -1 - 0.45 * deep], [-6, 0.8, 0.35, -1.1],
     ]), coats.hold);
   }
-  if (parts.hold === 'hold-110' && !isCurvy) {
+  if (parts.hold === 'hold-110' && isPlain) {
     for (const side of [1, -1]) {
       for (const z of [1.2, -2.2]) add(box(1.9, 1.9, 3), coats.hold, side * 2.6, -1.5, z);
       add(box(2.1, 0.3, 6.8), steel, side * 2.6, -0.45, -0.5);
     }
   }
 
-  const wings = isCurvy ? SWEETHEART.wings : WINGS[parts.wings]!;
-  const engines = isCurvy ? SWEETHEART.engines : ENGINES[parts.engine]!;
+  const wings = frame ? { chords: fitted(frame.chords, parts.wings), gun: gunsOf(frame, parts.wings)[0]!, canard: undefined } : isCurvy ? SWEETHEART.wings : WINGS[parts.wings]!;
+  const guns = frame ? gunsOf(frame, parts.wings) : [wings.gun];
+  // A better engine is wider, and the best one has company.
+  const wider = parts.engine === 'engine-wren' ? 1 : parts.engine === 'engine-kestrel' ? 1.2 : 1.32;
+  const engines: Nozzle[] = frame ? [...frame.engines, ...(parts.engine === 'engine-colossus' ? [frame.spare] : [])].map((e) => ({ ...e, radius: e.radius * wider })) : isCurvy ? SWEETHEART.engines : ENGINES[parts.engine]!;
   const flames: Mesh[] = [];
   for (const side of [1, -1]) {
-    wing(wings.chords, side, coats.wings);
+    if (!frame) wing(wings.chords, side, coats.wings);
     if (wings.canard) wing(wings.canard, side, coats.wings);
     const flip = (points: Point[]): Point[] => points.map(([x, y, z]) => [side * x, y, z]);
-    if (!isCurvy) add(block(
+    if (isPlain) add(block(
       scene, 'fin',
       flip([[1.5, 0.6, -3.4], [1.8, 0.6, -3.4], [1.8, 0.6, -6.8], [1.5, 0.6, -6.8]]),
       flip([[2.6, 2.9, -6.0], [2.7, 2.9, -6.0], [2.7, 2.9, -7.8], [2.6, 2.9, -7.8]]),
     ), coats.wings);
 
-    const [gx, gy, gz] = wings.gun;
-    if (parts.lasers === 'lasers-standard') add(tube(2.6, 0.18, 0.28, 8), steel, side * gx, gy, gz + 1);
-    if (parts.lasers === 'lasers-twin') {
-      add(box(1, 0.5, 2.4), coats.lasers, side * gx, gy, gz);
-      for (const apart of [0.3, -0.3]) add(tube(3.4, 0.2, 0.28, 8), steel, side * gx + apart, gy, gz + 2.2);
-    }
-    if (parts.lasers === 'lasers-lance') {
-      add(hull(scene, 'lance', [[2.6, 0.25, 0.25, 0], [1, 0.55, 0.45, 0], [-2.6, 0.5, 0.4, 0]]), coats.lasers, side * gx, gy, gz);
-      add(tube(5.4, 0.22, 0.4, 8), steel, side * gx, gy, gz + 4.6);
-      add(tube(0.5, 0.6, 0.6, 8), throat, side * gx, gy, gz + 3.2);
+    for (const [gx, gy, gz] of guns) {
+      if (parts.lasers === 'lasers-standard') add(tube(2.6, 0.18, 0.28, 8), steel, side * gx, gy, gz + 1);
+      if (parts.lasers === 'lasers-twin') {
+        add(box(1, 0.5, 2.4), coats.lasers, side * gx, gy, gz);
+        for (const apart of [0.3, -0.3]) add(tube(3.4, 0.2, 0.28, 8), steel, side * gx + apart, gy, gz + 2.2);
+      }
+      if (parts.lasers === 'lasers-lance') {
+        add(hull(scene, 'lance', [[2.6, 0.25, 0.25, 0], [1, 0.55, 0.45, 0], [-2.6, 0.5, 0.4, 0]]), coats.lasers, side * gx, gy, gz);
+        add(tube(5.4, 0.22, 0.4, 8), steel, side * gx, gy, gz + 4.6);
+        add(tube(0.5, 0.6, 0.6, 8), throat, side * gx, gy, gz + 3.2);
+      }
     }
 
     for (const e of engines) {
@@ -275,8 +252,9 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
   }
 
   // Shield emitters: a dome behind the cockpit, then rings around the hull.
-  const emitter = add(CreateSphere('emitter', { segments: 8, diameter: 0.9 }, scene), coats.shield, 0, isCurvy ? 0.78 : 1.25, isCurvy ? -4 : 0.6);
+  const emitter = add(CreateSphere('emitter', { segments: 8, diameter: 0.9 }, scene), coats.shield, ...(frame ? frame.emitter.at : [0, isCurvy ? 0.78 : 1.25, isCurvy ? -4 : 0.6] as const));
   if (isCurvy) emitter.scaling.set(1.5, 0.3, 1.9);
+  if (frame) emitter.scaling.set(...frame.emitter.size);
   const rings = parts.shield === 'shield-bulwark' ? [1.2, -1.6] : parts.shield === 'shield-reinforced' ? [-0.2] : [];
   for (const z of rings) {
     const ring = add(CreateTorus('ring', { diameter: 4.6, thickness: 0.42, tessellation: 24 }, scene), coats.shield, 0, 0.1, z);
@@ -294,7 +272,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     const strip = glow(scene, 'ship-cloak', '#4fd8c4');
     for (const side of [1, -1]) {
       if (isCurvy) add(box(0.12, 0.12, 3.4), strip, side * 1.83, -0.3, -0.2);
-      else add(box(0.12, 0.12, 5), strip, side * 1.93, 0.05, -1.4);
+      else add(box(0.12, 0.12, 5), strip, side * (frame ? frame.waist * 0.98 : 1.93), 0.05, frame ? -0.6 : -1.4);
     }
   }
 
@@ -309,7 +287,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     return hoop;
   };
   if (isPrize('engine')) for (const e of engines) for (const side of e.x === 0 ? [1] : [1, -1]) for (const z of [0.2, -0.25]) band(e.radius * 2, side * e.x, e.y, e.z + z * e.length);
-  if (isPrize('hold')) for (const side of [1, -1]) isCurvy ? add(box(0.1, 0.1, 3.4), shine, side * 1.78, -0.48, -0.2) : add(box(0.1, 0.1, 5.6), shine, side * 1.52, -1.4, -0.8);
+  if (isPrize('hold')) for (const side of [1, -1]) isCurvy ? add(box(0.1, 0.1, 3.4), shine, side * 1.78, -0.48, -0.2) : frame ? add(box(0.1, 0.1, frame.hold.long * 0.7), shine, side * frame.hold.wide * 0.8, frame.hold.y - 0.2, frame.hold.z) : add(box(0.1, 0.1, 5.6), shine, side * 1.52, -1.4, -0.8);
   if (isPrize('thrusters')) for (const e of engines) for (const side of e.x === 0 ? [1] : [1, -1]) band(e.radius * 2.3, side * e.x, e.y, e.z - e.length / 2 - 0.5);
   if (isPrize('shield')) hug(band(5, 0, 0.1, -0.2), 0.78, 0.38);
   if (isPrize('lasers')) for (const side of [1, -1]) for (const z of parts.lasers === 'lasers-twin' ? [1.8, 2.5, 3.2] : [4.6, 5.6, 6.6]) band(parts.lasers === 'lasers-twin' ? 1 : 0.62, side * wings.gun[0], wings.gun[1], wings.gun[2] + z);
@@ -322,7 +300,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       half.rotation.z = side * 0.66;
     }
   };
-  if (PARTS[loadout.parts.engine].feisty) heart(1.5, 0, isCurvy ? 1.6 : 2.3, isCurvy ? -6 : -6.3);
+  if (PARTS[loadout.parts.engine].feisty) heart(1.5, 0, frame ? (skin!.top(0, -5) ?? 1) + 1.1 : isCurvy ? 1.6 : 2.3, frame ? -5 : isCurvy ? -6 : -6.3);
   if (PARTS[loadout.parts.lasers].feisty) for (const side of [1, -1]) heart(0.8, side * wings.gun[0], isCurvy ? 0.62 : wings.gun[1] + 0.7, isCurvy ? 3.4 : wings.gun[2]);
   if (isPrize('wings')) {
     for (const side of [1, -1]) {
@@ -331,11 +309,13 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     }
   }
 
+  /** How high the ship is there, for the ones that are not the standard shape. */
+  const over = (x: number, z: number): number => (skin ? skin.top(x, z) ?? skin.top(x * 0.5, z) ?? 0 : skinAt(x, z));
   const trim = glow(scene, 'ship-finery', colours.finery);
   trim.backFaceCulling = false;
   for (const side of [1, -1]) {
     if (has('lamps')) {
-      for (const [x, y, z] of [[tipX, tipY, tipFront], [tipX, tipY, tipBack], isCurvy ? [1.4, 1.05, -5.9] : [2.65, 3, -7.4], [1.1, -0.2, 6.2]] as const) {
+      for (const [x, y, z] of [[tipX, tipY, tipFront], [tipX, tipY, tipBack], frame ? [1, (over(1, -4.4)) + 0.1, -4.4] : isCurvy ? [1.4, 1.05, -5.9] : [2.65, 3, -7.4], frame ? [0.6, over(0.6, 5) + 0.1, 5] : [1.1, -0.2, 6.2]] as const) {
         add(CreateSphere('lamp', { segments: 6, diameter: 0.36 }, scene), trim, side * x, y, z);
       }
     }
@@ -343,14 +323,14 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       for (let i = 0; i < 5; i++) {
         const along = 0.2 + i * 0.14;
         const mid = (a: number, b: number): number => a + (b - a) * along;
-        const mark = add(box(0.14, 0.05, 1.5 - (i % 3) * 0.4), trim, side * mid(rootX, flatX), mid(rootY, flatY) + (isCurvy ? 0.18 : 0.32) * (1 - along * 0.5), (mid(rootFront, flatFront) + mid(rootBack, flatBack)) / 2);
+        const mark = add(box(0.14, 0.05, 1.5 - (i % 3) * 0.4), trim, side * mid(rootX, flatX), frame ? over(mid(rootX, flatX), (mid(rootFront, flatFront) + mid(rootBack, flatBack)) / 2) + 0.03 : mid(rootY, flatY) + (isCurvy ? 0.18 : 0.32) * (1 - along * 0.5), (mid(rootFront, flatFront) + mid(rootBack, flatBack)) / 2);
         mark.rotation.y = side * (i % 2 ? 0.7 : -0.35);
       }
     }
     if (has('stripe')) {
-      if (isCurvy) for (let z = 6.6; z > -5.4; z -= 0.4) {
+      if (!isPlain) for (let z = 6.6; z > -5.4; z -= 0.4) {
         // Short pieces, so that it bends with the body.
-        const [front, back] = [skinAt(0.3, z), skinAt(0.3, z - 0.4)];
+        const [front, back] = [over(0.3, z), over(0.3, z - 0.4)];
         add(box(0.2, 0.06, 0.44), trim, side * 0.3, (front + back) / 2 + 0.02, z - 0.2).rotation.x = Math.atan2(back - front, 0.4);
       } else {
         add(box(0.22, 0.06, 7.4), trim, side * 0.62, 1.06, -2.6);
@@ -370,7 +350,7 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
     if (has('garland')) {
       for (let i = 0; i < 9; i++) {
         const [out, along] = [0.55 + (i % 2) * 0.16, 1.2 - i * 0.85];
-        const leaf = add(CreateSphere('leaf', { segments: 4, diameter: 1 }, scene), trim, side * out, isCurvy ? skinAt(out, along) + 0.05 : 1.28 - Math.abs(i - 3) * 0.05, along);
+        const leaf = add(CreateSphere('leaf', { segments: 4, diameter: 1 }, scene), trim, side * out, !isPlain ? over(out, along) + 0.05 : 1.28 - Math.abs(i - 3) * 0.05, along);
         leaf.scaling.set(0.55, 0.08, 0.26);
         leaf.rotation.y = side * (0.5 + (i % 3) * 0.25);
         leaf.rotation.z = side * -0.35;
@@ -381,12 +361,14 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
         const along = 0.18 + i * 0.14;
         const long = 1.5 - (i % 3) * 0.4;
         const mid = (a: number, b: number): number => a + (b - a) * along;
-        add(cone(long, 0.24), trim, side * mid(rootX, flatX), mid(rootY, flatY) - (isCurvy ? 0.05 : 0.15) - long / 2, mid(rootFront, flatFront) - 0.5).rotation.x = Math.PI;
+        const [x, z] = [mid(rootX, flatX), mid(rootFront, flatFront) - (frame ? 1.1 : 0.5)];
+        const under = frame ? skin!.under(x, z) ?? mid(rootY, flatY) : mid(rootY, flatY) - (isCurvy ? 0.05 : 0.15);
+        add(cone(long, 0.24), trim, side * x, under - long / 2 + (frame ? 0.05 : 0), z).rotation.x = Math.PI;
       }
     }
     if (has('claws')) {
       for (const [x, z] of [[1.15, 5.6], [1.45, 4.5], [1.7, 3.4]] as const) {
-        const claw = add(cone(1.7, 0.42), trim, side * x, -0.75, z);
+        const claw = add(cone(1.7, 0.42), trim, side * x, frame ? (skin!.under(x * 0.8, z) ?? -0.75) : -0.75, z);
         claw.rotation.x = Math.PI * 0.62;
         claw.rotation.y = side * -0.2;
       }
@@ -529,8 +511,14 @@ export const buildShip = (scene: Scene, loadout: Loadout = starterLoadout()): Pl
       const wrap = CreateTorus('scarf', { diameter: 3.3, thickness: 0.7, tessellation: 24 }, scene);
       add(wrap, cloth, side * 0.04, 0.35, 2.6 + side * 0.3);
       wrap.rotation.x = Math.PI / 2;
+      if (frame) {
+        const { wide, high, at, flat } = frame.neck;
+        wrap.scaling.set(wide / 3.3, 1, high / 3.3);
+        wrap.position.set(at[0], at[1] + (flat ? side * 0.2 : 0), at[2] + (flat ? 0 : side * 0.3));
+        if (flat) wrap.rotation.x = 0;
+      }
       hug(wrap, 1.12, 0.5);
-      for (let i = 0; i < 4; i++) add(CreateBox('scarf', { width: 0.75, height: 0.14, depth: 1 }, scene), cloth, side * (0.9 + i * 0.12), isCurvy ? skinAt(0.7 + i * 0.12, 1.8 - i) + 0.06 : 1.5 + Math.sin(i * 1.3) * 0.16, 1.8 - i);
+      for (let i = 0; i < 4; i++) add(CreateBox('scarf', { width: 0.75, height: 0.14, depth: 1 }, scene), cloth, side * (0.9 + i * 0.12), !isPlain ? over((frame ? 0.9 : 0.7) + i * 0.12, 1.8 - i) + 0.06 : 1.5 + Math.sin(i * 1.3) * 0.16, 1.8 - i);
     }
   }
   if (has('lion-cub')) {

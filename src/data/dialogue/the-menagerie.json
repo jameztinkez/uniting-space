@@ -370,7 +370,7 @@
         {
           "id": "end",
           "task": "Tell Coral that the egg is home",
-          "reward": { "finery": "claws", "credits": 2000, "standing": [{"faction": "wardens", "by": 18}] },
+          "reward": { "finery": "claws", "shape": "hawk", "credits": 2000, "standing": [{"faction": "wardens", "by": 18}] },
           "do": "talk",
           "who": "coral",
           "nodes": [
@@ -386,8 +386,13 @@
             },
             {
               "id": "you",
-              "says": "That's what I think, too. And I've got some good news. Idris says that I'm not a trainee any more! He's made you a warden as well, and this is your badge. Well, it's a set of claws for your ship. We think it looks better than a badge.",
-              "choices": [{"says": "I love it. Congratulations, Warden.", "leads": "end"}]
+              "says": "That's what I think, too. And I've got some good news. Idris says that I'm not a trainee any more! He's made you a warden as well, so you get a warden's ship. It's called the Goshawk, and it's got claws. We think it looks better than a badge.",
+              "choices": [{"says": "I love it. Where do I find it?", "then": "ship"}]
+            },
+            {
+              "id": "ship",
+              "says": "In any showroom. Every station's got one. Pick the Goshawk, and they'll put all of your own parts in it for nothing. Oh, and the other birds might stare at you a bit. Just stare back.",
+              "choices": [{"says": "I will. Congratulations, Warden.", "leads": "end"}]
             }
           ]
         }

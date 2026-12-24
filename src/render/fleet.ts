@@ -95,7 +95,65 @@ class Shipwright {
 type Chord = [x: number, y: number, front: number, back: number, thick: number];
 const edge = ([x, y, front, back, t]: Chord, side: number): Point[] => [[side * x, y + t, front], [side * x, y + t, back], [side * x, y - t, back], [side * x, y - t, front]];
 
-const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
+/** The ships that outlaws fly. No two gangs agree about what looks frightening. */
+export const OUTLAW_SHIPS = ['plain', 'crab', 'hammerhead', 'moth', 'scrapper'] as const;
+type OutlawShip = (typeof OUTLAW_SHIPS)[number];
+
+const SHAPES: Record<Theme | OutlawShip, (w: Shipwright) => void> = {
+  /** Low and wide, with two claws held out in front. */
+  crab: (w) => {
+    w.ball([0, 0, -1.4], [7.4, 2.6, 6.2]);
+    w.ball([0, 0.7, -1.6], [5, 2.2, 4.4], w.paint.patch);
+    for (const s of [1, -1]) {
+      w.pole([s * 2.8, 0, 0.4], [s * 4.9, 0.2, 3], 1.1);
+      w.blades([4.3, 0.2, 6.6, 2.4, 0.5], [5.8, 0.2, 7.8, 2.6, 0.24]);
+      w.blades([3.3, 0.2, 6.8, 3.6, 0.26], [4.5, 0.2, 5.4, 2.4, 0.34], w.paint.trim);
+      for (const [z, back] of [[-1, -2.2], [-2.4, -4.4], [-3.6, -6.4]] as const) w.pole([s * 3, -0.3, z], [s * 5.6, -1.3, back], 0.5, w.paint.hull, 6, 0.16);
+      w.ball([s * 0.9, 1.3, 1], [0.8, 0.9, 0.9], w.paint.trim);
+      w.engine([s * 1.3, 0, -4.3], 1.2);
+    }
+  },
+  /** A long body behind a very wide head. */
+  hammerhead: (w) => {
+    w.body([[6.6, 0.8, 0.5, 0], [3, 1, 0.9, 0], [-3, 1.25, 1.15, 0.1], [-7, 0.5, 0.6, 0.1]]);
+    w.blades([0, 0, 8, 5.4, 0.5], [4.4, 0, 7.2, 5.4, 0.3]);
+    w.blades([4.4, 0, 7.4, 5.2, 0.42], [5.2, 0, 7, 5.6, 0.3], w.paint.trim);
+    w.fin([0.9, 0.8, -2.8, 0.2], [3.6, -2.2, -3.8, 0.05]);
+    w.blades([1, -0.3, 0.6, -2.4, 0.24], [4.6, -1.3, -2.8, -4.2, 0.06]);
+    w.fin([0.4, -5.4, -7.4, 0.16], [2.6, -7.6, -8.8, 0.04], w.paint.trim);
+    w.body([[4.4, 0.3, 0.14, 0.8], [2, 0.5, 0.24, 1]], w.paint.trim);
+    w.engine([0, 0.1, -7], 1.3);
+  },
+  /** Four broad wings and a furry sort of middle. It only comes out for lamps. */
+  moth: (w) => {
+    w.ball([0, 0, 1.4], [2.3, 2, 3.6]);
+    w.pod([0, 0, -2.6], 6, 1.9, 0.7, w.paint.patch);
+    w.ball([0, 0.2, 3.5], [1.6, 1.5, 1.6], w.paint.patch);
+    w.blades([0.8, 0.3, 2.8, -0.6, 0.18], [6.4, 1.3, 4.6, -1.4, 0.05]);
+    w.blades([0.8, 0.1, -0.8, -3.2, 0.16], [4.8, 0.5, -1.8, -6.6, 0.04]);
+    for (const s of [1, -1]) {
+      w.pole([s * 4.2, 1.02, 1.4], [s * 4.2, 1.16, 1.4], 1.7, w.paint.trim, 14);
+      w.pole([s * 3.2, 0.34, -3.6], [s * 3.2, 0.5, -3.6], 1.2, w.paint.trim, 14);
+      w.pole([s * 0.4, 0.7, 4], [s * 1.8, 2, 6.2], 0.22, w.paint.trim);
+      w.ball([s * 0.62, 0.3, 4.1], [0.5, 0.6, 0.5], w.paint.trim);
+    }
+    w.engine([0, 0, -5.6], 1.1);
+  },
+  /** Made of whatever was left over from the last ship, and somebody's shed. */
+  scrapper: (w) => {
+    w.body([[6.4, 0.7, 0.6, 0], [3.6, 1.5, 1.1, 0], [-4, 1.5, 1.2, 0], [-5.6, 1, 0.8, 0]]);
+    w.pod([3.1, -0.1, -1.6], 7.5, 1.4, 2, w.paint.patch);
+    w.pod([-2.9, 0.4, -2.6], 4.6, 1.8, 1.8);
+    for (const z of [0.4, -3]) w.pole([1.2, 0, z], [3, 0, z], 0.6, w.paint.trim);
+    w.pole([-1.2, 0.2, -2.6], [-2.8, 0.4, -2.6], 0.8);
+    w.pole([-1.4, 0.4, 2.4], [-1.9, 0.5, 7.4], 0.6, w.paint.patch, 8);
+    w.hoop([3.1, -0.1, 1.4], 1.6, 0.26, w.paint.trim, true);
+    w.body([[4.4, 0.7, 0.4, 1.1], [2.2, 0.9, 0.6, 1.3]], w.paint.trim);
+    w.fin([1, -2.4, -4.8, 0.14], [3.8, -4.2, -5.4, 0.08], w.paint.patch);
+    w.blades([1.4, -0.7, 0, -2.4, 0.2], [4.8, -1.8, -2.4, -4, 0.1]);
+    w.engine([3.1, -0.1, -5.3], 1.5);
+    w.engine([-2.9, 0.4, -4.9], 1.2);
+  },
   /** Forward-swept and narrow, so it never looks like the player's ship at a glance. */
   plain: (w) => {
     w.body([[8, 0.2, 0.2, 0], [3, 0.9, 0.9, 0.1], [-3, 1.3, 1.1, 0.2], [-6.5, 0.8, 0.8, 0.1]]);
@@ -419,8 +477,11 @@ const SHAPES: Record<Theme | 'plain', (w: Shipwright) => void> = {
   },
 };
 
-/** An armed ship of the sort that people of one theme fly. */
-export const buildRaider = (scene: Scene, name: string, paint: RaiderPaint, theme?: Theme): ShipModel => {
+/** The ship that one outlaw flies, which is always the same one. */
+export const outlawShip = (id: string): OutlawShip => OUTLAW_SHIPS[[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % OUTLAW_SHIPS.length]!;
+
+/** An armed ship of the sort that people of one theme fly, or one kind of outlaw. */
+export const buildRaider = (scene: Scene, name: string, paint: RaiderPaint, theme?: Theme | OutlawShip): ShipModel => {
   const root = new TransformNode(name, scene);
   const wright = new Shipwright(scene, root, paint);
   SHAPES[theme ?? 'plain'](wright);
