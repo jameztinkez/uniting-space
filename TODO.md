@@ -10,7 +10,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Next: Android
 
-- [ ] Try the app on a real phone. The first version is built, and works on a pretend one: flying, stations, maps, saving, loading and the back button
 - [ ] Decide the app's permanent name on Google Play, which can never change once it is there. It is `io.github.jameztinkez.unitingspace` for now
 - [ ] Make the key that signs the real app, and keep it safe and private. Without it nobody can update the app
 - [ ] The store page: pictures, a description, an age rating and a privacy policy
@@ -69,6 +68,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Tried the app on a real phone. James played it on a Pixel 9 on 24 December 2026, and it plays like a professional game
 - [x] Race weapons are on the left on phones, beside the air brake and the boost, so the steering thumb no longer hides them
 - [x] Phones no longer crawl in Vrindavan and after leaving it. The game was preparing all 27 systems next door at once, and now prepares the nearest three, one at a time
 - [x] A first Android app: the whole game inside it, so it plays without the internet, with the whole screen, the back button, and saved games you can bring over from the website
