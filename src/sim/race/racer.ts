@@ -186,7 +186,8 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   r.slide = speed > 20 ? Math.atan2(-slide, Math.max(1, ahead)) : 0;
 
   // Up and down: a cushion of air below, and a pull that keeps hold until a crest is taken too fast.
-  const rise = -spot.dip * pace * pace;
+  const { holds } = track.def;
+  const rise = holds ? Math.max(-spot.dip * pace * pace, -90) : -spot.dip * pace * pace;
   if (!flying) {
     const held = Math.max(-RACER.hold, 130 * (RACER.hover - r.height) - 15 * r.climb);
     r.climb += (held + rise) * dt;
@@ -196,7 +197,7 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   r.x += r.across * dt;
   const edge = spot.half - RACER.half;
   // Off the ground, nothing stops it from going over the wall. Not in a tube, which has a roof.
-  const covered = inTube(track, r.travelled);
+  const covered = holds || inTube(track, r.travelled);
   if (covered) r.height = Math.min(r.height, RACER.reach);
   const over = !covered && r.height > WALL + RACER.belly;
   if (!flying && (r.height > RACER.reach || (over && Math.abs(r.x) > edge))) {
