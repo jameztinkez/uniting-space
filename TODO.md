@@ -88,6 +88,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 - [x] Choose your own keys, with up to three for each thing. In a race the equipment is also on right Ctrl, / ' and #, for playing with the right hand
 - [x] Steering a race with the keys ignores small knocks of the mouse
 - [x] Racing on phones: help with steering (off, some or lots) that follows the bends and does most on the air brake, steering that answers the thumb at once, no tilting unless you ask for it, less to draw, steadier sound, a setting for simpler races, and one to show the frame rate
+- Lighter flying on phones: distant planets and suns drawn with fewer pieces on everything, and less smoothing and glow on touch screens.
 - [x] Better planets. Air that thickens with distance and has its own colours in every system, five giant sights to find on each planet, lamps that lead from one to the next, birds, a hidden find, bad weather that turns you back at the edge, and a map with the real hills and seas on it
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
 - [x] Save your game to a file on your computer, and load it back, there or on another computer
