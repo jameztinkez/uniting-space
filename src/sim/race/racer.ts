@@ -7,10 +7,16 @@ export const RACER = {
   /** How hard it pulls away from standing still. */
   pull: 92,
   /** Turning, in radians a second, and how much sharper with the air brake on. */
-  turn: 0.92, brakeTurn: 0.78,
+  turn: 1, brakeTurn: 1.15,
+  /** The share of a bend that the track itself steers round, so that long ones are not hard work. */
+  help: 0.15,
   brakeDrag: 62,
-  /** Seconds for a slide to die away: gripping, with the air brake on, and off the ground. */
-  grip: 0.13, slide: 0.42, float: 0.7,
+  /** Seconds for a slide to die away: gripping, with the air brake on, off the ground, and on the boost, which goes where the nose points. */
+  grip: 0.13, slide: 0.62, float: 0.7, snap: 0.04,
+  /** How far the nose can swing from the way it is going, in radians, before it gets harder to swing any further. */
+  swing: 0.65,
+  /** Extra speed for boosting out of a good slide, and how far round the nose must be for all of it. */
+  launch: 42, launchAt: 0.5, launchTop: 320,
   /** How high it hovers, and how far up the track still holds on to it. */
   hover: 1.7, reach: 5.5,
   gravity: 62,
@@ -20,8 +26,8 @@ export const RACER = {
   half: 3, length: 9,
 } as const;
 
-/** Shares of a full tank: what boosting uses in a second, what comes back in a second, and what a pad gives. */
-export const TANK = { use: 0.42, refill: 0.045, pad: 0.14 } as const;
+/** Shares of a full tank: what boosting uses in a second, what comes back in a second, and in a second of sliding, and what a pad gives. */
+export const TANK = { use: 0.42, refill: 0.045, slide: 0.26, pad: 0.14 } as const;
 
 export interface Steering {
   /** -1 to 1, right above zero. */
@@ -48,6 +54,8 @@ export interface Racer {
   tank: number;
   boosting: boolean;
   braking: boolean;
+  /** How far the nose points away from the way it is going: radians, right above zero. */
+  slide: number;
   /** Seconds left of the push from a pad. */
   pushed: number;
   /** Set when it touches a wall, and dies away. */
@@ -55,10 +63,10 @@ export interface Racer {
   side: -1 | 0 | 1;
 }
 
-export type RacerEvent = { type: 'pad' } | { type: 'wall'; hard: number } | { type: 'landed'; hard: number } | { type: 'empty' };
+export type RacerEvent = { type: 'pad' } | { type: 'wall'; hard: number } | { type: 'landed'; hard: number } | { type: 'empty' } | { type: 'launch'; good: number };
 
 export const createRacer = (travelled: number, x: number): Racer => ({
-  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, pushed: 0, scrape: 0, side: 0,
+  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, slide: 0, pushed: 0, scrape: 0, side: 0,
 });
 
 export const speedOf = ({ along, across }: Racer): number => Math.hypot(along, across);
@@ -71,10 +79,12 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   const before = r.travelled;
 
   r.turn = approach(r.turn, clamp(steering.turn, -1, 1), 0.075, dt);
-  r.braking = steering.brake;
   const wasBoosting = r.boosting;
   r.boosting = steering.boost && r.tank > (r.boosting ? 0 : 0.06);
-  r.tank = clamp(r.tank + (r.boosting ? -TANK.use : TANK.refill) * dt, 0, 1);
+  // The boost lets go of the brake, so nobody has to be quick with both.
+  r.braking = steering.brake && !r.boosting;
+  const sliding = clamp((Math.abs(r.slide) - 0.12) / 0.3, 0, 1);
+  r.tank = clamp(r.tank + (r.boosting ? -TANK.use : TANK.refill + (r.braking ? sliding * TANK.slide : 0)) * dt, 0, 1);
   if (wasBoosting && steering.boost && r.tank === 0) events.push({ type: 'empty' });
   r.pushed = Math.max(0, r.pushed - dt);
   r.scrape = Math.max(0, r.scrape - dt * 2.5);
@@ -84,7 +94,9 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   const round = spot.bend * pace * dt;
   const speed = speedOf(r);
   const bite = 0.6 + 0.4 * clamp(speed / RACER.top, 0, 1);
-  r.nose += r.turn * (RACER.turn + (r.braking ? RACER.brakeTurn : 0)) * bite * (flying ? 0.4 : 1) * dt - round;
+  // The further round it already is, the harder it is to swing.
+  const eased = r.turn * r.slide > 0 ? 1 - clamp((Math.abs(r.slide) - RACER.swing) / 0.4, 0, 1) : 1;
+  r.nose += r.turn * (RACER.turn + (r.braking ? RACER.brakeTurn : 0)) * bite * eased * (flying ? 0.4 : 1) * dt - round * (flying ? 1 : 1 - RACER.help);
   [r.along, r.across] = [r.along + round * r.across, r.across - round * r.along];
 
   // Split into how fast it goes the way it points, and how fast it slides sideways.
@@ -92,15 +104,23 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   let ahead = r.along * c + r.across * s;
   let slide = -r.along * s + r.across * c;
   const was = Math.hypot(ahead, slide);
-  slide *= Math.exp(-dt / (flying ? RACER.float : r.braking ? RACER.slide : RACER.grip));
+  slide *= Math.exp(-dt / (r.boosting ? RACER.snap : flying ? RACER.float : r.braking ? RACER.slide : RACER.grip));
   // Most of the speed lost from sliding goes into going forwards, or bends would feel like mud.
   ahead += (Math.sqrt(Math.max(0, was * was - slide * slide)) - Math.abs(ahead)) * 0.93;
+  if (r.boosting && !wasBoosting) {
+    const good = clamp(Math.abs(r.slide) / RACER.launchAt, 0, 1);
+    if (good > 0.3) {
+      ahead = Math.max(ahead, Math.min(RACER.launchTop, ahead + RACER.launch * good));
+      events.push({ type: 'launch', good });
+    }
+  }
 
   const top = (r.pushed > 0 ? Math.max(RACER.padTop, r.boosting ? RACER.boostTop : 0) : r.boosting ? RACER.boostTop : RACER.top) * best;
   const pull = RACER.pull * (r.boosting || r.pushed > 0 ? 1.9 : 1) * (flying ? 0.5 : 1);
   ahead += (ahead < top ? pull * (1 - (Math.max(0, ahead) / top) ** 2.4) : -(ahead - top) * 0.85) * dt;
   if (r.braking) ahead -= Math.min(RACER.brakeDrag, Math.max(0, ahead - 55)) * (0.55 + 0.45 * (1 - Math.abs(r.turn))) * dt;
   [r.along, r.across] = [Math.max(0, ahead * c - slide * s), ahead * s + slide * c];
+  r.slide = speed > 20 ? Math.atan2(-slide, Math.max(1, ahead)) : 0;
 
   // Up and down: a cushion of air below, and a pull that keeps hold until a crest is taken too fast.
   const rise = -spot.dip * pace * pace;

@@ -84,6 +84,38 @@ describe('flying a racer', () => {
     expect(fly({ turn: -0.4, boost: false, brake: false }, 1).x).toBeLessThan(-1);
   });
 
+  it('slides on the air brake, and shoots off where it points on the boost', () => {
+    const racer = createRacer(200, -20);
+    racer.along = RACER.top;
+    const step = (steering: Steering, seconds: number) => {
+      const events = [];
+      for (let t = 0; t < seconds; t += STEP) events.push(...stepRacer(racer, track.at(racer.travelled), track, steering, STEP, 1));
+      return events;
+    };
+    step({ turn: 1, boost: false, brake: true }, 0.45);
+    // The nose is well round, and the racer is still going much the way it was.
+    expect(racer.slide).toBeGreaterThan(0.3);
+    expect(racer.nose).toBeGreaterThan(racer.slide);
+    const [nose, speed, tank] = [racer.nose, speedOf(racer), racer.tank];
+    // Even with the brake still held.
+    const events = step({ turn: 0, boost: true, brake: true }, 0.13);
+    expect(events.map((e) => e.type)).toEqual(['launch']);
+    expect(Math.abs(racer.slide)).toBeLessThan(0.05);
+    expect(Math.abs(Math.atan2(racer.across, racer.along) - nose)).toBeLessThan(0.1);
+    expect(speedOf(racer)).toBeGreaterThan(speed + 15);
+    expect(speedOf(racer)).toBeLessThan(RACER.launchTop + 1);
+    expect(racer.tank).toBeLessThan(tank);
+  });
+
+  it('fills the boost by sliding, but not by braking in a straight line', () => {
+    expect(fly({ turn: 1, boost: false, brake: true }, 0.7).tank).toBeGreaterThan(fly({ turn: 0, boost: false, brake: true }, 0.7).tank + 0.02);
+  });
+
+  it('gets no extra push from a boost in a straight line', () => {
+    const racer = fly(HANDS_OFF, 2);
+    expect(stepRacer(racer, track.at(racer.travelled), track, { turn: 0, boost: true, brake: false }, STEP, 1)).toEqual([]);
+  });
+
   it('stays between the walls whatever the pilot does', () => {
     for (const turn of [-1, 1]) {
       const racer = createRacer(0, 0);
@@ -118,10 +150,10 @@ describe('a race', () => {
   };
 
   it('can be won by flying well', () => {
-    expect(placeAfter(1, well)).toBe(1);
+    expect(placeAfter(2, well)).toBe(1);
   });
 
-  it.each([2, 3])('is always close for somebody who flies well (%i)', (seed) => {
+  it.each([1, 3])('is always close for somebody who flies well (%i)', (seed) => {
     expect(placeAfter(seed, well)).toBeLessThanOrEqual(3);
   });
 

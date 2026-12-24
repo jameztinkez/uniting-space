@@ -90,11 +90,13 @@ export const drive = (race: Race, entrant: Entrant): Steering => {
   const now = track.at(racer.travelled + speed * 0.09);
   const wanted = Math.atan2(target - racer.x, ahead);
   const most = RACER.turn * (0.6 + 0.4 * clamp(speed / RACER.top, 0, 1));
-  const turning = (now.bend * racer.along + (wanted - racer.nose) * 4.2) / most;
+  const turning = (now.bend * racer.along * (1 - RACER.help) + (wanted - racer.nose) * 4.2) / most;
   // The sharpest bend that is coming up before it could slow down for it.
   let sharpest = 0;
   for (let m = 0; m < speed * 0.7; m += 18) sharpest = Math.max(sharpest, Math.abs(track.at(racer.travelled + m).bend));
   const brake = Math.abs(turning) > 1.12 || sharpest * speed > RACER.turn * 1.32;
+  // Out of a slide, once the nose points where it wants to go.
+  if (Math.abs(racer.slide) > 0.2 && racer.tank > 0.2 && Math.abs(turning) < 0.9) return { turn: turning, brake: false, boost: true };
   const boost = !brake && Math.abs(turning) < 0.45 && sharpest * RACER.boostTop < RACER.turn * 0.95 && (racer.boosting || racer.tank > 0.45);
   return { turn: turning, brake, boost };
 };

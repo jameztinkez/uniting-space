@@ -78,6 +78,8 @@ export class RaceView {
   private time = 0;
   private trailIn = 0;
   private shake = 0;
+  /** How much of the push from a launch the camera still has to catch up with. */
+  private kick = 0;
   private eye: Vec3 = vec();
   private look: Quat | null = null;
   private fov = FOV;
@@ -175,6 +177,10 @@ export class RaceView {
       if (event.entrant.isPlayer) this.shake = Math.max(this.shake, clamp(event.hard / 60, 0.25, 1));
     }
     if (event.type === 'landed' && event.entrant.isPlayer) this.shake = Math.max(this.shake, clamp(event.hard / 40, 0.1, 0.8));
+    if (event.type === 'launch') {
+      this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 8 + event.good * 10, true);
+      if (event.entrant.isPlayer) this.kick = event.good;
+    }
     if (event.type === 'bump') this.shake = Math.max(this.shake, 0.35);
     if (event.type === 'finished' && event.entrant.isPlayer) this.sinceEnd = 0.001;
   }
@@ -240,7 +246,8 @@ export class RaceView {
     this.look = this.look ? slerp(wanted, this.look, Math.exp(-seconds / 0.075)) : wanted;
     const turnedBy = (v: Vec3): Vec3 => rotate(this.look!, v);
     // On top of the racer where the track drops away, so that it never blocks the way ahead.
-    const back = 12.6 - rush * 1.4;
+    this.kick = Math.max(0, this.kick - seconds * 1.6);
+    const back = 12.6 - rush * 1.4 + (this.calm ? 0 : this.kick * 3.4);
     const behind = add(me.position, turnedBy(vec(-this.lag, 4.3, -back)));
     let eye = behind;
     let look = mul(this.look, fromRotationVector(vec(0.1, 0, 0)));
@@ -370,15 +377,17 @@ export class RaceView {
     return mesh;
   }
 
-  private throwSparks(d: Drawn, count: number): void {
+  /** From the wall it touches, or out of its engines. */
+  private throwSparks(d: Drawn, count: number, engines = false): void {
     const { racer } = d.entrant;
     const spot = this.race.track.at(racer.travelled);
-    const wall = add(d.position, scale(spot.right, racer.side * 2.9));
+    const side = engines ? 0 : racer.side;
+    const from = add(d.position, engines ? rotate(d.model.root.rotationQuaternion!, vec(0, 0, -4.6)) : scale(spot.right, side * 2.9));
     for (let i = 0; i < count; i++) {
       if (this.sparks.length >= SPARKS) this.sparks.shift();
       const r = (): number => Math.random() - 0.5;
-      const velocity = add(add(scale(spot.forward, racer.along * (0.45 + Math.random() * 0.5)), scale(spot.right, -racer.side * Math.random() * 26)), add(scale(spot.up, Math.random() * 22), vec(r() * 12, r() * 8, r() * 12)));
-      this.sparks.push({ position: add(wall, vec(r() * 2, r(), r() * 2)), velocity, left: 0.25 + Math.random() * 0.45 });
+      const velocity = add(add(scale(spot.forward, racer.along * (0.45 + Math.random() * 0.5)), scale(spot.right, engines ? r() * 40 : -side * Math.random() * 26)), add(scale(spot.up, Math.random() * 22), vec(r() * 12, r() * 8, r() * 12)));
+      this.sparks.push({ position: add(from, vec(r() * 2, r(), r() * 2)), velocity, left: 0.25 + Math.random() * 0.45 });
     }
   }
 
