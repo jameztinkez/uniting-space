@@ -373,14 +373,22 @@ export const buildCanyon = (scene: Scene, track: Track, land: Land, paints: Race
 };
 
 /** Open country, with a road through it. `dress` adds whatever stands beside the road, and returns what moves. */
-export const buildWild = (scene: Scene, track: Track, land: Land, paints: RacePaints, seed: number, walls: string[], roofs: string, dress: (kit: Kit, rng: () => number) => { meshes: Mesh[]; tick(time: number): void }): Scenery => {
+export const buildWild = (scene: Scene, track: Track, land: Land, paints: RacePaints, seed: number, walls: string[], roofs: string, dress: (kit: Kit, rng: () => number) => { meshes: Mesh[]; tick(time: number): void }, stone?: readonly [string, string, string]): Scenery => {
   const rng = createRng(seed);
   const kit = new Kit();
+  const crowd = new Kit();
+  const rows = seatsOf(track);
+  for (const { start, count, side } of rows) seats(kit, crowd, track, start, count, side, rng, paints.mood, stone);
   town(kit, track, land, rng, walls, roofs, 0.55);
   furniture(kit, track, land, paints.mood);
   const lights = gantry(kit, track);
   const { meshes, tick } = dress(kit, rng);
   const built = kit.build('race-built', scene);
   built.material = paints.solid(0.06);
+  if (rows.length) {
+    const people = crowd.build('race-crowd', scene);
+    people.material = paints.solid();
+    meshes.push(people);
+  }
   return { meshes: [drawLand(scene, land, paints), buildRoad(scene, track, paints), built, buildPads(scene, track, paints), ...meshes], lights, tick };
 };

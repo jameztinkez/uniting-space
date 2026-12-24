@@ -8,29 +8,20 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 - [ ] Try the dialogue tool with a real Claude account (it has only been tested with a stand-in)
 - [ ] Search the trademark registers for Uniting Space (UK IPO, EUIPO, USPTO; classes 9 and 41). A web search on 22 December 2026 found no game, company or trademark of that name
 
-## Being built
-
-Nothing at the moment. Everything that was agreed so far is in the game.
-
-## Next
-
-James, 24 December 2026: once the racing and the planets are done and tested, start on getting it on to Android.
+## Next: Android
 
 - [ ] An Android app: the same game in a wrapper, so that there is still only one game to look after
 - [ ] Decide who puts it on Google Play. A new personal account has to have 12 people test it for 14 days first. An account for a registered company should not need that, but needs a D-U-N-S number and proof of the company's details, some of which show on the store page. Check Google's rules again before signing up
 
-## Being refined
+## After version 1
 
 Ideas we are still thinking about. Nothing here gets built until James says so.
 
-- [ ] More ship shapes, for looks only: crossed wings, flying saucers, rocket ships, and a big-winged hunter that swoops. Our own designs, in the spirit of the famous ones. Each one is unlocked by finishing the story of a solar system. Still to decide: which system gives which shape, and how the wings and parts we have now fit on to them
-- [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
-- [ ] More racing. Four races and two chases are built. What could come next:
-  - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
-  - Suggested: music while racing, made in code like the rest of the sound
-  - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
+- [ ] Race tracks out in space, entered at a space station. They would fly just like the ones on planets, and only appear when the race loads. Ideas: around a black hole, through a ship graveyard, inside the Dyson sphere. Suggested: about three to start with, rather than one for every system
+- [ ] Race tracks in the designer, so that players can make their own
+- [ ] Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
@@ -74,12 +65,18 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
-- [x] Everything in the game can be heard about from somebody. All six races and chases, every named place, every hidden object and every system that is not a secret come up in conversation, and a test makes sure that it stays that way
+- [x] Four more race tracks, which makes nine, used by ten races and chases. The Chariot Race, at The High Ground on Casus in The Quarrel: an arena, an aqueduct and equipment to throw. The Tea Round, at The Tea Balloon on Cirrus in Fairweather: round a giant teacup, some of it upside down. The Golden Frog, at Cacao Landing on Ceiba in The Long Count: get away from the Looters through the jungle. The Stolen Light, at Low Tide on Saltmere in Lantern Reach: catch a Toll Keeper on a road over the sea. Each has a story and paint to win
+- [x] Music in space and in races, made in code like the rest of the sound. Every system has a tune of its own in the style of its theme, it speeds up when somebody attacks, and races get the same style in a hurry. It has its own switch (the `;` key, or in the settings) and its own volume, so that people can listen to their own
+- [x] A showroom at every station, with each ship turning round so that you can look at it first. Four new ones to buy (a rocket, a flying saucer, a fighter with crossed wings and a manta ray) and two to win in stories (a hawk and a ladybird). They only change how your ship looks
+- [x] Bandits that fly five different kinds of ship
+- [x] The drawing in the inventory shows the ship you are really flying
+- [x] A journal of what you have heard, read and seen, beside the maps: a page for each system, with a button to fly to whatever was mentioned. Hidden things keep only the hint until you find them. Games from before it fill it in from what they remember
+- [x] Everything in the game can be heard about from somebody. All ten races and chases, every named place, every hidden object and every system that is not a secret come up in conversation, and a test makes sure that it stays that way
 - [x] People can point somewhere out: its name goes on the map and it becomes the target
 - [x] Two stories about racing: The Sheriff’s Hat, in First Light, and The Sticker Collection, in The Narrows, with paint for the racer at the end. Players can put races in their own stories
 - [x] Two chases, flown like races, with whatever you have saved from them. Stop, Thief!, at Copperhead on Ochre in First Light: stay close behind Slippery Pete until your beam pulls him in. The Soup Run, at Kettle on Hearth in Long Winter: get Ivo home before the Frostbitten pull you in. Pick up to four kinds of equipment to take, and what you don’t use comes back. Rockets and missiles fly backwards at whoever is behind you. Each has a paint to win
 - [x] Two anti-gravity tracks, with loops and corkscrews. The Coil, entered at Cold Corner on Anvil in The Foundry, runs over a sea of melted metal and has equipment to use. The Garland, entered at Cowbell Corner on Gokul in Vrindavan, is a five-petal flower above the clouds, with no weapons. Each has a paint to win
-- [x] Paint for your racer: eighteen kinds, with chequers, embers, a lion’s mane, prayer flags, building bricks and more. Six are won in races and chases, and the rest at the end of the second story in a system. Stories finished before this count too. Pick one at an outpost with a race
+- [x] Paint for your racer: twenty-two kinds, with chequers, embers, a lion’s mane, prayer flags, building bricks and more. Ten are won in races and chases, and the rest at the end of the second story in a system. Stories finished before this count too. Pick one at an outpost with a race
 - [x] Racing equipment, in a second race at Front Row called The Scramble: shields, mines, rockets, homing missiles, nukes, cloaks and EMPs to collect on the track. Four slots, up to 3 of a kind or 1 nuke, used with keys 1 to 4 or buttons on a phone. Everybody starts with none, and what you finish with goes into your stockpile. The Grandstand Cup stays free of weapons
 - [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight. In the air you can fly over the walls, turn, and boost the way you point. Missing the track, or hitting the cliff or a building, costs 2 seconds
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed

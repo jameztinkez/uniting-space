@@ -1,6 +1,6 @@
 import type { ChaseDef } from './chase';
 import type { TrackDef } from './track';
-import { COIL, COPPERHEAD, GARLAND, GRANDSTAND, HEARTH } from './tracks';
+import { CIRCUS, COIL, COPPERHEAD, FROG, GARLAND, GRANDSTAND, HEARTH, LAMPS, TEATIME } from './tracks';
 import type { SkinId } from './skins';
 
 /** A rival, and how fast they are next to a borrowed racer flown well. */
@@ -13,7 +13,7 @@ export interface RivalDef {
   wild: number;
 }
 
-export type RacePlace = 'canyon' | 'forge' | 'vrindavan' | 'desert' | 'snow';
+export type RacePlace = 'canyon' | 'forge' | 'vrindavan' | 'desert' | 'snow' | 'arena' | 'jungle' | 'teatime' | 'lamps';
 
 /** A race that can be entered at an outpost. */
 export interface RaceDef {
@@ -249,6 +249,147 @@ export const RACES: RaceDef[] = [
     ],
     prizes: [1900],
     honour: { faction: 'warm-hands', amount: 10, says: 'The Warm Hands think more of you' },
+  },
+  {
+    id: 'the-chariots',
+    name: 'The Chariot Race',
+    surface: 'the-quarrel/casus',
+    station: 'high-ground',
+    laps: 2,
+    place: 'arena',
+    track: CIRCUS,
+    skin: 'triumph',
+    crates: [0.075, 0.19, 0.345, 0.47, 0.62, 0.79, 0.92],
+    owner: {
+      name: 'Decima Brook',
+      role: 'Looks after the arena, and sells the cushions',
+      asks: 'Three red racers, three green ones, and everybody throwing things. It’s the one day of the year when both Houses sit in the same place, and I sell a lot of cushions. The seventh racer isn’t on anybody’s side. Nobody wants it. Would you?',
+      won: 'You won, and you’re not on either side! They didn’t know what to do, so they all cheered. Red and green, at the same time. I’ve never heard that before.',
+      placed: 'On the podium, with a red one and a green one. They had to stand next to each other for the picture. Thank you for that.',
+      lost: 'Don’t worry. The Reds say that it was the Greens’ fault, and the Greens say that it was the Reds’. Nobody’s blaming you at all. Have another go.',
+      ready: 'They’re all lined up and calling each other names. You’d better get out there before somebody’s mother joins in.',
+      again: 'Both Houses have asked whether you’re secretly on their side. I said yes to both. I hope that’s all right.',
+    },
+    racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
+    rivals: [
+      { name: 'Rufus Amaranth', colour: '#b3202c', trim: '#ffd23f', skill: 0.98, wild: 0.14 },
+      { name: 'Livia Verdigris', colour: '#1f7a5c', trim: '#ffd23f', skill: 0.978, wild: 0.14 },
+      { name: 'Cousin Titus', colour: '#8f1a34', trim: '#ff9a8f', skill: 0.955, wild: 0.24 },
+      { name: 'Cousin Flavia', colour: '#2c9a78', trim: '#b8ffd8', skill: 0.95, wild: 0.24 },
+      { name: 'Ambitious Marcus', colour: '#d8483a', trim: '#fff0c8', skill: 0.915, wild: 0.44 },
+      { name: 'Quiet Octavia', colour: '#4f8f5a', trim: '#e8ffd0', skill: 0.905, wild: 0.2 },
+    ],
+    prizes: [2300, 1400, 800],
+    honour: { faction: 'house-amaranth', amount: 8, says: 'House Amaranth think more of you' },
+  },
+  {
+    id: 'the-tea-round',
+    name: 'The Tea Round',
+    surface: 'fairweather/cirrus',
+    station: 'the-tea-balloon',
+    laps: 2,
+    place: 'teatime',
+    track: TEATIME,
+    skin: 'bestchina',
+    owner: {
+      name: 'Jun Park',
+      role: 'Runs the tea balloon',
+      asks: 'I ordered a cup from a catalogue, and I didn’t read the size. It’s four hundred metres across. We couldn’t send it back, so we put a race track round it. Up round the cup, through the handle, and home before the tea’s cold. No weapons, please. It’s china.',
+      won: 'First! And you didn’t chip anything. Here, you get the good biscuits. The others get the ones with raisins.',
+      placed: 'On the podium, and the tea’s still warm. That’s what I call a good round.',
+      lost: 'You had a nice look at the view, then. It’s a slow climb round that cup if you don’t hit the pads. Aim for the pads. Biscuit?',
+      ready: 'Kettle’s on, and the clouds have moved over for you. Off you go.',
+      again: 'Again? I’ll put another pot on. The aeronauts have started asking what’s in your flask.',
+    },
+    racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
+    rivals: [
+      { name: 'Earl Grey', colour: '#5a6684', trim: '#cfe0ff', skill: 0.998, wild: 0.08 },
+      { name: 'Milly Tan', colour: '#f0c9d4', trim: '#ff6f9a', skill: 0.986, wild: 0.14 },
+      { name: 'Two Sugars', colour: '#fbfbff', trim: '#ffd23f', skill: 0.97, wild: 0.24 },
+      { name: 'Captain Drizzle', colour: '#3c6fa8', trim: '#9fe0ff', skill: 0.955, wild: 0.2 },
+      { name: 'Ginger Snaps', colour: '#c8702a', trim: '#ffe0a0', skill: 0.925, wild: 0.32 },
+      { name: 'Nan', colour: '#8a6ab0', trim: '#f0d8ff', skill: 0.9, wild: 0.12 },
+      { name: 'Soggy Biscuit', colour: '#c9a878', trim: '#fff2d0', skill: 0.865, wild: 0.5 },
+    ],
+    prizes: [2000, 1300, 800],
+    honour: { faction: 'aeronauts', amount: 8, says: 'The Aeronauts think more of you' },
+  },
+  {
+    id: 'the-golden-frog',
+    name: 'The Golden Frog',
+    surface: 'long-count/ceiba',
+    station: 'cacao-landing',
+    laps: 2,
+    place: 'jungle',
+    track: FROG,
+    skin: 'jade',
+    crates: [0.09, 0.22, 0.36, 0.48, 0.64, 0.8, 0.93],
+    chase: {
+      kind: 'getaway',
+      who: 'Abel',
+      gap: 130,
+      hold: 'Their hold on you',
+      won: 'The frog is home',
+      lost: 'They got the frog',
+      says: [[0.05, 'This is Abel. Can you hear me? How’s the frog?'], [0.22, 'Don’t let it get wet. It’s been wet once, and it was worse.'], [0.42, 'Mind the pyramid. It was here first.'], [0.6, 'They’re shouting that they found it. They found it in my museum!'], [0.78, 'I’ve dusted its shelf. I’ve put a little light on.'], [0.93, 'I can see you! The door’s open! Wipe your feet!']],
+    },
+    owner: {
+      name: 'Abel Quill',
+      role: 'Runs the smallest museum in the galaxy',
+      asks: 'My museum had one thing in it. It’s a golden frog, about this big, and the Looters took it. I’ve taken it back! It’s in the back of your racer. I should have said that first. They’re getting into their racers now. Keep ahead of them for two laps while I find the key to the museum.',
+      won: 'It’s home! It’s on its shelf, and it looks pleased, although it always looks like that. You can come in for nothing, for ever. It takes about a minute.',
+      placed: '',
+      lost: 'They’ve got it again. It’s all right, I know where they keep it. They’ve got one shelf as well. Drop things behind you next time, and stay away from them.',
+      ready: 'I’ve got the frog back again. I’m getting very good at windows. Are you ready?',
+      again: 'They came back for it, and I went back for it, and it’s in the racer. I think the frog likes the outing.',
+    },
+    racer: { name: 'Museum Van', colour: '#f2f0e8', trim: '#ffcf4a' },
+    rivals: [
+      { name: 'Shifty Lou', colour: '#3d3a2c', trim: '#ffb43c', skill: 1, wild: 0.16 },
+      { name: 'The Collector’s Son', colour: '#6a5a3a', trim: '#e8ff7a', skill: 0.99, wild: 0.22 },
+      { name: 'Spade', colour: '#2a3324', trim: '#ff7a3c', skill: 0.98, wild: 0.34 },
+      { name: 'Bucket and Spade', colour: '#2a3324', trim: '#ff7a3c', skill: 0.97, wild: 0.36 },
+    ],
+    prizes: [2000],
+    honour: { faction: 'sky-watchers', amount: 10, says: 'The Sky Watchers think more of you' },
+  },
+  {
+    id: 'the-stolen-light',
+    name: 'The Stolen Light',
+    surface: 'lantern-reach/saltmere',
+    station: 'low-tide',
+    laps: 2,
+    place: 'lamps',
+    track: LAMPS,
+    skin: 'nightcatch',
+    crates: [0.06, 0.19, 0.32, 0.46, 0.6, 0.75, 0.9],
+    chase: {
+      kind: 'pursuit',
+      who: 'Mister Pennywise',
+      gap: 210,
+      hold: 'Your hold on Pennywise',
+      won: 'You got the light back!',
+      lost: 'He got away with it',
+      says: [[0.06, 'It’s all above board! There’s a form!'], [0.24, 'You can’t just give light away. Think of the lost income.'], [0.45, 'It’s rather hot, this lamp. Is it supposed to be hot?'], [0.63, 'I could offer you a discount. Two per cent.'], [0.84, 'My sleeve’s on fire. I’m still not stopping.']],
+    },
+    owner: {
+      name: 'Hina Vaka',
+      role: 'Keeps the light at the end of the pier',
+      asks: 'The Toll Keepers have taken the lamp out of my lighthouse. They say that people have been looking at it without paying! There are forty boats still out there. He’s flying from lamp to lamp with a clipboard, working out what to charge for the others. Get close behind him, and the beam will do the rest.',
+      won: 'It’s back in, and it’s lit. I counted forty boats home. One of them was Tui’s, and he hadn’t noticed that it was dark. Thank you.',
+      placed: '',
+      lost: 'He got away, and he left me a bill. I’ve hung my kitchen lamp in the window for now. Try again. Stay close to him, and throw something heavy.',
+      ready: 'He’s back out there, measuring things. I’ve got the racer running. Go on, before he gets to my kitchen.',
+      again: 'He’s come back for the lamp. He says that there was a mistake on the form. Would you mind?',
+    },
+    racer: { name: 'Pier Pressure', colour: '#f2f0e8', trim: '#ffd27a' },
+    rivals: [
+      { name: 'Mister Pennywise', colour: '#2c2f3c', trim: '#ffd23f', skill: 0.992, wild: 0.18 },
+      { name: 'Clerk One', colour: '#5a6070', trim: '#ff8a5c', skill: 0.99, wild: 0.3 },
+      { name: 'Clerk Two', colour: '#5a6070', trim: '#ff8a5c', skill: 0.982, wild: 0.36 },
+    ],
+    prizes: [1900],
+    honour: { faction: 'lamp-keepers', amount: 10, says: 'The Lamp Keepers think more of you' },
   },
 ];
 

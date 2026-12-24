@@ -1,6 +1,6 @@
 import { type Vec3, add, clamp, dot, normalize, scale, sub, vec } from '../math';
 import { createRng } from '../rng';
-import type { Spot, Track } from './track';
+import type { SeatRow, Spot, Track } from './track';
 
 /** Somewhere to stand things, and which way they face. */
 export interface Stand {
@@ -100,7 +100,9 @@ export const createLand = (track: Track, seed: number): Land => {
     return smooth(a + 50, a + 75, m) * smooth(b - 50, b - 75, m);
   }));
   /** How much room there is at the start for people to sit. */
-  const open = (at: number): number => track.def.wild ? 0 : Math.max(smooth(0.17, 0.12, at), smooth(0.93, 0.98, at));
+  const rows = track.def.seats?.map(({ start, count }) => [start / track.length, (start + count * SEAT_BLOCK) / track.length] as const);
+  const open = (at: number): number => rows ? Math.max(...rows.flatMap(([a, b]) => [at, at - 1].map((s) => smooth(a - 0.03, a, s) * smooth(b + 0.03, b, s))))
+    : track.def.wild ? 0 : Math.max(smooth(0.17, 0.12, at), smooth(0.93, 0.98, at));
   const shape = (x: number, z: number): LandShape => {
     const { away, right, spot, at } = nearest(x, z);
     const n = noise(x / 330 + 9, z / 330);
@@ -116,6 +118,10 @@ export const createLand = (track: Track, seed: number): Land => {
     const floor = Math.min(spot.position.y - 13, spot.position.y - 9 - Math.abs(spot.right.y) * spot.half) - fine * 7;
     let y = floor + (Math.max(20, top) - floor) * rise;
     y = y * (1 - far) + far * (noise(x / 160, z / 160) * 18 - 10 + mesa);
+    for (const [ax, az, bx, bz, flat] of track.def.clear ?? []) {
+      const out = Math.hypot(Math.max(ax - x, 0, x - bx), Math.max(az - z, 0, z - bz));
+      y += (Math.min(y, flat === undefined ? floor : flat - fine * 7) - y) * smooth(150, 0, out);
+    }
     const under = buried(at);
     if (under > 0) y += (spot.position.y + 74 + fine * 40 + n * 30 - y) * under * smooth(210, 60, away);
     const inTube = track.tubes.some((t) => at * track.length > t.from - 30 && at * track.length < t.to + 30);
@@ -148,13 +154,7 @@ export const createLand = (track: Track, seed: number): Land => {
   };
 };
 
-export interface SeatRow {
-  start: number;
-  count: number;
-  side: -1 | 1;
-}
-
-export const seatsOf = (track: Track): SeatRow[] => track.def.wild ? [] : SEATS.map((s) => ({ start: 'share' in s ? s.share * track.length : s.start, count: s.count, side: s.side }));
+export const seatsOf = (track: Track): SeatRow[] => track.def.seats ?? (track.def.wild ? [] : SEATS.map((s) => ({ start: 'share' in s ? s.share * track.length : s.start, count: s.count, side: s.side })));
 
 export const inTube = (track: Track, travelled: number, slack = 0): boolean => {
   const s = ((travelled % track.length) + track.length) % track.length;

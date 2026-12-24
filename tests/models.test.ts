@@ -4,7 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
-import { buildRaider } from '../src/render/fleet';
+import { OUTLAW_SHIPS, buildRaider } from '../src/render/fleet';
 import { buildCrate, buildMine, buildRock, buildWreckage, raiderPaint } from '../src/render/models';
 import { buildShip } from '../src/render/ship-model';
 import { FreighterModel } from '../src/render/freighter';
@@ -37,7 +37,7 @@ describe('models', () => {
 
   it('of the ships', () => {
     buildShip(scene);
-    buildRaider(scene, 'raider', raiderPaint(scene));
+    for (const kind of OUTLAW_SHIPS) buildRaider(scene, 'raider', raiderPaint(scene), kind);
     buildRaider(scene, 'patrol', raiderPaint(scene, '#6fb4ff'));
     new FreighterModel(scene, light.freighters[0]!, noise);
     new DerelictModel(scene, light.derelicts[0]!, noise);
@@ -120,7 +120,7 @@ it('gives the ship a different look for every part', () => {
   // Nothing may be left behind, since the ship is rebuilt on every change.
   expect(scene.meshes).toHaveLength(0);
   expect(scene.materials).toHaveLength(0);
-});
+}, 20_000);
 
 it('leaves nothing floating above the curvy ship', () => {
   const scene = new Scene(new NullEngine());

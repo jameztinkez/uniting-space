@@ -289,11 +289,61 @@ vec4 painted(vec2 p) {
     paint = mix(paint, mix(ink, vec3(0.95, 0.84, 0.55), inner), smoothstep(0.38, 0.365, d));
     return vec4(paint, 0.0);
   }
-  // Nearly nothing: panels that hardly show, and one thin line.
-  vec2 q = p * vec2(0.9, 0.7);
-  float panel = rand(floor(q)).x;
-  float line = smoothstep(0.05, 0.02, abs(abs(p.x) - 0.42 - 0.12 * p.y));
-  return vec4(mix(mix(first, third, panel * 0.6), second, line), line * 0.9);
+  if (pattern < 17.5) {
+    // Nearly nothing: panels that hardly show, and one thin line.
+    vec2 q = p * vec2(0.9, 0.7);
+    float panel = rand(floor(q)).x;
+    float line = smoothstep(0.05, 0.02, abs(abs(p.x) - 0.42 - 0.12 * p.y));
+    return vec4(mix(mix(first, third, panel * 0.6), second, line), line * 0.9);
+  }
+  if (pattern < 18.5) {
+    // Stalks along it, with pairs of leaves.
+    vec2 q = vec2(mod(p.x + 0.7, 1.4) - 0.7, p.y * 1.7);
+    float stalk = smoothstep(0.05, 0.02, abs(q.x));
+    vec2 f = vec2(abs(q.x), fract(q.y) - 0.5);
+    f = vec2(f.x * 0.8 + f.y * 0.6, f.y * 0.8 - f.x * 0.6) - vec2(0.17, -0.12);
+    float leaf = smoothstep(0.02, -0.02, length(f * vec2(1.0, 2.5)) - 0.21);
+    float cloth = 0.9 + 0.14 * sin(p.x * 5.0 + sin(p.y * 2.0));
+    vec3 c = mix(first, third, smoothstep(1.2, 2.2, abs(p.x)) * 0.8) * cloth;
+    return vec4(mix(c, second, max(stalk, leaf)), 0.0);
+  }
+  if (pattern < 19.5) {
+    // Blue flowers on white, with a gold line round the rim.
+    vec2 q = p * 1.05 + 0.5, i = floor(q), r = rand(i + 3.0);
+    vec2 f = fract(q) - 0.5 - (r - 0.5) * 0.24;
+    float d = length(f), a = atan(f.y, f.x) + r.x * 6.0;
+    float bloom = smoothstep(0.02, -0.02, d - 0.19 - 0.09 * cos(a * 6.0)) * (0.7 + 0.3 * step(0.1, d));
+    float ring = smoothstep(0.03, 0.01, abs(d - 0.1));
+    float vine = smoothstep(0.05, 0.02, abs(sin(p.x * 2.1 + sin(p.y * 2.6) * 0.9) * 0.4)) * 0.75;
+    vec3 c = mix(first, second, max(bloom, vine));
+    c = mix(c, first, ring * bloom);
+    return vec4(mix(c, third, smoothstep(0.09, 0.05, abs(abs(p.x) - 1.7))), 0.0);
+  }
+  if (pattern < 20.5) {
+    // Steps up, and steps down, in gold on green stone.
+    float grain = soft(p * 1.6) * 0.6 + soft(p * 5.0) * 0.4;
+    vec3 c = mix(third, first, smoothstep(0.25, 0.7, grain));
+    vec2 q = vec2(p.x * 2.2, p.y * 0.9);
+    float row = floor(q.y), along = fract(q.x * 0.5 + row * 0.5) * 2.0 - 1.0;
+    float stair = floor(abs(along) * 4.0) / 4.0, up = fract(q.y);
+    float line = smoothstep(0.13, 0.1, abs(up - 0.12 - stair * 0.72));
+    float eye = step(max(abs(along) * 1.1, abs(up - 0.72)), 0.12);
+    return vec4(mix(c, second, max(line, eye)), 0.0);
+  }
+  // Scales, each over the next, with a light under some of them.
+  vec2 q = p * vec2(2.1, 2.5);
+  float best = 0.0, n = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float row = floor(q.y) + float(k);
+    vec2 at = vec2(floor(q.x + mod(row, 2.0) * 0.5) + 0.5 - mod(row, 2.0) * 0.5, row);
+    float d = length((q - at) * vec2(1.0, 0.72));
+    if (d < 0.72 && best < 0.5) { best = 1.0 - d * 0.6; n = rand(at + 2.0).x; q.y += 0.0; }
+  }
+  float rim = smoothstep(0.66, 0.58, best);
+  float lit = step(0.8, n) * (0.5 + 0.5 * sin(time * 1.6 + n * 60.0));
+  vec3 c = mix(first, second, clamp((best - 0.57) * 2.1, 0.0, 1.0) * (0.55 + 0.45 * n));
+  c = mix(c, first * 0.4, rim);
+  return vec4(mix(c, third, lit * 0.75 * (1.0 - rim)), lit * 0.55 * (1.0 - rim));
 }
 void main() {
   vec3 toEye = eye - vWorld;
@@ -481,6 +531,7 @@ void main() {
 // What lies far below. It is one wide sheet that goes along with whoever is looking.
 const SEA_HEIGHT = `
 uniform float clouds;
+uniform float water;
 float swell(vec2 p) {
   p += time * vec2(1.6, 0.7);
   float big = noise(p / 420.0), mid = noise(p / 150.0 + 9.0), small = noise(p / 58.0 + 31.0);
@@ -519,6 +570,18 @@ void main() {
     vec3 shade = mix(zenith * 0.5 + middle * 0.35, middle * 0.55 + horizon * 0.4, smoothstep(10.0, 170.0, h));
     c = mix(shade, horizon * 0.92 + sunColour * 0.2, smoothstep(0.42, 0.9, lit) * smoothstep(0.0, 150.0, h));
     c += sunColour * 0.25 * pow(max(dot(ray, sunWay), 0.0), 6.0);
+  } else if (water > 0.5) {
+    // Small waves near by, that settle into one dark sheet further off, with a path of light under the moon.
+    float near_ = exp(-range / 520.0);
+    vec2 q = p / 17.0 + vec2(time * 0.35, time * 0.22), w = p / 6.5 - vec2(time * 0.5, -time * 0.31);
+    vec2 slope = vec2(noise(q) - noise(q + vec2(0.6, 0.0)), noise(q) - noise(q + vec2(0.0, 0.6))) + vec2(noise(w) - noise(w + vec2(0.6, 0.0)), noise(w) - noise(w + vec2(0.0, 0.6))) * 0.6;
+    vec3 n = normalize(vec3(slope.x * (0.12 + 0.4 * near_), 1.0, slope.y * (0.12 + 0.4 * near_)));
+    vec3 off = reflect(ray, n);
+    off.y = abs(off.y);
+    float skim = pow(1.0 - max(dot(-ray, n), 0.0), 4.0);
+    c = mix(zenith * 0.45 + vec3(0.0, 0.02, 0.035), skyColour(off), 0.12 + 0.75 * skim);
+    c += sunColour * pow(max(dot(off, sunWay), 0.0), 180.0) * 1.5;
+    c += vec3(0.05, 0.4, 0.42) * smoothstep(0.62, 0.9, noise(p / 70.0 + time * 0.05)) * noise(q * 2.0) * near_ * 0.6;
   } else {
     // Dark crust in plates that drift, with the heat showing between them.
     vec2 q = p / 95.0 + vec2(time * 0.012, 0.0);
@@ -790,7 +853,7 @@ export class RacePaints {
     const material = this.make('race-skin', { vertex: 'raceSkin', fragment: 'raceSkin' }, ['position', 'normal'], ['shine', 'pattern', 'first', 'second', 'third']);
     (['first', 'second', 'third'] as const).forEach((name, i) => material.setColor3(name, Color3.FromHexString(colours[i]!)));
     material.setFloat('pattern', PATTERNS.indexOf(pattern));
-    material.setFloat('shine', ({ mirror: 5, ice: 1.4, mane: 0.35, flags: 0.3 } as Partial<Record<Skin['pattern'], number>>)[pattern] ?? 0.75);
+    material.setFloat('shine', ({ mirror: 5, ice: 1.4, mane: 0.35, flags: 0.3, willow: 1.3, scales: 1.2 } as Partial<Record<Skin['pattern'], number>>)[pattern] ?? 0.75);
     return material;
   }
 
@@ -814,10 +877,11 @@ export class RacePaints {
     return material;
   }
 
-  /** What lies far below: melted metal, or clouds. */
-  sea(kind: 'melt' | 'clouds', height: number): ShaderMaterial {
-    const material = this.make('race-sea', { vertex: 'raceSea', fragment: 'raceSea' }, ['position'], ['clouds', 'level']);
+  /** What lies far below: melted metal, clouds, or water. */
+  sea(kind: 'melt' | 'clouds' | 'water', height: number): ShaderMaterial {
+    const material = this.make('race-sea', { vertex: 'raceSea', fragment: 'raceSea' }, ['position'], ['clouds', 'water', 'level']);
     material.setFloat('clouds', kind === 'clouds' ? 1 : 0);
+    material.setFloat('water', kind === 'water' ? 1 : 0);
     material.setFloat('level', height);
     return material;
   }

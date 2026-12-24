@@ -296,6 +296,23 @@
           "choices": [{"says": "I’ll save up."}]
         }
       ]
+    },
+    {
+      "id": "dimmock-red",
+      "who": "dimmock",
+      "about": "A bet I can’t win",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I took bets on The Chariot Race last year. That’s in The Quarrel, on Casus. Half of them bet on red, and half of them bet on green. I didn’t make a penny.",
+          "choices": [{"says": "Doesn’t anybody else race?", "then": "else"}, {"says": "Poor you."}]
+        },
+        {
+          "id": "else",
+          "says": "There’s one racer that isn’t red or green, and nobody ever takes it. If somebody won in that, dear, I’d be the only person who’d thought of it. I’m just saying it out loud, near you.",
+          "choices": [{"says": "I heard you, Mrs Dimmock."}]
+        }
+      ]
     }
   ],
   "stories": [
@@ -497,7 +514,7 @@
           "nodes": [
             {
               "id": "start",
-              "says": "See that racer over there, with all the stickers on? That’s Vic Sterling’s. He’s got one from every track in the galaxy, and he parks it so that I have to look at them.",
+              "says": "See that racer over there, with all the stickers on? That’s Vic Sterling’s. He’s got one from each of the five big races, and he parks it so that I have to look at them.",
               "choices": [{"says": "How many have you got?", "then": "many"}, {"says": "They’re only stickers.", "then": "only"}]
             },
             {

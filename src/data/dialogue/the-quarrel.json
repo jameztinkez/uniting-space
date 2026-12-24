@@ -12,7 +12,8 @@
       "role": "Head of House Verdigris. Sure that the others started it",
       "station": "verdigris-hold"
     },
-    { "id": "fenn", "name": "Fenn", "role": "A sergeant guarding a hill", "station": "high-ground" }
+    { "id": "fenn", "name": "Fenn", "role": "A sergeant guarding a hill", "station": "high-ground" },
+    { "id": "decima", "name": "Decima Brook", "role": "Looks after the arena, and sells the cushions", "station": "high-ground" }
   ],
   "conversations": [
     {
@@ -125,6 +126,50 @@
           "id": "after",
           "says": "Do you know, nobody has ever asked me that. I think I'd put a bench up here. There's a lovely view if you turn round, but we've always had to face the other way.",
           "choices": [{"says": "I'd come and sit on that bench."}]
+        }
+      ]
+    },
+    {
+      "id": "sabine-chariots",
+      "who": "sabine",
+      "about": "The Chariot Race",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Once a year, they stop shooting and race instead. It’s called The Chariot Race. It’s down on Casus, at The High Ground, and they throw things at each other for two laps.",
+          "choices": [{"says": "That’s better than a war.", "then": "better"}, {"says": "Can anybody go in it?", "then": "anybody"}]
+        },
+        {
+          "id": "better",
+          "says": "It’s a lot better. Everybody goes home afterwards. I do the sandwiches.",
+          "choices": [{"says": "Can anybody go in it?", "then": "anybody"}]
+        },
+        {
+          "id": "anybody",
+          "says": "There are three from each House, and one racer that’s on nobody’s side. It’s always empty. Land on Casus, dock at The High Ground, and ask for Decima. She’ll be so pleased.",
+          "choices": [{"says": "Show me Casus.", "shows": "casus"}, {"says": "I’ll have a sandwich first."}]
+        }
+      ]
+    },
+    {
+      "id": "decima-arena",
+      "who": "decima",
+      "about": "The arena",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Mind the step. It’s two thousand years old, or it’s made to look it. I’ve never dared to ask. Are you here for the race, or for a cushion?",
+          "choices": [{"says": "What are the cushions for?", "then": "cushion"}, {"says": "Tell me about the race.", "then": "race"}]
+        },
+        {
+          "id": "cushion",
+          "says": "Have you sat on stone for two laps? You will buy a cushion. They come in red and in green, and I’ve got one in brown, for people who’d like to be left alone.",
+          "choices": [{"says": "Tell me about the race.", "then": "race"}, {"says": "I’ll take the brown one."}]
+        },
+        {
+          "id": "race",
+          "says": "You go out over the arches, up round the hill, and back in through the big gate with everybody shouting. There’s equipment on the track, so pick it up and use it. They will. Save something for the last bend, because that’s where the cousins get cross.",
+          "choices": [{"says": "Thanks for the warning."}]
         }
       ]
     },
@@ -539,6 +584,105 @@
             }
           ],
           "reward": {"credits": 2800, "standing": [{"faction": "house-verdigris", "by": 8}]}
+        }
+      ]
+    },
+    {
+      "id": "one-cushion-short",
+      "name": "One Cushion Short",
+      "description": "Six racers are taking part in The Chariot Race. The seventh is on nobody’s side, and Sabine Okoro wants somebody in it.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Sabine Okoro about the seventh racer",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Have you got a favourite colour? Say no. I need somebody who isn’t red, and who isn’t green, and who can drive.",
+              "choices": [{"says": "What’s it for?", "then": "what"}, {"says": "I like red. Sorry."}]
+            },
+            {
+              "id": "what",
+              "says": "The Chariot Race. Every year it’s red against green, and every year they go home hating each other. I want there to be somebody else out there, so that they’ve got something new to look at.",
+              "choices": [{"says": "What if I lose?", "then": "lose"}, {"says": "I’ll do it. Where do I go?", "then": "where"}]
+            },
+            {
+              "id": "lose",
+              "says": "Then you lose! It doesn’t matter where you come. I only want you to be in it. Nobody’s ever tried it before.",
+              "choices": [{"says": "Where do I go?", "then": "where"}]
+            },
+            {
+              "id": "where",
+              "says": "Land on Casus and dock at The High Ground. Decima will lend you the racer. She’s a friend, and she’s up to something as well, but she won’t tell me what.",
+              "choices": [{"says": "I’ll find out.", "leads": "next"}, {"says": "Not today."}]
+            }
+          ]
+        },
+        {
+          "id": "race",
+          "task": "Land on Casus, dock at The High Ground, and fly in The Chariot Race",
+          "do": "race",
+          "race": "the-chariots",
+          "reward": {"credits": 400}
+        },
+        {
+          "id": "cushion",
+          "task": "Talk to Decima Brook at The High Ground",
+          "do": "talk",
+          "who": "decima",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You were wonderful! I didn’t see any of it. I was watching the seats.",
+              "choices": [{"says": "Why?", "then": "why"}, {"says": "Not any of it?", "then": "why"}]
+            },
+            {
+              "id": "why",
+              "says": "I was one cushion short. There was a lady in red, and a gentleman in green, and one cushion. They both had hold of it. I thought that there’d be a fight.",
+              "choices": [{"says": "What happened?", "then": "half"}]
+            },
+            {
+              "id": "half",
+              "says": "She said that he could have it, because of his knees. He said no, she should. They went on like that for a whole lap! So they shared it. They sat there back to back, and by the end, they weren’t back to back.",
+              "choices": [{"says": "Were you really one short?", "then": "short"}, {"says": "That’s lovely.", "then": "short"}]
+            },
+            {
+              "id": "short",
+              "says": "I’ve got two hundred in the cupboard. I’ve been one short every year for nine years, and it’s the first time that it’s worked. They had somebody to cheer for, you see. They could both cheer for you. Tell Sabine, will you?",
+              "choices": [{"says": "I’ll tell her.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "table",
+          "task": "Tell Sabine Okoro about the cushion",
+          "do": "talk",
+          "who": "sabine",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Nine years! She told me that she couldn’t count. I’ve been buying her cushions for her birthday.",
+              "choices": [{"says": "It worked, though.", "then": "worked"}]
+            },
+            {
+              "id": "worked",
+              "says": "It did. I’ve had a phone call. A table for two, on Friday, and would I mind if they sat in the middle? Nobody’s ever sat in the middle. I’ll have to clean it.",
+              "choices": [{"says": "What will you give them?", "then": "soup"}, {"says": "So the race fixed it?", "then": "fixed"}]
+            },
+            {
+              "id": "fixed",
+              "says": "No. It’s two people out of thousands. But it’s easier to like somebody when you’re both looking at the same thing. I’m going to write that on the wall.",
+              "choices": [{"says": "What will you give them?", "then": "soup"}]
+            },
+            {
+              "id": "soup",
+              "says": "Soup. One big bowl, two spoons. I seem to have run out of small ones.",
+              "choices": [{"says": "What a pity.", "leads": "end"}, {"says": "You learned that from Decima.", "leads": "end"}]
+            }
+          ],
+          "reward": {"credits": 2200, "standing": [{"faction": "house-amaranth", "by": 6}, {"faction": "house-verdigris", "by": 6}]}
         }
       ]
     }

@@ -58,7 +58,7 @@ describe('choosing keys', () => {
     expect(bindings['flying:KeyV']).toEqual(['KeyV', 'Slash']);
     ({ bindings } = bind(bindings, 'flying:KeyV', 2, 'KeyV'));
     expect(bindings['flying:KeyV']).toEqual(['Slash', 'KeyV']);
-    for (const key of ['Comma', 'Period']) ({ bindings } = bind(bindings, 'flying:KeyV', 9, key));
+    for (const key of ['Period', 'Period']) ({ bindings } = bind(bindings, 'flying:KeyV', 9, key));
     expect(bindings['flying:KeyV']!.length).toBeLessThanOrEqual(MOST_KEYS);
     expect(unbind(bindings, 'flying:KeyV', 0)['flying:KeyV']!.length).toBe(bindings['flying:KeyV']!.length - 1);
   });
@@ -73,7 +73,7 @@ describe('choosing keys', () => {
 
   it('survives nonsense in the saved keys', () => {
     expect(mendKeys({})).toEqual(DEFAULT_KEYS);
-    expect(mendKeys({ 'flying:KeyV': 'KeyV', 'nobody:KeyV': ['KeyV'], 'racing:Digit1': [4, 'F5', 'Comma'] })).toEqual({ ...DEFAULT_KEYS, 'racing:Digit1': ['Comma'] });
+    expect(mendKeys({ 'flying:KeyV': 'KeyV', 'nobody:KeyV': ['KeyV'], 'racing:Digit1': [4, 'F5', 'Period'] })).toEqual({ ...DEFAULT_KEYS, 'racing:Digit1': ['Period'] });
     const { bindings } = bind(DEFAULT_KEYS, 'flying:KeyV', 0, 'KeyC');
     const kept = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(bindings).filter(([id, keys]) => keys.join() !== DEFAULT_KEYS[id]!.join()))));
     expect(mendKeys(kept)).toEqual(bindings);

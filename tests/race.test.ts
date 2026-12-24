@@ -85,9 +85,10 @@ describe.each(RACES.filter((r) => r.track.holds))('$name, which goes upside down
       stepRace(race, well(race), STEP);
       for (const { racer } of race.entrants) if (racer.flying || Math.abs(racer.x) > road.at(racer.travelled).half) throw new Error('somebody fell off');
     }
-    expect(race.player.time!).toBeGreaterThan(60);
+    // A thief can be caught long before the end.
+    expect(race.player.time!).toBeGreaterThan(def.chase ? 25 : 60);
     expect(race.player.time!).toBeLessThan(130);
-    expect(placeOf(race, race.player)).toBeLessThanOrEqual(5);
+    if (!def.chase) expect(placeOf(race, race.player)).toBeLessThanOrEqual(5);
   });
 });
 

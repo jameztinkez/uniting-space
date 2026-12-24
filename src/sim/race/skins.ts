@@ -2,7 +2,7 @@ import type { World } from '../world';
 import { RACES } from './events';
 
 /** What each paint job is made of. The patterns are drawn in `src/render/race/shaders.ts`, in this order. */
-export const PATTERNS = ['plain', 'chequers', 'embers', 'mane', 'football', 'flags', 'blocks', 'ice', 'feather', 'patches', 'mirror', 'circuit', 'ripples', 'stars', 'magnet', 'police', 'stickers', 'shadow'] as const;
+export const PATTERNS = ['plain', 'chequers', 'embers', 'mane', 'football', 'flags', 'blocks', 'ice', 'feather', 'patches', 'mirror', 'circuit', 'ripples', 'stars', 'magnet', 'police', 'stickers', 'shadow', 'laurel', 'willow', 'steps', 'scales'] as const;
 
 export interface Skin {
   name: string;
@@ -34,6 +34,10 @@ export const SKINS = {
   mirror: { name: 'Mirror', note: 'You can see everybody behind you. They can see themselves losing.', pattern: 'mirror', colours: ['#c4ccda', '#eef4ff', '#7f8aa6'], trim: '#e3a6ff' },
   circuit: { name: 'Circuit', note: 'Drawn by the machines of The Foundry. The lines do something. They won’t say what.', pattern: 'circuit', colours: ['#10231f', '#38ffb0', '#d8b04a'], trim: '#38ffb0' },
   shallows: { name: 'Shallows', note: 'Sunlight on the bottom of a pool.', pattern: 'ripples', colours: ['#128fb8', '#aef7ff', '#0a5b8a'], trim: '#ffe26a' },
+  triumph: { name: 'Triumph', note: 'Purple, with gold leaves. Somebody ought to stand behind you and remind you that it’s only a race.', pattern: 'laurel', colours: ['#4a1a6a', '#e8b84a', '#7a2f9a'], trim: '#ffd23f' },
+  bestchina: { name: 'Best China', note: 'Only comes out when there are visitors.', pattern: 'willow', colours: ['#f6f8fb', '#1f4fa8', '#d9a83a'], trim: '#6fa8ff' },
+  jade: { name: 'Jade', note: 'Green stone and gold steps. They go up, whichever way you look at them.', pattern: 'steps', colours: ['#12805c', '#e8b83c', '#0a4a3a'], trim: '#5dffb0' },
+  nightcatch: { name: 'Night Catch', note: 'Silver scales that light up at night. It’s the only fish anybody has seen on Saltmere.', pattern: 'scales', colours: ['#16324f', '#9fd8ea', '#ffd27a'], trim: '#7fe8ff' },
   stickers: { name: 'Been Everywhere', note: 'One sticker from every track. The one from Long Winter smells of carrots.', pattern: 'stickers', colours: ['#26304a', '#f07a1c', '#1f7fd0'], trim: '#ff9a3c' },
 } as const satisfies Record<string, Skin>;
 

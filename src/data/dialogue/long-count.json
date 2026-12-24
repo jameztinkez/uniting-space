@@ -7,7 +7,8 @@
     { "id": "itzel", "name": "Dr Itzel Cano", "role": "Chief astronomer", "station": "the-observatory" },
     { "id": "balam", "name": "Balam Ortiz", "role": "Captain of the home team", "station": "the-ball-court" },
     { "id": "nicte", "name": "Nicte Pech", "role": "Grows cacao, gives advice", "station": "cacao-landing" },
-    { "id": "tomas", "name": "Tomas Reed", "role": "Sells almost anything", "station": "market-day" }
+    { "id": "tomas", "name": "Tomas Reed", "role": "Sells almost anything", "station": "market-day" },
+    { "id": "abel", "name": "Abel Quill", "role": "Runs the smallest museum in the galaxy", "station": "cacao-landing" }
   ],
   "conversations": [
     {
@@ -109,6 +110,60 @@
           "id": "useful",
           "says": "There's a comet called the Feathered Star. If you ride along in its tail you can fill your hold with ice and crystals. And you'll see more visitors about these days. Ships come in from all over, and some of them are friendlier than others.",
           "choices": [{"says": "Thanks, Tomas."}]
+        }
+      ]
+    },
+    {
+      "id": "tomas-frog",
+      "who": "tomas",
+      "about": "The golden frog",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "A man came by this morning, and tried to sell me a golden frog. I said, that’s Abel’s frog. I know that frog. He said that all frogs look the same.",
+          "choices": [{"says": "Who’s Abel?", "then": "who"}, {"says": "Where’s the frog now?", "then": "where"}]
+        },
+        {
+          "id": "who",
+          "says": "Abel Quill has got a museum, down on Ceiba. It’s got one thing in it. Well, some days it has.",
+          "choices": [{"says": "Where’s the frog now?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Abel climbed in through their window and took it back. Now the Looters want it, and somebody has to drive it home. You’d have to be quick. Land on Ceiba, and dock at Cacao Landing.",
+          "choices": [{"says": "Show me Ceiba.", "shows": "ceiba"}, {"says": "What did the dog think?", "then": "dog"}]
+        },
+        {
+          "id": "dog",
+          "says": "He bit the man. He’s never wrong.",
+          "choices": [{"says": "Show me Ceiba.", "shows": "ceiba"}]
+        }
+      ]
+    },
+    {
+      "id": "abel-museum",
+      "who": "abel",
+      "about": "The smallest museum",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to the museum! It’s this shelf. Please don’t lean on the museum.",
+          "choices": [{"says": "What’s on the shelf?", "then": "what"}, {"says": "Why only one thing?", "then": "why"}]
+        },
+        {
+          "id": "what",
+          "says": "A golden frog. People come from three systems to see it. Then they look at the shelf for a bit, and then they ask if there’s a café.",
+          "choices": [{"says": "Why only one thing?", "then": "why"}, {"says": "Is there a café?", "then": "cafe"}]
+        },
+        {
+          "id": "cafe",
+          "says": "Nicte does chocolate, next door. I think that’s why they really come.",
+          "choices": [{"says": "Why only one thing?", "then": "why"}]
+        },
+        {
+          "id": "why",
+          "says": "I went to a big museum once. I saw four thousand things, and I can’t remember any of them. I thought, what if there was just one, and you had a proper look at it?",
+          "choices": [{"says": "That’s a good idea."}]
         }
       ]
     },
@@ -497,6 +552,116 @@
             }
           ],
           "reward": {"credits": 2600, "standing": [{"faction": "sky-watchers", "by": 15}]}
+        }
+      ]
+    },
+    {
+      "id": "a-frog-in-the-back",
+      "name": "A Frog in the Back",
+      "description": "The Looters want Abel Quill’s golden frog, and they’ll chase anybody who’s got it. It isn’t what they think it is.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Tomas Reed about the driver that Abel needs",
+          "do": "talk",
+          "who": "tomas",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You’ve got a fast look about you. Abel needs somebody to drive the golden frog home. I’d go, but the dog gets sick in the back.",
+              "choices": [{"says": "Who’s after it?", "then": "who"}, {"says": "So do I. Sorry."}]
+            },
+            {
+              "id": "who",
+              "says": "The Looters. There’s a rich collector who’ll pay them a fortune for it. They took it, and then Abel took it back, and now everybody’s shouting.",
+              "choices": [{"says": "Is it worth a fortune?", "then": "worth"}, {"says": "Where do I go?", "then": "where"}]
+            },
+            {
+              "id": "worth",
+              "says": "They think so. I asked Abel how much it was worth, and I got a funny look. The dog likes it. He usually only likes real things.",
+              "choices": [{"says": "Where do I go?", "then": "where"}]
+            },
+            {
+              "id": "where",
+              "says": "Land on Ceiba, dock at Cacao Landing, and ask for the race. Keep in front of them for two laps, and don’t let them get hold of you. If you’ve got mines, take them.",
+              "choices": [{"says": "I’ll get it home.", "leads": "next"}, {"says": "Another day."}]
+            }
+          ]
+        },
+        {
+          "id": "chase",
+          "task": "Land on Ceiba, dock at Cacao Landing, and get the golden frog home",
+          "do": "race",
+          "race": "the-golden-frog",
+          "win": true,
+          "reward": {"credits": 500}
+        },
+        {
+          "id": "shelf",
+          "task": "Talk to Abel Quill at Cacao Landing",
+          "do": "talk",
+          "who": "abel",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It’s back on the shelf! Do you want to hold it? You’ve earned it. Use two hands.",
+              "choices": [{"says": "It’s very light.", "then": "light"}, {"says": "Is that paint?", "then": "light"}]
+            },
+            {
+              "id": "light",
+              "says": "Ah. Yes. It’s wood. It isn’t gold at all. My daughter made it for me when she was six. She did the paint herself. That’s why it can’t get wet.",
+              "choices": [{"says": "But people come to see it!", "then": "people"}, {"says": "Do the Looters know?", "then": "know"}]
+            },
+            {
+              "id": "people",
+              "says": "It says “golden frog” on the sign, and it’s golden, and it’s a frog. I never said that it was old. I only put it on a shelf because I liked looking at it. Then somebody asked if they could look, too.",
+              "choices": [{"says": "Do the Looters know?", "then": "know"}]
+            },
+            {
+              "id": "know",
+              "says": "I’ve told them! I shouted it out of the window. They said that’s just what somebody with a real one would say. They only want it because I want it. They’ve never really looked at it.",
+              "choices": [{"says": "Tell everybody. Put it on the sign.", "then": "sign"}, {"says": "Keep it to yourself.", "then": "keep"}]
+            },
+            {
+              "id": "sign",
+              "says": "“Wood. Made by Rosa, aged six.” Do you think that people would still come? I think I would. I’d come sooner.",
+              "choices": [{"says": "What’s it worth, then?", "then": "worth"}]
+            },
+            {
+              "id": "keep",
+              "says": "I could. But it’s Rosa’s frog, and her name isn’t on it. That doesn’t seem fair, now that I’ve said it out loud. I’ll make a little sign.",
+              "choices": [{"says": "What’s it worth, then?", "then": "worth"}]
+            },
+            {
+              "id": "worth",
+              "says": "To them? About a credit. To me? You couldn’t carry it. Would you tell Tomas? He asked me once, and I didn’t know what to say.",
+              "choices": [{"says": "I’ll tell him.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "market",
+          "task": "Tell Tomas Reed what the frog is worth",
+          "do": "talk",
+          "who": "tomas",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Wood! And they’ve been chasing it round a jungle. I should laugh, but I’ve got a drawing of the dog at home, and I wouldn’t sell it for a moon.",
+              "choices": [{"says": "I thought everything was for sale?", "then": "sale"}, {"says": "Is it a good drawing?", "then": "good"}]
+            },
+            {
+              "id": "good",
+              "says": "It’s got five legs. It’s perfect.",
+              "choices": [{"says": "I thought everything was for sale?", "then": "sale"}]
+            },
+            {
+              "id": "sale",
+              "says": "Everything that’s got a price. That’s most things, and none of the good ones. Here, this is from me, and the Sky Watchers put a bit in. And Rosa’s sent you something. She’s thirty-one now. It’s a wooden newt.",
+              "choices": [{"says": "I’ll put it on a shelf.", "leads": "end"}, {"says": "Does the dog like it?", "leads": "end"}]
+            }
+          ],
+          "reward": {"credits": 2300, "standing": [{"faction": "sky-watchers", "by": 12}]}
         }
       ]
     }
