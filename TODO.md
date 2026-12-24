@@ -20,6 +20,13 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
+- [ ] Racing, to give people a reason to visit planets. James's idea, 24 December 2026: fast, low, hovering racers in the spirit of Wipeout, entered from an outpost on a planet. The race loads as a place of its own, with its own track and its own way of flying, so it doesn't depend on the planet's hills. Every race has a story, of one of three kinds:
+  - An event, raced for money, goods, fame, or to save somebody else's pride
+  - A getaway: rescue somebody, and don't get caught
+  - A pursuit: catch somebody who has stolen something or kidnapped somebody
+  - Suggested: build one event on one track first, at Front Row, the outpost on Grandstand in The Narrows, which is already about racing, and see if it's fun. Then the getaway and the pursuit, then tracks in each planet's own style, then tracks in the designer. 16 planets have an outpost today
+  - Still to decide: whether racers carry weapons, whether you fly your own ship or borrow a racer, and what happens when you lose
+- [ ] Make the planets themselves more impressive. Still to decide: what lets them down most, from space or on the ground
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
