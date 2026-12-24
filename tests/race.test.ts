@@ -111,17 +111,24 @@ describe('a race', () => {
     expect(events.filter((e) => e.type === 'go')).toHaveLength(1);
   });
 
-  it('can be won by flying well, and lost by flying badly', () => {
-    const [good, bad] = [well, badly()].map((fly) => [1, 2, 3].map((seed) => {
-      const race = createRace(cup, seed, track);
-      run(race, fly);
-      return placeOf(race, race.player);
-    })) as [number[], number[]];
-    expect(Math.min(...good)).toBe(1);
-    expect(Math.max(...good)).toBeLessThanOrEqual(3);
-    // Even then, somebody is usually behind.
-    expect(Math.min(...bad)).toBeGreaterThan(3);
-    expect(Math.min(...bad)).toBeLessThan(8);
+  const placeAfter = (seed: number, fly: (race: Race) => Steering): number => {
+    const race = createRace(cup, seed, track);
+    run(race, fly);
+    return placeOf(race, race.player);
+  };
+
+  it('can be won by flying well', () => {
+    expect(placeAfter(1, well)).toBe(1);
+  });
+
+  it.each([2, 3])('is always close for somebody who flies well (%i)', (seed) => {
+    expect(placeAfter(seed, well)).toBeLessThanOrEqual(3);
+  });
+
+  it.each([1, 2, 3])('is lost by flying badly, though not always last (%i)', (seed) => {
+    const place = placeAfter(seed, badly());
+    expect(place).toBeGreaterThan(3);
+    expect(place).toBeLessThan(8);
   });
 
   it('counts laps, times them, and puts everybody in order at the end', () => {
