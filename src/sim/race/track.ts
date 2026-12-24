@@ -6,12 +6,22 @@ import { type Vec3, add, clamp, cross, dot, lerp, normalize, scale, sub, vec } f
  */
 export type Corner = [x: number, y: number, z: number, width?: number | undefined, up?: [x: number, y: number, z: number]];
 
+export interface SeatRow {
+  start: number;
+  count: number;
+  side: -1 | 1;
+}
+
 export interface TrackDef {
   corners: Corner[];
   /** Usual width, edge to edge. */
   width: number;
   /** Nobody built anything beside it: no seats, no boards and no town. */
   wild?: boolean;
+  /** Stands full of people: metres from the start line, how many blocks long, and on which side. */
+  seats?: SeatRow[];
+  /** Where no hill may stand: the smallest and the largest x and z of each, and how high the ground is there if not just under the track. */
+  clear?: [x0: number, z0: number, x1: number, z1: number, level?: number][];
   /** It pulls racers to it whichever way up they are, and leans much further into its bends. Nobody can fly off it. */
   holds?: boolean;
   /** Strips that throw a racer forwards: how far round the lap, 0 to 1, and how far to the right of the middle, -1 to 1. */

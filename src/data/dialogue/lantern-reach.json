@@ -8,7 +8,8 @@
     { "id": "june", "name": "June Adeyemi", "role": "Counts the ships that come through the wormhole", "station": "lantern-station" },
     { "id": "dov", "name": "Dov", "role": "Has been waiting four years for a holiday", "station": "dun-skimworks" },
     { "id": "sefa", "name": "Sefa Moana", "role": "Trader. Knows everyone on Saltmere", "station": "saltmere-anchorage" },
-    { "id": "tui", "name": "Tui", "role": "Fishes all day. Has never caught anything", "station": "low-tide" }
+    { "id": "tui", "name": "Tui", "role": "Fishes all day. Has never caught anything", "station": "low-tide" },
+    { "id": "hina", "name": "Hina Vaka", "role": "Keeps the light at the end of the pier", "station": "low-tide" }
   ],
   "conversations": [
     {
@@ -133,6 +134,50 @@
           "id": "none",
           "says": "Maybe. But I get to sit by the sea all day, and nobody asks me to do anything, because I'm busy fishing. Please don't tell my wife what the scientist said.",
           "choices": [{"says": "I won't say a word."}]
+        }
+      ]
+    },
+    {
+      "id": "sefa-light",
+      "who": "sefa",
+      "about": "The dark lighthouse",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you seen Saltmere at night? You can’t, at the moment! The Toll Keepers have taken the lamp out of the lighthouse. There are still boats out.",
+          "choices": [{"says": "Why would they take a lamp?", "then": "why"}, {"says": "Can anybody get it back?", "then": "back"}]
+        },
+        {
+          "id": "why",
+          "says": "People look at it, and they don’t pay. They’ve sent Mister Pennywise, with a clipboard. He’s measured how far away you can see it from, and he’s sent a bill to the moon.",
+          "choices": [{"says": "Can anybody get it back?", "then": "back"}]
+        },
+        {
+          "id": "back",
+          "says": "Somebody quick could. There’s a road over the sea, all lit up, and he’s flying round it now. Land on Saltmere, dock at Low Tide, and find Hina. She’s got a racer, and she’s very cross.",
+          "choices": [{"says": "Show me Saltmere.", "shows": "saltmere"}, {"says": "I’m sorry about the bill."}]
+        }
+      ]
+    },
+    {
+      "id": "hina-pier",
+      "who": "hina",
+      "about": "The end of the pier",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Watch your feet, the pier’s wet. I’m Hina. I do the light. Tui does the fishing, if that’s what we’re calling it.",
+          "choices": [{"says": "Is it a big job?", "then": "job"}, {"says": "How do I catch Pennywise?", "then": "catch"}]
+        },
+        {
+          "id": "job",
+          "says": "I climb the stairs, I clean the glass, and I switch it on. Then I count the boats. I can’t go to bed until they’re all in. I’ve never told them that. They’d only rush.",
+          "choices": [{"says": "How do I catch Pennywise?", "then": "catch"}, {"says": "That’s kind of you."}]
+        },
+        {
+          "id": "catch",
+          "says": "Stay close behind him, and the beam does the rest. His two clerks will throw things at you, so pick up what you find on the way. And the road goes right over, twice. Don’t look down. Or up. I’m never sure which it is.",
+          "choices": [{"says": "I’ll look straight ahead."}]
         }
       ]
     },
@@ -682,6 +727,116 @@
             }
           ],
           "reward": {"credits": 2200, "standing": [{"faction": "lamp-keepers", "by": 15}]}
+        }
+      ]
+    },
+    {
+      "id": "who-owns-a-light",
+      "name": "Who Owns a Light?",
+      "description": "The Toll Keepers have taken the lamp from the lighthouse on Saltmere, because people were looking at it without paying.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Sefa Moana about the lighthouse",
+          "do": "talk",
+          "who": "sefa",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "I’m trying to sell torches to forty boats, and I feel terrible about it. Do you want to help me sell none?",
+              "choices": [{"says": "What’s happened?", "then": "what"}, {"says": "I’ll take a torch, thanks."}]
+            },
+            {
+              "id": "what",
+              "says": "Mister Pennywise has got the lamp from the lighthouse in the back of his racer. He says that light’s like a road, and if you use it, you should pay. Hina’s run out of things to call him.",
+              "choices": [{"says": "Is he wrong?", "then": "wrong"}, {"says": "Where is he?", "then": "where"}]
+            },
+            {
+              "id": "wrong",
+              "says": "My uncle came home by that light, and he never even knew who’d lit it. Nobody sent him a bill. I think that’s the point of it.",
+              "choices": [{"says": "Where is he?", "then": "where"}]
+            },
+            {
+              "id": "where",
+              "says": "On the road over the sea. Land on Saltmere, dock at Low Tide, and Hina will give you her racer. Stay close behind him until your beam’s got him.",
+              "choices": [{"says": "I’ll get the lamp back.", "leads": "next"}, {"says": "I can’t today."}]
+            }
+          ]
+        },
+        {
+          "id": "chase",
+          "task": "Land on Saltmere, dock at Low Tide, and catch Mister Pennywise",
+          "do": "race",
+          "race": "the-stolen-light",
+          "win": true,
+          "reward": {"credits": 500}
+        },
+        {
+          "id": "form",
+          "task": "Talk to Hina Vaka at Low Tide",
+          "do": "talk",
+          "who": "hina",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "It’s lit! Come and look. And look what he left behind. It’s his form. I’m filling it in, because I’ve never been so angry, and it’s helping.",
+              "choices": [{"says": "What does it say?", "then": "say"}]
+            },
+            {
+              "id": "say",
+              "says": "“Who does the light belong to?” There’s one line. I’ve been sat here for an hour. It isn’t mine. I only switch it on.",
+              "choices": [{"says": "The people who look at it?", "then": "look"}, {"says": "Whoever needs it?", "then": "need"}]
+            },
+            {
+              "id": "look",
+              "says": "Then it belongs to forty boats, and Tui, and you. That won’t fit on one line. I’ll write small.",
+              "choices": [{"says": "What’s that noise?", "then": "clerk"}]
+            },
+            {
+              "id": "need",
+              "says": "That’s good. I’m writing that. It’s a different person every night, though. He’ll have to keep changing the form.",
+              "choices": [{"says": "What’s that noise?", "then": "clerk"}]
+            },
+            {
+              "id": "clerk",
+              "says": "That’s one of his clerks. She came back by herself. She’d never seen it lit. She stood on the pier and watched the boats come in, and then she asked me if there was a charge.",
+              "choices": [{"says": "What did you say?", "then": "charge"}]
+            },
+            {
+              "id": "charge",
+              "says": "I said yes. She has to help me clean the glass. She’s upstairs. She’s very good, she’s doing the corners. Take the form to Sefa, would you? I want her to see it before I post it.",
+              "choices": [{"says": "I’ll take it to her.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "torches",
+          "task": "Take the form to Sefa Moana",
+          "do": "talk",
+          "who": "sefa",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "“Who does the light belong to?” She’s filled in both sides! And she’s drawn a boat. Oh, and at the bottom, “How much is it worth?” She’s put “forty”.",
+              "choices": [{"says": "Forty what?", "then": "forty"}, {"says": "Forty boats.", "then": "boats"}]
+            },
+            {
+              "id": "forty",
+              "says": "Forty people in their own beds.",
+              "choices": [{"says": "Will Pennywise read it?", "then": "read"}]
+            },
+            {
+              "id": "boats",
+              "says": "That’s right. All home.",
+              "choices": [{"says": "Will Pennywise read it?", "then": "read"}]
+            },
+            {
+              "id": "read",
+              "says": "I don’t know. He might, if there’s a box to tick. But his clerk’s read it, and she’s cleaning the glass. That’s one. Here, the Lamp Keepers sent you this. And have a torch, they’re free. I’ve got forty.",
+              "choices": [{"says": "Leave one on for me.", "leads": "end"}, {"says": "I’ll give it to somebody.", "leads": "end"}]
+            }
+          ],
+          "reward": {"credits": 2300, "standing": [{"faction": "lamp-keepers", "by": 12}]}
         }
       ]
     }
