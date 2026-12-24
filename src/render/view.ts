@@ -74,6 +74,10 @@ import { Surface } from './surface';
 import { noiseTexture, ringTexture, sphereTexture } from './textures';
 
 const NORMAL_FOV = 0.95;
+/** Rounder balls have more pieces to draw. Each is for one that looks smaller than this many pixels from its middle to its rim, which hides the corners. */
+const BALLS = [{ segments: 48, under: 600 }, { segments: 24, under: 140 }] as const;
+/** How much glow to draw, and on phones, where it costs far more than it adds. */
+const GLOW = { usual: { kernel: 72, scale: 0.5 }, phone: { kernel: 36, scale: 0.25 } } as const;
 const WARP_FOV = 1.4;
 const CAMERA_LAG = 0.16;
 /** How closely the view follows the mouse while looking around, and how it swings back behind the ship. */
@@ -184,6 +188,7 @@ export class View {
   private readonly surfaces: Surface[] = [];
   private readonly noise: BaseTexture;
   private readonly effects: DefaultRenderingPipeline;
+  private lighter = false;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private cameraOrientation: Quat;
   private lastPosition: Vec3;
@@ -351,8 +356,8 @@ export class View {
     effects.bloomEnabled = true;
     effects.bloomThreshold = 0.72;
     effects.bloomWeight = 0.45;
-    effects.bloomKernel = 72;
-    effects.bloomScale = 0.5;
+    effects.bloomKernel = GLOW.usual.kernel;
+    effects.bloomScale = GLOW.usual.scale;
     effects.imageProcessing.vignetteEnabled = true;
     effects.imageProcessing.vignetteWeight = 1.6;
     effects.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
@@ -377,6 +382,16 @@ export class View {
     this.effects.dispose();
     this.scene.dispose();
     this.engine.wipeCaches(true);
+  }
+
+  /** Phones have pixels too small to need their edges smoothed. */
+  set onPhone(on: boolean) {
+    if (on === this.lighter) return;
+    this.lighter = on;
+    const { kernel, scale } = GLOW[on ? 'phone' : 'usual'];
+    this.effects.samples = on ? 1 : isSharpScreen() ? 2 : 4;
+    this.effects.bloomKernel = kernel;
+    this.effects.bloomScale = scale;
   }
 
   react(event: WorldEvent, world: World): void {
@@ -698,6 +713,7 @@ export class View {
     const ball = CreateSphere('star', { diameter: star.radius * 2, segments: 96 }, this.scene);
     ball.material = surface;
     ball.parent = root;
+    if (star.look !== 'heart') this.simplify(ball, star.radius);
     if (star.id === this.starId) this.starBody = ball;
     if (star.look === 'heart') {
       shapeHeart(ball, star.radius);
@@ -812,6 +828,7 @@ export class View {
     globe.parent = root;
     if (planet.skin === 'eye') return this.openEye(planet, root, globe);
     if (planet.skin === 'cat' || planet.skin === 'lion' || planet.skin === 'knee') return this.faceShip(planet, root, globe);
+    this.simplify(globe, planet.radius);
     this.spinners.push({ node: globe, rate: planet.kind === 'gas' ? 0.006 : 0.003 });
 
     // Nobody puts air round something they have made.
@@ -933,6 +950,16 @@ export class View {
     });
   }
 
+  /** Draws a ball with fewer pieces when it looks small. There can be a dozen in sight, and most are far away. */
+  private simplify(ball: Mesh, radius: number): void {
+    const pixels = (this.engine.getRenderHeight() / 2 / Math.tan(NORMAL_FOV / 2)) * radius;
+    for (const { segments, under } of BALLS) {
+      const simple = CreateSphere(ball.name, { diameter: radius * 2, segments }, this.scene);
+      simple.material = ball.material;
+      ball.addLODLevel(pixels / under, simple);
+    }
+  }
+
   /** The glow around a globe: air lit by the star, or the star's own fire. */
   private buildAir(id: string, radius: number, depth: number, colour: string, root: TransformNode, glows: boolean): void {
     const airRadius = radius * (1 + depth);
@@ -944,6 +971,7 @@ export class View {
     const shell = CreateSphere(`${id}-air`, { diameter: airRadius * 2, segments: 96 }, this.scene);
     shell.material = air;
     shell.parent = root;
+    this.simplify(shell, airRadius);
     const { position } = this.anchors.find((a) => a.node === root)!;
     air.setFloat('light', 1);
     this.atmospheres.push({ material: air, position, airRadius, light: id === this.starId });

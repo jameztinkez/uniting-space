@@ -270,9 +270,9 @@ export class Game {
     this.waited += seconds;
     if (this.waited < this.leastFrame) return;
     // Frames queueing for the graphics chip hold up the mouse pointer and every button. While steering, one may wait.
-    // Phones often finish a frame late while keeping up perfectly well, and in a race a missed one shows.
+    // Phones often finish a frame late while keeping up perfectly well.
     const { holding, touch } = this.input;
-    if (this.queue.length > (touch && this.race ? 2 : holding || touch ? 1 : 0)) return;
+    if (this.queue.length > (touch ? 2 : holding ? 1 : 0)) return;
     if (!this.input.enabled && this.waited < CALM_FRAME) return;
     const passed = this.waited;
     this.waited = 0;
@@ -311,6 +311,7 @@ export class Game {
     if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);
+    this.view.onPhone = this.input.touch;
     this.view.render(frame, seconds, this.input.look);
     if (!this.input.enabled) return;
     this.hud.update(frame, this.input, (offset) => this.view.toScreen(offset));
@@ -616,6 +617,7 @@ export class Game {
       const world = journey.arrive();
       this.view.dispose();
       this.view = new View(this.engine, this.canvas, world, journey.painting);
+      this.view.onPhone = this.input.touch;
       journey.landing = true;
       journey.elapsed = TUNNEL_SECONDS;
     }
