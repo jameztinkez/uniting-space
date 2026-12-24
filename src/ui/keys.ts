@@ -20,8 +20,9 @@ const action = (group: KeyGroup, name: string, sends: string, ...keys: string[])
 export const KEY_ACTIONS: readonly KeyAction[] = [
   action('racing', 'Steer left', 'ArrowLeft', 'ArrowLeft', 'KeyA'),
   action('racing', 'Steer right', 'ArrowRight', 'ArrowRight', 'KeyD'),
-  action('racing', 'Boost', 'ShiftLeft', 'ShiftLeft', 'ShiftRight'),
-  action('racing', 'Air brake', 'KeyX', 'Space', 'KeyX', 'KeyS'),
+  // Beside the 1, so that one hand boosts and uses equipment while the other steers and brakes. Some Macs call that key IntlBackslash.
+  action('racing', 'Boost', 'ShiftLeft', 'Backquote', 'ShiftLeft', 'ShiftRight', 'IntlBackslash'),
+  action('racing', 'Air brake', 'KeyX', 'ArrowDown', 'Space', 'KeyX', 'KeyS'),
   action('racing', 'Use slot 1', 'Digit1', 'Digit1', 'ControlRight'),
   action('racing', 'Use slot 2', 'Digit2', 'Digit2', 'Slash'),
   action('racing', 'Use slot 3', 'Digit3', 'Digit3', 'Quote'),
@@ -73,7 +74,7 @@ export const KEY_ACTIONS: readonly KeyAction[] = [
 ];
 
 /** The most keys that can do the same thing. */
-export const MOST_KEYS = 3;
+export const MOST_KEYS = 4;
 const STORAGE_KEY = 'uniting-space-keys';
 /** The keys for each action, by its id. */
 export type Bindings = Readonly<Record<string, readonly string[]>>;

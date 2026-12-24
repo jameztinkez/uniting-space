@@ -185,7 +185,7 @@
         <p class="speed"><b id="race-speed">0</b><span>km/h</span></p>
         <div class="gauge"><label>Boost</label><div><i id="race-tank"></i></div></div>
         <div class="steer" aria-hidden="true"><i id="race-steer"></i></div>
-        <p class="keys by-mouse">Mouse or <kbd data-does="racing:ArrowLeft">←</kbd> <kbd data-does="racing:ArrowRight">→</kbd> to steer. <kbd data-does="racing:ShiftLeft">Shift</kbd> or left button: boost. <kbd data-does="racing:KeyX">Space</kbd> or right button: air brake<br />In a sharp bend, slide on the air brake until you point the way out, then boost</p>
+        <p class="keys by-mouse">Mouse or <kbd data-does="racing:ArrowLeft">←</kbd> <kbd data-does="racing:ArrowRight">→</kbd> to steer. <kbd data-does="racing:ShiftLeft">`</kbd> <kbd data-does="racing:ShiftLeft:1">Shift</kbd> or left button: boost. <kbd data-does="racing:KeyX">↓</kbd> <kbd data-does="racing:KeyX:1">Space</kbd> or right button: air brake<br />In a sharp bend, slide on the air brake until you point the way out, then boost</p>
       </div>
       <div id="race-slots" hidden>
         <button type="button" data-key="Digit1"></button>
@@ -221,15 +221,17 @@
       <button class="by-touch" type="button" data-menu="help">Controls</button>
       <dl class="by-race">
         <dt class="by-mouse">Mouse, <kbd data-does="racing:ArrowLeft">←</kbd> <kbd data-does="racing:ArrowRight">→</kbd> <kbd data-does="racing:ArrowLeft:1">A</kbd> <kbd data-does="racing:ArrowRight:1">D</kbd></dt><dd class="by-mouse">Steer. The racer keeps itself at full speed. While you steer with the keys, it ignores small knocks of the mouse</dd>
-        <dt class="by-mouse">Left button or <kbd data-does="racing:ShiftLeft">Shift</kbd></dt><dd class="by-mouse">Boost (hold)</dd>
-        <dt class="by-mouse">Right button or <kbd data-does="racing:KeyX">Space</kbd></dt><dd class="by-mouse">Air brake (hold). It slides, and swings the nose round</dd>
+        <dt class="by-mouse">Left button, <kbd data-does="racing:ShiftLeft">`</kbd> <kbd data-does="racing:ShiftLeft:1">Shift</kbd></dt><dd class="by-mouse">Boost (hold)</dd>
+        <dt class="by-mouse">Right button, <kbd data-does="racing:KeyX">↓</kbd> <kbd data-does="racing:KeyX:1">Space</kbd></dt><dd class="by-mouse">Air brake (hold). It slides, and swings the nose round</dd>
         <dt class="by-touch">Drag or tilt</dt><dd class="by-touch">Steer. The racer keeps itself at full speed</dd>
         <dt class="by-touch">Boost, Air brake</dt><dd class="by-touch">Hold. The brake slides, and swings the nose round</dd>
         <dt>Sharp bends</dt><dd>Slide in on the air brake. When you point the way out, boost: it cancels the slide and fires you straight ahead. Sliding also fills the boost</dd>
         <dt>In the air</dt><dd>Turn to point at the track, then boost to shoot that way. You can fly over the walls, but missing the track costs 2 seconds</dd>
         <dt class="by-mouse"><kbd data-does="racing:Digit1">1</kbd> <kbd data-does="racing:Digit2">2</kbd> <kbd data-does="racing:Digit3">3</kbd> <kbd data-does="racing:Digit4">4</kbd> <kbd data-does="racing:Digit1:1">Right Ctrl</kbd> <kbd data-does="racing:Digit2:1">/</kbd> <kbd data-does="racing:Digit3:1">'</kbd> <kbd data-does="racing:Digit4:1">#</kbd></dt><dd class="by-mouse">Use what you have collected, in races with equipment</dd>
         <dt class="by-touch">Four squares</dt><dd class="by-touch">Tap to use what you have collected, in races with equipment</dd>
-        <dt>Green arrows</dt><dd>Fly over them for a push, and more boost</dd>
+        <dt>Arrows on the road</dt><dd>Fly over them for a push, and more boost</dd>
+        <dt>Arrows in the air</dt><dd>Fly through the frame below one to collect what is in it, in races with equipment</dd>
+        <dt>Black balls with spikes</dt><dd>Mines. Keep out of the red ring round them</dd>
       </dl>
     </section>
 
