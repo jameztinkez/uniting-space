@@ -31,6 +31,9 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
   - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
+- [ ] A journal of what you have heard, read and seen: what people told you and where, the logs and words you have read in wrecks and ruins, and the sights you have pictures of
+  - Suggested: one simple list to look through by system, with a button to fly to whatever was mentioned. Hidden objects keep only the hint until you find them
+  - Still to decide: where it opens from, and whether it keeps every chat or only the ones that lead somewhere
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
