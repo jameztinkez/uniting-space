@@ -1,5 +1,7 @@
 # Uniting Space
 
+**[Play it in your browser](https://jameztinkez.github.io/uniting-space/)**, on a computer, a phone or a tablet. There is nothing to install.
+
 A space exploration game for the browser, inspired by Freelancer. This is an early prototype: twenty-eight solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, races to enter on some of them, and stations where you trade and build up your ship.
 
 ## Run it
@@ -7,7 +9,7 @@ A space exploration game for the browser, inspired by Freelancer. This is an ear
     npm install
     npm run dev
 
-Then open http://localhost:5173. Press `H` in the game to show or hide the controls, `O` for settings (mouse sensitivity, dead zone, inverted steering, saving power and volume), `U` for full screen, `K` to mute and `0` to hide everything but the gauges. `M` opens the solar system map, where you can send the autopilot anywhere you know of, and `J` the galaxy map. Choose a system you have discovered there and every wormhole leads to it until you arrive; otherwise each one goes where it normally does. While you steer, the game keeps hold of the mouse so it cannot wander onto another screen. While the autopilot flies, the mouse looks around instead. `Space` or opening the settings lets it go, and a click takes hold again. `I` or `Esc` pauses.
+Then open http://localhost:5173. Press `H` in the game to show or hide the controls, `O` for settings (mouse sensitivity, dead zone, inverted steering, choosing your own keys, saving power and volume), `U` for full screen, `K` to mute and `0` to hide everything but the gauges. `M` opens the solar system map, where you can send the autopilot anywhere you know of, and `J` the galaxy map. Choose a system you have discovered there and every wormhole leads to it until you arrive; otherwise each one goes where it normally does. While you steer, the game keeps hold of the mouse so it cannot wander onto another screen. While the autopilot flies, the mouse looks around instead. `Space` or opening the settings lets it go, and a click takes hold again. `I` or `Esc` pauses.
 
 On a phone, hold it sideways and touch the screen: buttons and a speed slider appear, dragging steers, tilting slides the ship, and a tap picks an enemy or a place to fly to. They go away again as soon as you use a mouse or keyboard.
 
