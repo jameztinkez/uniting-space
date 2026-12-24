@@ -2,7 +2,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Sound } from './audio/sound';
 import { RaceView } from './render/race/race-view';
 import { clamp } from './sim/math';
-import { ABOUT, gapBetween, missileIn } from './sim/race/equipment';
+import { ABOUT, type Slots, gapBetween, missileIn } from './sim/race/equipment';
 import type { RaceDef } from './sim/race/events';
 import type { Skin } from './sim/race/skins';
 import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
@@ -27,7 +27,7 @@ export interface RaceDayEvents {
 
 /** Runs one race from the grid to the results, in its own place and with its own rules of flight. */
 export class RaceDay {
-  private readonly race: Race;
+  readonly race: Race;
   private readonly view: RaceView;
   private readonly screen: RaceScreen;
   private pending = 0;
@@ -36,18 +36,27 @@ export class RaceDay {
   private jumped = false;
   /** And how to use what they pick up. */
   private collected = false;
+  /** And what a beam does. */
+  private gripped = false;
   private beepIn = 0;
+  /** How many of the lines in a chase have been said. */
+  private said = 0;
   private covered = true;
   /** Seconds since the pilot finished, and what they won. */
   private over: { since: number; winnings: Winnings; shown: boolean } | null = null;
 
   /** `brief` leaves out the look round the track, for somebody who has just seen it. */
-  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean, skin: Skin) {
-    this.race = createRace(def, seed);
+  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean, skin: Skin, brought?: Slots) {
+    this.race = createRace(def, seed, undefined, brought);
     [this.race.player.colour, this.race.player.trim] = [skin.colours[0], skin.trim];
     if (brief) this.race.clock = -COUNTDOWN - 0.7;
     this.view = new RaceView(engine, this.race, skin);
     this.screen = new RaceScreen(this.race);
+  }
+
+  /** True once the pilot has been paid. */
+  get isSettled(): boolean {
+    return this.over !== null;
   }
 
   /** True once the results are up. */
@@ -88,6 +97,7 @@ export class RaceDay {
     this.screen.update(this.input, seconds);
     this.hum();
     if (this.def.crates) this.warn(seconds);
+    this.chat();
     if (!this.over || this.over.shown) return;
     this.over.since += seconds;
     if (this.over.since < SAVOUR) return;
@@ -125,6 +135,16 @@ export class RaceDay {
       if (event.with !== 'emp') screen.tell(`You got ${event.entrant.name}`, true);
       return;
     }
+    if (event.type === 'out') {
+      sound.cue('explosion');
+      return screen.tell(`${event.entrant.name} has given up`, true);
+    }
+    if (event.type === 'gripped') {
+      sound.cue(event.entrant === race.player ? 'collected' : 'hullAlarm');
+      if (this.gripped) return;
+      this.gripped = true;
+      return screen.say(event.entrant === race.player ? 'You have hold of them. Stay close!' : 'They have hold of you. Get away!', 'tip');
+    }
     if (!event.entrant.isPlayer) return;
     if (event.type === 'pad' || event.type === 'launch') sound.cue('slingshot');
     else if (event.type === 'wall') sound.cue(event.hard > 18 ? 'hullHit' : 'shieldHit');
@@ -144,9 +164,10 @@ export class RaceDay {
       sound.cue('cheer');
       screen.say(event.lap === race.def.laps - 1 ? 'Last lap!' : lapTime(event.time));
     } else if (event.type === 'finished') {
-      sound.cue('cheer');
-      sound.cue(placeOf(race, race.player) <= race.def.prizes.length ? 'discovery' : 'charted');
-      screen.say('Finished');
+      const { chase } = race;
+      if (chase?.over !== 'lost') sound.cue('cheer');
+      sound.cue(chase ? (chase.over === 'won' ? 'discovery' : 'hullAlarm') : placeOf(race, race.player) <= race.def.prizes.length ? 'discovery' : 'charted');
+      screen.say(chase ? race.def.chase![chase.over ?? 'won'] : 'Finished');
       this.over = { since: 0, winnings: this.events.onFinish(race), shown: false };
     }
   }
@@ -171,6 +192,15 @@ export class RaceDay {
       screen.tell(event.by === race.player ? `That was your own ${what.toLowerCase()}!` : `${event.by.name} got you: ${what}`, false);
     } else return false;
     return true;
+  }
+
+  /** Whoever is chased, or saved, has things to say. */
+  private chat(): void {
+    const { chase, laps } = this.def;
+    const next = chase?.says[this.said];
+    if (!next || this.race.chase!.over || this.race.chase!.quarry.racer.travelled < next[0] * laps * this.race.track.length) return;
+    this.said += 1;
+    this.screen.speak(`${chase.who}: “${next[1]}”`);
   }
 
   /** Beeps faster and faster as a missile gets closer. */

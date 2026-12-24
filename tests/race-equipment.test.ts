@@ -88,7 +88,7 @@ describe('racing equipment', () => {
 
   it('stops warning about a missile that has gone past', () => {
     const { race, me, other } = duel(-60);
-    race.shots.push({ id: 99, kind: 'missile', owner: other, target: me, at: me.racer.travelled + 9, x: 9, height: 2, speed: 400, left: 5, age: 1 });
+    race.shots.push({ id: 99, kind: 'missile', way: 1, owner: other, target: me, at: me.racer.travelled + 9, x: 9, height: 2, speed: 400, left: 5, age: 1 });
     run(race, 0.05);
     expect(missileIn(race, me)).toBeNull();
   });

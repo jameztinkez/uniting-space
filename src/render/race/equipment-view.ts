@@ -243,7 +243,7 @@ export class EquipmentView {
     const p = add(add(spot.position, scale(spot.right, shot.x)), scale(spot.up, shot.height));
     root.position.set(p.x, p.y, p.z);
     const spin = shot.kind === 'mine' ? this.time * 1.5 : 0;
-    turn(root, mul(standRotation(spot.forward, spot.up), fromRotationVector(vec(0, spin, shot.speed > 0 ? this.time * 5 : 0))));
+    turn(root, mul(standRotation(spot.forward, spot.up), fromRotationVector(vec(0, spin + (shot.way < 0 ? Math.PI : 0), shot.speed > 0 ? this.time * 5 : 0))));
     if (!bubble) return;
     // The closer a nuke is to going off, the faster it beats.
     const beat = shot.kind === 'nuke' ? (EFFECTS.nuke.fuse - shot.left) ** 2 * 6 : shot.age * 7;

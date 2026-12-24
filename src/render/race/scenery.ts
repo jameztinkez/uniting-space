@@ -117,8 +117,7 @@ export const seats = (kit: Kit, crowd: Kit, track: Track, start: number, count: 
 };
 
 /** The town of balconies behind the seats, climbing up the hill. */
-const town = (kit: Kit, track: Track, land: Land, rng: () => number): void => {
-  const walls = ['#c98468', '#b86f58', '#d79c78', '#a65e52', '#e0b08a'];
+const town = (kit: Kit, track: Track, land: Land, rng: () => number, walls = ['#c98468', '#b86f58', '#d79c78', '#a65e52', '#e0b08a'], roofs = '#6e3f3c', tall = 1): void => {
   for (let i = 0; i < 74; i++) {
     const spot = track.at(track.length * (0.955 + rng() * 0.16));
     const side = i % 3 === 0 ? 1 : -1;
@@ -127,14 +126,14 @@ const town = (kit: Kit, track: Track, land: Land, rng: () => number): void => {
     const at = from(stand, out, 0, 0);
     const base = land.height(at.x, at.z) - 8;
     const here: Stand = { ...stand, position: vec(at.x, base, at.z) };
-    const [w, h, l] = [12 + rng() * 12, 22 + rng() * 34, 12 + rng() * 14];
+    const [w, h, l] = [12 + rng() * 12, (22 + rng() * 34) * tall, 12 + rng() * 14];
     kit.box(here, [0, 0, 0], [w, h, l], walls[Math.floor(rng() * walls.length)]!);
-    kit.box(here, [0, h, 0], [w + 1.4, 0.9, l + 1.4], '#6e3f3c');
+    kit.box(here, [0, h, 0], [w + 1.4, 0.9, l + 1.4], roofs);
     if (rng() < 0.4) kit.box(here, [w * 0.2, h, 0], [w * 0.4, 5 + rng() * 6, l * 0.4], walls[Math.floor(rng() * walls.length)]!);
     // Windows, and balconies, on the side that has the view.
     const face = -side;
     for (let y = 11; y < h - 3; y += 5.2) {
-      kit.box(here, [(face * w) / 2 + face * 0.9, y - 0.7, 0], [1.8, 0.4, l * 0.86], '#6e3f3c');
+      kit.box(here, [(face * w) / 2 + face * 0.9, y - 0.7, 0], [1.8, 0.4, l * 0.86], roofs);
       for (let k = -1; k <= 1; k++) if (rng() < 0.75) kit.box(here, [(face * w) / 2 + face * 0.05, y, k * l * 0.28], [0.3, 2.6, l * 0.15], rng() < 0.7 ? '#ffc46e' : '#ff8f5a', 0.9);
     }
   }
@@ -282,6 +281,7 @@ const boards = (scene: Scene, track: Track, paints: RacePaints): Mesh[] => {
 };
 
 /** The gantry over the start line, and its three lights. */
+/** The gantry over the start line, and its three lights. */
 export const gantry = (kit: Kit, track: Track): Vec3[] => {
   const spot = track.at(3);
   const { half } = spot;
@@ -370,4 +370,17 @@ export const buildCanyon = (scene: Scene, track: Track, land: Land, paints: Race
       airship.rotation.y = Math.PI / 2 + Math.cos(time * 0.05) * 0.35;
     },
   };
+};
+
+/** Open country, with a road through it. `dress` adds whatever stands beside the road, and returns what moves. */
+export const buildWild = (scene: Scene, track: Track, land: Land, paints: RacePaints, seed: number, walls: string[], roofs: string, dress: (kit: Kit, rng: () => number) => { meshes: Mesh[]; tick(time: number): void }): Scenery => {
+  const rng = createRng(seed);
+  const kit = new Kit();
+  town(kit, track, land, rng, walls, roofs, 0.55);
+  furniture(kit, track, land, paints.mood);
+  const lights = gantry(kit, track);
+  const { meshes, tick } = dress(kit, rng);
+  const built = kit.build('race-built', scene);
+  built.material = paints.solid(0.06);
+  return { meshes: [drawLand(scene, land, paints), buildRoad(scene, track, paints), built, buildPads(scene, track, paints), ...meshes], lights, tick };
 };

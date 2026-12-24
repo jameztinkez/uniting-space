@@ -6,7 +6,7 @@ import {
 import type { Errand } from './errands';
 import type { PriceNote } from './prices';
 import { type Escort, MOST_COMPANIONS, RANKS, type Score, noScore } from './escort';
-import { EQUIPMENT, type Stockpile } from './race/equipment';
+import { EQUIPMENT, type Equipment, type Stockpile } from './race/equipment';
 import type { RaceRecord } from './race/race';
 import { SKIN_IDS, type SkinId } from './race/skins';
 import type { Thread } from './stories';
@@ -60,6 +60,8 @@ export interface Pilot {
   races: Record<string, RaceRecord>;
   /** Racing equipment kept for the chases. */
   stockpile: Stockpile;
+  /** The kinds the pilot likes to take to a chase. Null until they have picked. */
+  packing: Equipment[] | null;
   /** Skins for the racer won in stories, and the one in use. Those for winning races are worked out from `races`. */
   skins: SkinId[];
   skin: SkinId;
@@ -67,7 +69,7 @@ export interface Pilot {
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {}, races: {}, stockpile: {}, skins: [], skin: 'standard' };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {}, races: {}, stockpile: {}, packing: null, skins: [], skin: 'standard' };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -110,6 +112,7 @@ const progressFile = z.object({
     })).default({}),
     races: z.record(z.string(), z.object({ place: z.number().int().min(1).max(100), time: z.number().positive(), lap: z.number().positive() })).default({}),
     stockpile: z.partialRecord(z.enum(EQUIPMENT), z.number().int().min(0).max(3)).default({}),
+    packing: z.array(z.enum(EQUIPMENT)).max(4).nullable().default(null),
     skins: z.array(z.enum(SKIN_IDS)).default([]),
     skin: z.enum(SKIN_IDS).default('standard'),
   }),
