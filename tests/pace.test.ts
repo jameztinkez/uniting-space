@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { densityFor } from '../src/render/engine';
 import { Pace, SHARPNESS } from '../src/render/pace';
 
@@ -128,4 +128,45 @@ it('draws no more pixels than anyone can see', () => {
   expect(densityFor(2, 1512, 982) ** 2 * 1512 * 982).toBeCloseTo(4_000_000);
   expect(densityFor(1, 5120, 2880)).toBe(1);
   expect(densityFor(0.8, 1920, 1080)).toBe(0.8);
+});
+
+describe('on a phone', () => {
+  const phone = (): Pace => Object.assign(new Pace(), { phone: true });
+
+  it('acts sooner, and goes two steps at once when it is far too slow', () => {
+    const pace = phone();
+    expect(feed(pace, 1 / 25, 1.4)).toBe(1);
+    expect(pace.sharpness).toBe(SHARPNESS[2]);
+    const slower = phone();
+    feed(slower, 1 / 48, 1.4);
+    expect(slower.sharpness).toBe(SHARPNESS[1]);
+  });
+
+  it('believes late frames over a graphics chip that says it is fine', () => {
+    const pace = phone();
+    // Full sharpness takes 30 ms, whatever the chip says.
+    for (let t = 0; t < 12;) {
+      const frame = Math.max(1 / 60, 0.03 * pace.sharpness ** 2);
+      pace.add(frame, 0.004);
+      t += frame;
+    }
+    expect(pace.sharpness).toBeLessThan(0.8);
+    expect(0.03 * pace.sharpness ** 2).toBeLessThan(1 / 52);
+  });
+
+  it('puts the sharpness back if it was something else that was slow', () => {
+    const pace = phone();
+    for (let t = 0; t < 30; t += 1 / 30) pace.add(1 / 30, 0.004);
+    expect(pace.sharpness).toBe(1);
+  });
+});
+
+it('starts somewhere new at the sharpness it is given, and may get sharper', () => {
+  const pace = new Pace();
+  pace.startAt(1);
+  expect(pace.sharpness).toBe(SHARPNESS[1]);
+  feed(pace, 1 / 60, 40);
+  expect(pace.sharpness).toBe(1);
+  pace.startAt(99);
+  expect(pace.sharpness).toBe(SHARPNESS.at(-1));
 });

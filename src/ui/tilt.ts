@@ -53,6 +53,8 @@ type AsksFirst = typeof DeviceOrientationEvent & { requestPermission?: () => Pro
 export class Tilt {
   /** The pilot can switch it off. */
   enabled = true;
+  /** Whether it steers in races too, where it would otherwise pull against the thumb. */
+  races = false;
   sensitivity = TILT_SENSITIVITY.usual;
   /** Called when we find out whether this device can say how it is held. */
   onFound: (works: boolean) => void = () => {};
@@ -66,7 +68,7 @@ export class Tilt {
 
   /** Starts listening. An iPhone asks its owner first, and only just after a tap. */
   async listen(): Promise<void> {
-    if (this.listening || !this.enabled || !('DeviceOrientationEvent' in window)) return;
+    if (this.listening || !(this.enabled || this.races) || !('DeviceOrientationEvent' in window)) return;
     this.listening = true;
     const ask = (DeviceOrientationEvent as AsksFirst).requestPermission;
     const answer = ask ? await ask.call(DeviceOrientationEvent).catch(() => 'denied') : 'granted';
@@ -106,10 +108,15 @@ export class Tilt {
     this.latest = up;
   }
 
+  /** Whether tilting does anything now. */
+  counts(racing: boolean): boolean {
+    return racing ? this.races : this.enabled;
+  }
+
   /** How the ship should slide, for one step of the game. A device held still sends no readings, so this keeps up by itself. */
-  follow(): { x: number; y: number } {
+  follow(racing = false): { x: number; y: number } {
     const { latest } = this;
-    if (!this.enabled || !latest) return { x: 0, y: 0 };
+    if (!this.counts(racing) || !latest) return { x: 0, y: 0 };
     const last = this.up ?? latest;
     const share = this.source === 'felt' ? FOLLOW_FELT : FOLLOW;
     const next = vec(last.x + (latest.x - last.x) * share, last.y + (latest.y - last.y) * share, last.z + (latest.z - last.z) * share);

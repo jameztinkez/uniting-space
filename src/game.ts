@@ -3,6 +3,7 @@ import type { Progress } from './sim/pilot';
 import { Pace, SHARPNESS } from './render/pace';
 import { FrameQueue } from './render/queue';
 import { createEngine, setSharpness, unnoticed } from './render/engine';
+import { type Detail, STARTS_AT } from './render/race/detail';
 import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
@@ -29,10 +30,10 @@ import { type Command, Input } from './ui/input';
 import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { InventoryScreen } from './ui/inventory';
-import { bindPowerSaving } from './ui/power';
+import { FrameRate, bindGraphics } from './ui/graphics';
 import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
 import { TouchControls } from './ui/touch';
-import { bindTouchSettings } from './ui/touch-settings';
+import { type TouchSettings, bindTouchSettings } from './ui/touch-settings';
 import { pickAt } from './ui/pick';
 import { setUpKeys } from './ui/key-settings';
 import { bindMouseControls } from './ui/mouse-controls';
@@ -88,6 +89,12 @@ export class Game {
   private readonly inventory: InventoryScreen;
   private readonly pauseScreen = new PauseScreen(() => this.unpause());
   private readonly touch: TouchControls;
+  private readonly touchSettings: TouchSettings;
+  private readonly frameRate = new FrameRate();
+  /** Set to draw races as simply as we can. */
+  private simpleRaces = false;
+  /** How sharply the pilot's own ship was drawn before a race, as a step. */
+  private sharpnessBefore = 0;
   /** Time since the last frame drawn. */
   private waited = 0;
   private leastFrame = LEAST_FRAME;
@@ -160,7 +167,7 @@ export class Game {
     bindMouseControls(this.input);
     setUpKeys(() => this.pause());
     this.touch = new TouchControls(this.input);
-    bindTouchSettings(this.input.tilt, this.touch);
+    this.touchSettings = bindTouchSettings(this.input.tilt, this.touch);
     this.hud.asKey = (button, code) => this.touch.asKey(button, code);
     this.input.onTap = (x, y) => this.tap(x, y);
     this.pauseScreen.onMenu = (choice) => {
@@ -182,9 +189,11 @@ export class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.input.touch) this.pause();
     });
-    bindPowerSaving((saving) => {
-      this.leastFrame = saving ? SAVING_FRAME : LEAST_FRAME;
-      this.pace.limit = saving ? 30 : 60;
+    bindGraphics(({ savePower, simpleRaces, showFrameRate }) => {
+      this.leastFrame = savePower ? SAVING_FRAME : LEAST_FRAME;
+      this.pace.limit = savePower ? 30 : 60;
+      this.simpleRaces = simpleRaces;
+      this.frameRate.show(showFrameRate);
     });
     // Choosing somewhere else with the autopilot on changes course.
     this.hud.onChoose = (place) => {
@@ -243,7 +252,7 @@ export class Game {
     this.started = true;
     this.input.enabled = true;
     this.input.hold();
-    this.sound.start();
+    this.sound.start(this.input.touch);
     this.hud.show();
     if (!this.input.touch) return;
     void fillPhone();
@@ -261,11 +270,14 @@ export class Game {
     this.waited += seconds;
     if (this.waited < this.leastFrame) return;
     // Frames queueing for the graphics chip hold up the mouse pointer and every button. While steering, one may wait.
-    if (this.queue.length > (this.input.holding || this.input.touch ? 1 : 0)) return;
+    // Phones often finish a frame late while keeping up perfectly well, and in a race a missed one shows.
+    const { holding, touch } = this.input;
+    if (this.queue.length > (touch && this.race ? 2 : holding || touch ? 1 : 0)) return;
     if (!this.input.enabled && this.waited < CALM_FRAME) return;
     const passed = this.waited;
     this.waited = 0;
     this.wiped = false;
+    this.frameRate.add(passed, this.pace.sharpness);
     this.queue.add(() => {
       if (this.race) this.runRace(this.race, passed);
       else if (this.journey) this.travel(this.journey, passed);
@@ -295,6 +307,7 @@ export class Game {
     if (this.input.enabled && this.saveIn <= 0) this.save();
     // Changing the sharpness wipes the picture, so do it just before drawing a new one.
     this.pace.unnoticed = unnoticed(SHARPNESS);
+    this.pace.phone = this.input.touch;
     if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     // Draw between the last two steps so motion stays smooth at any frame rate.
     const frame = new Frame(this.world, this.pending / STEP);
@@ -421,6 +434,7 @@ export class Game {
 
   /** Takes the pilot from an outpost to a race. Their own ship stays docked. */
   private startRace(def: RaceDef, brief = false): void {
+    if (!this.race) this.sharpnessBefore = this.pace.at;
     this.endRace();
     this.station.close();
     // Only its panels can show during a race.
@@ -430,7 +444,10 @@ export class Game {
     this.input.lookAround(false);
     this.sound.hush();
     this.races += 1;
+    const detail: Detail = this.simpleRaces ? 'least' : this.input.touch ? 'phone' : 'all';
+    this.sharpen(Math.max(this.sharpnessBefore, STARTS_AT[detail]));
     this.race = new RaceDay(this.engine, def, this.input, this.sound, {
+      help: () => this.touchSettings.raceHelp,
       onFinish: (race) => {
         const winnings = settle(race, this.world, []);
         this.save();
@@ -442,14 +459,20 @@ export class Game {
       },
       onAgain: () => this.startRace(def, true),
       onLeave: () => this.leaveRace(),
-    }, Math.floor(performance.now()) + this.races, brief, skinOf(skinWorn(this.world)), def.chase ? pack(this.world.pilot.stockpile, this.world.pilot.packing) : undefined);
-    this.pace.forgive();
+    }, Math.floor(performance.now()) + this.races, brief, skinOf(skinWorn(this.world)), detail, def.chase ? pack(this.world.pilot.stockpile, this.world.pilot.packing) : undefined);
     this.resume();
     this.input.centre();
   }
 
+  /** Starts somewhere new at one of the steps of sharpness. */
+  private sharpen(step: number): void {
+    this.pace.startAt(step);
+    setSharpness(this.engine, this.pace.sharpness);
+  }
+
   private runRace(race: RaceDay, seconds: number): void {
     this.pace.unnoticed = unnoticed(SHARPNESS);
+    this.pace.phone = this.input.touch;
     if (this.input.enabled && this.pace.add(seconds, this.queue.takeCost())) setSharpness(this.engine, this.pace.sharpness);
     document.body.classList.toggle('steering', this.input.enabled && this.input.mouseFlight);
     race.frame(seconds);
@@ -474,7 +497,7 @@ export class Game {
     this.input.pause();
     document.body.classList.remove('steering');
     this.sound.hush();
-    this.pace.forgive();
+    this.sharpen(this.sharpnessBefore);
     this.pending = 0;
     flash(500);
     if (this.world.docked) this.enterStation(this.world.docked);

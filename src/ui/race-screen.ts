@@ -39,6 +39,7 @@ export const trackMap = (track: Track): { drawing: SVGSVGElement; place: (travel
   const [a, b] = [track.at(0), 1.6];
   const [x, y] = place(0);
   const drawing = s('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+    s('polygon', { points, class: 'way under' }),
     s('polygon', { points, class: 'way' }),
     s('line', { x1: x - a.right.x * b * 2, y1: y + a.right.z * b * 2, x2: x + a.right.x * b * 2, y2: y - a.right.z * b * 2, class: 'line' }));
   return { drawing, place };

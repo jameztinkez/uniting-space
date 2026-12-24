@@ -145,6 +145,9 @@
         <p id="tilt-sensitivity-note" class="by-touch">Higher slides the ship faster for less tilt.</p>
         <label class="check by-touch"><input id="keep-firing" type="checkbox" aria-describedby="keep-firing-note" /> Tap to keep the lasers firing</label>
         <p id="keep-firing-note" class="by-touch">Tap again to stop. When this is off, they fire for as long as you hold the button.</p>
+        <label for="race-help" class="by-touch">Steering help in races <select id="race-help" aria-describedby="race-help-note"><option value="off">Off</option><option value="some">Some</option><option value="lots">Lots</option></select></label>
+        <p id="race-help-note" class="by-touch">Follows the bends and keeps you off the walls. It helps most while you hold the air brake.</p>
+        <label class="check by-touch"><input id="tilt-races" type="checkbox" /> Tilt to steer in races</label>
         <label for="sensitivity"><span><span class="by-mouse">Mouse</span><span class="by-touch">Steering</span> sensitivity</span> <output id="sensitivity-value"></output></label>
         <input id="sensitivity" type="range" step="0.1" aria-describedby="sensitivity-note" />
         <p id="sensitivity-note">Higher turns the ship faster for less movement.</p>
@@ -154,6 +157,9 @@
         <label class="check"><input id="invert" type="checkbox" /> Invert up and down</label>
         <label class="check"><input id="save-power" type="checkbox" aria-describedby="save-power-note" /> Save power</label>
         <p id="save-power-note">Draws half as often. <span class="by-mouse">Laptops stay</span><span class="by-touch">It stays</span> cooler and <span class="by-mouse">last</span><span class="by-touch">lasts</span> longer on battery.</p>
+        <label class="check"><input id="simple-races" type="checkbox" aria-describedby="simple-races-note" /> Simpler races</label>
+        <p id="simple-races-note">Leaves out the crowd, the glow and other extras, for a smoother race on slow devices. Counts from the next race.</p>
+        <label class="check"><input id="show-frame-rate" type="checkbox" /> Show the frame rate</label>
         <button id="reset-mouse">Reset <span class="by-mouse">mouse</span><span class="by-touch">steering</span> settings</button>
         <button class="change-keys by-mouse" type="button">Change keys</button>
         <label for="volume">Volume <output id="volume-value"></output></label>
@@ -161,6 +167,7 @@
       </aside>
     </div>
 
+    <p id="frame-rate" aria-hidden="true" hidden></p>
     <section id="race" aria-label="Race" hidden>
       <div id="race-blink"></div>
       <div class="standing"><p><b id="race-place"></b> <span id="race-field"></span></p><p id="race-lap"></p><p id="race-gap"></p></div>

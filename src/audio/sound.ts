@@ -20,6 +20,8 @@ const HEARD_FROM = { raiderLaser: 900, targetHit: 1300, explosion: 1800 };
 const FOREGROUND: ReadonlySet<EffectName> = new Set<EffectName>([
   'laser', 'torpedo', 'explosion', 'shieldHit', 'hullHit', 'shieldDown', 'hullAlarm', 'hostile',
 ]);
+/** How far ahead a phone prepares sound, in seconds. */
+const PHONE_AHEAD = 0.06;
 const DUCKED = 0.45;
 const DUCK_FOR = 0.25;
 
@@ -50,9 +52,10 @@ export class Sound {
   private nextTune = 0;
   private readonly lastPlayed = new Map<EffectName, number>();
 
-  start(): void {
+  /** `phone` prepares sound a little further ahead. A busy phone would otherwise fall behind, and it would crackle. */
+  start(phone = false): void {
     if (this.kit) return;
-    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const ctx = new AudioContext({ latencyHint: phone ? PHONE_AHEAD : 'interactive' });
     this.deep = ctx.createBiquadFilter();
     this.deep.type = 'lowpass';
     this.deep.frequency.value = 20_000;

@@ -14,6 +14,7 @@ import { COUNTDOWN, type Entrant, LOOK_ROUND, type Race, type RaceEvent } from '
 import { MISS, RACER, isFalling, speedOf } from '../../sim/race/racer';
 import type { Skin } from '../../sim/race/skins';
 import { isSharpScreen } from '../engine';
+import type { Detail } from './detail';
 import { EQUIPMENT_COLOURS } from './equipment-colours';
 import { EquipmentView } from './equipment-view';
 import { Kit } from './kit';
@@ -26,6 +27,10 @@ const FOV = 0.98;
 /** Lengths of trail, and how often a new one is added, in seconds. */
 const TRAIL = { pieces: 22, every: 0.028 };
 const SPARKS = 90;
+/** What nobody needs to see to race. */
+const EXTRAS = ['race-crowd', 'race-airship', 'race-dust'];
+/** Whatever is likely to be behind everything else is drawn last, so that nothing is painted twice. */
+const LAST = ['race-land', 'race-sea', 'race-sky'];
 
 /** Where somebody was at the last step, to draw them smoothly between steps. */
 interface Before {
@@ -66,7 +71,7 @@ export class RaceView {
   private readonly scene: Scene;
   private readonly camera: TargetCamera;
   private readonly paints: RacePaints;
-  private readonly effects: DefaultRenderingPipeline;
+  private readonly effects: DefaultRenderingPipeline | null;
   private readonly drawn: Drawn[];
   private readonly trails: Mesh;
   private readonly trailPlaces: Float32Array;
@@ -95,7 +100,7 @@ export class RaceView {
   private swing = 0;
   private sinceEnd = 0;
 
-  constructor(private readonly engine: Engine, private readonly race: Race, skin: Skin) {
+  constructor(private readonly engine: Engine, private readonly race: Race, skin: Skin, detail: Detail) {
     const place = PLACES[race.def.place];
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
@@ -145,13 +150,20 @@ export class RaceView {
     this.dust = this.buildDust();
     this.sparkMesh = this.buildSparks();
 
+    const order = new Map(this.scene.meshes.map((mesh) => [mesh.uniqueId, LAST.indexOf(mesh.name)]));
+    this.scene.setRenderingOrder(0, (a, b) => (order.get(a.getMesh().uniqueId) ?? -1) - (order.get(b.getMesh().uniqueId) ?? -1));
+    if (detail === 'least') {
+      for (const mesh of this.scene.meshes) if (EXTRAS.includes(mesh.name)) mesh.setEnabled(false);
+      this.effects = null;
+      return;
+    }
     this.effects = new DefaultRenderingPipeline('race-effects', true, this.scene, [this.camera]);
-    this.effects.samples = isSharpScreen() ? 2 : 4;
+    this.effects.samples = detail === 'phone' ? 1 : isSharpScreen() ? 2 : 4;
     this.effects.bloomEnabled = true;
     this.effects.bloomThreshold = 0.78;
     this.effects.bloomWeight = 0.42;
-    this.effects.bloomKernel = 64;
-    this.effects.bloomScale = 0.5;
+    this.effects.bloomKernel = detail === 'phone' ? 32 : 64;
+    this.effects.bloomScale = detail === 'phone' ? 0.25 : 0.5;
     this.effects.imageProcessing.vignetteEnabled = true;
     this.effects.imageProcessing.vignetteWeight = 1.4;
     this.effects.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
@@ -163,7 +175,7 @@ export class RaceView {
   }
 
   dispose(): void {
-    this.effects.dispose();
+    this.effects?.dispose();
     this.scene.dispose();
     this.engine.wipeCaches(true);
   }
