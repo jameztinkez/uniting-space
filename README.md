@@ -15,6 +15,16 @@ On a phone, hold it sideways and touch the screen: buttons and a speed slider ap
 
 `npm test` checks the flight, warp and system file rules. `npm run build` makes the version you would publish.
 
+## The Android app
+
+`android` is a small app that shows the finished game, all of it inside the app, so there is only one game to look after. It needs Java 21 and the Android SDK (platform and build tools 36), with `ANDROID_HOME` pointing at the SDK:
+
+    npm run build
+    cd android
+    ./gradlew assembleDebug
+
+That makes `android/app/build/outputs/apk/debug/app-debug.apk`, a test copy that can sit beside the real app and keeps a game of its own. `MainActivity.java` does what a web page inside an app cannot: keep files, leave the screen on, and use the back button. `src/app.ts` is the game's side of that.
+
 ## Where things are
 
 - `src/game.ts` runs everything: it steps the simulation and passes each moment to the screen, instruments and speakers.

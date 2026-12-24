@@ -1,3 +1,4 @@
+import { HERE, inApp, keepFile } from '../app';
 import type { Progress } from '../sim/pilot';
 import { LARGEST_SAVE, SaveFileError, type SavedGame, readSaveFile, saveFileName, writeSaveFile } from '../sim/save-file';
 import { h } from './dom';
@@ -22,15 +23,14 @@ export const setUpSaves = (events: SavesEvents): void => {
   const says = h('p', { className: 'says', role: 'status' });
   const body = h('div', {});
 
-  const saveFile = (): void => {
+  const saveFile = async (): Promise<void> => {
     const progress = events.current();
     if (!progress) return;
     const now = new Date();
     const name = saveFileName(progress, now);
-    const link = h('a', { href: URL.createObjectURL(new Blob([writeSaveFile(progress, now)], { type: 'application/json' })), download: name });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    says.textContent = `Your browser is saving it as ${name}`;
+    says.textContent = '';
+    const how = await keepFile(name, writeSaveFile(progress, now));
+    says.textContent = { saved: 'Saved', cancelled: '', failed: 'It could not be saved there. Try somewhere else.', 'handed over': `Your browser is saving it as ${name}` }[how];
   };
 
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
@@ -49,12 +49,12 @@ export const setUpSaves = (events: SavesEvents): void => {
     file.value = '';
   });
 
-  const saveButton = (textContent: string): HTMLButtonElement => h('button', { type: 'button', textContent, onclick: saveFile });
+  const saveButton = (textContent: string): HTMLButtonElement => h('button', { type: 'button', textContent, onclick: () => void saveFile() });
 
   const menu = (): void => {
     const progress = events.current();
     body.replaceChildren(
-      h('p', { textContent: 'Your game is kept in this browser as you play. Save it to a file to have a copy of your own, or to carry on with it on another computer.' }),
+      h('p', { textContent: `Your game is kept in ${HERE} as you play. Save it to a file to have a copy of your own, or to carry on with it ${inApp ? 'on the website, or on another phone' : 'on another computer'}.` }),
       h('div', { className: 'choices' },
         ...(progress ? [saveButton('Save to a file')] : []),
         h('button', { type: 'button', textContent: 'Load from a file', onclick: () => file.click() }),
@@ -66,7 +66,7 @@ export const setUpSaves = (events: SavesEvents): void => {
     const there = events.nameOf(progress.system);
     const mine = events.current();
     const go = h('button', { type: 'button', className: 'done', textContent: 'Load this game', onclick: () => {
-      if (!events.load(progress)) says.textContent = 'This browser would not keep it, so nothing has changed.';
+      if (!events.load(progress)) says.textContent = `${inApp ? 'Your phone' : 'This browser'} would not keep it, so nothing has changed.`;
     } });
     body.replaceChildren(
       h('p', { className: 'found' }, h('strong', { textContent: there ?? 'A system that is not in this game' }), h('span', { textContent: `${credits(progress.pilot.credits)}, saved on ${when(saved)}` })),

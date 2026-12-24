@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same ship as the picture on the browser tab. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="20.4" android:translateY="20.4" android:scaleX="2.1" android:scaleY="2.1">
+        <path android:fillColor="#F0A04B" android:pathData="M16,5 L24,26 L16,21 L8,26 Z" />
+    </group>
+</vector>
