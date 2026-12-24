@@ -43,7 +43,7 @@ import { type Prowl, dismissBandits, stepBandits } from './bandits';
 import { type Swing, beginSwing, steeringDuring, stepSwing } from './swing';
 import { type Controls, type ShipEvent, type ShipState, type ShipStats, type Stream, createShip, stepShip } from './ship';
 import { type Shell, doorOf, shellAround } from './shell';
-import { AIR_SPEED, CEILING, GRAVITY, type Ground, HARD_LANDING, createGround, skim } from './ground';
+import { AIR_SPEED, CEILING, GRAVITY, type Ground, HARD_LANDING, createGround, skim, stormAt, turnBack } from './ground';
 import { brush } from './scenery';
 import { canLand } from './surface';
 import type { Beast } from './beasts';
@@ -55,7 +55,7 @@ import { type Fortress, createFortresses, stepFortresses } from './fortress';
 import { collide, softenApproach, softenBores, softenCities, softenRings } from './solids';
 import { type FactionDef, type FieldDef, SHELL_THICKNESS, type SystemDef, WORMHOLE_RADIUS, heatReach, isCrossroads, toVec, reflected } from './system';
 
-export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train' | 'image';
+export type PlaceKind = 'star' | 'planet' | 'station' | 'field' | 'wormhole' | 'cloud' | 'sphere' | 'freighter' | 'ring' | 'comet' | 'hole' | 'derelict' | 'fortress' | 'ruin' | 'nest' | 'warren' | 'train' | 'image' | 'sight';
 
 /** Anything with a name that a pilot can find and fly to. */
 export interface Place {
@@ -118,6 +118,10 @@ export interface Rock {
 export type WorldEvent =
   | { type: 'ship'; event: ShipEvent; gravitySource: Place | null }
   | { type: 'charted'; place: Place }
+  /** One of the great things on a planet, seen for the first time: how many that makes, and what it was worth. */
+  | { type: 'sight'; place: Place; seen: number; total: number; credits: number }
+  /** The weather at the edge of the land is turning the ship back. */
+  | { type: 'edge' }
   | { type: 'wormhole'; place: Place }
   | { type: 'cloud'; place: Place; inside: boolean }
   | { type: 'scan'; nearby: Place[]; ships: Raider[]; revealed: Place[]; faintNear: Place | null }
@@ -296,6 +300,8 @@ export interface World {
   worms: Worm[];
   /** The land below, on the surface of a planet. */
   ground: Ground | null;
+  /** Seconds until it is worth saying again that the weather is in the way. */
+  turnedBack: number;
   /** The planet whose air the ship is in. */
   entering: Place | null;
   /** The worm the player is inside. */
@@ -334,6 +340,7 @@ const SIGHT_IN_CLOUD = 1000;
 
 /** `network` is every system there is, for stories that lead from one to another. */
 export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilot(), network: SystemDef[] = [def]): World => {
+  const ground = def.ground ? createGround(def.ground) : null;
   const places: Place[] = [
     ...(def.ground ? [] : [def.star.look === 'dead' || def.star.look === 'burst' ? { ...place('star', def.star, def.star.radius, 1500, 20_000), carve: carveOf(def.star) } : sun(def.star, 20_000)]),
     ...def.planets.map((p) => ({ ...place('planet', p, p.radius, Math.min(MOST_GRAVITY, 1500 + p.radius * 0.45), 10_000), hasLand: canLand(p), carve: carveOf(p) })),
@@ -382,6 +389,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
       const description = `It looks just like ${name}. There is nothing there.`;
       return { ...place('image', { ...i, name: `Reflection of ${name}`, description }, radius, 0, 150), gravityRadius: 0, image: { of: i.of, kind, pull: 0 } };
     }),
+    // Its middle is half way up.
+    ...(ground?.sights ?? []).map((s) => ({ ...place('sight', { ...s, position: [s.x, s.floor + s.tall / 2, s.z] }, Math.max(s.radius, s.tall / 2), 0, 700), gravityRadius: 0 })),
     ...def.freighters.map((f) => place('freighter', { ...f, position: f.route[0]! }, FREIGHTER_REACH, 2400, 5000)),
   ];
   for (const { image } of places) if (image) image.pull = places.find((p) => p.id === image.of)!.gravityRadius;
@@ -456,7 +465,8 @@ export const createWorld = (def: SystemDef, stats: ShipStats, pilot = createPilo
     secrets: createSecrets(def, pilot.taken),
     signal: 0,
     pingIn: 0,
-    ground: def.ground ? createGround(def.ground) : null,
+    ground,
+    turnedBack: 0,
     entering: null,
     swallowedBy: null,
     fortresses: createFortresses(def, places, pilot.taken),
@@ -656,7 +666,15 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   softenRings(world, ship);
   softenBores(world, ship);
   softenCities(world, ship);
-  if (world.ground) meetGround(world, world.ground, events);
+  if (world.ground) {
+    turnBack(ship);
+    world.turnedBack = Math.max(0, world.turnedBack - dt);
+    if (stormAt(ship.position) > 0 && world.turnedBack === 0 && ship.drive !== 'warp') {
+      world.turnedBack = 20;
+      events.push({ type: 'edge' });
+    }
+    meetGround(world, world.ground, events);
+  }
   if (!world.swallowedBy) collide(world, ship);
   stepPlayerWeapons(world, controls, dt, events);
   stepTurret(world, dt, events);
@@ -675,7 +693,7 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
     const walled = p.enclosure !== null && p.enclosure !== world.sphere?.id;
     if (!p.charted && !walled && distance(p.position, ship.position) < p.chartRadius) {
       p.charted = true;
-      events.push(p.image ? { type: 'image', places: [p], ships: 0 } : { type: 'charted', place: p });
+      events.push(p.image ? { type: 'image', places: [p], ships: 0 } : p.kind === 'sight' ? admire(world, p) : { type: 'charted', place: p });
     }
   }
 
@@ -692,6 +710,21 @@ const stepPlayer = (world: World, pilot: Controls, dt: number, events: WorldEven
   }) ?? null;
   if (air && air !== world.entering && world.relaunchIn <= 0) events.push({ type: 'atmosphere', place: air });
   world.entering = air;
+};
+
+/** What it is worth to see one of the sights of a planet, and to have seen them all. */
+const [SIGHT_PRIZE, TOUR_PRIZE] = [100, 900];
+
+/** Pays for seeing something for the first time ever, however often a pilot starts again with empty charts. */
+const admire = ({ pilot, places, def }: World, place: Place): WorldEvent => {
+  const mark = (p: Place): string => `sight:${def.id}/${p.id}`;
+  const all = places.filter((p) => p.kind === 'sight');
+  const isNew = !pilot.taken.includes(mark(place));
+  if (isNew) pilot.taken.push(mark(place));
+  const seen = all.filter((p) => pilot.taken.includes(mark(p))).length;
+  const credits = isNew ? SIGHT_PRIZE + (seen === all.length ? TOUR_PRIZE : 0) : 0;
+  pilot.credits += credits;
+  return { type: 'sight', place, seen, total: all.length, credits };
 };
 
 /** The same ship, held back by air. */

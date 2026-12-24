@@ -68,6 +68,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   warren: 'Unknown mass',
   train: 'Unknown train',
   image: 'Reflection',
+  sight: 'Something big',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -321,6 +322,13 @@ export class Hud {
     switch (event.type) {
       case 'charted':
         return this.toast(event.place.name, event.place.description);
+      case 'sight': {
+        const { place, seen, total, credits: paid } = event;
+        const all = seen === total ? ` That is everything there is to see on ${this.world.def.name}.` : '';
+        return this.toast(place.name, `${place.description} ${seen} of ${total} sights seen.${all}${paid > 0 ? ` ${credits(paid)} for the picture${seen === total ? 's' : ''}.` : ''}`);
+      }
+      case 'edge':
+        return this.toast('', 'The weather is too bad to go any further, and it blows you back. The map shows where the land ends.');
       case 'wormhole': {
         const to = event.place.leadsTo?.system;
         const left = to ? this.world.pilot.banished[to] : undefined;

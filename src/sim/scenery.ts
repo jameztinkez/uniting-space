@@ -25,6 +25,10 @@ export interface Prop {
   /** How wide its top is, as a share of its foot, and how far that leans over. */
   top: number;
   lean: number;
+  /** The same, the other way. Without it, a little of the first. */
+  leanZ?: number;
+  /** How far it is turned round, in radians. */
+  turn?: number;
   tree: boolean;
   /** From 0 to 1, for small differences in colour. */
   shade: number;
@@ -45,13 +49,13 @@ export const damp = (x: number, z: number): number =>
 /** Plots with something built or grown on them that belongs to the theme, out of one. */
 const LANDMARKED = 0.55;
 
-type Part = Omit<Prop, 'foot' | 'top' | 'lean' | 'tree' | 'shade'> & { x?: number; y?: number; z?: number; top?: number; lean?: number; tree?: boolean };
+export type Part = Omit<Prop, 'foot' | 'top' | 'lean' | 'tree' | 'shade'> & { x?: number; y?: number; z?: number; top?: number; lean?: number; tree?: boolean };
 
 const [MARBLE, GOLD, WHITE, RED]: Tint[] = [[0.86, 0.82, 0.74], [1.05, 0.72, 0.2], [0.95, 0.93, 0.88], [0.62, 0.16, 0.1]];
 const FLAGS: Tint[] = [[0.2, 0.42, 0.85], [0.95, 0.95, 0.95], [0.85, 0.2, 0.14], [0.2, 0.6, 0.26], [0.95, 0.75, 0.15]];
 
 /** What people of each theme leave about the land. Everything is beside the middle of the plot, in metres. */
-const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
+export const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
   ice: (roll) => Array.from({ length: 5 }, (_, i) => ({
     x: Math.cos(i * 1.9) * i * 9, z: Math.sin(i * 1.9) * i * 9, wide: 8 + roll() * 8, tall: 40 + roll() * 75, lean: (roll() - 0.5) * 50, sides: 6,
     tint: i % 2 ? [0.5, 0.85, 1.1] : [0.72, 0.74, 1.1],
@@ -250,6 +254,28 @@ const WORKS: Record<Theme, (roll: () => number) => Part[]> = {
   },
 };
 
+/** Metres between the lamps on the way from one sight to the next. */
+const LAMPS = 230;
+const LAMP_LIGHT: Partial<Record<Theme, Tint>> = { ice: [0.5, 1.7, 2.4], neon: [2.3, 0.3, 1.6], machine: [0.3, 1.8, 2.4], forest: [1.4, 2.1, 0.6], cloud: [2.3, 1.3, 1.7], maya: [0.5, 2.1, 1.6], living: [2.3, 0.8, 0.7] };
+
+/** Lamps on poles, all the way round everything there is to see. Over water they stand in it. */
+const lamps = ({ trail, theme, pads }: GroundDef, height: Ground['height'], px: number, pz: number): Prop[] => {
+  const light: Tint = (theme && LAMP_LIGHT[theme]) ?? [2.5, 1.6, 0.6];
+  const props: Prop[] = [];
+  for (let i = 1; i < trail.length; i++) {
+    const [[ax, az], [bx, bz]] = [trail[i - 1]!, trail[i]!];
+    const [dx, dz] = [bx - ax, bz - az];
+    const count = Math.floor(Math.hypot(dx, dz) / LAMPS);
+    for (let n = 1; n < count; n++) {
+      const [x, z] = [ax + (dx * n) / count, az + (dz * n) / count];
+      if (Math.floor(x / PLOT) !== px || Math.floor(z / PLOT) !== pz || pads.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius)) continue;
+      const foot = vec(x, Math.max(0, height(x, z)) - 4, z);
+      props.push({ foot, wide: 1.5, tall: 30, top: 0.8, lean: 0, tree: false, shade: 0.5, tint: [0.3, 0.27, 0.25], sides: 5 }, { foot: vec(x, foot.y + 29, z), wide: 4.4, tall: 8, top: 0.7, lean: 0, tree: false, shade: 0.5, tint: light, sides: 6 });
+    }
+  }
+  return props;
+};
+
 const works = ({ theme, seed, pads }: GroundDef, height: Ground['height'], px: number, pz: number): Prop[] => {
   if (!theme) return [];
   const roll = createRng(seed ^ Math.imul(px + 911, 83_492_791) ^ Math.imul(pz - 377, 29_986_577));
@@ -302,7 +328,7 @@ export const createScenery = (def: GroundDef, height: Ground['height']): Scenery
     const key = `${px},${pz}`;
     let props = plots.get(key);
     if (!props) {
-      props = [...works(def, height, px, pz), ...plant(def, height, px, pz)];
+      props = [...works(def, height, px, pz), ...lamps(def, height, px, pz), ...plant(def, height, px, pz)];
       plots.set(key, props);
       if (plots.size > KEPT) plots.delete(plots.keys().next().value!);
     }
@@ -321,9 +347,13 @@ interface Mover {
  */
 export const brush = (ground: Ground, mover: Mover): number => {
   const { x, y, z } = mover.position;
-  if (y > ground.surface(x, z) + TALLEST + ROOM + 60) return 0;
-  const reach = 45;
   let worst = 0;
+  for (const sight of ground.sights) {
+    if (Math.hypot(x - sight.x, z - sight.z) > sight.radius + 60 || y > sight.floor + sight.tall + ROOM) continue;
+    for (const prop of sight.props) worst = Math.max(worst, strike(prop, mover));
+  }
+  if (y > ground.surface(x, z) + TALLEST + ROOM + 60) return worst;
+  const reach = 45;
   for (let px = Math.floor((x - reach) / PLOT); px <= Math.floor((x + reach) / PLOT); px++) {
     for (let pz = Math.floor((z - reach) / PLOT); pz <= Math.floor((z + reach) / PLOT); pz++) {
       for (const prop of ground.scenery(px, pz)) worst = Math.max(worst, strike(prop, mover));
@@ -332,13 +362,16 @@ export const brush = (ground: Ground, mover: Mover): number => {
   return worst;
 };
 
-const strike = ({ foot, wide, tall, top, lean, tree }: Prop, mover: Mover): number => {
+const strike = ({ foot, wide, tall, top, lean, leanZ = lean * 0.4, tree }: Prop, mover: Mover): number => {
   const { x, y, z } = mover.position;
-  if (Math.abs(x - foot.x) > 60 || Math.abs(z - foot.z) > 60) return 0;
+  const widest = wide * Math.max(1, top) + ROOM;
+  if (Math.abs(x - foot.x) > widest + Math.abs(lean) || Math.abs(z - foot.z) > widest + Math.abs(leanZ)) return 0;
+  // There is room to fly underneath whatever is held up in the air.
+  if (y < foot.y - ROOM) return 0;
   const over = foot.y + tall + ROOM - y;
   if (over <= 0) return 0;
   const up = Math.min(1, Math.max(0, (y - foot.y) / tall));
-  const [dx, dz] = [x - foot.x - lean * up, z - foot.z - lean * 0.4 * up];
+  const [dx, dz] = [x - foot.x - lean * up, z - foot.z - leanZ * up];
   const range = Math.hypot(dx, dz);
   const deep = wide * (1 + (top - 1) * up) + ROOM - range;
   if (deep <= 0) return 0;

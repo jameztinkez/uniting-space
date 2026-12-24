@@ -2,54 +2,29 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import type { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
-import type { Ground, GroundDef, GroundKind } from '../sim/ground';
+import { EDGE, type Ground, type GroundDef, stormAt } from '../sim/ground';
 import type { Vec3 } from '../sim/math';
-import { PLOT, damp } from '../sim/scenery';
+import { PLOT, type Prop, damp } from '../sim/scenery';
+import type { Sight } from '../sim/sights';
 import type { Theme } from '../sim/themes';
-import { domeMaterial, landMaterial } from './land-shaders';
+import { birdMaterial, domeMaterial, landMaterial, shaftMaterial, wallMaterial } from './land-shaders';
+import { type Look, lookOf } from './looks';
 
-interface Look {
-  shore: string; low: string; high: string; cliff: string; peak: string; peakAt: number;
-  deep: string; shallow: string; sea: 0 | 1 | 2 | 3;
-  zenith: string; horizon: string; sun: string; clouds: string; cover: number;
-  /** One over the distance at which the haze gets thick, in metres. */
-  haze: number;
-}
-
-const LOOKS: Record<GroundKind, Look> = {
-  terran: {
-    shore: '#cdb888', low: '#44702f', high: '#7a8a4c', cliff: '#6e655b', peak: '#eef3f6', peakAt: 900, deep: '#0a3a58', shallow: '#2f9aa0', sea: 0,
-    zenith: '#2c6cc0', horizon: '#a3c6e2', sun: '#fff0d2', clouds: '#f4f6f8', cover: 0.52, haze: 1 / 34_000,
-  },
-  desert: {
-    shore: '#dcb880', low: '#cc9258', high: '#b46a3a', cliff: '#8c4a2a', peak: '#d8a468', peakAt: 9000, deep: '#c8a070', shallow: '#e0c090', sea: 1,
-    zenith: '#6f86ac', horizon: '#ecc794', sun: '#ffe2b0', clouds: '#f2d8b4', cover: 0.3, haze: 1 / 27_000,
-  },
-  ice: {
-    shore: '#d3e4ee', low: '#dfeaf1', high: '#f2f7fa', cliff: '#7893a8', peak: '#ffffff', peakAt: 700, deep: '#5b93b4', shallow: '#a9d4e4', sea: 1,
-    zenith: '#3f74ac', horizon: '#d3e3ee', sun: '#f2f6ff', clouds: '#eef3f8', cover: 0.45, haze: 1 / 25_000,
-  },
-  lava: {
-    shore: '#40241c', low: '#332a28', high: '#443833', cliff: '#1f1a1a', peak: '#6a5a50', peakAt: 900, deep: '#000000', shallow: '#000000', sea: 2,
-    zenith: '#2a1418', horizon: '#a8481f', sun: '#ffb27a', clouds: '#5a3630', cover: 0.62, haze: 1 / 20_000,
-  },
-  cloud: {
-    shore: '#cfc6c0', low: '#7f9a68', high: '#a6b07e', cliff: '#9a8a88', peak: '#f6f1f0', peakAt: 1100, deep: '#e6dbe6', shallow: '#ffffff', sea: 3,
-    zenith: '#5a8fd6', horizon: '#f3dbe0', sun: '#fff0dc', clouds: '#fff6f6', cover: 0.4, haze: 1 / 26_000,
-  },
-};
-
-/** The colour of the air near the ground. */
-export const airOf = (ground: GroundDef): string => LOOKS[ground.kind].horizon;
+/** The thick air ends about this far up. */
+const THICK = 1150;
+/** The wall of weather: how far out, and how high. */
+const [WALL_OUT, WALL_HIGH] = [EDGE + 1300, 5200];
+const [FLOCKS, BIRDS] = [3, 13];
 
 /** The smallest tiles are this wide, and each step up doubles it. */
 const TILE = PLOT;
 const CELLS = 32;
-const LEVELS = 6;
+const LEVELS = 5;
 /** A tile is split in four once it is closer than this many times its own width. */
 const SPLIT = 1.15;
 /** Tiles kept in case the ship turns back. */
@@ -70,7 +45,12 @@ export class GroundView {
   readonly dome: Mesh;
   private readonly material: ShaderMaterial;
   private readonly sky: ShaderMaterial;
+  private readonly wall: Mesh;
+  private readonly weather: ShaderMaterial;
+  private readonly shafts: { sight: Sight; mesh: Mesh; material: ShaderMaterial }[];
+  private readonly flocks: { mesh: Mesh; material: ShaderMaterial; at: Vec3 }[];
   private readonly tiles = new Map<string, Tile>();
+  private readonly standing: Mesh[] = [];
   private wanted: { key: string; level: number; ix: number; iz: number; range: number }[] = [];
   private frame = 0;
   private settled = false;
@@ -78,12 +58,13 @@ export class GroundView {
   private begun = false;
 
   constructor(private readonly scene: Scene, private readonly ground: Ground, noise: BaseTexture) {
-    this.look = LOOKS[ground.def.kind];
+    this.look = lookOf(ground.def);
     const { look } = this;
     this.material = landMaterial(scene, noise);
     this.sky = domeMaterial(scene, noise);
+    this.weather = wallMaterial(scene, noise);
     const sun = Vector3.FromArray(ground.def.sun).normalize();
-    for (const material of [this.material, this.sky]) {
+    for (const material of [this.material, this.sky, this.weather]) {
       material.setColor3('zenith', Color3.FromHexString(look.zenith));
       material.setColor3('horizon', Color3.FromHexString(look.horizon));
       material.setColor3('sunColour', Color3.FromHexString(look.sun));
@@ -97,9 +78,29 @@ export class GroundView {
     this.dome = CreateSphere('dome', { diameter: 200_000, segments: 16, sideOrientation: Mesh.BACKSIDE }, scene);
     this.dome.material = this.sky;
     this.dome.alwaysSelectAsActiveMesh = true;
+    this.material.setFloat('thick', THICK);
+    this.material.setFloat('edge', EDGE - 200);
+    this.weather.setFloat('thick', THICK);
+    this.weather.setColor3('storm', Color3.FromHexString(look.storm));
+    this.wall = CreateCylinder('weather', { diameter: WALL_OUT * 2, height: WALL_HIGH, tessellation: 72, cap: Mesh.NO_CAP }, scene);
+    this.wall.material = this.weather;
+    this.wall.alwaysSelectAsActiveMesh = true;
+    this.wall.isPickable = false;
+    for (const sight of ground.sights) this.stand(sight);
+    this.shafts = ground.sights.map((sight) => {
+      const mesh = new Mesh(`shaft-${sight.id}`, scene);
+      const data = new VertexData();
+      Object.assign(data, { positions: [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], indices: [0, 1, 2, 0, 2, 3] });
+      data.applyToMesh(mesh);
+      const material = shaftMaterial(scene);
+      material.setColor3('colour', Color3.Lerp(Color3.FromHexString(look.sun), Color3.White(), 0.4));
+      Object.assign(mesh, { material, alwaysSelectAsActiveMesh: true, isPickable: false });
+      return { sight, mesh, material };
+    });
+    this.flocks = ground.def.kind === 'lava' ? [] : Array.from({ length: FLOCKS }, (_, i) => this.hatch(i));
     // Distant haze over the ships and buildings too.
     scene.fogMode = Scene.FOGMODE_EXP2;
-    scene.fogDensity = look.haze * 1.1;
+    scene.fogDensity = look.haze;
     scene.fogColor = Color3.FromHexString(look.horizon);
   }
 
@@ -109,7 +110,8 @@ export class GroundView {
     return this.begun;
   }
 
-  draw(position: Vec3, eye: Vector3, time: number): void {
+  /** `seen` holds the ids of the sights the pilot has been to. */
+  draw(position: Vec3, eye: Vector3, time: number, seen: ReadonlySet<string> = NONE): void {
     this.frame++;
     this.wanted = [];
     for (const { mesh } of this.tiles.values()) mesh.setEnabled(false);
@@ -128,20 +130,111 @@ export class GroundView {
         this.tiles.delete(key);
       }
     }
+    for (const mesh of this.standing) {
+      const [x, y, z] = mesh.metadata as [number, number, number];
+      mesh.position.set(x - position.x, y - position.y, z - position.z);
+    }
     this.dome.position.copyFrom(eye);
-    const thin = Math.exp(-Math.max(0, position.y) / 7000);
-    this.material.setVector3('eye', eye);
+    const storm = stormAt(position);
+    const haze = this.look.haze * (1 + storm * 9);
+    const up = Math.max(0, position.y);
+    this.scene.fogDensity = haze * (0.12 + 0.88 * Math.exp(-up / (THICK * 2)));
+    for (const material of [this.material, this.weather]) {
+      material.setVector3('eye', eye);
+      material.setFloat('time', time);
+      material.setFloat('up', position.y);
+      material.setFloat('haze', haze);
+    }
+    this.material.setVector2('middle', new Vector2(-position.x, -position.z));
+    this.wall.position.set(-position.x, WALL_HIGH / 2 - 500 - position.y, -position.z);
+    this.weather.setFloat('within', storm);
+    // Now and then, for a moment.
+    this.weather.setFloat('flash', Math.sin(time * 0.7) > 0.8 && Math.sin(time * 23) > 0.3 ? 1 : 0);
+    this.shine(position, eye, time, seen);
+    this.glide(position, time);
     this.material.setVector2('shift', new Vector2(position.x % 204_800, position.z % 204_800));
-    this.material.setFloat('time', time);
-    this.material.setFloat('haze', this.look.haze * (0.45 + 0.55 * thin));
     this.sky.setVector3('eye', eye);
     this.sky.setFloat('time', time);
     this.sky.setVector2('drift', new Vector2(position.x / 26_000 + time * 0.0016, position.z / 26_000));
   }
 
+  /** Lights over whatever is still to be seen. */
+  private shine(position: Vec3, eye: Vector3, time: number, seen: ReadonlySet<string>): void {
+    for (const { sight, mesh, material } of this.shafts) {
+      const range = Math.hypot(sight.x - position.x, sight.z - position.z);
+      const show = seen.has(sight.id) ? 0 : Math.min(1, Math.max(0, (range - 900) / 1500)) * (0.3 + 0.5 * Math.exp(-range / 9000));
+      mesh.setEnabled(show > 0.01);
+      if (show <= 0.01) continue;
+      mesh.position.set(sight.x - position.x, sight.floor + sight.tall * 0.8 - position.y, sight.z - position.z);
+      material.setVector3('eye', eye);
+      material.setFloat('time', time);
+      material.setFloat('show', show);
+    }
+  }
+
+  /** A few birds, going round in circles together. */
+  private hatch(i: number): { mesh: Mesh; material: ShaderMaterial; at: Vec3 } {
+    const mesh = new Mesh(`birds-${i}`, this.scene);
+    const [positions, uvs, indices]: number[][] = [[], [], []];
+    for (let bird = 0; bird < BIRDS; bird++) {
+      const n = bird * 5;
+      // Beak, tail, middle, and the two wing tips.
+      positions!.push(0, 0, 1.5, 0, 0, -1.4, 0, 0, 0.2, -2.6, 0, -0.5, 2.6, 0, -0.5);
+      uvs!.push(bird, 0, bird, 0, bird, 0, bird, 1, bird, 1);
+      indices!.push(n, n + 3, n + 1, n, n + 1, n + 4);
+    }
+    const data = new VertexData();
+    Object.assign(data, { positions, uvs, indices });
+    data.applyToMesh(mesh);
+    const material = birdMaterial(this.scene);
+    const { kind } = this.ground.def;
+    material.setColor3('colour', kind === 'ice' || (i + this.ground.def.seed) % 2 ? new Color3(0.94, 0.94, 0.92) : new Color3(0.16, 0.15, 0.17));
+    material.setColor3('air', Color3.FromHexString(this.look.horizon));
+    material.setFloat('wide', 2.3);
+    Object.assign(mesh, { material, alwaysSelectAsActiveMesh: true, isPickable: false });
+    return { mesh, material, at: { x: i * 1900 - 1500, y: 0, z: i * 2700 - 9000 } };
+  }
+
+  /** Flocks that are left behind turn up again somewhere ahead. */
+  private glide(position: Vec3, time: number): void {
+    const reach = 2600;
+    const wrap = (n: number): number => n - Math.floor((n + reach) / (reach * 2)) * reach * 2;
+    this.flocks.forEach(({ mesh, material, at }, i) => {
+      const [x, z] = [wrap(at.x + time * 9 - position.x), wrap(at.z + time * (i - 1) * 7 - position.z)];
+      const floor = this.ground.surface(position.x + x, position.z + z);
+      const range = Math.hypot(x, z);
+      mesh.setEnabled(position.y < floor + 2600);
+      material.setVector3('flock', new Vector3(x, floor + 150 + i * 60 - position.y, z));
+      material.setFloat('time', time);
+      // They fade in and out with the haze, so nobody sees them come and go.
+      material.setFloat('far', Math.min(1, Math.max(0, (range - 1300) / 1100)));
+    });
+  }
+
+  /** One of the great things, all in one piece, so that it shows from the other side of the land. */
+  private stand(sight: Sight): void {
+    const into: Shapes = { positions: [], normals: [], colours: [], lies: [], indices: [] };
+    for (const p of sight.props) {
+      const { steps = 1 } = p;
+      for (let i = 0; i < steps; i++) {
+        const wide = p.wide * (1 + (p.top - 1) * (steps > 1 ? i / (steps - 1) : 0));
+        facet(into, [p.foot.x - sight.x, p.foot.y + (p.tall * i) / steps, p.foot.z - sight.z], steps > 1 ? { ...p, wide, tall: p.tall / steps, top: 0.96 } : p);
+      }
+    }
+    const mesh = new Mesh(sight.id, this.scene);
+    const data = new VertexData();
+    Object.assign(data, { positions: into.positions, normals: into.normals, colors: into.colours, uvs: into.lies, indices: into.indices });
+    data.applyToMesh(mesh);
+    Object.assign(mesh, { material: this.material, metadata: [sight.x, 0, sight.z], isPickable: false, alwaysSelectAsActiveMesh: true });
+    this.standing.push(mesh);
+  }
+
   /** Draws a tile, or the four that make it up if they are close enough to matter and have been made. */
   private show(from: Vec3, level: number, ix: number, iz: number): void {
     const size = TILE * 2 ** level;
+    // Nothing shows through the weather at the edge.
+    const nearest = (i: number): number => Math.max(0, i * size, -(i + 1) * size);
+    if (Math.hypot(nearest(ix), nearest(iz)) > EDGE + 3400) return;
     const gap = (at: number, i: number): number => Math.max(0, i * size - at, at - (i + 1) * size);
     const range = Math.hypot(gap(from.x, ix), gap(from.z, iz), Math.max(0, from.y - 900));
     const key = `${level},${ix},${iz}`;
@@ -261,6 +354,8 @@ export class GroundView {
   }
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 type Point = [number, number, number];
 
 const ROCK: Record<GroundDef['kind'], Point> = { terran: [0.5, 0.5, 0.5], desert: [0.6, 0.34, 0.2], ice: [0.62, 0.83, 0.93], lava: [0.17, 0.14, 0.14], cloud: [0.6, 0.56, 0.56] };
@@ -307,4 +402,34 @@ const cone = ({ positions, normals, colours, lies, indices }: Shapes, [x, y, z]:
   lies.push(100, 0.5);
   const middle = first + sides * 2;
   for (let i = 0; i < sides; i++) indices.push(middle, first + ((i + 1) % sides) * 2 + 1, first + i * 2 + 1);
+};
+
+/** One of the shapes that a great thing is made of, with flat faces and sharp edges. */
+const facet = ({ positions, normals, colours, lies, indices }: Shapes, [x, y, z]: Point, { wide, tall, top, lean, leanZ = lean * 0.4, turn = 0, tint = [0.6, 0.6, 0.6], sides = SIDES }: Prop): void => {
+  const across = sides === 4 ? wide * Math.SQRT2 : wide;
+  const corner = (i: number, end: number): Point => {
+    const angle = ((i + (sides === 4 ? 0.5 : 0)) / sides) * Math.PI * 2 + turn;
+    const r = across * (end ? top : 1);
+    return [x + Math.cos(angle) * r + lean * end, y + tall * end, z + Math.sin(angle) * r + leanZ * end];
+  };
+  const face = (points: Point[], normal: Point, light: number): void => {
+    const first = positions.length / 3;
+    for (const p of points) {
+      positions.push(...p);
+      normals.push(...normal);
+      colours.push(tint[0] * light, tint[1] * light, tint[2] * light, 1);
+      lies.push(100, 0.5);
+    }
+    for (let i = 2; i < points.length; i++) indices.push(first, first + i - 1, first + i);
+  };
+  // Which way a side faces depends on how much it narrows and leans.
+  for (let i = 0; i < sides; i++) {
+    const [a, b, c, d] = [corner(i, 0), corner(i + 1, 0), corner(i + 1, 1), corner(i, 1)];
+    const [u, v] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [(c[0] + d[0] - a[0] - b[0]) / 2, tall, (c[2] + d[2] - a[2] - b[2]) / 2]] as [Point, Point];
+    const n: Point = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]];
+    const long = Math.hypot(...n) || 1;
+    face(top > 0 ? [a, b, c, d] : [a, b, c], [n[0] / long, n[1] / long, n[2] / long], 1);
+  }
+  if (top > 0) face(Array.from({ length: sides }, (_, i) => corner(i, 1)), [0, 1, 0], 1.06);
+  face(Array.from({ length: sides }, (_, i) => corner(i, 0)), [0, -1, 0], 0.8);
 };

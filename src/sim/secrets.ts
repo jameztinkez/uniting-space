@@ -13,6 +13,8 @@ export interface Secret {
 
 /** From this far off, the ship starts to pick something up. */
 export const SIGNAL_RANGE = 14_000;
+/** On a planet there is a hill in the way. */
+const GROUND_RANGE = 5500;
 /** Close enough to take whatever it is. */
 export const SECRET_REACH = 300;
 /** Seconds between pings, at the edge and right beside it. */
@@ -53,7 +55,8 @@ const open = (world: World, { gives }: SecretDef): string[] => {
 export const stepSecrets = (world: World, dt: number, events: WorldEvent[]): void => {
   const { ship, secrets } = world;
   let nearest: Secret | null = null;
-  let range = SIGNAL_RANGE;
+  const furthest = world.ground ? GROUND_RANGE : SIGNAL_RANGE;
+  let range = furthest;
   for (const s of secrets) {
     const away = s.found ? Infinity : distance(s.position, ship.position);
     if (away < range) [nearest, range] = [s, away];
@@ -62,7 +65,7 @@ export const stepSecrets = (world: World, dt: number, events: WorldEvent[]): voi
     world.signal = 0;
     return;
   }
-  world.signal = 1 - Math.max(0, range - SECRET_REACH) / (SIGNAL_RANGE - SECRET_REACH);
+  world.signal = 1 - Math.max(0, range - SECRET_REACH) / (furthest - SECRET_REACH);
   world.pingIn -= dt;
   if (world.pingIn <= 0) {
     world.pingIn = PINGS[0] + (PINGS[1] - PINGS[0]) * world.signal;

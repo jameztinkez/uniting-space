@@ -7,7 +7,7 @@ import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
 import { type Passage, Tunnel } from './render/tunnel';
-import { airOf } from './render/ground';
+import { airOf } from './render/looks';
 import { View } from './render/view';
 import { RaceDay } from './race-day';
 import { pack, unpack } from './sim/race/chase';

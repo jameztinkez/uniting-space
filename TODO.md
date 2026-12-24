@@ -24,10 +24,6 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
   - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
-- [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
-  - Air: haze that thickens with distance, so that it makes sense when far things fade away
-  - The same care that the systems have had: more to look at, landmarks with some character, and more to find
-  - A map that makes clear where you can go, and an edge or an end to the part worth flying over
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
@@ -83,6 +79,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 - [x] Tilting on tablets without a gyroscope, a tilt sensitivity slider, and a message in settings when a device can't tell how it is tilted
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
+- [x] Better planets. Air that thickens with distance and has its own colours in every system, five giant sights to find on each planet, lamps that lead from one to the next, birds, a hidden find, bad weather that turns you back at the edge, and a map with the real hills and seas on it
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
 - [x] Save your game to a file on your computer, and load it back, there or on another computer
 - [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there

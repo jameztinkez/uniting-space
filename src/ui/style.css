@@ -314,6 +314,12 @@ body.paused .toast { animation-play-state: paused; }
 .chart .egg { fill: #f3e7cf; }
 .chart .nest.unknown { stroke: #7d8194; }
 .chart .egg.unknown { fill: #7d8194; }
+.chart .landing { fill: none; stroke: #8fe3a8; stroke-width: 1.5; stroke-dasharray: 3 3; }
+.chart .sight { fill: #ffd98a; stroke: #14100a; stroke-width: 1.5; }
+.chart .sight.unknown { fill: #e8ebf5; }
+.chart .trail { fill: none; stroke: #ffe2a4; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; opacity: 0.85; }
+.chart .edge { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 9 7; opacity: 0.5; }
+.chart .edge-name { fill: #ffffff; opacity: 0.75; font-size: 14px; letter-spacing: 0.04em; text-anchor: middle; }
 .chart .ruin { fill: #7fd8bd; }
 .chart .ruin.unknown { fill: #7d8194; }
 .chart .wormhole { fill: none; stroke: var(--blue); stroke-width: 2; }
