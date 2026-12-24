@@ -100,7 +100,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       // Ctrl belongs to the browser, unless the pilot uses that one for something here.
       // In a race it fires things, and the browser has no use for it with an arrow.
-      const ownCtrl = e.code.startsWith('Control') || this.ctrlDown || (this.racing && /^(Arrow|Shift|Space)/.test(e.code));
+      const ownCtrl = e.code.startsWith('Control') || this.ctrlDown || (this.racing && /^(Arrow|Shift|Space|Backquote|IntlBackslash)/.test(e.code));
       if (!this.enabled || (e.ctrlKey && !ownCtrl) || e.metaKey || e.altKey) return;
       // On a button that has the focus, Enter still means that button.
       if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;

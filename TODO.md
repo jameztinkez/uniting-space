@@ -65,6 +65,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] One-handed boost and equipment in a race: ` boosts, right beside 1 to 4, while the other hand steers with the arrow keys and brakes with the down arrow. The old keys still work
 - [x] Collectables and mines are easy to tell apart in a race: a green arrow bobs over whatever you can collect, and a dropped mine is a spiky black ball in a red striped ring on the road
 - [x] Races on the map: a chequered flag on the solar system, planet and galaxy maps wherever you have found a race, or somebody pointed one out, with how well you did and a button to fly back to it
 - [x] Nothing blocks the view on any race track: a mountain on The Tea Round, arches on The Chariot Race and beams on The Stolen Light used to stick through the road. In a race with both direction keys down, the one pressed last counts
