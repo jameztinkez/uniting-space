@@ -585,7 +585,7 @@ const MEANING: Record<Level, string> = {
   friendly: `Ship parts cost ${TERMS.friendly.off * 100}% less, and its patrols help you.`, allied: `Ship parts cost ${TERMS.allied.off * 100}% less, and its patrols help you.`,
 };
 
-const standingNews = (e: WorldEvent): string[] => (e.type === 'standing' ? [`${e.faction.name} is now ${e.level} towards you.`] : []);
+const standingNews = (e: WorldEvent): string[] => (e.type === 'standing' ? [`${e.faction.name} are now ${e.level} towards you.`] : []);
 
 const swatch = (faction: FactionDef): HTMLElement => {
   const dot = h('i', { className: 'swatch', ariaHidden: 'true' });

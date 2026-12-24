@@ -2,7 +2,7 @@
 
 **[Play it in your browser](https://jameztinkez.github.io/uniting-space/)**, on a computer, a phone or a tablet. There is nothing to install.
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: twenty-eight solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, races to enter on some of them, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is version 1: twenty-eight solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, races to enter on some of them, and stations where you trade and build up your ship.
 
 ## Run it
 
