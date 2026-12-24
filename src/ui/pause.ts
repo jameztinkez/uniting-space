@@ -2,7 +2,7 @@
 const SAME_PRESS = 250;
 const KEYS = ['KeyI', 'Pause', 'Escape'];
 
-export type MenuChoice = 'settings' | 'help' | 'inventory' | 'story';
+export type MenuChoice = 'settings' | 'help' | 'inventory' | 'story' | 'race-again' | 'race-leave';
 
 /** The screen shown while the game is paused, over a still picture of the flight. */
 export class PauseScreen {

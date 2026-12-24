@@ -46,7 +46,7 @@
     {
       "id": "grandstand",
       "name": "Grandstand",
-      "description": "One side of it has a wonderful view of the race. The other side is very cheap.",
+      "description": "One side of it has a wonderful view of the race. The other side is very cheap. Land at Front Row if you would rather be in it.",
       "position": [52000, 1000, -52000],
       "kind": "desert",
       "radius": 6800,

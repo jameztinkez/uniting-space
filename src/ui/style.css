@@ -392,29 +392,99 @@ body.paused .toast { animation-play-state: paused; }
 .chart .fortress { fill: #6b2f28; stroke: #e0402c; stroke-width: 1.5; }
 .chart .fortress.unknown { fill: #3a3d49; stroke: #7d8194; }
 
+/* Racing. The flight display steps aside, apart from its panels. */
+body:not(.racing) .by-race, body.racing [data-menu]:is([data-menu='inventory'], [data-menu='story'], [data-menu='help']) { display: none !important; }
+body.racing #hud > :not(.panel) { display: none !important; }
+#race { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 0 6px rgb(0 0 0 / 0.75), 0 1px 2px rgb(0 0 0 / 0.6); font-variant-numeric: tabular-nums; --edge-l: max(28px, env(safe-area-inset-left)); --edge-r: max(28px, env(safe-area-inset-right)); }
+#race .standing { position: absolute; top: 20px; left: var(--edge-l); }
+#race .standing b { font-size: 5.4rem; font-weight: 600; line-height: 0.85; }
+#race .standing span { font-size: 1.5rem; }
+#race-lap { margin-top: 10px; font-size: 1.5rem; font-weight: 600; }
+#race-gap { margin-top: 2px; font-size: 1.1rem; }
+#race .times { position: absolute; top: 20px; right: var(--edge-r); display: grid; justify-items: end; }
+#race-time { font-size: 2.6rem; font-weight: 600; line-height: 1; }
+#race-best { margin-top: 4px; font-size: 1.1rem; min-height: 1.3em; }
+#race-map svg { display: block; width: 170px; height: 170px; margin-top: 8px; overflow: visible; }
+.way { fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 2.4; stroke-linejoin: round; }
+#race-map .way { filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6)); }
+.way + .line { stroke: var(--amber); stroke-width: 2.4; }
+#race-map .me { stroke: #14100a; stroke-width: 1.4; }
+#race-blink { position: absolute; inset: 0; background: #1a1024; opacity: 0; }
+#race-message { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: 4rem; font-weight: 600; line-height: 1; opacity: 0; }
+#race-message:is(.light, .go) { font-size: 11rem; top: 16%; }
+#race-message.go { color: #9dffbe; }
+#race-message.tip { font-size: 2.6rem; }
+#race .dials { position: absolute; bottom: 22px; left: 50%; width: 380px; transform: translateX(-50%); text-align: center; }
+#race .speed b { font-size: 3.6rem; font-weight: 600; line-height: 1; }
+#race .speed span { margin-left: 8px; font-size: 1.2rem; }
+#race .gauge { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin-top: 4px; }
+#race .gauge label { color: var(--ink); font-size: 1.1rem; }
+#race .gauge > div { height: 10px; border-radius: 2px; background: rgb(9 11 20 / 0.55); overflow: hidden; }
+#race .gauge i { display: block; height: 100%; background: var(--amber); }
+#race.boosting .gauge i { background: #4dffc3; }
+/* Sliding fills it. */
+#race.sliding .gauge i { background: #ffe45c; box-shadow: 0 0 10px #ffe45c; }
+#race .steer { position: relative; height: 4px; margin: 14px 90px 0; border-radius: 2px; background: rgb(236 231 220 / 0.3); }
+#race .steer i { position: absolute; inset: -4px 0; }
+#race .steer i::after { content: ''; position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); }
+#race .keys { position: absolute; bottom: 100%; left: 50%; width: max-content; margin-bottom: 14px; padding: 8px 18px; border-radius: 4px; background: var(--panel); transform: translateX(-50%); transition: opacity 0.6s; opacity: 0; }
+#race.waiting .keys { opacity: 1; }
+#race .pads { font-weight: 600; }
+#race.over > :is(.dials, .pads, #race-message), body.paused #race > :is(.dials, .pads, #race-message) { visibility: hidden; }
+#race-cover { position: fixed; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; background: #1a1024; }
+#race-cover h2 { font-size: 4rem; font-weight: 600; line-height: 1; }
+#race-cover p { color: var(--dim); font-size: 1.3rem; }
+#race-results { position: absolute; top: 50%; left: 50%; width: min(860px, calc(100vw - 40px)); max-height: calc(100dvh - 24px); overflow-y: auto; transform: translate(-50%, -50%); padding: 26px 32px 30px; border-radius: 6px; background: rgb(9 11 20 / 0.92); pointer-events: auto; text-shadow: none; }
+#race-results h2 { font-size: 3rem; font-weight: 600; line-height: 1; }
+#race-results .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 18px; }
+#race-results ol { padding: 0; list-style: none; counter-reset: place; }
+#race-results ol li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 10px; border-bottom: 1px solid rgb(236 231 220 / 0.12); counter-increment: place; }
+#race-results ol li span:first-child::before { content: counter(place); display: inline-block; width: 1.4em; color: var(--dim); }
+#race-results ol li.me { background: var(--amber); color: #14100a; font-weight: 600; }
+#race-results ol li.me span:first-child::before { color: inherit; }
+#race-results .says { font-size: 1.2rem; line-height: 1.4; text-wrap: pretty; }
+#race-results .by, .race-card .by { margin-top: 6px; color: var(--dim); }
+#race-results ul { margin-top: 16px; padding: 0; list-style: none; font-size: 1.15rem; line-height: 1.5; color: var(--amber); }
+#race-results .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+#race-results button { padding: 10px 20px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--ink); font: inherit; font-size: 1.1rem; cursor: pointer; }
+#race-results button:hover { background: rgb(236 231 220 / 0.1); }
+#race-results button.main { border-color: var(--amber); background: var(--amber); color: #14100a; font-weight: 600; }
+#race-results button.main:hover { background: #ffb869; }
+#race-results button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.race-card { display: grid; grid-template-columns: 1fr 210px; gap: 28px; align-items: start; padding: 14px 0 22px; }
+.race-card h3 { font-size: 1.7rem; }
+.race-card .says { margin: 12px 0 8px !important; }
+.race-card svg { width: 210px; height: 210px; overflow: visible; }
+#station .race-card .go { margin-top: 18px; padding: 10px 44px; background: var(--amber); border-color: var(--amber); color: #14100a; font-size: 1.2rem; font-weight: 600; }
+#station .race-card .go:hover { background: #ffb869; }
+#station .race-card ~ .note { margin-top: 16px; max-width: 62ch; }
+#paused dl.by-race { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; max-width: 480px; margin-top: 12px; line-height: 1.35; }
+#paused dl.by-race dt { font-weight: 600; }
+#paused dl.by-race dd { color: var(--dim); }
+
 /* Touch screens. `body.touch` is set while the pilot is using one, so none of this changes anything for a mouse. */
 #touch, #sideways { display: none; }
 body:not(.touch) .by-touch, body.touch :is(.by-mouse, kbd) { display: none !important; }
 body.touch { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-#space, #touch button, #lever { touch-action: none; }
+#space, #touch button, #race .pads button, #lever { touch-action: none; }
 body.touch #touch {
   --edge-l: max(12px, env(safe-area-inset-left)); --edge-r: max(12px, env(safe-area-inset-right)); --edge-b: max(12px, env(safe-area-inset-bottom)); --edge-t: max(10px, env(safe-area-inset-top));
   --round: clamp(50px, calc((100dvh - 112px) / 4), 76px);
   display: block; position: absolute; inset: 0; font-weight: 600;
 }
-#touch button { pointer-events: auto; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; line-height: 1.05; text-shadow: inherit; }
+#touch button, #race .pads button { pointer-events: auto; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; line-height: 1.05; text-shadow: inherit; }
 #touch .top { position: absolute; left: var(--edge-l); top: var(--edge-t); display: flex; gap: 6px; }
 #touch .top button { min-width: 54px; height: 44px; padding: 0 10px; border-radius: 6px; }
-#touch .top button:active, #touch #goal:active, #touch .round:active { background-color: rgb(236 231 220 / 0.32); }
+#touch .top button:active, #touch #goal:active, #touch .round:active, #race .pads button:active { background-color: rgb(236 231 220 / 0.32); }
 #touch #goal { position: absolute; right: var(--edge-r); top: var(--edge-t); max-width: 200px; height: 44px; padding: 0 12px; border-radius: 6px; display: grid; align-content: center; justify-items: end; gap: 3px; font-size: 0.85rem; }
 #goal span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-weight: 400; font-variant-numeric: tabular-nums; }
 #goal b { font-weight: 600; color: var(--amber); }
-#touch .round {
+:is(#touch, #race) .round {
   width: var(--round); height: var(--round); padding: 4px; border-radius: 50%; border-color: rgb(236 231 220 / 0.45); font-size: 0.9rem;
   background-image: linear-gradient(to top, rgb(236 231 220 / 0.2) var(--full, 0%), transparent var(--full, 0%));
 }
 #touch .round.spent { opacity: 0.5; }
-#touch .round.lit { border-color: var(--amber); background-color: var(--amber); color: #14100a; text-shadow: none; }
+:is(#touch, #race) .round.lit { border-color: var(--amber); background-color: var(--amber); color: #14100a; text-shadow: none; }
 #touch #next-enemy.lit { border-color: var(--red); background-color: var(--panel); color: var(--red); }
 #touch .right { position: absolute; right: var(--edge-r); bottom: var(--edge-b); display: grid; gap: 8px; }
 #lever { pointer-events: auto; position: absolute; left: var(--edge-l); bottom: var(--edge-b); width: 52px; height: min(calc(100dvh - 78px), 380px); border-radius: 26px; background: var(--panel); }
@@ -426,6 +496,45 @@ body.touch #touch {
 #touch #fire { width: calc(var(--round) * 1.25); height: calc(var(--round) * 1.25); font-size: 1.05rem; }
 #boost { position: absolute; left: calc(var(--edge-l) + 70px); bottom: calc(var(--edge-b) + var(--round) * 1.25 + 10px); }
 #drag-hint { position: absolute; right: calc(var(--edge-r) + var(--round) + 26px); bottom: 22%; padding: 34px 18px; border: 2px dashed rgb(236 231 220 / 0.5); border-radius: 60px; font-weight: 400; }
+
+body.touch #race { --edge-l: max(12px, env(safe-area-inset-left)); --edge-r: max(12px, env(safe-area-inset-right)); --edge-b: max(12px, env(safe-area-inset-bottom)); --round: clamp(62px, 21dvh, 92px); }
+#race .pads button { position: absolute; }
+#race-menu { left: var(--edge-l); top: max(10px, env(safe-area-inset-top)); min-width: 62px; height: 44px; border-radius: 6px; }
+#race-boost { left: calc(var(--edge-l) + var(--round) * 0.55); bottom: calc(var(--edge-b) + var(--round) + 10px); }
+#race-brake { left: var(--edge-l); bottom: var(--edge-b); }
+#race-drag { position: absolute; right: 24%; bottom: 20%; padding: 30px 22px; border: 2px dashed rgb(236 231 220 / 0.5); border-radius: 60px; font-weight: 400; }
+body.touch #race .standing { top: max(8px, env(safe-area-inset-top)); left: calc(var(--edge-l) + 76px); }
+body.touch #race .standing b { font-size: 2.9rem; }
+body.touch #race .standing span { font-size: 1.05rem; }
+body.touch #race-lap { margin-top: 3px; font-size: 1.05rem; }
+body.touch #race-gap { font-size: 0.9rem; }
+body.touch #race .times { top: max(8px, env(safe-area-inset-top)); }
+body.touch #race-time { font-size: 1.7rem; }
+body.touch #race-best { margin-top: 2px; font-size: 0.9rem; }
+body.touch #race-map svg { width: min(27dvh, 150px); height: min(27dvh, 150px); margin-top: 2px; }
+body.touch #race .dials { bottom: max(8px, env(safe-area-inset-bottom)); width: 190px; }
+body.touch #race .speed { display: block; }
+body.touch #race .speed b { font-size: 2rem; }
+body.touch #race .speed span { font-size: 0.9rem; }
+body.touch #race .gauge { margin-top: 0; font-size: 0.85rem; gap: 8px; }
+body.touch #race .steer { margin: 9px 40px 4px; }
+body.touch #race-message { font-size: 2.6rem; }
+body.touch #race-message:is(.light, .go) { font-size: 6.5rem; }
+body.touch #race-results { padding: 14px 20px 16px; }
+body.touch #race-results h2 { font-size: 1.8rem; }
+body.touch #race-results .columns { margin-top: 8px; gap: 24px; }
+body.touch #race-results ol li { padding: 3px 8px; }
+body.touch #race-results .says { font-size: 1.05rem; line-height: 1.3; }
+body.touch #race-results ul { margin-top: 8px; font-size: 1rem; line-height: 1.35; }
+body.touch #race-results .actions { margin-top: 10px; }
+body.touch #race-results button { min-height: 44px; padding: 6px 16px; }
+body.touch #paused dl.by-race { grid-column: 1 / -1; font-size: 0.95rem; }
+body.touch .race-card { grid-template-columns: 1fr min(26vw, 190px); padding-top: 6px; }
+/* The button first, where nobody has to scroll for it. */
+body.touch .race-card > div { display: flex; flex-direction: column; align-items: start; }
+body.touch .race-card h3 { order: -2; }
+body.touch #station .race-card .go { order: -1; margin: 8px 0 0; }
+body.touch .race-card svg { width: 100%; height: auto; }
 
 /* What stays of the display: a story and warnings under the menu, gauges at the top, and what to do now at the bottom. */
 body.touch :is(.contacts, .hint) { display: none; }

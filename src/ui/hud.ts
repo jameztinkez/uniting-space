@@ -240,6 +240,10 @@ export class Hud {
     this.toast('', 'Display hidden. Press 0 to bring it back.');
   }
 
+  closePanels(): void {
+    this.help.hidden = this.settings.hidden = true;
+  }
+
   toggleHelp(): void {
     this.help.hidden = !this.help.hidden;
     this.settings.hidden = true;

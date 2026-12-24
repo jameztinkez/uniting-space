@@ -1,0 +1,144 @@
+import type { Engine } from '@babylonjs/core/Engines/engine';
+import type { Sound } from './audio/sound';
+import { RaceView } from './render/race/race-view';
+import { clamp } from './sim/math';
+import type { RaceDef } from './sim/race/events';
+import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
+import { MISS, RACER, type Steering, speedOf } from './sim/race/racer';
+import type { Input } from './ui/input';
+import { RaceScreen, lapTime } from './ui/race-screen';
+
+const STEP = 1 / 60;
+const MAX_CATCH_UP = 0.25;
+/** The longest to wait for the track to be ready to draw, in seconds. */
+const PATIENCE = 12;
+/** Seconds between crossing the line and seeing the results. */
+const SAVOUR = 2.6;
+
+export interface RaceDayEvents {
+  /** The pilot crossed the line for the last time. Pays them, and says what they won. */
+  onFinish(race: Race): Winnings;
+  onResults(): void;
+  onAgain(): void;
+  onLeave(): void;
+}
+
+/** Runs one race from the grid to the results, in its own place and with its own rules of flight. */
+export class RaceDay {
+  private readonly race: Race;
+  private readonly view: RaceView;
+  private readonly screen: RaceScreen;
+  private pending = 0;
+  private waited = 0;
+  /** True once the pilot has been told what to do in the air. */
+  private jumped = false;
+  private covered = true;
+  /** Seconds since the pilot finished, and what they won. */
+  private over: { since: number; winnings: Winnings; shown: boolean } | null = null;
+
+  /** `brief` leaves out the look round the track, for somebody who has just seen it. */
+  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean) {
+    this.race = createRace(def, seed);
+    if (brief) this.race.clock = -COUNTDOWN - 0.7;
+    this.view = new RaceView(engine, this.race);
+    this.screen = new RaceScreen(this.race);
+  }
+
+  /** True once the results are up. */
+  get isOver(): boolean {
+    return this.over?.shown === true;
+  }
+
+  dispose(): void {
+    this.screen.close();
+    this.view.dispose();
+  }
+
+  /** Paints the same moment again. */
+  redraw(): void {
+    this.view.render(this.pending / STEP, 0);
+  }
+
+  frame(seconds: number): void {
+    if (this.covered) {
+      this.waited += seconds;
+      this.view.render(1, 0);
+      if (!this.view.ready && this.waited < PATIENCE) return;
+      this.covered = false;
+      this.screen.uncover();
+      this.input.forget();
+      return;
+    }
+    this.pending += Math.min(seconds, MAX_CATCH_UP);
+    while (this.pending >= STEP) {
+      this.pending -= STEP;
+      const steering = this.steering();
+      // Whoever cannot wait may skip the look round.
+      if (steering.boost && this.race.clock < -COUNTDOWN - 0.5) this.race.clock = -COUNTDOWN - 0.5;
+      this.view.remember();
+      for (const event of stepRace(this.race, steering, STEP)) this.announce(event);
+    }
+    this.view.render(this.pending / STEP, seconds);
+    this.screen.update(this.input, seconds);
+    this.hum();
+    if (!this.over || this.over.shown) return;
+    this.over.since += seconds;
+    if (this.over.since < SAVOUR) return;
+    this.over.shown = true;
+    this.events.onResults();
+    this.screen.showResults(resultsOf(this.race), this.over.winnings, () => this.events.onAgain(), () => this.events.onLeave());
+  }
+
+  /** Every way of flying a ship left or right also steers a racer. */
+  private steering(): Steering {
+    if (!this.input.enabled) return HANDS_OFF;
+    const c = this.input.take();
+    return { turn: clamp(c.yaw + c.strafeX, -1, 1), boost: c.thruster || c.fireLaser, brake: c.brake || c.throttleChange < 0 || c.fireTorpedo };
+  }
+
+  private announce(event: RaceEvent): void {
+    const { race, screen, sound } = this;
+    this.view.react(event);
+    if (event.type === 'light') {
+      screen.say(String(event.left), 'light');
+      return sound.cue('raceLight');
+    }
+    if (event.type === 'go') {
+      screen.say('Go!', 'go');
+      sound.cue('raceGo');
+      return sound.cue('cheer');
+    }
+    if (!event.entrant.isPlayer) return;
+    if (event.type === 'pad' || event.type === 'launch') sound.cue('slingshot');
+    else if (event.type === 'wall') sound.cue(event.hard > 18 ? 'hullHit' : 'shieldHit');
+    else if (event.type === 'bump') sound.cue('shieldHit');
+    else if (event.type === 'landed') sound.cue('mineDropped');
+    else if (event.type === 'empty') sound.cue('refused');
+    else if (event.type === 'jumped' && !this.jumped) {
+      this.jumped = true;
+      screen.say('Point at the track, then boost', 'tip');
+    } else if (event.type === 'lost') {
+      sound.cue(event.into === 'gap' ? 'refused' : 'hullHit');
+      screen.say(`${{ gap: 'You missed the track!', rock: 'The cliff won!', building: 'That was a building!' }[event.into]} ${MISS.costs} seconds lost`, 'tip');
+    } else if (event.type === 'returned') sound.cue('shieldHit');
+    else if (event.type === 'lap' && event.lap < race.def.laps) {
+      sound.cue('collected');
+      sound.cue('cheer');
+      screen.say(event.lap === race.def.laps - 1 ? 'Last lap!' : lapTime(event.time));
+    } else if (event.type === 'finished') {
+      sound.cue('cheer');
+      sound.cue(placeOf(race, race.player) <= race.def.prizes.length ? 'discovery' : 'charted');
+      screen.say('Finished');
+      this.over = { since: 0, winnings: this.events.onFinish(race), shown: false };
+    }
+  }
+
+  /** The racer's own whine and wind, which rise with its speed. */
+  private hum(): void {
+    const { racer } = this.race.player;
+    const speed = speedOf(racer) / RACER.top;
+    const pushing = racer.boosting || racer.pushed > 0;
+    const waiting = this.race.clock < 0;
+    this.sound.hum({ engine: waiting ? 0.35 : 0.5 + speed * 0.5, charge: waiting ? 0.12 : clamp(0.16 + speed * 0.46 + (pushing ? 0.12 : 0), 0, 0.9), coast: clamp(speed * 0.62, 0, 0.85), thruster: pushing ? 0.8 : Math.max(racer.scrape * 0.5, racer.braking ? Math.min(0.6, Math.abs(racer.slide)) : 0) });
+  }
+}

@@ -5,7 +5,7 @@ import { calmOf } from '../sim/stories';
 import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
 import { EFFECTS, type EffectName, type Kit, createNoiseBuffer } from './effects';
-import { Loops } from './loops';
+import { type LoopLevels, Loops } from './loops';
 import { SILENT, loopLevels, placeSound } from './mix';
 
 const STORAGE_KEY = 'uniting-space-sound';
@@ -85,6 +85,11 @@ export class Sound {
   /** Quiets the ship while the game is held on another screen. The next update brings it back. */
   hush(): void {
     this.loops?.set(SILENT);
+  }
+
+  /** Sets the continuous sounds by hand, for something other than the ship. The rest stay silent. */
+  hum(levels: Partial<LoopLevels>): void {
+    this.loops?.set({ ...SILENT, ...levels });
   }
 
   /** Plays a sound for something that happened on a screen rather than in flight. */

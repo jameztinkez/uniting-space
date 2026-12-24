@@ -20,6 +20,24 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
+- [ ] More racing. The first race is built: The Grandstand Cup, entered at Front Row. James's ideas for what comes next, 24 December 2026:
+  - A getaway: rescue somebody, and don't get caught
+  - A pursuit: catch somebody who has stolen something or kidnapped somebody
+  - Anti-gravity tracks on the futuristic and mystical planets, with loops, corkscrews and sharper turns, such as in The Foundry or Vrindavan. The track builder has to learn to roll right over first
+  - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
+  - Suggested: music while racing, made in code like the rest of the sound
+  - Racer skins, won from missions and races, in the way that ship designs are
+  - Weapons and shields in some races, above all the chases. Agreed with James, 24 December 2026:
+    - Equipment to collect on the track, used with the number keys. On phones it will need buttons
+    - Seven kinds: shield, mine, rockets, homing missile, timed nuke, timed invisibility cloak, and an EMP that cuts engines for 1 second
+    - Four slots to carry them in during a race. Each holds one kind: up to 3 of it, or 1 nuke. With all four in use you can't pick up another kind, until you have used up everything in a slot
+    - Everybody starts a race with none, so that it is fair. Whatever you finish with goes into your stockpile
+    - The stockpile is for the chases. It holds 3 of each kind, but only 1 nuke
+  - Still to decide: whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
+- [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
+  - Air: haze that thickens with distance, so that it makes sense when far things fade away
+  - The same care that the systems have had: more to look at, landmarks with some character, and more to find
+  - A map that makes clear where you can go, and an edge or an end to the part worth flying over
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
@@ -64,6 +82,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight. In the air you can fly over the walls, turn, and boost the way you point. Missing the track, or hitting the cliff or a building, costs 2 seconds
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed
 - [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing
 - [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had

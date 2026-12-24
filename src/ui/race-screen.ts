@@ -1,0 +1,174 @@
+import type { RaceDef } from '../sim/race/events';
+import { type Race, type Result, type Winnings, lapOf, placeOf, standings } from '../sim/race/race';
+import { clamp } from '../sim/math';
+import { MISS, speedOf } from '../sim/race/racer';
+import type { Track } from '../sim/race/track';
+import { h, s, write } from './dom';
+import type { Input } from './input';
+import { credits } from './station';
+
+const el = (id: string): HTMLElement => document.getElementById(id)!;
+
+/** 1st, 2nd, 3rd, and so on. */
+export const ordinal = (n: number): string => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
+
+/** Seconds as minutes, seconds and hundredths. */
+export const lapTime = (seconds: number): string => {
+  const hundredths = Math.round(seconds * 100);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${Math.floor(hundredths / 6000)}:${pad(Math.floor(hundredths / 100) % 60)}.${pad(hundredths % 100)}`;
+};
+
+/** A drawing of the track from above, with room for a dot for everybody. */
+export const trackMap = (track: Track): { drawing: SVGSVGElement; place: (travelled: number) => [number, number] } => {
+  const xs = track.spots.map((p) => p.position.x);
+  const zs = track.spots.map((p) => p.position.z);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const scale = 92 / Math.max(x1 - x0, z1 - z0);
+  const place = (travelled: number): [number, number] => {
+    const { x, z } = track.at(travelled).position;
+    return [50 + (x - (x0 + x1) / 2) * scale, 50 - (z - (z0 + z1) / 2) * scale];
+  };
+  const points = track.spots.filter((_, i) => i % 6 === 0).map((_, i) => place(i * 6 * track.gap).map((n) => n.toFixed(1)).join()).join(' ');
+  const [a, b] = [track.at(0), 1.6];
+  const [x, y] = place(0);
+  const drawing = s('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+    s('polygon', { points, class: 'way' }),
+    s('line', { x1: x - a.right.x * b * 2, y1: y + a.right.z * b * 2, x2: x + a.right.x * b * 2, y2: y - a.right.z * b * 2, class: 'line' }));
+  return { drawing, place };
+};
+
+/** Everything written over a race: the pilot's place, the times, the speed, the countdown and how it ended. */
+export class RaceScreen {
+  private readonly root = el('race');
+  private readonly results = el('race-results');
+  private readonly dots: SVGCircleElement[];
+  private readonly place: (travelled: number) => [number, number];
+  private gapIn = 0;
+
+  constructor(private readonly race: Race) {
+    const { drawing, place } = trackMap(race.track);
+    this.place = place;
+    // The pilot's own dot goes on last, over the others.
+    this.dots = race.entrants.map((e) => s('circle', { r: e.isPlayer ? 4.2 : 2.6, fill: e.isPlayer ? '#ffffff' : e.trim, class: e.isPlayer ? 'me' : '' }));
+    drawing.append(...this.dots);
+    el('race-map').replaceChildren(drawing);
+    write(el('race-field'), `of ${race.entrants.length}`);
+    write(el('race-cover-name'), race.def.name);
+    for (const id of ['race-gap', 'race-best', 'race-message']) write(el(id), '');
+    el('race-cover').hidden = false;
+    this.results.hidden = true;
+    this.root.hidden = false;
+    document.body.classList.add('racing');
+  }
+
+  /** Shows the track, once it can be drawn. */
+  uncover(): void {
+    el('race-cover').hidden = true;
+  }
+
+  close(): void {
+    this.root.hidden = true;
+    this.results.hidden = true;
+    this.results.replaceChildren();
+    this.root.classList.remove('over');
+    document.body.classList.remove('racing');
+  }
+
+  update(input: Input, seconds: number): void {
+    const { race } = this;
+    const { player, def } = race;
+    const { racer } = player;
+    const place = placeOf(race, player);
+    write(el('race-place'), ordinal(place));
+    write(el('race-lap'), `Lap ${lapOf(race, player)} of ${def.laps}`);
+    write(el('race-time'), lapTime(player.time ?? Math.max(0, race.clock)));
+    write(el('race-speed'), String(Math.round(speedOf(racer) * 3.6)));
+    if (player.laps.length > 0) write(el('race-best'), `Best lap ${lapTime(Math.min(...player.laps))}`);
+    const tank = `${Math.round(racer.tank * 100)}%`;
+    el('race-tank').style.width = tank;
+    this.root.classList.toggle('boosting', racer.boosting || racer.pushed > 0);
+    this.root.classList.toggle('sliding', racer.braking && Math.abs(racer.slide) > 0.2);
+    this.root.classList.toggle('waiting', race.clock < 0);
+    // Hides the moment when it is picked up and put back on the track.
+    const moved = racer.lost - (MISS.costs - MISS.falls);
+    el('race-blink').style.opacity = racer.lost > 0 ? clamp(moved > 0 ? 1 - moved / 0.22 : 1 + moved / 0.4, 0, 1).toFixed(2) : '0';
+    const boost = el('race-boost');
+    boost.style.setProperty('--full', tank);
+    boost.classList.toggle('lit', racer.boosting);
+    el('race-brake').classList.toggle('lit', racer.braking);
+    el('race-steer').style.transform = `translateX(${(racer.turn * 50).toFixed(1)}%)`;
+    el('race-drag').hidden = !input.touch || input.pointer !== null || race.clock > 6;
+    race.entrants.forEach((e, i) => {
+      const [x, y] = this.place(e.racer.travelled);
+      this.dots[i]!.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    });
+    // Often enough to follow, and seldom enough to read.
+    this.gapIn -= seconds;
+    if (this.gapIn > 0 || race.clock < 1) return;
+    this.gapIn = 0.4;
+    const order = standings(race);
+    const other = order[place === 1 ? 1 : place - 2]!;
+    const gap = Math.abs(other.racer.travelled - racer.travelled) / Math.max(60, speedOf((place === 1 ? other : player).racer));
+    write(el('race-gap'), player.time !== null ? '' : `${gap.toFixed(1)} s ${place === 1 ? 'ahead of' : 'behind'} ${other.name}`);
+  }
+
+  /** Puts something in the middle of the screen for a moment. */
+  say(text: string, kind: 'light' | 'go' | 'news' | 'tip' = 'news'): void {
+    const message = el('race-message');
+    message.className = kind;
+    write(message, text);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const [grow, hold] = [still ? 'none' : `scale(${kind === 'news' || kind === 'tip' ? 1.12 : 1.7})`, kind === 'light' ? 950 : kind === 'go' ? 1100 : 2400];
+    message.getAnimations().forEach((a) => a.cancel());
+    message.animate([{ opacity: 0, transform: grow }, { opacity: 1, transform: 'none', offset: 0.14 }, { opacity: 1, transform: 'none', offset: 0.75 }, { opacity: 0, transform: 'none' }], { duration: hold, fill: 'forwards', easing: 'ease-out' });
+  }
+
+  showResults(results: Result[], winnings: Winnings, onAgain: () => void, onLeave: () => void): void {
+    const { def } = this.race;
+    const { place, firstWin } = winnings;
+    const again = h('button', { type: 'button', textContent: 'Race again', onclick: onAgain });
+    const leave = h('button', { type: 'button', textContent: 'Back to the outpost', onclick: onLeave });
+    const main = place === 1 ? leave : again;
+    main.className = 'main';
+    this.results.replaceChildren(
+      h('h2', { textContent: place === 1 ? 'You won!' : `You came ${ordinal(place)}` }),
+      h('div', { className: 'columns' },
+        h('ol', {}, ...results.map((r) => {
+          const dot = h('i', { className: 'swatch' });
+          dot.style.background = r.colour;
+          return h('li', { className: r.isPlayer ? 'me' : '' }, h('span', {}, dot, r.name), h('span', { textContent: lapTime(r.time) }));
+        })),
+        h('div', { className: 'words' },
+          h('p', { className: 'says', textContent: def.owner[place === 1 ? 'won' : place <= 3 ? 'placed' : 'lost'] }),
+          h('p', { className: 'by', textContent: def.owner.name }),
+          h('ul', {}, ...[
+            winnings.credits > 0 ? `Prize: ${credits(winnings.credits)}` : `The first ${def.prizes.length} win a prize`,
+            winnings.bestTime ? 'Your best time yet' : null,
+            winnings.bestLap ? 'Your best lap yet' : null,
+            firstWin ? 'The Stewards think more of you' : null,
+          ].filter((line) => line !== null).map((line) => h('li', { textContent: line }))),
+          h('div', { className: 'actions' }, ...(place === 1 ? [leave, again] : [again, leave])))),
+    );
+    this.results.hidden = false;
+    this.root.classList.add('over');
+    main.focus();
+  }
+}
+
+/** The race as it is put to the pilot at the outpost. */
+export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap: number } | undefined, race: HTMLButtonElement, map: SVGSVGElement): Node[] => [
+  h('div', { className: 'race-card' },
+    h('div', {},
+      h('h3', { textContent: def.name }),
+      h('p', { className: 'says', textContent: best ? (best.place === 1 ? 'Back again? Vic wants another go at you. I said you would think about it.' : 'Ready when you are. I have polished it and everything.') : def.owner.asks }),
+      h('p', { className: 'by', textContent: `${def.owner.name}. ${def.owner.role}` }),
+      race),
+    map),
+  h('dl', {}, ...[
+    ['Laps', String(def.laps)], ['Racers', String(def.rivals.length + 1)], ...def.prizes.map((p, i) => [ordinal(i + 1), credits(p)]),
+    ...(best ? [['Your best place', ordinal(best.place)], ['Best time', lapTime(best.time)], ['Best lap', lapTime(best.lap)]] : []),
+  ].map(([name, value]) => h('div', {}, h('dt', { textContent: name! }), h('dd', { textContent: value! })))),
+  h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. That works in the air as well. If you miss the track after the big jump, it costs you 2 seconds. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
+];
+
