@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadSystems } from '../src/data/systems';
 import { parseProgress, progressOf } from '../src/sim/pilot';
 import { readSaveFile, writeSaveFile } from '../src/sim/save-file';
-import { RACES, raceAt } from '../src/sim/race/events';
+import { RACES, racesAt } from '../src/sim/race/events';
+import { PATTERNS, PRIZE_SKINS, SKINS, SKIN_IDS, skinWorn, skinsFor } from '../src/sim/race/skins';
 import { COUNTDOWN, HANDS_OFF, LOOK_ROUND, type Race, type RaceEvent, createRace, drive, placeOf, prizeFor, resultsOf, settle, standings, stepRace } from '../src/sim/race/race';
 import { Obstacles, createLand } from '../src/sim/race/land';
 import { MISS, RACER, type Steering, createRacer, speedOf, stepRacer } from '../src/sim/race/racer';
@@ -43,14 +44,17 @@ describe('race tracks', () => {
       expect(distance(s.position, next.position)).toBeLessThan(gap * 1.2);
       expect(dot(s.forward, next.forward)).toBeGreaterThan(0.995);
       expect(length(s.up)).toBeCloseTo(1, 5);
-      expect(s.up.y).toBeGreaterThan(0.6);
+      expect(dot(s.up, s.forward)).toBeCloseTo(0, 5);
+      expect(dot(s.up, next.up)).toBeGreaterThan(0.98);
+      if (!def.holds) expect(s.up.y).toBeGreaterThan(0.6);
       expect(Math.abs(s.line)).toBeLessThan(s.half - RACER.half);
       // Too sharp a bend could not be flown.
-      expect(Math.abs(s.bend)).toBeLessThan(1 / 130);
+      expect(Math.abs(s.bend)).toBeLessThan(def.holds ? 1 / 110 : 1 / 130);
     });
     for (let i = 0; i < spots.length; i += 6) for (let j = i + 60; j < spots.length - (i < 60 ? 60 - i : 0); j += 6) {
       const [a, b] = [spots[i]!.position, spots[j]!.position];
-      if (Math.abs(a.y - b.y) < 25) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(90);
+      if (def.holds) expect(distance(a, b)).toBeGreaterThan(65);
+      else if (Math.abs(a.y - b.y) < 25) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(90);
     }
     expect(distance(at(-10).position, at(round - 10).position)).toBeLessThan(0.01);
   });
@@ -61,8 +65,29 @@ describe('race tracks', () => {
     const ground = surfaceOf(def, def.planets.find((p) => p.id === planet)!);
     expect(ground.id).toBe(surface);
     expect(ground.stations.map((s) => s.id)).toContain(station);
-    expect(raceAt(surface, station)?.rivals).toBe(rivals);
+    expect(racesAt(surface, station).map((r) => r.rivals)).toContain(rivals);
     expect(ground.factions.concat(def.factions).map((f) => f.id)).toContain(honour.faction);
+  });
+});
+
+describe.each(RACES.filter((r) => r.track.holds))('$name, which goes upside down', (def) => {
+  const road = buildTrack(def.track);
+
+  it('turns right over more than once', () => {
+    const over = road.spots.map((s) => s.up.y < -0.9);
+    expect(over.filter((o, i) => o && !over[i - 1]).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('never drops anybody, and can be finished by everybody', () => {
+    const race = createRace(def, 5, road);
+    expect(race.obstacles).toBeNull();
+    for (let t = 0; t < 200 && race.player.time === null; t += STEP) {
+      stepRace(race, well(race), STEP);
+      for (const { racer } of race.entrants) if (racer.flying || Math.abs(racer.x) > road.at(racer.travelled).half) throw new Error('somebody fell off');
+    }
+    expect(race.player.time!).toBeGreaterThan(60);
+    expect(race.player.time!).toBeLessThan(130);
+    expect(placeOf(race, race.player)).toBeLessThanOrEqual(5);
   });
 });
 
@@ -315,5 +340,47 @@ describe('winning', () => {
     const old = JSON.parse(JSON.stringify(progress)) as { pilot: { races?: unknown } };
     delete old.pilot.races;
     expect(parseProgress(old)?.pilot.races).toEqual({});
+  });
+});
+
+describe('paint for the racer', () => {
+  const universe = () => createUniverse(systems, 'the-narrows', null, [], () => 0.5).current;
+  const won = (world: ReturnType<typeof universe>): string[] => skinsFor(world).filter((s) => s.won).map((s) => s.id);
+
+  it('can all be won somewhere, once each, and looks different', () => {
+    const inStories = systems.flatMap((s) => s.stories).flatMap((s) => s.steps).flatMap((s) => s.reward?.skin ?? []);
+    const inRaces = RACES.flatMap((r) => r.skin ?? []);
+    expect([...inStories, ...inRaces].sort()).toEqual([...PRIZE_SKINS].sort());
+    expect(new Set(SKIN_IDS.map((id) => SKINS[id].pattern)).size).toBe(SKIN_IDS.length);
+    for (const id of SKIN_IDS) expect(PATTERNS).toContain(SKINS[id].pattern);
+  });
+
+  it('comes with winning a race, but not with second place', () => {
+    const world = universe();
+    expect(won(world)).toEqual(['standard']);
+    const race = createRace(cup, 1, track);
+    race.player.laps = [30, 30, 30];
+    race.player.time = 100;
+    race.entrants[0]!.time = race.entrants[0] === race.player ? 100 : 90;
+    settle(race, world, []);
+    expect(won(world)).toEqual(['standard']);
+    race.entrants.forEach((e) => (e.time = e === race.player ? 80 : null));
+    expect(settle(race, world, []).skin).toBe('champion');
+    expect(won(world)).toEqual(['standard', 'champion']);
+    expect(settle(race, world, []).skin).toBeNull();
+  });
+
+  it('counts stories finished before there were skins, and says where to win the rest', () => {
+    const world = universe();
+    world.pilot.skin = 'pride';
+    expect(skinWorn(world)).toBe('standard');
+    expect(skinsFor(world).find((s) => s.id === 'pride')!.how).toBe('Finish \u201cThe Dark Bit\u201d, a story in Leo');
+    world.pilot.stories['leo/the-dark-bit'] = { step: 'zosma', count: 0, done: true };
+    expect(skinWorn(world)).toBe('pride');
+    const progress = JSON.parse(JSON.stringify(progressOf([world], world, null, null)));
+    expect(parseProgress(progress)?.pilot.skin).toBe('pride');
+    delete progress.pilot.skin;
+    delete progress.pilot.skins;
+    expect(parseProgress(progress)?.pilot).toMatchObject({ skin: 'standard', skins: [] });
   });
 });

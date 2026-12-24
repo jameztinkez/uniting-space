@@ -2,6 +2,7 @@ import type { World } from '../sim/world';
 import { length } from '../sim/math';
 import { write } from './dom';
 import type { Input } from './input';
+import { press } from './keys';
 
 /** On the speed slider, how much of it is for going forward. The rest, at the bottom, is reverse. */
 const FORWARD = 0.8;
@@ -30,7 +31,7 @@ export const tapSpeed = (now: number, last: number): number => (now === 0 ? last
 export const onTouch = (): boolean => document.body.classList.contains('touch');
 
 /** Rewords what the game says about a key for a pilot who has buttons instead. */
-export const withoutKeys = (text: string): string => (onTouch() ? text.replace('Press V', 'Scan') : text);
+export const withoutKeys = (text: string): string => text.replace('Press V', onTouch() ? 'Scan' : `Press ${press('KeyV')}`);
 
 const el = (id: string): HTMLElement => document.getElementById(id)!;
 

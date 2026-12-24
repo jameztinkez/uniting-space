@@ -100,7 +100,7 @@ export const createLand = (track: Track, seed: number): Land => {
     return smooth(a + 50, a + 75, m) * smooth(b - 50, b - 75, m);
   }));
   /** How much room there is at the start for people to sit. */
-  const open = (at: number): number => Math.max(smooth(0.17, 0.12, at), smooth(0.93, 0.98, at));
+  const open = (at: number): number => track.def.wild ? 0 : Math.max(smooth(0.17, 0.12, at), smooth(0.93, 0.98, at));
   const shape = (x: number, z: number): LandShape => {
     const { away, right, spot, at } = nearest(x, z);
     const n = noise(x / 330 + 9, z / 330);
@@ -154,7 +154,7 @@ export interface SeatRow {
   side: -1 | 1;
 }
 
-export const seatsOf = (track: Track): SeatRow[] => SEATS.map((s) => ({ start: 'share' in s ? s.share * track.length : s.start, count: s.count, side: s.side }));
+export const seatsOf = (track: Track): SeatRow[] => track.def.wild ? [] : SEATS.map((s) => ({ start: 'share' in s ? s.share * track.length : s.start, count: s.count, side: s.side }));
 
 export const inTube = (track: Track, travelled: number, slack = 0): boolean => {
   const s = ((travelled % track.length) + track.length) % track.length;
@@ -201,12 +201,12 @@ const solidsOf = (track: Track): Solid[] => {
     const spot = track.at(start + b * SEAT_BLOCK);
     solids.push({ stand: level(spot), x: across(side, spot.half + 11.6, spot.half + 34), y: [-16, 23], z: [-SEAT_BLOCK / 2, SEAT_BLOCK / 2] });
   }
-  for (const [share, side] of BOARDS_BESIDE) {
+  for (const [share, side] of track.def.wild ? [] : BOARDS_BESIDE) {
     const spot = track.at(share * track.length);
     solids.push({ stand: turned(level(spot), side * -0.5), x: across(side, spot.half + 7, spot.half + 41), y: [2.5, 12], z: [-1.5, 1.5] });
   }
   for (const { at, tall } of framesOf(track)) over(at, tall - 1.6, tall + 2, 4.6, 1.5);
-  for (const [share] of BOARDS_OVER) {
+  for (const [share] of track.def.wild ? [] : BOARDS_OVER) {
     const { half } = track.at(share * track.length);
     over(share * track.length, 13.4, 15 + (half * 1.5) / 4, 4.8, 1);
   }

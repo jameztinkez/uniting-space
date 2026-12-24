@@ -412,7 +412,7 @@
               ]
             }
           ],
-          "reward": {"credits": 2800, "standing": [{"faction": "everton", "by": 8}]}
+          "reward": {"credits": 2800, "skin": "matchday", "standing": [{"faction": "everton", "by": 8}]}
         }
       ]
     }

@@ -377,7 +377,7 @@
               ]
             }
           ],
-          "reward": {"credits": 3000, "standing": [{"faction": "the-royal-household", "by": 15}]}
+          "reward": {"credits": 3000, "skin": "bestsuit", "standing": [{"faction": "the-royal-household", "by": 15}]}
         }
       ]
     }

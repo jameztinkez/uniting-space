@@ -10,7 +10,14 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Being built
 
-Nothing at the moment. Everything that was agreed on 23 December 2026 is in the game.
+Nothing at the moment. Everything that was agreed so far is in the game.
+
+## Next
+
+James, 24 December 2026: once the racing and the planets are done and tested, start on getting it on to Android.
+
+- [ ] An Android app: the same game in a wrapper, so that there is still only one game to look after
+- [ ] Decide who puts it on Google Play. A new personal account has to have 12 people test it for 14 days first. An account for a registered company should not need that, but needs a D-U-N-S number and proof of the company's details, some of which show on the store page. Check Google's rules again before signing up
 
 ## Being refined
 
@@ -20,24 +27,10 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
-- [ ] More racing. The first race is built: The Grandstand Cup, entered at Front Row. James's ideas for what comes next, 24 December 2026:
-  - A getaway: rescue somebody, and don't get caught
-  - A pursuit: catch somebody who has stolen something or kidnapped somebody
-  - Anti-gravity tracks on the futuristic and mystical planets, with loops, corkscrews and sharper turns, such as in The Foundry or Vrindavan. The track builder has to learn to roll right over first
+- [ ] More racing. Four races and two chases are built. What could come next:
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
-  - Racer skins, won from missions and races, in the way that ship designs are
-  - Weapons and shields in some races, above all the chases. Agreed with James, 24 December 2026:
-    - Equipment to collect on the track, used with the number keys. On phones it will need buttons
-    - Seven kinds: shield, mine, rockets, homing missile, timed nuke, timed invisibility cloak, and an EMP that cuts engines for 1 second
-    - Four slots to carry them in during a race. Each holds one kind: up to 3 of it, or 1 nuke. With all four in use you can't pick up another kind, until you have used up everything in a slot
-    - Everybody starts a race with none, so that it is fair. Whatever you finish with goes into your stockpile
-    - The stockpile is for the chases. It holds 3 of each kind, but only 1 nuke
-  - Still to decide: whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
-- [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
-  - Air: haze that thickens with distance, so that it makes sense when far things fade away
-  - The same care that the systems have had: more to look at, landmarks with some character, and more to find
-  - A map that makes clear where you can go, and an edge or an end to the part worth flying over
+  - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
@@ -50,7 +43,6 @@ One game for everything: the same website notices a touch screen and shows touch
 - [ ] See how it runs on more phones, iPhones included. A Pixel 9 ran the website well on 23 December 2026
 - [ ] Game controllers, which would work on computers too
 - [ ] Let players add it to their home screen, so that it opens like an app and works without the internet
-- [ ] An Android app for Google Play. A new personal account has to have 12 people test it for 14 days first
 - [ ] Perhaps an app for iPhone and iPad after that. Check Apple's rules about our licence first
 - [ ] Designing solar systems stays on computers to begin with
 
@@ -82,6 +74,10 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Two chases, flown like races, with whatever you have saved from them. Stop, Thief!, at Copperhead on Ochre in First Light: stay close behind Slippery Pete until your beam pulls him in. The Soup Run, at Kettle on Hearth in Long Winter: get Ivo home before the Frostbitten pull you in. Pick up to four kinds of equipment to take, and what you don’t use comes back. Rockets and missiles fly backwards at whoever is behind you. Each has a paint to win
+- [x] Two anti-gravity tracks, with loops and corkscrews. The Coil, entered at Cold Corner on Anvil in The Foundry, runs over a sea of melted metal and has equipment to use. The Garland, entered at Cowbell Corner on Gokul in Vrindavan, is a five-petal flower above the clouds, with no weapons. Each has a paint to win
+- [x] Paint for your racer: seventeen kinds, with chequers, embers, a lion’s mane, prayer flags, building bricks and more. Six are won in races and chases, and the rest at the end of the second story in a system. Stories finished before this count too. Pick one at an outpost with a race
+- [x] Racing equipment, in a second race at Front Row called The Scramble: shields, mines, rockets, homing missiles, nukes, cloaks and EMPs to collect on the track. Four slots, up to 3 of a kind or 1 nuke, used with keys 1 to 4 or buttons on a phone. Everybody starts with none, and what you finish with goes into your stockpile. The Grandstand Cup stays free of weapons
 - [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight. In the air you can fly over the walls, turn, and boost the way you point. Missing the track, or hitting the cliff or a building, costs 2 seconds
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed
 - [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing
@@ -89,6 +85,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 - [x] Tilting on tablets without a gyroscope, a tilt sensitivity slider, and a message in settings when a device can't tell how it is tilted
 - [x] The game asks much less of the computer, so laptops stay cooler, and there is a setting to save power
 - [x] A key to hide everything but the gauges, a number key for torpedoes, and looking around freely while the autopilot flies
+- [x] Choose your own keys, with up to three for each thing. In a race the equipment is also on right Ctrl, / ' and #, for playing with the right hand
+- [x] Steering a race with the keys ignores small knocks of the mouse
+- [x] Better planets. Air that thickens with distance and has its own colours in every system, five giant sights to find on each planet, lamps that lead from one to the next, birds, a hidden find, bad weather that turns you back at the edge, and a map with the real hills and seas on it
 - [x] The game is online, at https://jameztinkez.github.io/uniting-space/
 - [x] Save your game to a file on your computer, and load it back, there or on another computer
 - [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there

@@ -2,7 +2,10 @@ import { changeStanding, factionsIn } from '../factions';
 import { add, clamp, dot, scale, sub } from '../math';
 import { createRng } from '../rng';
 import type { World, WorldEvent } from '../world';
+import { type Crate, type EquipmentEvent, type Shot, type Slots, type Stockpile, createCrates, emptySlots, keepWhatIsLeft, stepEquipment, tempted } from './equipment';
+import { type Chase, type ChaseEvent, paceOf, stepChase, unpack } from './chase';
 import type { RaceDef } from './events';
+import type { SkinId } from './skins';
 import { Obstacles, createLand } from './land';
 import { HANDS_OFF, RACER, type Racer, type RacerEvent, type Steering, createRacer, isFalling, loseRacer, speedOf, stepRacer } from './racer';
 import { type Track, buildTrack } from './track';
@@ -28,9 +31,25 @@ export interface Entrant {
   laps: number[];
   /** Seconds the whole race took, once it is over. */
   time: number | null;
+  slots: Slots;
+  /** Seconds left of a shield, of a cloak, and of being left alone after a hit. */
+  shield: number;
+  cloak: number;
+  mercy: number;
+  /** When they were last hit, and last had no room for something, on the race clock. */
+  struckAt: number;
+  refusedAt: number;
+  /** Seconds until a rival looks at what to use again, and until they may attack again. */
+  thinkIn: number;
+  holdFire: number;
+  /** In a chase: how often they have been hit, and whether they have given up. */
+  hits: number;
+  out: boolean;
 }
 
 export type RaceEvent =
+  | EquipmentEvent
+  | ChaseEvent
   | (RacerEvent & { entrant: Entrant })
   | { type: 'light'; left: number }
   | { type: 'go' }
@@ -41,10 +60,16 @@ export type RaceEvent =
 export interface Race {
   def: RaceDef;
   track: Track;
-  /** The rock and the buildings, which are the same however a race goes. */
-  obstacles: Obstacles;
+  /** What there is to fly into. Null on a track that holds on, where nobody flies. */
+  obstacles: Obstacles | null;
   entrants: Entrant[];
   player: Entrant;
+  /** Things to collect, and things let loose. */
+  crates: Crate[];
+  shots: Shot[];
+  nextShot: number;
+  /** Null in an ordinary race. */
+  chase: Chase | null;
   /** Seconds since the start. Below zero while everybody waits for it. */
   clock: number;
   rng: () => number;
@@ -57,15 +82,32 @@ const ROW = 15;
 /** How far behind or ahead of the player the others start to ease off or push, and by how much. It keeps races close. */
 const LEASH = { from: 60, to: 420, most: 0.06 };
 
-export const createRace = (def: RaceDef, seed = 1, track = buildTrack(def.track)): Race => {
+/** `brought` is what the pilot takes along to a chase. */
+export const createRace = (def: RaceDef, seed = 1, track = buildTrack(def.track), brought: Slots = emptySlots()): Race => {
   const rng = createRng(seed);
   const entrant = (name: string, colour: string, trim: string, skill: number, wild: number, row: number, isPlayer = false): Entrant => ({
     name, colour, trim, isPlayer, skill, wild, wander: 0, wanderIn: 0, laps: [], time: null,
+    slots: emptySlots(), shield: 0, cloak: 0, mercy: 0, struckAt: -99, refusedAt: -99, thinkIn: def.crates ? rng() : 0, holdFire: def.crates ? 6 + rng() * 4 : 0, hits: 0, out: false,
     racer: createRacer(-14 - row * ROW, (row % 2 === 0 ? -1 : 1) * 9),
   });
   // Nobody gives a good place on the grid to a borrowed racer.
   const player = entrant('You', def.racer.colour, def.racer.trim, 0.97, 0.1, def.rivals.length, true);
-  return { def, track, obstacles: new Obstacles(track, createLand(track, LAND)), player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
+  const crates = def.crates ? createCrates(track, def.crates, rng) : [];
+  const entrants = [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player];
+  let chase: Chase | null = null;
+  if (def.chase) {
+    const { kind, gap } = def.chase;
+    chase = { quarry: kind === 'getaway' ? player : entrants[0]!, grip: 0, holding: [], over: null, tempo: 1, brought: brought.map((s) => s && { ...s }) };
+    player.slots = brought.map((s) => s && { ...s });
+    Object.assign(player.racer, { travelled: -14, x: 0 });
+    // The hunters start in rows of two. So do the lookouts, in front of the pilot.
+    entrants.forEach(({ racer }, i) => {
+      if (racer === player.racer) return;
+      racer.travelled = kind === 'getaway' ? -14 - gap - Math.floor(i / 2) * ROW * 1.6 : i === 0 ? gap : 30 + i * ROW * 1.6;
+      racer.x = kind === 'pursuit' && i === 0 ? 0 : (i % 2 === 0 ? -1 : 1) * 9;
+    });
+  }
+  return { def, track, chase, crates, shots: [], nextShot: 1, obstacles: def.track.holds ? null : new Obstacles(track, createLand(track, LAND)), player, entrants, clock: -(COUNTDOWN + LOOK_ROUND), rng };
 };
 
 /** Everybody in the order they are in, or finished in. */
@@ -90,7 +132,7 @@ const glide = ({ track }: Race, { racer, wander, wild }: Entrant, speed: number)
 
 /** How the computer flies: towards the best way round a little way ahead, braking only for bends too sharp to take. */
 export const drive = (race: Race, entrant: Entrant): Steering => {
-  const { track, entrants } = race;
+  const { track, entrants, def } = race;
   const { racer } = entrant;
   const speed = Math.max(40, speedOf(racer));
   if (racer.flying) return glide(race, entrant, speed);
@@ -98,12 +140,12 @@ export const drive = (race: Race, entrant: Entrant): Steering => {
   const there = track.at(racer.travelled + ahead);
   let target = there.line + entrant.wander * there.half;
   // Goes round whoever is in the way, on the side with more room.
-  for (const { racer: other } of entrants) {
+  for (const { racer: other, out } of entrants) {
     const gap = other.travelled - racer.travelled;
-    if (other === racer || other.lost > 0 || gap < 2 || gap > 55 || speedOf(other) > speed + 4 || Math.abs(other.x - target) > 9) continue;
+    if (other === racer || out || other.lost > 0 || gap < 2 || gap > 55 || speedOf(other) > speed + 4 || Math.abs(other.x - target) > 9) continue;
     target = other.x + (other.x > (there.half * Math.sign(racer.x - other.x)) * 0.3 ? -10 : 10);
   }
-  target = clamp(target, -there.half + 5, there.half - 5);
+  target = clamp(def.crates ? tempted(race, entrant, target) : target, -there.half + 5, there.half - 5);
   const now = track.at(racer.travelled + speed * 0.09);
   const wanted = Math.atan2(target - racer.x, ahead);
   const most = RACER.turn * (0.6 + 0.4 * clamp(speed / RACER.top, 0, 1));
@@ -131,6 +173,7 @@ export const stepRace = (race: Race, steering: Steering, dt: number): RaceEvent[
 
   for (const entrant of entrants) {
     const { racer } = entrant;
+    if (entrant.out) continue;
     const flies = !entrant.isPlayer || entrant.time !== null;
     entrant.wanderIn -= dt;
     if (entrant.wanderIn <= 0) {
@@ -141,18 +184,18 @@ export const stepRace = (race: Race, steering: Steering, dt: number): RaceEvent[
     if (!entrant.isPlayer) {
       const lead = racer.travelled - player.racer.travelled;
       const strain = clamp((Math.abs(lead) - LEASH.from) / (LEASH.to - LEASH.from), 0, 1) * LEASH.most;
-      best = entrant.skill * (player.time === null ? 1 - Math.sign(lead) * strain : 1);
+      best = race.chase ? paceOf(race, entrant) : entrant.skill * (player.time === null ? 1 - Math.sign(lead) * strain : 1);
       // They don't all get away from the line at once.
       if (race.clock < (1 - entrant.skill) * 2.5) continue;
     }
     const from = racer.travelled;
     const done = stepRacer(racer, track.at(from), track, flies ? drive(race, entrant) : steering, dt, best);
-    const into = racer.flying ? race.obstacles.hit(racer.travelled, racer.x, racer.height) : null;
+    const into = racer.flying && race.obstacles ? race.obstacles.hit(racer.travelled, racer.x, racer.height) : null;
     if (into) done.push(loseRacer(racer, into));
     events.push(...done.map((e) => ({ ...e, entrant })));
     if (racer.lost > 0) {
       // The ground is as far as it falls.
-      if (!into && isFalling(racer) && race.obstacles.hit(racer.travelled, racer.x, racer.height) === 'rock') {
+      if (!into && isFalling(racer) && race.obstacles?.hit(racer.travelled, racer.x, racer.height) === 'rock') {
         racer.height -= racer.climb * dt;
         Object.assign(racer, { climb: 0, along: racer.along * 0.9, across: racer.across * 0.9 });
       }
@@ -171,7 +214,14 @@ export const stepRace = (race: Race, steering: Steering, dt: number): RaceEvent[
       if (lap >= def.laps) events.push({ type: 'finished', entrant, place: placeOf(race, entrant) });
     }
   }
-  events.push(...bump(entrants));
+  if (def.crates && !race.chase?.over) events.push(...stepEquipment(race, steering.use ?? null, dt));
+  if (race.chase) {
+    const running = race.chase.over === null;
+    events.push(...stepChase(race, events, dt));
+    // However it ends, it ends once.
+    if (running && race.chase.over && !events.some((e) => e.type === 'finished' && e.entrant === player)) events.push({ type: 'finished', entrant: player, place: race.chase.over === 'won' ? 1 : 2 });
+  }
+  events.push(...bump(entrants.filter((e) => !e.out)));
   return events;
 };
 
@@ -237,6 +287,10 @@ export interface Winnings {
   bestTime: boolean;
   bestLap: boolean;
   firstWin: boolean;
+  /** The skin this win gave, if any. */
+  skin: SkinId | null;
+  /** Equipment that went into the stockpile. */
+  kept: Stockpile;
 }
 
 /** The share of a prize paid to somebody who has already done as well before. */
@@ -252,16 +306,23 @@ export const settle = (race: Race, world: World, events: WorldEvent[]): Winnings
   const { def, player } = race;
   const { pilot } = world;
   const before = pilot.races[def.id];
-  const place = resultsOf(race).findIndex((r) => r.isPlayer) + 1;
+  const { chase } = race;
+  // A chase is won or lost, which is first or second.
+  const place = chase ? (chase.over === 'won' ? 1 : 2) : resultsOf(race).findIndex((r) => r.isPlayer) + 1;
   const time = player.time!;
-  const lap = Math.min(...player.laps);
+  const lap = chase ? time : Math.min(...player.laps);
+  // The time of a chase that was lost says nothing about one that was won.
+  const counts = !chase || !before || before.place === place;
   const credits = prizeFor(def, place, before);
   const firstWin = place === 1 && before?.place !== 1;
   pilot.credits += credits;
-  pilot.races[def.id] = { place: Math.min(place, before?.place ?? Infinity), time: Math.min(time, before?.time ?? Infinity), lap: Math.min(lap, before?.lap ?? Infinity) };
+  if (counts) pilot.races[def.id] = { place: Math.min(place, before?.place ?? Infinity), time: Math.min(time, before?.time ?? Infinity), lap: Math.min(lap, before?.lap ?? Infinity) };
+  else if (firstWin) pilot.races[def.id] = { place, time, lap };
   const hosts = factionsIn(world).find((f) => f.id === def.honour.faction);
   if (firstWin && hosts) changeStanding(world, hosts, def.honour.amount, events);
-  return { place, credits, time, bestTime: !!before && time < before.time, bestLap: !!before && lap < before.lap, firstWin };
+  if (chase) unpack(pilot.stockpile, chase.brought, player.slots);
+  const kept = def.crates && !chase ? keepWhatIsLeft(pilot.stockpile, player.slots) : {};
+  return { place, credits, time, kept, skin: firstWin && def.skin ? def.skin : null, bestTime: !!before && counts && (!chase || place === 1) && time < before.time, bestLap: !!before && !chase && lap < before.lap, firstWin };
 };
 
 export { HANDS_OFF };

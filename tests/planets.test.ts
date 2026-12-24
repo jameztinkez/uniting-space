@@ -94,7 +94,10 @@ describe('trees and rocks', () => {
     expect(props.length).toBeGreaterThan(50);
     // Whatever people built has parts that stand on each other.
     for (const p of props.filter((x) => !x.tint)) expect(p.foot.y).toBeCloseTo(ground.height(p.foot.x, p.foot.z) - 3, 6);
-    expect(Math.min(...props.map((p) => p.foot.y))).toBeGreaterThan(0);
+    // Only the poles of the lamps may stand in the water.
+    const isPole = (p: Prop): boolean => p.wide === 1.5 && p.tall === 30;
+    expect(Math.min(...props.filter((p) => !isPole(p)).map((p) => p.foot.y))).toBeGreaterThan(0);
+    expect(Math.min(...props.map((p) => p.foot.y))).toBeGreaterThanOrEqual(-4);
     expect(Math.max(...props.map((p) => p.tall))).toBeLessThan(125);
     expect(createGround(ground.def).scenery(1, 2)).toEqual(ground.scenery(1, 2));
   });

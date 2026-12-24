@@ -350,7 +350,7 @@
               ]
             }
           ],
-          "reward": {"credits": 2400, "standing": [{"faction": "foundry-union", "by": 15}]}
+          "reward": {"credits": 2400, "skin": "circuit", "standing": [{"faction": "foundry-union", "by": 15}]}
         }
       ]
     }

@@ -2,22 +2,27 @@ import { isSealed } from '../sim/gates';
 import { isCrossroads } from '../sim/system';
 import { type MappedSystem, chartedIn, galaxyChart, galaxyLayout, knownDoors } from '../sim/galaxy';
 import { GOODS, type GoodId } from '../sim/goods';
-import { type Vec3, distance } from '../sim/math';
+import { type Vec3, distance, vec } from '../sim/math';
 import { forwardOf } from '../sim/ship';
 import { activeTales, objective } from '../sim/stories';
+import { SIGHTS } from '../sim/sights';
 import { called, factionOf, levelWith } from '../sim/factions';
 import { type Universe, exitOf, isBanished, systemNow } from '../sim/travel';
 import { type Place, type World, knownPlaces } from '../sim/world';
+import { EDGE } from '../sim/ground';
+import { paintLand } from '../render/land-picture';
+import { RACES } from '../sim/race/events';
 import { h, s } from './dom';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
 import { formatDistance, labelOf, minutes } from './hud';
+import { keyCap, meaningOf, press } from './keys';
 import { onTouch } from './touch';
 
 /** The author of the ready-made systems. */
 const OURS = 'Uniting Space';
 
 export type MapTab = 'system' | 'galaxy';
-const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'M' }, galaxy: { name: 'Galaxy', key: 'J' } };
+const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'KeyM' }, galaxy: { name: 'Galaxy', key: 'KeyJ' } };
 
 export interface MapEvents {
   onChoose(place: Place): void;
@@ -29,11 +34,11 @@ export interface MapEvents {
 }
 
 const KINDS: Record<Place['kind'], string> = {
-  star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
+  sight: 'Sight', star: 'Star', planet: 'Planet', station: 'Station', field: 'Asteroid field', wormhole: 'Wormhole', cloud: 'Plasma cloud',
   sphere: 'Dyson sphere', freighter: 'Cargo ship', ring: 'Robot ring', comet: 'Comet', hole: 'Black hole', derelict: 'Wreck', fortress: 'Fortress', ruin: 'Ancient ruin', nest: 'Nest', warren: 'Tunnels', train: 'Train', image: 'Reflection',
 };
 /** Which names go on first where there is not room for all. */
-const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'warren', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter', 'train', 'image'];
+const IMPORTANCE: Place['kind'][] = ['star', 'station', 'planet', 'sight', 'warren', 'sphere', 'fortress', 'ruin', 'nest', 'wormhole', 'hole', 'comet', 'derelict', 'ring', 'cloud', 'field', 'freighter', 'train', 'image'];
 const MOST_ZOOM = 30;
 /** How far in pixels the mouse may slip during a click before it moves the chart: from empty space, and from a place. */
 const SLIP = { space: 5, place: 16 };
@@ -63,13 +68,14 @@ export class MapScreen {
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.repeat && !['Equal', 'Minus'].includes(e.code)) return;
-      if (e.code === 'Escape') this.events.onClose();
-      else if (e.code === 'KeyM' || e.code === 'KeyJ') {
-        const tab = e.code === 'KeyM' ? 'system' : 'galaxy';
+      const does = meaningOf(e.code);
+      if (does === 'Escape') this.events.onClose();
+      else if (does === 'KeyM' || does === 'KeyJ') {
+        const tab = does === 'KeyM' ? 'system' : 'galaxy';
         if (tab === this.tab) this.events.onClose();
         else this.show(tab);
       }
-      else if (e.code === 'KeyP' && this.tab === 'system' && this.place) this.events.onFly(this.place);
+      else if (does === 'KeyP' && this.tab === 'system' && this.place) this.events.onFly(this.place);
       else if (e.code === 'Equal' || e.code === 'NumpadAdd') this.zoom(1.4);
       else if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.zoom(1 / 1.4);
       else return;
@@ -109,7 +115,8 @@ export class MapScreen {
     this.tab = tab;
     const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as MapTab[]).map((id) => {
       const button = h('button', { type: 'button', role: 'tab', ariaSelected: String(id === tab), onclick: () => this.show(id) },
-        TABS[id].name, h('kbd', { textContent: TABS[id].key }));
+        // Down on a planet it is a map of that instead.
+        id === 'system' && this.universe.current.ground ? this.universe.current.def.name : TABS[id].name, keyCap(TABS[id].key));
       return button;
     }));
     const zoom = h('div', { className: 'zoom', hidden: tab !== 'system' && !onTouch() },
@@ -203,7 +210,8 @@ export class MapScreen {
   /** Shows every known place at once. */
   private fit(): void {
     this.sky = { x: 0, y: 0, zoom: 1 };
-    this.view = viewOfAll([{ position: this.world.ship.position, radius: 0 }, ...knownPlaces(this.world)], this.size());
+    // On a planet that is the whole of the land, right up to the edge.
+    this.view = viewOfAll(this.world.ground ? [{ position: vec(), radius: EDGE }] : [{ position: this.world.ship.position, radius: 0 }, ...knownPlaces(this.world)], this.size());
     this.fitted = this.view.scale;
     this.draw();
   }
@@ -261,6 +269,7 @@ export class MapScreen {
     const route = place ? this.at(place.position) : null;
     this.chart.replaceChildren(
       nightShade(),
+      ...this.drawLand(),
       ...drawOrbits(world, places, this.view),
       ...shapes,
       route ? s('line', { x1: sx, y1: sy, x2: route[0], y2: route[1], class: 'course' }) : '',
@@ -274,6 +283,24 @@ export class MapScreen {
       place && places.includes(place) ? this.placeDetails(place) : h('p', { className: 'note', textContent: 'Pick a place to see more about it.' }),
       h('ul', {}, ...sorted.map((p) => this.row(p.id, p === place, p.charted, labelOf(p), formatDistance(this.rangeTo(p)), () => this.pickPlace(p)))),
     );
+  }
+
+  /** The hills and seas of the planet, the way round the sights, and where the land ends. */
+  private drawLand(): SVGElement[] {
+    const { ground } = this.world;
+    if (!ground) return [];
+    const { url, reach } = paintLand(this.world);
+    const [x, y] = this.at(vec(-reach, 0, reach));
+    const size = reach * 2 * this.view.scale;
+    const [cx, cy] = this.at(vec());
+    const r = EDGE * this.view.scale;
+    return [
+      s('image', { href: url, x, y, width: size, height: size, preserveAspectRatio: 'none' }),
+      s('polyline', { points: ground.def.trail.map(([px, pz]) => this.at(vec(px, 0, pz)).join()).join(' '), class: 'trail' }),
+      s('circle', { cx, cy, r, class: 'edge' }),
+      s('path', { id: 'edge-way', d: `M${cx - r - 9} ${cy}a${r + 9} ${r + 9} 0 0 1 ${(r + 9) * 2} 0`, fill: 'none' }),
+      s('text', { class: 'edge-name' }, s('textPath', { href: '#edge-way', startOffset: '50%' }, 'Bad weather. The land ends here')),
+    ];
   }
 
   private rangeTo(p: Place): number {
@@ -303,6 +330,7 @@ export class MapScreen {
       const { seal } = p;
       if (seal?.hint && isSealed(p)) facts.push(seal.hint);
       if (p.kind === 'wormhole') facts.push(this.whereTo(p));
+      if (p.hasLand) facts.push(...this.landing(p));
     }
     return h('div', { className: 'details' },
       h('h3', { textContent: labelOf(p) }),
@@ -310,11 +338,25 @@ export class MapScreen {
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),
-      h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'P')));
+      h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'KeyP')));
+  }
+
+  /** What there is to do down on a planet. */
+  private landing(p: Place): string[] {
+    const { def, pilot } = this.world;
+    const { land } = def.planets.find((x) => x.id === p.id)!;
+    const towns = land!.stations.map((x) => x.name);
+    const race = RACES.find((r) => land!.stations.some((x) => x.id === r.station));
+    const seen = pilot.taken.filter((t) => t.startsWith(`sight:${def.id}/${p.id}/`)).length;
+    return [
+      `You can go down to it: fly into its air.${towns.length > 0 ? ` You can dock at ${towns.join(' and ')} there.` : ''}`,
+      ...(race ? [race.chase ? `There is a chase there: ${race.name.replace(/[!?]$/, '')}.` : `There is a race there: ${race.name}.`] : []),
+      `${seen} of ${SIGHTS} sights seen.`,
+    ];
   }
 
   private action(text: string, key: string, onclick: () => void, shortcut: string | null = null, quiet = false): HTMLButtonElement {
-    const button = h('button', { type: 'button', className: quiet ? '' : 'go', onclick }, text, shortcut ? h('kbd', { textContent: shortcut }) : null);
+    const button = h('button', { type: 'button', className: quiet ? '' : 'go', onclick }, text, shortcut ? keyCap(shortcut) : null);
     button.dataset.key = key;
     return button;
   }
@@ -413,7 +455,7 @@ export class MapScreen {
       ...(def.author === OURS ? [] : [text(`Made by ${def.author}.`, 'fact')]),
       ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
-      ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: ' + (onTouch() ? 'scan as you fly.' : 'scan with V as you fly.'), 'fact'));
+      ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: ' + (onTouch() ? 'scan as you fly.' : `scan with ${press('KeyV')} as you fly.`), 'fact'));
     if (isBanished(universe, def.id)) {
       return h('div', { className: 'details' }, ...head, text(`You lost a duel here, and cannot come back for another ${minutes(universe.current.pilot.banished[def.id]!)}.`, 'fact'));
     }
@@ -423,7 +465,7 @@ export class MapScreen {
     }
     const nearest = this.nearestDoor();
     return h('div', { className: 'details' }, ...head,
-      text(nearest ? 'Course set. Any wormhole will take you here.' : 'Course set, but you have not found a wormhole in this system yet. ' + (onTouch() ? 'Scan for one as you fly.' : 'Scan for one with V as you fly.'), 'fact'),
+      text(nearest ? 'Course set. Any wormhole will take you here.' : 'Course set, but you have not found a wormhole in this system yet. ' + (onTouch() ? 'Scan for one as you fly.' : `Scan for one with ${press('KeyV')} as you fly.`), 'fact'),
       h('div', { className: 'actions' },
         nearest ? this.action(`Fly to ${labelOf(nearest)}`, 'course', () => this.events.onFly(nearest)) : null,
         this.action('Clear course', 'clear', () => this.setCourse(null), null, true)));

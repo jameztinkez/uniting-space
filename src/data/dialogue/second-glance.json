@@ -317,7 +317,7 @@
               ]
             }
           ],
-          "reward": {"credits": 2600, "standing": [{"faction": "the-glaziers", "by": 15}]}
+          "reward": {"credits": 2600, "skin": "mirror", "standing": [{"faction": "the-glaziers", "by": 15}]}
         }
       ]
     }

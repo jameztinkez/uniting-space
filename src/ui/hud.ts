@@ -27,6 +27,7 @@ import { tunnelsAround } from '../sim/carved';
 import { isHollow, nearestDoorstep } from '../sim/shell';
 import { type Place, type World, type WorldEvent, gravityAhead, knownPlaces } from '../sim/world';
 import { write } from './dom';
+import { keyFor, press } from './keys';
 import { relationNews } from './names';
 import type { Input } from './input';
 import { Marker, type ToScreen, place } from './marker';
@@ -68,6 +69,7 @@ const UNCHARTED: Record<Place['kind'], string> = {
   warren: 'Unknown mass',
   train: 'Unknown train',
   image: 'Reflection',
+  sight: 'Something big',
 };
 const HIGHLIGHT_SECONDS = 14;
 const HOSTILE_RANGE: Record<Gun['part'], number> = { turret: 2500, eye: 2500, mast: 9000, core: 4000 };
@@ -237,7 +239,7 @@ export class Hud {
     const clear = this.root.classList.toggle('clear');
     if (!clear) return;
     this.help.hidden = this.settings.hidden = true;
-    this.toast('', 'Display hidden. Press 0 to bring it back.');
+    this.toast('', `Display hidden. Press ${press('Digit0')} to bring it back.`);
   }
 
   closePanels(): void {
@@ -321,6 +323,13 @@ export class Hud {
     switch (event.type) {
       case 'charted':
         return this.toast(event.place.name, event.place.description);
+      case 'sight': {
+        const { place, seen, total, credits: paid } = event;
+        const all = seen === total ? ` That is everything there is to see on ${this.world.def.name}.` : '';
+        return this.toast(place.name, `${place.description} ${seen} of ${total} sights seen.${all}${paid > 0 ? ` ${credits(paid)} for the picture${seen === total ? 's' : ''}.` : ''}`);
+      }
+      case 'edge':
+        return this.toast('', 'The weather is too bad to go any further, and it blows you back. The map shows where the land ends.');
       case 'wormhole': {
         const to = event.place.leadsTo?.system;
         const left = to ? this.world.pilot.banished[to] : undefined;
@@ -355,7 +364,7 @@ export class Hud {
       }
       case 'derelict':
         switch (event.phase) {
-          case 'entered': return this.toast('', `Inside ${event.place.name}. ${onTouch() ? 'Pull in' : 'Hold N to take'} what you find.`);
+          case 'entered': return this.toast('', `Inside ${event.place.name}. ${onTouch() ? 'Pull in' : `Hold ${press('KeyN')} to take`} what you find.`);
           case 'awake': return this.toast('Something has woken up', 'Its old guns do not like thieves. Shoot them, or get out.');
           case 'quiet': return this.toast('', `The guns of ${event.place.name} are silent.`);
           case 'log': return this.toast("The captain's log", event.log!);
@@ -369,7 +378,7 @@ export class Hud {
           case 'quiet': return this.toast('', awake > 0 ? `One has fallen quiet. ${awake} of ${total} still awake.` : 'The stones are quiet again.');
           case 'opening': return this.toast('Every stone is awake', 'Something very old is moving.');
           case 'open': return this.toast(`${event.place.name} is open`, 'The way in is lit.');
-          case 'entered': return this.toast('', `Inside ${event.place.name}. ${onTouch() ? 'Pull in' : 'Hold N to take'} what you find.`);
+          case 'entered': return this.toast('', `Inside ${event.place.name}. ${onTouch() ? 'Pull in' : `Hold ${press('KeyN')} to take`} what you find.`);
           case 'words': return this.toast('Cut into the wall', event.words!);
         }
         return;
@@ -442,7 +451,7 @@ export class Hud {
         return this.toast(relationNews(event), event.better ? 'They get on better than they did.' : 'They get on worse than they did.');
       case 'unwelcome':
         return this.toast(`${event.faction.name} will not have you aboard`, this.world.pilot.credits >= event.fine
-          ? `${onTouch() ? 'Tap Dock' : 'Press L'} again to pay a fine of ${credits(event.fine)} and come in.`
+          ? `${onTouch() ? 'Tap Dock' : `Press ${press('KeyL')}`} again to pay a fine of ${credits(event.fine)} and come in.`
           : `They want a fine of ${credits(event.fine)}, and you do not have it. Bounties and other stations will help.`);
       case 'dock-refused':
         return this.toast('', event.reason === 'speed' ? 'Too fast to dock. Slow down first.' : event.reason === 'outside' ? 'The harbour is in the middle. Fly in to dock.' : 'No station close enough to dock at.');
@@ -467,9 +476,9 @@ export class Hud {
         return this.toast('', 'Nothing left in that one.');
       case 'weapons-locked':
         return this.toast('', event.by === 'warp'
-          ? 'Weapons are offline during warp. Cut the engine' + (onTouch() ? '' : ' with Z') + ' to coast and fire.'
+          ? 'Weapons are offline during warp. Cut the engine' + (onTouch() ? '' : ` with ${press('KeyZ')}`) + ' to coast and fire.'
           : event.by === 'bubble' ? 'No weapons work this close to a wormhole. Nobody can fire at you here either.'
-          : `You cannot fire through the shield. ${onTouch() ? 'Tap it' : `Press ${gearKey(raisedShield(this.world) ?? 'aegis')}`} to lower it.`);
+          : `You cannot fire through the shield. ${onTouch() ? 'Tap it' : `Press ${press(`Digit${gearKey(raisedShield(this.world) ?? 'aegis')}`)}`} to lower it.`);
       case 'no-torpedoes':
         return this.toast('', 'No torpedoes left. Stations restock them.');
       case 'under-attack':
@@ -526,7 +535,7 @@ export class Hud {
         const { name } = event.place;
         if (event.phase === 'firing') return this.toast(name, 'Its turrets are firing. Destroy them all to stop the ship.');
         if (event.phase === 'disabled') return this.toast(`${name} disabled`, 'It has no guns left, and it is slowing down.');
-        return this.toast('Cargo doors open', onTouch() ? 'Fly in from behind and take what you want.' : 'Fly in from behind and hold N to take what you want.');
+        return this.toast('Cargo doors open', onTouch() ? 'Fly in from behind and take what you want.' : `Fly in from behind and hold ${press('KeyN')} to take what you want.`);
       }
       case 'player-destroyed':
         return this.toast('Ship destroyed', this.world.duel?.stage === 'fight' ? 'A new one is being readied. Your cargo is safe.' : 'A new one is being readied. Its cargo is lost.');
@@ -601,7 +610,7 @@ export class Hud {
     const left = (n: number): string => (n === 1 ? 'one companion' : `${n} companions`);
     switch (phase) {
       case 'met': return this.toast(rival.name, this.world.duel!.safe ? 'Another pilot, passing through. Nobody fights here.' : 'Another pilot, and not looking for trouble. You could challenge them.');
-      case 'challenged': return this.toast(`${rival.name} challenges you`, `${onTouch() ? 'Turning it down counts as a retreat' : 'Press Enter to fight. Backspace turns it down, which counts as a retreat'}, and so does no answer within ${ANSWER_TIME} seconds.`);
+      case 'challenged': return this.toast(`${rival.name} challenges you`, `${onTouch() ? 'Turning it down counts as a retreat' : `Press ${press('Enter')} to fight. ${press('Backspace')} turns it down, which counts as a retreat`}, and so does no answer within ${ANSWER_TIME} seconds.`);
       case 'begun': return this.toast('The duel is on', `Shoot down the companions of ${rival.name} before yours are gone.`);
       case 'down': return ours ? this.toast('', `You have lost a companion. ${mine > 0 ? `${mine} left.` : 'That was the last.'}`) : this.toast('', `Companion down. ${theirs > 0 ? `${rival.name} has ${left(theirs)} left.` : 'That was the last.'}`);
       case 'won': return this.toast('You won', `${rival.name} has to leave the system. Your companions will be ready for the next one.`);
@@ -731,7 +740,7 @@ export class Hud {
     const duel = this.duelPrompt();
     if (duel) return duel;
     const beam = (active: boolean, doing: string, todo: string): Prompt =>
-      ({ says: active ? doing : `Hold N to ${todo}`, buttons: [{ text: active ? doing : `Hold to ${todo}`, code: 'KeyN' }] });
+      ({ says: active ? doing : `Hold ${press('KeyN')} to ${todo}`, buttons: [{ text: active ? doing : `Hold to ${todo}`, code: 'KeyN' }] });
     if (tractor.target) {
       const what = describeSalvage(tractor.target.contents);
       return beam(tractor.active, `Pulling in ${what}`, `pull in ${what}`);
@@ -741,7 +750,7 @@ export class Hud {
       if (holdSpace(hold, stats) < 1) return { says: 'Your hold is full' };
       return mining.target.gas ? beam(mining.active, `Gathering ${what}`, `gather ${what}`) : beam(mining.active, `Mining ${what}`, `mine ${what}`);
     }
-    if (haven && canDock(this.world)) return { says: `Press L to dock at ${haven.name}`, buttons: [{ text: `Dock at ${haven.name}`, code: 'KeyL' }] };
+    if (haven && canDock(this.world)) return { says: `Press ${press('KeyL')} to dock at ${haven.name}`, buttons: [{ text: `Dock at ${haven.name}`, code: 'KeyL' }] };
     if (haven && mustFlyIn(this.world)) return { says: `Fly in to dock at ${haven.name}` };
     return gravitySource?.hasLand ? { says: `Fly down to enter the air of ${labelOf(gravitySource)}` } : null;
   }
@@ -755,11 +764,11 @@ export class Hud {
     const retreat = { text: 'Retreat', code: 'Backspace' };
     if (duel.stage === 'challenged') {
       const left = `(${Math.ceil(duel.left)} s)`;
-      return { says: `Enter to fight ${rival.name}, Backspace to retreat ${left}: ${match}`, note: `${note} ${left}`, buttons: [{ text: `Fight ${rival.name}`, code: 'Enter' }, retreat] };
+      return { says: `${press('Enter')} to fight ${rival.name}, ${press('Backspace')} to retreat ${left}: ${match}`, note: `${note} ${left}`, buttons: [{ text: `Fight ${rival.name}`, code: 'Enter' }, retreat] };
     }
-    if (duel.stage === 'fight') return { says: 'Backspace to retreat', buttons: [retreat] };
+    if (duel.stage === 'fight') return { says: `${press('Backspace')} to retreat`, buttons: [retreat] };
     if (duel.stage !== 'met' || duel.safe || distance(rivalShip(this.world)!.position, ship.position) > MEETING_RANGE * 1.6) return null;
-    return { says: `Enter to challenge ${rival.name}: ${match}`, note, buttons: [{ text: `Challenge ${rival.name}`, code: 'Enter' }] };
+    return { says: `${press('Enter')} to challenge ${rival.name}: ${match}`, note, buttons: [{ text: `Challenge ${rival.name}`, code: 'Enter' }] };
   }
 
   private describeMode(speed: number): string {
@@ -966,7 +975,12 @@ export class Hud {
   private addGadget(id: Gadget, key: string, name: string): void {
     const item = document.createElement('li');
     const [state, bar] = [document.createElement('b'), document.createElement('i')];
-    item.append(Object.assign(document.createElement('kbd'), { textContent: key }), ` ${name}`, state, bar);
+    // Kept right by the key settings if the pilot chooses another.
+    const cap = document.createElement('kbd');
+    cap.dataset.does = `flying:Digit${key}`;
+    cap.textContent = keyFor(`Digit${key}`) ?? '';
+    cap.hidden = cap.textContent === '';
+    item.append(cap, ` ${name}`, state, bar);
     item.dataset.gadget = id;
     this.asKey(item, `Digit${key}`);
     this.gadgets.set(id, { item, state, bar });

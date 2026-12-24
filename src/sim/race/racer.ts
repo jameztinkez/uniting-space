@@ -46,6 +46,8 @@ export interface Steering {
   turn: number;
   boost: boolean;
   brake: boolean;
+  /** The equipment slot to use, from 0. */
+  use?: number | null;
 }
 
 export const HANDS_OFF: Steering = { turn: 0, boost: false, brake: false };
@@ -80,20 +82,23 @@ export interface Racer {
   /** Seconds until it can race again after missing the track, and how far round it had got. */
   lost: number;
   back: number;
+  /** Seconds of spinning left after being hit, and seconds without engines. */
+  spun: number;
+  dead: number;
 }
 
 export type RacerEvent = { type: 'pad' } | { type: 'wall'; hard: number } | { type: 'landed'; hard: number } | { type: 'empty' } | { type: 'launch'; good: number }
   | { type: 'jumped' } | { type: 'lost'; into: 'gap' | 'rock' | 'building' } | { type: 'returned' };
 
 export const createRacer = (travelled: number, x: number): Racer => ({
-  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, bite: 0, slide: 0, pushed: 0, scrape: 0, side: 0, flying: false, lost: 0, back: 0,
+  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, bite: 0, slide: 0, pushed: 0, scrape: 0, side: 0, flying: false, lost: 0, back: 0, spun: 0, dead: 0,
 });
 
 export const speedOf = ({ along, across }: Racer): number => Math.hypot(along, across);
 
 /** Takes a racer out of the race for a moment, because it missed the track or flew into something. */
 export const loseRacer = (racer: Racer, into: 'gap' | 'rock' | 'building'): RacerEvent => {
-  Object.assign(racer, { lost: MISS.costs, back: racer.travelled, flying: false, boosting: false, braking: false, pushed: 0, scrape: 0 });
+  Object.assign(racer, { lost: MISS.costs, back: racer.travelled, flying: false, boosting: false, braking: false, pushed: 0, scrape: 0, spun: 0, dead: 0 });
   if (into !== 'gap') Object.assign(racer, { along: racer.along * -0.12, across: racer.across * -0.12, climb: 0 });
   return { type: 'lost', into };
 };
@@ -127,11 +132,17 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   const { flying } = r;
   const before = r.travelled;
 
-  r.turn = approach(r.turn, clamp(steering.turn, -1, 1), 0.075, dt);
+  // Nobody can steer while they spin.
+  const helpless = r.spun > 0;
+  const stalled = helpless || r.dead > 0;
+  r.spun = Math.max(0, r.spun - dt);
+  r.dead = Math.max(0, r.dead - dt);
+  r.turn = approach(r.turn, helpless ? 0 : clamp(steering.turn, -1, 1), 0.075, dt);
+  if (helpless) r.nose *= Math.exp(-dt / 0.4);
   const wasBoosting = r.boosting;
-  r.boosting = steering.boost && r.tank > (r.boosting ? 0 : 0.06);
+  r.boosting = steering.boost && !stalled && r.tank > (r.boosting ? 0 : 0.06);
   // The boost lets go of the brake, so nobody has to be quick with both.
-  r.braking = steering.brake && !r.boosting;
+  r.braking = steering.brake && !r.boosting && !helpless;
   r.bite = r.braking ? approach(r.bite, 1, RACER.brakeBite, dt) : 0;
   const sliding = clamp((Math.abs(r.slide) - 0.12) / 0.3, 0, 1);
   r.tank = clamp(r.tank + (r.boosting ? -TANK.use : TANK.refill + (r.braking && !flying ? sliding * TANK.slide : 0)) * dt, 0, 1);
@@ -167,13 +178,16 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
 
   const top = (r.pushed > 0 ? Math.max(RACER.padTop, r.boosting ? RACER.boostTop : 0) : r.boosting ? RACER.boostTop : RACER.top) * best;
   const pull = RACER.pull * (r.boosting || r.pushed > 0 ? 1.9 : 1) * (flying ? 0.5 : 1);
-  ahead += (ahead < top ? pull * (1 - (Math.max(0, ahead) / top) ** 2.4) : -(ahead - top) * 0.85) * dt;
+  if (helpless) ahead -= Math.max(0, ahead - RACER.top * 0.38) * 2.4 * dt;
+  else if (stalled) ahead *= Math.exp(-dt / 2.1);
+  else ahead += (ahead < top ? pull * (1 - (Math.max(0, ahead) / top) ** 2.4) : -(ahead - top) * 0.85) * dt;
   if (r.braking) ahead -= Math.min(RACER.brakeDrag, Math.max(0, ahead - 55)) * (0.55 + 0.45 * (1 - Math.abs(r.turn))) * dt;
   [r.along, r.across] = [Math.max(0, ahead * c - slide * s), ahead * s + slide * c];
   r.slide = speed > 20 ? Math.atan2(-slide, Math.max(1, ahead)) : 0;
 
   // Up and down: a cushion of air below, and a pull that keeps hold until a crest is taken too fast.
-  const rise = -spot.dip * pace * pace;
+  const { holds } = track.def;
+  const rise = holds ? Math.max(-spot.dip * pace * pace, -90) : -spot.dip * pace * pace;
   if (!flying) {
     const held = Math.max(-RACER.hold, 130 * (RACER.hover - r.height) - 15 * r.climb);
     r.climb += (held + rise) * dt;
@@ -183,7 +197,7 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   r.x += r.across * dt;
   const edge = spot.half - RACER.half;
   // Off the ground, nothing stops it from going over the wall. Not in a tube, which has a roof.
-  const covered = inTube(track, r.travelled);
+  const covered = holds || inTube(track, r.travelled);
   if (covered) r.height = Math.min(r.height, RACER.reach);
   const over = !covered && r.height > WALL + RACER.belly;
   if (!flying && (r.height > RACER.reach || (over && Math.abs(r.x) > edge))) {

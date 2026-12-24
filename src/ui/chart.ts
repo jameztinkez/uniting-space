@@ -84,7 +84,9 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
       const planet = def.planets.find((x) => x.id === p.id)!;
       const [sx, sy] = onChart(view, toVec(def.star.position));
       const lean = (Math.atan2(sy - y, sx - x) * 180) / Math.PI;
-      return { clear: planet.rings ? r * 1.9 : r, nodes: [
+      return { clear: planet.rings ? r * 1.9 : p.hasLand ? r + 4 : r, nodes: [
+        // A ring round those with somewhere to go.
+        p.hasLand ? s('circle', { cx: x, cy: y, r: r + 4, class: 'landing' }) : null,
         planet.shape === 'cube' && known
           ? s('rect', { x: x - r * 0.58, y: y - r * 0.58, width: r * 1.16, height: r * 1.16, fill: PLANET_COLOURS[planet.kind] })
           : s('circle', { cx: x, cy: y, r, fill: known ? PLANET_COLOURS[planet.kind] : UNCHARTED }),
@@ -152,6 +154,8 @@ export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[];
     }
     case 'nest':
       return { clear: 10, nodes: [s('path', { d: `M${x - 9} ${y - 1}q9 13 18 0`, class: known ? 'nest' : 'nest unknown' }), s('ellipse', { cx: x, cy: y - 1.5, rx: 3.4, ry: 4.4, class: known ? 'egg' : 'egg unknown' })] };
+    case 'sight':
+      return { clear: 10, nodes: [s('path', { d: 'M0-10 2.6-2.6 10 0 2.6 2.6 0 10-2.6 2.6-10 0-2.6-2.6Z', class: known ? 'sight' : 'sight unknown', transform: `translate(${x} ${y})` })] };
     case 'ruin':
       return { clear: 11, nodes: [s('path', { d: 'M-9 1h18l-9-9ZM-9 3h18l-9 9Z', class: known ? 'ruin' : 'ruin unknown', transform: `translate(${x} ${y - 2})` })] };
     case 'derelict':

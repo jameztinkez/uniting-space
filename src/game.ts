@@ -7,10 +7,12 @@ import { Frame } from './render/frame';
 import { Painter } from './render/painter';
 import type { SystemPainting } from './render/painting';
 import { type Passage, Tunnel } from './render/tunnel';
-import { airOf } from './render/ground';
+import { airOf } from './render/looks';
 import { View } from './render/view';
 import { RaceDay } from './race-day';
+import { pack, unpack } from './sim/race/chase';
 import type { RaceDef } from './sim/race/events';
+import { skinOf, skinWorn } from './sim/race/skins';
 import { settle } from './sim/race/race';
 import { leadPoint, lockOn } from './sim/combat';
 import { type Vec3, angleBetween, distance, normalize, sub } from './sim/math';
@@ -32,6 +34,7 @@ import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
 import { TouchControls } from './ui/touch';
 import { bindTouchSettings } from './ui/touch-settings';
 import { pickAt } from './ui/pick';
+import { setUpKeys } from './ui/key-settings';
 import { bindMouseControls } from './ui/mouse-controls';
 import { bindSoundControls } from './ui/sound-controls';
 
@@ -155,6 +158,7 @@ export class Game {
       }
     });
     bindMouseControls(this.input);
+    setUpKeys(() => this.pause());
     this.touch = new TouchControls(this.input);
     bindTouchSettings(this.input.tilt, this.touch);
     this.hud.asKey = (button, code) => this.touch.asKey(button, code);
@@ -170,6 +174,10 @@ export class Game {
       if (choice === 'story') this.hud.targetStory();
       else this.openInventory();
     };
+    // Ctrl can be a key for racing, and with W it closes the page. The browser then asks first.
+    window.addEventListener('beforeunload', (e) => {
+      if (this.race && this.input.ctrlDown) e.preventDefault();
+    });
     // A phone goes from one app to another without asking.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.input.touch) this.pause();
@@ -413,7 +421,7 @@ export class Game {
 
   /** Takes the pilot from an outpost to a race. Their own ship stays docked. */
   private startRace(def: RaceDef, brief = false): void {
-    this.race?.dispose();
+    this.endRace();
     this.station.close();
     // Only its panels can show during a race.
     this.hud.closePanels();
@@ -434,7 +442,7 @@ export class Game {
       },
       onAgain: () => this.startRace(def, true),
       onLeave: () => this.leaveRace(),
-    }, Math.floor(performance.now()) + this.races, brief);
+    }, Math.floor(performance.now()) + this.races, brief, skinOf(skinWorn(this.world)), def.chase ? pack(this.world.pilot.stockpile, this.world.pilot.packing) : undefined);
     this.pace.forgive();
     this.resume();
     this.input.centre();
@@ -447,9 +455,21 @@ export class Game {
     race.frame(seconds);
   }
 
-  private leaveRace(): void {
-    this.race?.dispose();
+  /** Clears away a race. What was used in a chase that was given up is gone. */
+  private endRace(): void {
+    const { race } = this;
+    if (!race) return;
+    const { chase, player } = race.race;
+    if (chase && !race.isSettled) {
+      unpack(this.world.pilot.stockpile, chase.brought, player.slots);
+      this.save();
+    }
+    race.dispose();
     this.race = null;
+  }
+
+  private leaveRace(): void {
+    this.endRace();
     this.input.racing = false;
     this.input.pause();
     document.body.classList.remove('steering');

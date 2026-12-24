@@ -370,7 +370,7 @@
               ]
             }
           ],
-          "reward": {"credits": 2600, "standing": [{"faction": "the-lifeguards", "by": 15}]}
+          "reward": {"credits": 2600, "skin": "shallows", "standing": [{"faction": "the-lifeguards", "by": 15}]}
         }
       ]
     }

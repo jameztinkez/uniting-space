@@ -14,14 +14,16 @@ import type { FactionDef } from '../sim/system';
 import { homesIn } from '../sim/visitors';
 import { HIRE_PRICE, MOST_COMPANIONS, RANKS, hire, hireProblem, strengthOfEscort, train, trainPrice, trainProblem } from '../sim/escort';
 import { RETREAT_POINTS, UPSET_POINTS, WIN_POINTS, league } from '../sim/rivals';
+import { keyCap, meaningOf, press } from './keys';
 import { RELATION_NAMES, relationNews } from './names';
 import { type Tale, type Topic, activeTales, answer, canDeliver, deliver, follow, nodesOf, objective, topicsAt } from '../sim/stories';
 import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
 import type { Trip } from '../sim/trips';
 import { buildTrack } from '../sim/race/track';
-import { type RaceDef, raceAt } from '../sim/race/events';
-import { raceSheet, trackMap } from './race-screen';
+import { skinWorn, skinsFor } from '../sim/race/skins';
+import { type RaceDef, racesAt } from '../sim/race/events';
+import { raceSheet, skinPicker, trackMap } from './race-screen';
 import { onTouch, withoutKeys } from './touch';
 import { h } from './dom';
 import { Inventory } from './inventory';
@@ -57,7 +59,7 @@ export class Station {
     this.inventory = new Inventory({ onFit: () => events.onChange('fit'), onTrip: (trip) => events.onTrip(trip), tripProblem: (trip) => events.tripProblem(trip) }, () => this.draw());
     window.addEventListener('keydown', (e) => {
       if (this.root.hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (e.code !== 'KeyL' && e.code !== 'Escape') return;
+      if (!['KeyL', 'Escape'].includes(meaningOf(e.code) ?? '')) return;
       e.preventDefault();
       // The flight controls listen to the same key, and would dock again at once.
       e.stopImmediatePropagation();
@@ -65,12 +67,15 @@ export class Station {
     }, { capture: true });
   }
 
+  /** The race being looked at, where there are several. */
+  private racePicked = '';
+
   open(world: World, place: Place): void {
     this.world = world;
     this.place = place;
     this.talk = null;
     this.news = [];
-    if (this.tab === 'race' && !this.race) this.tab = 'trade';
+    if (this.tab === 'race' && this.races.length === 0) this.tab = 'trade';
     this.root.hidden = false;
     this.draw();
     this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
@@ -84,12 +89,12 @@ export class Station {
   private draw(): void {
     const { pilot, hold, stats } = this.world;
     const owner = ownerOf(this.world, this.place.id);
-    const { race } = this;
-    const sheets = { race: () => (race ? this.raceDay(race) : []), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
+    const { races } = this;
+    const sheets = { race: () => this.raceDay(races), trade: () => this.trade(), people: () => this.people(), inventory: () => this.inventory.sheet(this.world), ship: () => this.ship(), equipment: () => this.equipment(), escort: () => this.escort(), factions: () => this.factions() };
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scrolled = this.root.querySelector('.sheet')?.scrollTop ?? 0;
 
-    const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).filter((id) => id !== 'race' || race).map((id) => {
+    const tabs = h('div', { className: 'tabs', role: 'tablist' }, ...(Object.keys(TABS) as Tab[]).filter((id) => id !== 'race' || races.length > 0).map((id) => {
       const waiting = id === 'people' ? topicsAt(this.world, this.place.id).filter((t) => t.kind === 'story').length : 0;
       const tab = this.button(TABS[id], `tab-${id}`, () => {
         this.tab = id;
@@ -98,14 +103,14 @@ export class Station {
         this.draw();
       });
       if (waiting > 0) tab.append(h('span', { className: 'badge', textContent: String(waiting), title: 'Somebody has a story for you' }));
-      if (id === 'race' && !pilot.races[race!.id]) tab.append(h('span', { className: 'badge', textContent: 'New' }));
+      if (id === 'race' && races.some((r) => !pilot.races[r.id])) tab.append(h('span', { className: 'badge', textContent: 'New' }));
       tab.role = 'tab';
       tab.ariaSelected = String(id === this.tab);
       return tab;
     }));
     const leave = this.button('Undock', 'leave', () => this.events.onLeave());
     leave.className = 'leave';
-    leave.append(h('kbd', { textContent: 'L' }));
+    leave.append(keyCap('KeyL') ?? '');
 
     const sheet = h('div', { className: 'sheet', role: 'tabpanel' }, ...sheets[this.tab]());
     this.root.replaceChildren(
@@ -141,15 +146,33 @@ export class Station {
     this.draw();
   }
 
-  /** The race held here, if there is one. */
-  private get race(): RaceDef | null {
-    return raceAt(this.world.def.id, this.place.id);
+  /** The races held here, if there are any. */
+  private get races(): RaceDef[] {
+    return racesAt(this.world.def.id, this.place.id);
   }
 
-  private raceDay(race: RaceDef): Node[] {
-    const go = this.button('Race', 'race', () => this.events.onRace(race));
+  private raceDay(races: RaceDef[]): Node[] {
+    const race = races.find((r) => r.id === this.racePicked) ?? races[0];
+    if (!race) return [];
+    const { pilot } = this.world;
+    const go = this.button(race.chase ? 'Start the chase' : 'Race', 'race', () => this.events.onRace(race));
     go.className = 'go';
-    return raceSheet(race, this.world.pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing);
+    const picks = h('div', { className: 'picks', role: 'group', ariaLabel: 'Races' }, ...races.map((r) => {
+      const pick = this.button(r.name, `race-${r.id}`, () => {
+        this.racePicked = r.id;
+        this.draw();
+      });
+      pick.ariaPressed = String(r === race);
+      if (!pilot.races[r.id]) pick.append(h('span', { className: 'badge', textContent: 'New' }));
+      return pick;
+    }));
+    return [...(races.length > 1 ? [picks] : []), ...raceSheet(race, pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing, pilot, (picked) => {
+      pilot.packing = picked;
+      this.act('fit', true);
+    }, skinPicker(skinsFor(this.world), skinWorn(this.world), (id) => {
+      pilot.skin = id;
+      this.act('fit', true);
+    }))];
   }
 
   private people(): Node[] {
@@ -354,13 +377,13 @@ export class Station {
   private equipment(): Node[] {
     const { pilot, arms, stats } = this.world;
     const noMines = arms.mines >= stats.mineCapacity ? 'The rack is full' : pilot.credits < MINE_PRICE ? 'Not enough credits' : null;
-    const mines = this.option('mines', 'Mines', 'Dropped behind you. They go off when a raider comes close.', `${onTouch() ? '' : 'Key 1, '}${arms.mines} of ${stats.mineCapacity} aboard`, {
+    const mines = this.option('mines', 'Mines', 'Dropped behind you. They go off when a raider comes close.', `${onTouch() ? '' : `Key ${press('Digit1')}, `}${arms.mines} of ${stats.mineCapacity} aboard`, {
       fitted: false, label: `Buy ${credits(MINE_PRICE)}`, problem: noMines, action: () => this.act('fit', buyMine(this.world)),
     });
     const items = GEAR_IDS.map((id: GearId) => {
       const gear = GEAR[id];
       const fitted = pilot.loadout.gear.includes(id);
-      return this.option(id, gear.name, gear.note, `${onTouch() ? 'Uses' : `Key ${gearKey(id)}, uses`} ${gear.power} power`, {
+      return this.option(id, gear.name, gear.note, `${onTouch() ? 'Uses' : `Key ${press(`Digit${gearKey(id)}`)}, uses`} ${gear.power} power`, {
         fitted, label: fitted ? 'Remove' : pilot.gear.includes(id) ? 'Fit' : `Buy ${credits(gearPrice(this.world, id))}`,
         problem: gearProblem(this.world, id), action: () => this.act('fit', toggleGear(this.world, id)),
       }, id === 'turret' && fitted ? this.colour('turret', 'Turret') : null);

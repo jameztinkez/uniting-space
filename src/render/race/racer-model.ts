@@ -19,34 +19,40 @@ export class RacerModel {
   private readonly flames: Mesh;
   private readonly flame: ShaderMaterial;
   private readonly nozzle: ShaderMaterial;
+  /** The painted panels, and everything else. */
+  private readonly body: [Mesh, ShaderMaterial][];
 
-  constructor(scene: Scene, paints: RacePaints, body: ShaderMaterial, colour: string, trim: string) {
+  constructor(scene: Scene, paints: RacePaints, paint: ShaderMaterial, skin: ShaderMaterial, colour: string, trim: string) {
     this.root = new TransformNode('racer', scene);
     this.root.rotationQuaternion = Quaternion.Identity();
     const kit = new Kit();
+    const shell = new Kit();
     for (const side of [-1, 1]) {
       // The prongs, with a stripe along each and a mouth for air.
-      kit.loft(ORIGIN, side * 1.95, [[-3.9, 0.62, 0.42, 0.05], [-2.2, 0.86, 0.56, 0.08], [0.8, 0.74, 0.46, 0], [3.6, 0.42, 0.26, -0.12], [5.1, 0.1, 0.07, -0.2]], colour);
+      shell.loft(ORIGIN, side * 1.95, [[-3.9, 0.62, 0.42, 0.05], [-2.2, 0.86, 0.56, 0.08], [0.8, 0.74, 0.46, 0], [3.6, 0.42, 0.26, -0.12], [5.1, 0.1, 0.07, -0.2]], colour);
       kit.loft(ORIGIN, side * 1.95, [[-1.9, 0.3, 0.12, 0.6], [0.8, 0.26, 0.1, 0.44], [3.5, 0.12, 0.06, 0.14]], trim, 0.55);
       kit.loft(ORIGIN, side * 2.62, [[-2.6, 0.24, 0.3, 0.02], [0.4, 0.26, 0.28, -0.02], [1.1, 0.16, 0.18, -0.02]], DARK);
       // Arms to the body, and a fin on each side.
       kit.box(ORIGIN, [side * 1.05, -0.12, -0.9], [1.3, 0.22, 2.1], DARK);
       kit.box(ORIGIN, [side * 0.95, -0.1, 1.5], [1.4, 0.14, 0.5], DARK);
-      kit.face([vec(side * 2.3, 0.4, -3.9), vec(side * 2.75, 1.75, -4.7), vec(side * 2.75, 1.75, -3.7), vec(side * 2.35, 0.5, -1.9)], colour);
+      shell.face([vec(side * 2.3, 0.4, -3.9), vec(side * 2.75, 1.75, -4.7), vec(side * 2.75, 1.75, -3.7), vec(side * 2.35, 0.5, -1.9)], colour);
       kit.face([vec(side * 2.72, 1.6, -4.72), vec(side * 2.8, 1.86, -4.86), vec(side * 2.8, 1.86, -3.62), vec(side * 2.72, 1.6, -3.5)], trim, 1);
       kit.loft(ORIGIN, side * 1.95, [[-4.35, 0.5, 0.36, 0.05], [-3.8, 0.66, 0.46, 0.05]], DARK);
     }
     // The body, the seat and the canopy.
-    kit.loft(ORIGIN, 0, [[-3.5, 0.5, 0.3, 0.12], [-2, 0.78, 0.5, 0.16], [0.6, 0.72, 0.42, 0.1], [2.6, 0.4, 0.24, 0], [3.5, 0.1, 0.08, -0.08]], colour);
+    shell.loft(ORIGIN, 0, [[-3.5, 0.5, 0.3, 0.12], [-2, 0.78, 0.5, 0.16], [0.6, 0.72, 0.42, 0.1], [2.6, 0.4, 0.24, 0], [3.5, 0.1, 0.08, -0.08]], colour);
     kit.loft(ORIGIN, 0, [[-1.6, 0.34, 0.2, 0.72], [-0.6, 0.46, 0.32, 0.66], [0.7, 0.4, 0.26, 0.5], [1.7, 0.12, 0.08, 0.3]], GLASS);
     kit.loft(ORIGIN, 0, [[-3.4, 0.1, 0.34, 0.75], [-1.5, 0.12, 0.2, 0.86]], trim, 0.4);
     // The wing, with a light along the back.
-    kit.box(ORIGIN, [0, 1.52, -4.25], [5.3, 0.1, 0.95], colour);
+    shell.box(ORIGIN, [0, 1.52, -4.25], [5.3, 0.1, 0.95], colour);
     kit.box(ORIGIN, [0, 1.5, -4.78], [5.3, 0.14, 0.12], trim, 1);
     kit.box(ORIGIN, [0, 0.42, -3.5], [0.16, 1.1, 0.8], DARK);
-    const mesh = kit.build('racer-body', scene);
-    mesh.material = body;
-    mesh.parent = this.root;
+    this.body = ([[kit, paint], [shell, skin]] as const).map(([part, material]) => {
+      const mesh = part.build('racer-body', scene);
+      mesh.material = material;
+      mesh.parent = this.root;
+      return [mesh, material];
+    });
 
     const fire = new Kit();
     const nozzles = new Kit();
@@ -68,6 +74,12 @@ export class RacerModel {
     this.flames.hasVertexAlpha = true;
     this.flames.material = this.flame;
     this.flames.parent = this.root;
+  }
+
+  /** Hides it, all but its outline. Null brings it back. */
+  hide(outline: ShaderMaterial | null): void {
+    for (const [mesh, material] of this.body) mesh.material = outline ?? material;
+    this.flames.setEnabled(!outline);
   }
 
   /** 0 is idle, 1 is full speed, and boosting goes up to 2. */

@@ -7,7 +7,7 @@ import { carvingsIn, isReachable } from './carved';
 import { DERELICT_REACH, FORTRESS, FREIGHTER_REACH, RING_REACH, STATION_DESIGNS, STATION_REACH } from './hulls';
 import { NEST_REACH, TERRITORY } from './birds';
 import { FIGURES } from './figures';
-import type { GroundDef } from './ground';
+import { EDGE, type GroundDef } from './ground';
 import { canLand, surfaceOf } from './surface';
 import { conversation, person, readRef, story, storyProblems } from './story-file';
 import { RUIN_DESIGNS, RUIN_REACH } from './ruins';
@@ -581,6 +581,10 @@ export const findLayoutProblems = (def: SystemDef): string[] => {
     const { to } = def.star.tap;
     if (def.star.look !== 'burning') problems.push(`${def.star.id}: only a burning star can be drained`);
     if (!def.stations.some((s) => s.id === to)) problems.push(`${def.star.id}: there is no station called ${to} to take its fire`);
+  }
+  if (def.ground) {
+    const built: { id: string; position: readonly number[] }[] = [...def.stations, ...def.derelicts, ...def.ruins, ...def.raiders, ...def.raiders.flatMap(({ id, route }) => (route ?? []).map((position) => ({ id, position })))];
+    for (const id of new Set(built.filter(({ position: [x, , z] }) => Math.hypot(x!, z!) > EDGE - 1000).map((b) => b.id))) problems.push(`${id}: nobody can fly out that far. It has to be within ${(EDGE - 1000) / 1000} km of the middle`);
   }
   const solids = [
     def.star,

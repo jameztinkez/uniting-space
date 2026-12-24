@@ -77,6 +77,24 @@ export const nudge = (
   y: Math.min(height, Math.max(0, at.y + dy)),
 });
 
+/** How far the mouse has gone in one movement, in pixels, and when it was last seen moving, in milliseconds. */
+export interface Stir {
+  x: number;
+  y: number;
+  time: number;
+}
+
+export const STILL: Readonly<Stir> = { x: 0, y: 0, time: -Infinity };
+/** A mouse has to go this far, in pixels, without stopping for this long, in milliseconds, to have been moved on purpose. */
+const ON_PURPOSE = { far: 90, pause: 200 };
+
+/** Adds to a movement of the mouse, or starts a new one if it had stopped. */
+export const stir = (last: Stir, dx: number, dy: number, time: number): Stir =>
+  (time - last.time > ON_PURPOSE.pause ? { x: dx, y: dy, time } : { x: last.x + dx, y: last.y + dy, time });
+
+/** Whether somebody meant to move the mouse, rather than knocking it. */
+export const wasMeant = ({ x, y }: Stir): boolean => Math.hypot(x, y) >= ON_PURPOSE.far;
+
 export const loadMouseSettings = (): MouseSettings => {
   const saved = readSaved<MouseSettings>(STORAGE_KEY);
   return {

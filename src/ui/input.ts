@@ -1,7 +1,8 @@
 import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
-import { AHEAD, type Look, type MouseSettings, loadMouseSettings, lookFrom, nudge, steerFrom, thumbSteer } from './steering';
+import { heard, keysNow } from './keys';
+import { AHEAD, type Look, type MouseSettings, STILL, loadMouseSettings, lookFrom, nudge, steerFrom, stir, thumbSteer, wasMeant } from './steering';
 import { Tilt } from './tilt';
 
 export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory' | 'display';
@@ -13,6 +14,9 @@ const BEAM_KEY = 'KeyN';
 const HANDS_OFF = new Set([LASER_KEY, ...TORPEDO_KEYS, BEAM_KEY]);
 
 const gearFor = (code: string): GearId | null => GEAR_IDS.find((id) => `Digit${gearKey(id)}` === code) ?? null;
+
+/** What steers a race from the keyboard. */
+const STEERS = ['ArrowLeft', 'ArrowRight'];
 
 const HELD = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyX',
@@ -42,8 +46,11 @@ export class Input {
   enabled = false;
   /** True while the pilot is using a touch screen, until they pick up a mouse or keyboard again. */
   touch = false;
-  /** True during a race, where Space is the air brake. */
+  /** True during a race, where some keys mean something else. */
   racing = false;
+  /** True once the pilot steers a race with the keys. Knocking the mouse then does nothing, until it is moved on purpose. */
+  private byKeys = false;
+  private stirred = STILL;
   readonly tilt = new Tilt();
   /** Called when the pilot taps something in the view. */
   onTap: (x: number, y: number) => void = () => {};
@@ -66,6 +73,8 @@ export class Input {
   private shift = { x: 0, y: 0 };
 
   private readonly held = new Set<string>();
+  /** What each key that is down stands for. Two keys can stand for the same thing. */
+  private readonly down = new Map<string, string>();
   /** Keys pressed since the last read, so even the quickest tap counts once. */
   private readonly tapped = new Set<string>();
   /** Mouse buttons held since a press that began on the view: 1 is left, 2 is right, 3 is both. */
@@ -80,6 +89,8 @@ export class Input {
   private dock = false;
   private challenge = false;
   private decline = false;
+  /** Racing equipment slots pressed, from 0, handed over one at a time. */
+  private slots: number[] = [];
   /** Equipment keys pressed, handed over one at a time. */
   private gear: GearId[] = [];
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
@@ -87,16 +98,25 @@ export class Input {
 
   constructor(private readonly surface: HTMLElement, private readonly onCommand: (command: Command) => void) {
     window.addEventListener('keydown', (e) => {
-      if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Ctrl belongs to the browser, unless the pilot uses that one for something here.
+      const ownCtrl = e.code.startsWith('Control') || this.ctrlDown;
+      if (!this.enabled || (e.ctrlKey && !ownCtrl) || e.metaKey || e.altKey) return;
       // On a button that has the focus, Enter still means that button.
       if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
-      if (!this.keyDown(e.code, e.repeat)) return;
+      const code = heard(keysNow(), e.code, this.racing);
+      if (!code || !this.keyDown(code, e.repeat)) return;
+      this.down.set(e.code, code);
       this.useTouch(false);
       e.preventDefault();
     });
-    window.addEventListener('keyup', (e) => this.keyUp(e.code));
+    window.addEventListener('keyup', (e) => {
+      const code = this.down.get(e.code);
+      this.down.delete(e.code);
+      if (code && ![...this.down.values()].includes(code)) this.keyUp(code);
+    });
     window.addEventListener('blur', () => {
       this.held.clear();
+      this.down.clear();
       this.buttons = 0;
       this.steer = { x: 0, y: 0 };
     });
@@ -112,6 +132,11 @@ export class Input {
       const overView = this.holding || e.target === surface;
       // Pressing or releasing a second button while one is held reports as a move.
       if (this.buttons !== 0) this.press(e.buttons);
+      if (this.racing && this.byKeys && !this.wakes(e)) {
+        if (!this.holding) this.seen = overView ? { x: e.clientX, y: e.clientY } : null;
+        this.centre();
+        return;
+      }
       if (this.looking && this.mouseFlight) {
         if (!this.holding) this.seen = overView ? { x: e.clientX, y: e.clientY } : null;
         if (overView) this.look = lookFrom(this.look, e.movementX, e.movementY, window.innerHeight, this.mouse);
@@ -169,10 +194,19 @@ export class Input {
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** True while the pilot holds a Ctrl key that does something here. */
+  get ctrlDown(): boolean {
+    return this.down.has('ControlLeft') || this.down.has('ControlRight');
+  }
+
   /** Presses a key, or a button on the glass that stands for one. False if it means nothing here. */
   keyDown(code: string, repeat = false): boolean {
     if (!this.enabled) return false;
-    if (this.racing && code === 'Space') return this.keyDown('KeyX', repeat);
+    if (this.racing && STEERS.includes(code)) this.steerByKeys();
+    if (this.racing && /^Digit[1-4]$/.test(code)) {
+      if (!repeat) this.slots.push(Number(code.at(-1)) - 1);
+      return true;
+    }
     const flying = HELD.has(code) && !HANDS_OFF.has(code);
     if (!repeat && (flying || code === 'KeyZ' || code === 'KeyC')) this.manual = true;
     // The slider would otherwise still be braking.
@@ -211,11 +245,26 @@ export class Input {
   }
 
   keyUp(code: string): void {
-    this.held.delete(this.racing && code === 'Space' ? 'KeyX' : code);
+    this.held.delete(code);
   }
 
   isDown(code: string): boolean {
     return this.held.has(code);
+  }
+
+  /** Lets go of the mouse steering, so that only the keys count. */
+  private steerByKeys(): void {
+    this.stirred = STILL;
+    if (this.byKeys) return;
+    this.byKeys = true;
+    this.centre();
+  }
+
+  /** Whether this movement of the mouse was meant to steer. Never while a key is steering. */
+  private wakes(e: PointerEvent): boolean {
+    this.stirred = STEERS.some((key) => this.held.has(key)) ? STILL : stir(this.stirred, e.movementX, e.movementY, e.timeStamp);
+    this.byKeys = !wasMeant(this.stirred);
+    return !this.byKeys;
   }
 
   /** Moves the speed slider: 0 to 1 is forward, and anything less is reverse. */
@@ -333,8 +382,15 @@ export class Input {
 
   /** Drops anything pressed but not yet acted on. Keys still held stay held. */
   forget(): void {
+    this.byKeys = false;
     this.take();
     this.gear = [];
+    this.slots = [];
+  }
+
+  /** The next racing equipment slot that was pressed, from 0. */
+  takeSlot(): number | null {
+    return this.slots.shift() ?? null;
   }
 
   /** Reads the controls. One-shot presses are handed over once, then forgotten. */

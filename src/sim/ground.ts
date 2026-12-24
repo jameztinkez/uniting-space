@@ -3,6 +3,7 @@ import { add, clamp, dot, normalize, scale, sub, vec } from './math';
 import { createRng } from './rng';
 import type { Theme } from './themes';
 import { type Scenery, createScenery } from './scenery';
+import { type Sight, type SightDef, buildSights } from './sights';
 
 export const GROUND_KINDS = ['terran', 'desert', 'ice', 'lava', 'cloud'] as const;
 export type GroundKind = (typeof GROUND_KINDS)[number];
@@ -25,6 +26,9 @@ export interface GroundDef {
   sun: [number, number, number];
   /** Places levelled so that something can stand there. */
   pads: { x: number; z: number; radius: number }[];
+  /** The great big things that are worth a visit, and the way round them all, marked with lamps. */
+  sights: SightDef[];
+  trail: [number, number][];
 }
 
 /** The surface under a ship, in metres. Zero is sea level. */
@@ -38,12 +42,17 @@ export interface Ground {
   slope(x: number, z: number): Vec3;
   /** The trees and rocks on one plot of it. */
   scenery: Scenery;
+  sights: Sight[];
 }
 
 /** Ships under power ride this far off the ground, however hard they are flown at it. */
 export const CUSHION = 16;
 /** Above this, a ship is back in space. */
 export const CEILING = 9000;
+/** This far from the middle, the weather closes in and turns ships back. */
+export const EDGE = 18_000;
+/** How deep into the weather a ship can get. */
+const DEPTH = 1600;
 /** Metres per second per second. It only matters with the engine cut. */
 export const GRAVITY = 42;
 /** Falling on to the ground faster than this destroys a ship. */
@@ -56,7 +65,9 @@ type Noise2 = (x: number, z: number) => number;
 /** Smooth noise over a plane, from -1 to 1. */
 const createNoise2 = (seed: number): Noise2 => {
   const rng = createRng(seed);
-  const values = Float32Array.from({ length: 65_536 }, () => rng() * 2 - 1);
+  // A plain loop, as this is done for every planet whenever the game loads.
+  const values = new Float32Array(65_536);
+  for (let i = 0; i < values.length; i++) values[i] = rng() * 2 - 1;
   return (x, z) => {
     const [ix, iz] = [Math.floor(x), Math.floor(z)];
     const [fx, fz] = [x - ix, z - iz];
@@ -77,7 +88,8 @@ const smooth = (lo: number, hi: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-export const createGround = (def: GroundDef): Ground => {
+/** The land as it was before anybody levelled any of it. */
+export const createLie = (def: Pick<GroundDef, 'seed' | 'kind' | 'wet' | 'rugged'>): Noise2 => {
   const noise = createNoise2(def.seed);
   // Turning each layer keeps the grid of the noise from showing.
   const layers = (x: number, z: number, count: number, ridged = false): number => {
@@ -129,7 +141,10 @@ export const createGround = (def: GroundDef): Ground => {
     },
   };
 
-  const natural = lie[def.kind];
+  return lie[def.kind];
+};
+
+export const createGround = (def: GroundDef, natural = createLie(def)): Ground => {
   const pads = def.pads.map((p) => ({ ...p, level: Math.max(35, natural(p.x, p.z)) }));
   const height = (x: number, z: number): number => {
     let h = natural(x, z);
@@ -140,8 +155,11 @@ export const createGround = (def: GroundDef): Ground => {
     return h;
   };
   const surface = (x: number, z: number): number => Math.max(0, height(x, z));
+  let sights: Sight[] | null = null;
   return {
     def, height, surface, scenery: createScenery(def, height),
+    // Only built when somebody goes there. Every planet is laid out when the game starts.
+    get sights() { return sights ??= buildSights(def, height); },
     slope: (x, z) => normalize(vec(surface(x - 12, z) - surface(x + 12, z), 24, surface(x, z - 12) - surface(x, z + 12))),
   };
 };
@@ -163,6 +181,19 @@ export const skim = (ground: Ground, mover: Mover, clearance = CUSHION): number 
   return inward;
 };
 
+/** How far into the weather at the edge something is, from 0 to 1. */
+export const stormAt = ({ x, z }: Vec3): number => clamp((Math.hypot(x, z) - EDGE) / DEPTH, 0, 1);
+
+/** The weather blows whatever flies into it back the way it came, harder the further in it is. */
+export const turnBack = (mover: Mover): void => {
+  const storm = stormAt(mover.position);
+  if (storm <= 0) return;
+  const { x, z } = normalize(vec(mover.position.x, 0, mover.position.z));
+  const out = mover.velocity.x * x + mover.velocity.z * z;
+  const most = 700 * (1 - storm) ** 2 - 260 * storm;
+  if (out > most) mover.velocity = add(mover.velocity, vec(x * (most - out), 0, z * (most - out)));
+};
+
 /** Height above whatever is straight below. */
 export const altitude = (ground: Ground, p: Vec3): number => p.y - ground.surface(p.x, p.z);
 
@@ -172,7 +203,10 @@ export const flyover = (ground: Ground, from: Vec3, to: Vec3): Vec3 => {
   const range = Math.hypot(way.x, way.z);
   if (range < 1800) return to;
   let top = 0;
-  for (let ahead = 0; ahead <= 2400; ahead += 300) top = Math.max(top, ground.surface(from.x + (way.x / range) * ahead, from.z + (way.z / range) * ahead));
+  for (let ahead = 0; ahead <= 2400; ahead += 300) {
+    const [x, z] = [from.x + (way.x / range) * ahead, from.z + (way.z / range) * ahead];
+    top = Math.max(top, ground.surface(x, z), ...ground.sights.map((s) => (Math.hypot(s.x - x, s.z - z) < s.radius + 150 && Math.hypot(s.x - to.x, s.z - to.z) > 50 ? s.floor + s.tall : 0)));
+  }
   // Aims at a point not far ahead, so it climbs in time.
   const near = Math.min(range, 1600);
   return vec(from.x + (way.x / range) * near, Math.max(top + 260, to.y), from.z + (way.z / range) * near);

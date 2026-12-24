@@ -9,21 +9,18 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, add, approach, approachVec, clamp, fromRotationVector, lerp, lookRotation, mul, normalize, rotate, scale, slerp, standRotation, sub, vec } from '../../sim/math';
+import { type Quat, type Vec3, add, approach, approachVec, clamp, fromRotationVector, length, lerp, lookRotation, mul, normalize, rotate, scale, slerp, standRotation, sub, vec } from '../../sim/math';
 import { COUNTDOWN, type Entrant, LOOK_ROUND, type Race, type RaceEvent } from '../../sim/race/race';
 import { MISS, RACER, isFalling, speedOf } from '../../sim/race/racer';
+import type { Skin } from '../../sim/race/skins';
 import { isSharpScreen } from '../engine';
+import { EQUIPMENT_COLOURS } from './equipment-colours';
+import { EquipmentView } from './equipment-view';
 import { Kit } from './kit';
 import { RacerModel } from './racer-model';
-import { buildAirship, buildScenery } from './scenery';
-import { type Mood, RacePaints } from './shaders';
-
-const DUSK: Mood = {
-  zenith: '#1a1540', middle: '#8a3f74', horizon: '#ffa673', sun: '#ffbe7a',
-  rock: ['#6b2a34', '#a5452f', '#d06a42', '#eba36c'], left: '#ff2f86', right: '#22d8ff', haze: 1250,
-};
-/** Low over the canyon, so that the cliffs throw long light. */
-const SUN = new Vector3(-0.78, 0.2, 0.42).normalize();
+import { PLACES } from './places';
+import type { Scenery } from './scenery';
+import { RacePaints } from './shaders';
 
 const FOV = 0.98;
 /** Lengths of trail, and how often a new one is added, in seconds. */
@@ -48,6 +45,9 @@ interface Drawn {
   trail: Vec3[];
   position: Vec3;
   sideways: Vec3;
+  /** How long the spin it is in was to begin with, in seconds. */
+  spinFrom: number;
+  shield: Mesh | null;
 }
 
 interface Spark {
@@ -56,6 +56,8 @@ interface Spark {
   left: number;
 }
 
+/** The same turn, but never more than half way round, which is as much as one rotation can hold. */
+const turnOf = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 const toVector = (v: Vec3): Vector3 => new Vector3(v.x, v.y, v.z);
 const beforeOf = ({ racer }: Entrant): Before => ({ travelled: racer.travelled, x: racer.x, height: racer.height, nose: racer.nose });
 
@@ -73,7 +75,10 @@ export class RaceView {
   private readonly sparkMesh: Mesh;
   private readonly sparkPlaces = new Float32Array(SPARKS * 4 * 3);
   private readonly sparks: Spark[] = [];
-  private readonly airship: Mesh;
+  private readonly scenery: Scenery;
+  private readonly equipment: EquipmentView | null;
+  /** Light between somebody and whoever is pulling them in. */
+  private readonly beams: { mesh: Mesh; places: Float32Array } | null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private time = 0;
   private trailIn = 0;
@@ -85,10 +90,13 @@ export class RaceView {
   private fov = FOV;
   /** Metres to the side of the player's own line that the camera has fallen behind. */
   private lag = 0;
+  /** How far the view is tipped up or down to see round a loop. */
+  private tip = 0;
   private swing = 0;
   private sinceEnd = 0;
 
-  constructor(private readonly engine: Engine, private readonly race: Race) {
+  constructor(private readonly engine: Engine, private readonly race: Race, skin: Skin) {
+    const place = PLACES[race.def.place];
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     this.scene.autoClear = true;
@@ -98,15 +106,15 @@ export class RaceView {
     this.camera.minZ = 0.6;
     this.camera.maxZ = 9000;
     this.camera.fov = FOV;
-    this.paints = new RacePaints(this.scene, DUSK, SUN);
+    this.paints = new RacePaints(this.scene, place.mood, place.sun);
 
     const sky = CreateSphere('race-sky', { diameter: 2, segments: 12 }, this.scene);
     sky.material = this.paints.sky();
     sky.alwaysSelectAsActiveMesh = true;
-    const { lights, meshes } = buildScenery(this.scene, race.track, race.obstacles.land, this.paints, 1066);
+    this.scenery = place.build(this.scene, race, this.paints);
+    const { lights, meshes } = this.scenery;
     // They are all round the pilot, all the time.
     for (const mesh of meshes) mesh.alwaysSelectAsActiveMesh = true;
-    this.airship = buildAirship(this.scene, this.paints, DUSK);
     this.lamps = lights.map((at) => {
       const kit = new Kit();
       kit.loft({ position: vec(), right: vec(1, 0, 0), up: vec(0, 1, 0), forward: vec(0, 0, 1) }, 0, [[-0.6, 1, 1, 0], [-0.2, 1.8, 1.6, 0], [0.4, 1.8, 1.6, 0]], '#ffffff', 1);
@@ -127,11 +135,13 @@ export class RaceView {
       under.rotationQuaternion = Quaternion.Identity();
       under.material = shadow;
       return {
-        entrant, model: new RacerModel(this.scene, this.paints, shine, entrant.colour, entrant.trim), shadow: under, before: beforeOf(entrant),
-        lean: 0, thrust: 0, trail: [], position: vec(), sideways: vec(1, 0, 0),
+        entrant, model: new RacerModel(this.scene, this.paints, shine, this.paints.skin(entrant.isPlayer ? skin : { pattern: 'plain', colours: [entrant.colour, entrant.colour, entrant.colour] }), entrant.colour, entrant.trim), shadow: under, before: beforeOf(entrant),
+        lean: 0, thrust: 0, trail: [], position: vec(), sideways: vec(1, 0, 0), spinFrom: 1, shield: null,
       };
     });
     [this.trails, this.trailPlaces] = this.buildTrails();
+    this.equipment = race.def.crates ? new EquipmentView(this.scene, this.paints, race) : null;
+    this.beams = race.chase ? this.buildBeams(race.chase.quarry === race.player ? '#ff4d3a' : '#5affd8') : null;
     this.dust = this.buildDust();
     this.sparkMesh = this.buildSparks();
 
@@ -181,6 +191,31 @@ export class RaceView {
       this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 8 + event.good * 10, true);
       if (event.entrant.isPlayer) this.kick = event.good;
     }
+    if (event.type === 'hit' || event.type === 'blocked') {
+      const d = this.drawn.find((o) => o.entrant === event.entrant)!;
+      if (event.type === 'hit') d.spinFrom = event.entrant.racer.spun;
+      this.throwSparks(d, 14, true);
+      if (event.entrant.isPlayer) this.shake = Math.max(this.shake, event.type === 'hit' && event.with !== 'emp' ? 0.9 : 0.4);
+    }
+    if (event.type === 'blast') {
+      const spot = this.race.track.at(event.at);
+      const at = add(add(spot.position, scale(spot.right, event.x)), scale(spot.up, event.height));
+      this.equipment?.burst(at, event.big ? '#d8ff9a' : '#ffb35c', event.big ? 105 : 9, event.big ? 1.1 : 0.45);
+      if (event.big) this.equipment?.burst(at, '#ffffff', 46, 0.6);
+      const near = 1 - clamp(length(sub(at, this.eye)) / 420, 0, 1);
+      if (event.big) this.shake = Math.max(this.shake, near);
+    }
+    if (event.type === 'out') {
+      const d = this.drawn.find((o) => o.entrant === event.entrant)!;
+      this.throwSparks(d, 30, true);
+      this.equipment?.burst(d.position, '#ffb35c', 16, 0.7);
+      d.model.root.setEnabled(false);
+      d.shadow.isVisible = false;
+      d.shield?.setEnabled(false);
+      d.trail = [];
+    }
+    if (event.type === 'gripped' && event.entrant !== this.race.player) this.shake = Math.max(this.shake, 0.35);
+    if (event.type === 'used' && event.kind === 'emp') this.equipment?.burst(this.drawn.find((o) => o.entrant === event.entrant)!.position, EQUIPMENT_COLOURS.emp, 150, 0.7);
     if (event.type === 'lost') {
       if (event.into !== 'gap') this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 26, true);
       if (event.entrant.isPlayer) this.shake = event.into === 'gap' ? 0.3 : 1;
@@ -201,15 +236,13 @@ export class RaceView {
   render(blend: number, seconds: number): void {
     this.time += seconds;
     const { race } = this;
-    for (const d of this.drawn) this.place(d, blend, seconds);
+    for (const d of this.drawn) if (!d.entrant.out) this.place(d, blend, seconds);
     this.follow(this.drawn.find((d) => d.entrant === race.player)!, blend, seconds);
+    this.equipment?.update(seconds, 1 / 60, blend);
     this.updateTrails(seconds);
+    this.updateBeams();
     this.updateSparks(seconds);
-    const { track } = race;
-    const over = track.at(track.length * 0.07);
-    const drift = this.calm ? 0 : this.time;
-    this.airship.position.set(over.position.x + Math.sin(drift * 0.05) * 160, over.position.y + 175 + Math.sin(drift * 0.4) * 3, over.position.z + 190);
-    this.airship.rotation.y = Math.PI / 2 + Math.cos(drift * 0.05) * 0.35;
+    this.scenery.tick(this.calm ? 0 : this.time);
     this.paints.update(this.camera.position, this.time);
     this.scene.render();
   }
@@ -225,6 +258,8 @@ export class RaceView {
     const mix = (key: keyof Before): number => d.before[key] + (racer[key] - d.before[key]) * blend;
     const spot = this.race.track.at(mix('travelled'));
     const bob = this.calm ? 0 : Math.sin(this.time * 2.1 + d.entrant.skill * 90) * 0.12;
+    // Whole turns, that slow down as it gets hold of itself.
+    const spin = racer.spun > 0 ? (clamp(racer.spun / d.spinFrom, 0, 1) ** 2) * Math.PI * 2 * (d.spinFrom > 0.9 ? 2 : 1) : 0;
     const [x, height, nose] = [mix('x'), mix('height') + bob, mix('nose')];
     d.position = add(add(spot.position, scale(spot.right, x)), scale(spot.up, height));
     d.lean = approach(d.lean, -racer.turn * (racer.braking ? 0.78 : 0.52) - racer.nose * 0.3, 0.12, seconds);
@@ -233,7 +268,8 @@ export class RaceView {
     const stand = standRotation(spot.forward, spot.up);
     // Out of control, and over it goes.
     const tumble = isFalling(racer) ? (MISS.costs - racer.lost) * (racer.x > 0 ? -1 : 1) * 2.6 : 0;
-    const q = mul(mul(stand, fromRotationVector(vec(0, nose, 0))), mul(fromRotationVector(vec(pitch + Math.abs(tumble) * 0.4, 0, 0)), fromRotationVector(vec(0, 0, d.lean + tumble))));
+    const q = mul(mul(stand, fromRotationVector(vec(0, turnOf(nose + spin), 0))), mul(fromRotationVector(vec(pitch + Math.abs(tumble) * 0.4, 0, 0)), fromRotationVector(vec(0, 0, d.lean + tumble))));
+    this.dress(d, stand);
     d.model.root.position = toVector(d.position);
     d.model.root.rotationQuaternion!.copyFromFloats(q.x, q.y, q.z, q.w);
     const speed = speedOf(racer) / RACER.top;
@@ -244,6 +280,25 @@ export class RaceView {
     d.shadow.rotationQuaternion!.copyFromFloats(s.x, s.y, s.z, s.w);
     // It shows where the racer would come down, so there is none when that is not on the track.
     d.shadow.scaling.setAll(Math.abs(x) > spot.half ? 0 : clamp(1.1 - height * 0.012, 0.7, 1.1));
+  }
+
+  /** Shows a shield round somebody, or hides them in a cloak. */
+  private dress(d: Drawn, stand: Quat): void {
+    const { equipment } = this;
+    if (!equipment) return;
+    const { shield, cloak, isPlayer } = d.entrant;
+    // It flickers when it is about to give out.
+    const there = (left: number): boolean => left > 1.2 || (left > 0 && Math.sin(this.time * 34) > 0);
+    d.model.hide(there(cloak) ? equipment.bubble(EQUIPMENT_COLOURS.cloak, isPlayer ? 0.8 : 0.14) : null);
+    d.shadow.isVisible = cloak <= 0 || isPlayer;
+    if (there(shield)) {
+      d.shield ??= equipment.ballOf(EQUIPMENT_COLOURS.shield, 0.75);
+      d.shield.rotationQuaternion ??= Quaternion.Identity();
+      d.shield.rotationQuaternion.copyFromFloats(stand.x, stand.y, stand.z, stand.w);
+      d.shield.position = toVector(d.position);
+      d.shield.scaling.set(5, 3, 7.4);
+    }
+    d.shield?.setEnabled(there(shield));
   }
 
   /** Follows close behind the player, a little late, so that turning and speed can be seen as well as felt. */
@@ -265,7 +320,9 @@ export class RaceView {
     const back = 12.6 - rush * 1.4 + (this.calm ? 0 : this.kick * 3.4);
     const behind = add(me.position, turnedBy(vec(-this.lag, 4.3, -back)));
     let eye = behind;
-    let look = mul(this.look, fromRotationVector(vec(0.1, 0, 0)));
+    // In a loop, the way ahead is up.
+    this.tip = approach(this.tip, race.track.def.holds ? clamp(race.track.at(travelled + 40).dip * -34, -0.42, 0.2) : 0, 0.25, seconds);
+    let look = mul(this.look, fromRotationVector(vec(0.1 + this.tip, 0, 0)));
     let fov = FOV + (this.calm ? 0.06 : 0.3) * rush + (racer.boosting && !this.calm ? 0.1 : 0);
 
     const waiting = -race.clock - COUNTDOWN;
@@ -347,6 +404,10 @@ export class RaceView {
       this.trailPlaces[v++] = p.z;
     };
     for (const d of this.drawn) {
+      if (d.entrant.out) {
+        for (let i = 0; i < (TRAIL.pieces - 1) * 8; i++) put(d.position);
+        continue;
+      }
       const q = d.model.root.rotationQuaternion!;
       const tails = [-1, 1].map((side) => add(d.position, rotate(q, vec(side * 2.55, 1.35, -4.6))));
       if (add_ || d.trail.length === 0) {
@@ -364,6 +425,39 @@ export class RaceView {
       }
     }
     this.trails.updateVerticesData(VertexBuffer.PositionKind, this.trailPlaces);
+  }
+
+  private buildBeams(hex: string): { mesh: Mesh; places: Float32Array } {
+    const kit = new Kit();
+    for (let i = 0; i < this.drawn.length * 2; i++) kit.face([vec(), vec(), vec(), vec()], hex, 1, [-1, 0, 1, 0, 1, 1.5, -1, 1.5]);
+    const mesh = kit.build('race-beams', this.scene);
+    const places = new Float32Array(mesh.getTotalVertices() * 3);
+    mesh.setVerticesData(VertexBuffer.PositionKind, places, true);
+    mesh.hasVertexAlpha = true;
+    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.material = this.paints.glow('pour', 0.85);
+    return { mesh, places };
+  }
+
+  private updateBeams(): void {
+    const { beams, race } = this;
+    if (!beams) return;
+    beams.places.fill(0);
+    const { holding, quarry } = race.chase!;
+    const to = this.drawn.find((d) => d.entrant === quarry)!.position;
+    let v = 0;
+    for (const { entrant, position, model, sideways } of this.drawn) {
+      if (!holding.includes(entrant)) continue;
+      const q = model.root.rotationQuaternion!;
+      const nose = add(position, rotate(q, vec(0, 0.2, 4.4)));
+      // Narrow where it leaves, and wide where it holds on.
+      for (const wide of [sideways, rotate(q, vec(0, 1, 0))]) for (const p of [sub(nose, scale(wide, 0.4)), add(nose, scale(wide, 0.4)), add(to, scale(wide, 3.2)), sub(to, scale(wide, 3.2))]) {
+        beams.places[v++] = p.x;
+        beams.places[v++] = p.y;
+        beams.places[v++] = p.z;
+      }
+    }
+    beams.mesh.updateVerticesData(VertexBuffer.PositionKind, beams.places);
   }
 
   private buildDust(): ShaderMaterial {
