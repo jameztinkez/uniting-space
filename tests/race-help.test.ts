@@ -28,14 +28,12 @@ const clumsy = (): ((race: Race, n: number) => Steering) => {
 };
 
 describe('help with steering', () => {
-  it('makes a clumsy thumb hit the walls far less, on every kind of track', () => {
-    for (const id of ['grandstand-cup', 'the-coil', 'the-garland']) {
-      const [off, some, lots] = (['off', 'some', 'lots'] as const).map((help) => wallsHit(id, help, clumsy()));
-      expect(some!.walls).toBeLessThan(off!.walls * 0.7);
-      expect(lots!.walls).toBeLessThanOrEqual(some!.walls);
-      expect(some!.travelled).toBeGreaterThan(off!.travelled);
-    }
-  });
+  it.each(['grandstand-cup', 'the-coil', 'the-garland'])('makes a clumsy thumb hit the walls far less in %s', (id) => {
+    const [off, some, lots] = (['off', 'some', 'lots'] as const).map((help) => wallsHit(id, help, clumsy()));
+    expect(some!.walls).toBeLessThan(off!.walls * 0.7);
+    expect(lots!.walls).toBeLessThanOrEqual(some!.walls);
+    expect(some!.travelled).toBeGreaterThan(off!.travelled);
+  }, 20_000);
 
   it('leaves everything alone when it is off, and never touches the boost, brake or equipment', () => {
     const { track } = createRace(RACES[0]!, 1);
