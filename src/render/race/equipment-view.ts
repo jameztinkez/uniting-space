@@ -4,7 +4,7 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { type Quat, type Vec3, add, clamp, fromRotationVector, mul, scale, standRotation, vec } from '../../sim/math';
+import { type Quat, type Vec3, add, clamp, cross, fromRotationVector, mul, normalize, scale, standRotation, vec } from '../../sim/math';
 import { EFFECTS, type Equipment, EQUIPMENT, type Shot } from '../../sim/race/equipment';
 import type { Race } from '../../sim/race/race';
 import { EQUIPMENT_COLOURS } from './equipment-colours';
@@ -13,6 +13,12 @@ import type { RacePaints } from './shaders';
 
 const DARK = '#1c1d27';
 const PALE = '#f4f1e8';
+const BLACK = '#0e0e13';
+/** The arrows over whatever is worth flying through. Nothing dangerous is ever this colour. */
+const GOOD = '#4dffa6';
+const DANGER = '#ff2b2b';
+/** Where the spikes of a mine point: the corners of a shape with twenty sides. */
+const SPIKES = [-1, 1].flatMap((a) => [-1.618, 1.618].flatMap((b) => [vec(0, a, b), vec(a, b, 0), vec(b, 0, a)])).map(normalize);
 
 /** A rocket: nose towards +Z, `l` long and `r` round. */
 const rocket = (kit: Kit, x: number, l: number, r: number, hex: string): void => {
@@ -33,12 +39,13 @@ const shapes: Record<Equipment, (kit: Kit, hex: string) => void> = {
     }
   },
   mine: (kit, hex) => {
-    kit.loft(ORIGIN, 0, [[-0.85, 0.3, 0.3, 0], [-0.5, 0.75, 0.75, 0], [0.5, 0.75, 0.75, 0], [0.85, 0.3, 0.3, 0]], DARK, 0);
-    kit.loft(ORIGIN, 0, [[-0.12, 0.82, 0.82, 0], [0.12, 0.82, 0.82, 0]], hex, 1);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const [x, y] = [Math.cos(a), Math.sin(a)];
-      kit.face([vec(x * 0.7 - y * 0.16, y * 0.7 + x * 0.16, 0), vec(x * 0.7 + y * 0.16, y * 0.7 - x * 0.16, 0), vec(x * 1.35, y * 1.35, 0)], hex, 0.8);
+    // A black ball with spikes all over, like the ones in the sea.
+    kit.lathe(ORIGIN, [0, 0, 0], [[-0.85, 0.05], [-0.6, 0.6], [0, 0.85], [0.6, 0.6], [0.85, 0.05]], 8, BLACK);
+    for (const way of SPIKES) {
+      const side = normalize(cross(way, Math.abs(way.y) > 0.9 ? vec(1, 0, 0) : vec(0, 1, 0)));
+      const other = cross(way, side);
+      const foot = (i: number): Vec3 => add(scale(way, 0.7), add(scale(side, Math.cos(i * 2.094) * 0.24), scale(other, Math.sin(i * 2.094) * 0.24)));
+      for (let i = 0; i < 3; i++) kit.face([foot(i), foot(i + 1), scale(way, 1.5)], hex, 0.85);
     }
   },
   rockets: (kit, hex) => {
@@ -69,8 +76,28 @@ const shapes: Record<Equipment, (kit: Kit, hex: string) => void> = {
   },
 };
 
+/** Points down at something to collect, and can be read from both ends of the track. */
+const arrow = (kit: Kit): void => {
+  const layer = (grow: number, z: number, hex: string, glow: number): void => {
+    kit.face([vec(-1.45 - grow * 1.6, 1.45 + grow, z), vec(1.45 + grow * 1.6, 1.45 + grow, z), vec(0, -grow * 1.5, z)], hex, glow);
+    kit.face([vec(-0.6 - grow, 1.4, z), vec(0.6 + grow, 1.4, z), vec(0.6 + grow, 2.9 + grow, z), vec(-0.6 - grow, 2.9 + grow, z)], hex, glow);
+  };
+  for (const side of [-1, 1]) {
+    layer(0.22, side * 0.05, DARK, 0);
+    layer(0, side * 0.14, GOOD, 1);
+  }
+};
+
+/** Red and black stripes in a ring, flat on the road round something that goes off. 1 m across the middle. */
+const warning = (kit: Kit): void => {
+  const at = (i: number, r: number): Vec3 => vec(Math.sin((i / 24) * Math.PI * 2) * r, 0, Math.cos((i / 24) * Math.PI * 2) * r);
+  for (let i = 0; i < 24; i++) kit.face([at(i, 0.72), at(i + 1, 0.72), at(i + 1, 1), at(i, 1)], i % 4 < 2 ? DANGER : BLACK, i % 4 < 2 ? 1 : 0.4);
+};
+
 interface Loose {
   root: TransformNode;
+  /** The stripes on the road below it. */
+  ring: Mesh | null;
   bubble: Mesh | null;
 }
 
@@ -87,13 +114,14 @@ const turn = (node: TransformNode | Mesh, q: Quat): void => void node.rotationQu
 export class EquipmentView {
   private readonly models: Record<Equipment, Mesh>;
   private readonly frames: Record<Equipment, Mesh>;
-  private readonly crates: { root: TransformNode; symbol: TransformNode; kind: Equipment | null; stand: Quat }[];
+  private readonly crates: { root: TransformNode; symbol: TransformNode; arrow: Mesh; kind: Equipment | null; stand: Quat }[];
   private readonly loose = new Map<number, Loose>();
   private readonly blasts: Blast[] = [];
   private readonly paint: ShaderMaterial;
   private readonly bubbles = new Map<string, ShaderMaterial>();
   private readonly ball: Mesh;
   private readonly flame: Mesh;
+  private readonly ring: Mesh;
   private time = 0;
 
   constructor(private readonly scene: Scene, private readonly paints: RacePaints, private readonly race: Race) {
@@ -125,6 +153,17 @@ export class EquipmentView {
     this.flame.material = paints.glow('flame', 1.7);
     this.flame.setEnabled(false);
 
+    const single = (build: (kit: Kit) => void, name: string): Mesh => {
+      const kit = new Kit();
+      build(kit);
+      const mesh = kit.build(name, scene);
+      mesh.material = this.paint;
+      mesh.setEnabled(false);
+      return mesh;
+    };
+    const pointer = single(arrow, 'crate-arrow');
+    this.ring = single(warning, 'race-warning');
+
     this.crates = race.crates.map(({ at, x }) => {
       const spot = race.track.at(at);
       const root = new TransformNode('crate', scene);
@@ -135,7 +174,10 @@ export class EquipmentView {
       root.scaling.setAll(1.2);
       const symbol = new TransformNode('crate-symbol', scene);
       symbol.parent = root;
-      return { root, symbol, kind: null, stand };
+      const over = pointer.clone('crate-arrow', null);
+      over.position.set(p.x, p.y, p.z);
+      over.rotationQuaternion = root.rotationQuaternion.clone();
+      return { root, symbol, arrow: over, kind: null, stand };
     });
   }
 
@@ -183,6 +225,7 @@ export class EquipmentView {
       if (drawn.kind !== kind) {
         for (const child of drawn.root.getChildMeshes()) child.dispose();
         drawn.kind = kind;
+        drawn.arrow.setEnabled(kind !== null);
         if (kind) {
           this.copy(kind, drawn.symbol).scaling.setAll(0.95);
           this.copy(kind, drawn.root, this.frames);
@@ -190,6 +233,10 @@ export class EquipmentView {
       }
       drawn.symbol.rotation.y = time * 1.7 + i;
       drawn.symbol.position.y = Math.sin(time * 2 + i * 1.3) * 0.18;
+      // Each row bobs together.
+      const { x, y, z } = race.track.at(crate.at).up;
+      const lift = 4.3 + Math.abs(Math.sin(time * 3.2)) * 0.9;
+      drawn.arrow.position.set(drawn.root.position.x + x * lift, drawn.root.position.y + y * lift, drawn.root.position.z + z * lift);
     });
 
     const still = new Set(this.loose.keys());
@@ -220,12 +267,19 @@ export class EquipmentView {
     root.rotationQuaternion = Quaternion.Identity();
     const kind: Equipment = shot.kind === 'rocket' ? 'missile' : shot.kind;
     const body = this.copy(kind, root);
-    let bubble: Mesh | null = null;
+    let [bubble, ring]: (Mesh | null)[] = [null, null];
     if (shot.kind === 'mine' || shot.kind === 'nuke') {
-      body.scaling.setAll(shot.kind === 'nuke' ? 1.7 : 1.25);
+      body.scaling.setAll(shot.kind === 'nuke' ? 1.7 : 1.5);
+      ring = this.ring.clone('race-warning', root);
+      ring.setEnabled(true);
+    }
+    // No ball of light round a mine, or it looks like something to collect.
+    if (shot.kind === 'nuke') {
       body.rotation.x = -Math.PI / 2;
-      bubble = this.ballOf(EQUIPMENT_COLOURS[shot.kind], 0.75);
+      bubble = this.ballOf(EQUIPMENT_COLOURS.nuke, 0.75);
       bubble.parent = root;
+    } else if (shot.kind === 'mine') {
+      body.position.y = 0.2;
     } else {
       body.scaling.setAll(shot.kind === 'missile' ? 1.15 : 0.62);
       const flame = this.flame.clone('exhaust', root);
@@ -233,20 +287,24 @@ export class EquipmentView {
       flame.scaling.set(shot.kind === 'missile' ? 0.75 : 0.42, shot.kind === 'missile' ? 0.75 : 0.42, shot.kind === 'missile' ? 1.2 : 0.8);
       flame.setEnabled(true);
     }
-    const made = { root, bubble };
+    const made = { root, ring, bubble };
     this.loose.set(shot.id, made);
     return made;
   }
 
-  private place(shot: Shot, { root, bubble }: Loose, behind: number): void {
+  private place(shot: Shot, { root, ring, bubble }: Loose, behind: number): void {
     const spot = this.race.track.at(shot.at + shot.speed * behind);
     const p = add(add(spot.position, scale(spot.right, shot.x)), scale(spot.up, shot.height));
     root.position.set(p.x, p.y, p.z);
     const spin = shot.kind === 'mine' ? this.time * 1.5 : 0;
     turn(root, mul(standRotation(spot.forward, spot.up), fromRotationVector(vec(0, spin + (shot.way < 0 ? Math.PI : 0), shot.speed > 0 ? this.time * 5 : 0))));
+    if (ring) {
+      ring.position.y = 0.25 - shot.height;
+      ring.scaling.setAll((shot.kind === 'nuke' ? 6 : 3.9) * (1 + 0.12 * Math.sin(shot.age * 9)));
+    }
     if (!bubble) return;
-    // The closer a nuke is to going off, the faster it beats.
-    const beat = shot.kind === 'nuke' ? (EFFECTS.nuke.fuse - shot.left) ** 2 * 6 : shot.age * 7;
-    bubble.scaling.setAll((shot.kind === 'nuke' ? 5 : 2.6) * (0.8 + 0.35 * Math.max(0, Math.sin(beat))));
+    // The closer it is to going off, the faster it beats.
+    const beat = (EFFECTS.nuke.fuse - shot.left) ** 2 * 6;
+    bubble.scaling.setAll(5 * (0.8 + 0.35 * Math.max(0, Math.sin(beat))));
   }
 }

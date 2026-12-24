@@ -24,6 +24,14 @@ describe('the usual keys', () => {
     expect(heard(DEFAULT_KEYS, 'KeyI', true)).toBe('KeyI');
   });
 
+  it('let one hand boost beside the equipment, while the other steers and brakes', () => {
+    for (const key of ['Backquote', 'IntlBackslash', 'ShiftLeft', 'ShiftRight']) expect(heard(DEFAULT_KEYS, key, true), key).toBe('ShiftLeft');
+    for (const key of ['ArrowDown', 'Space', 'KeyX', 'KeyS']) expect(heard(DEFAULT_KEYS, key, true), key).toBe('KeyX');
+    // Nothing changes when flying.
+    expect(heard(DEFAULT_KEYS, 'ArrowDown', false)).toBe('ArrowDown');
+    expect(heard(DEFAULT_KEYS, 'Backquote', false)).toBeNull();
+  });
+
   it('put the racing equipment under both hands', () => {
     const slots = (keys: string[]): (string | null)[] => keys.map((k) => heard(DEFAULT_KEYS, k, true));
     expect(slots(['Digit1', 'Digit2', 'Digit3', 'Digit4'])).toEqual(['Digit1', 'Digit2', 'Digit3', 'Digit4']);

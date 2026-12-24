@@ -65,6 +65,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The Close button on the maps and the journal shows the key that opened them, since Esc also leaves full screen
+- [x] One-handed boost and equipment in a race: ` boosts, right beside 1 to 4, while the other hand steers with the arrow keys and brakes with the down arrow. The old keys still work
+- [x] Collectables and mines are easy to tell apart in a race: a green arrow bobs over whatever you can collect, and a dropped mine is a spiky black ball in a red striped ring on the road
 - [x] Races on the map: a chequered flag on the solar system, planet and galaxy maps wherever you have found a race, or somebody pointed one out, with how well you did and a button to fly back to it
 - [x] Nothing blocks the view on any race track: a mountain on The Tea Round, arches on The Chariot Race and beams on The Stolen Light used to stick through the road. In a race with both direction keys down, the one pressed last counts
 - [x] Four more race tracks, which makes nine, used by ten races and chases. The Chariot Race, at The High Ground on Casus in The Quarrel: an arena, an aqueduct and equipment to throw. The Tea Round, at The Tea Balloon on Cirrus in Fairweather: round a giant teacup, some of it upside down. The Golden Frog, at Cacao Landing on Ceiba in The Long Count: get away from the Looters through the jungle. The Stolen Light, at Low Tide on Saltmere in Lantern Reach: catch a Toll Keeper on a road over the sea. Each has a story and paint to win
