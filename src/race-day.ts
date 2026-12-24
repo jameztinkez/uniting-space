@@ -107,7 +107,7 @@ export class RaceDay {
       return sound.cue('cheer');
     }
     if (!event.entrant.isPlayer) return;
-    if (event.type === 'pad') sound.cue('slingshot');
+    if (event.type === 'pad' || event.type === 'launch') sound.cue('slingshot');
     else if (event.type === 'wall') sound.cue(event.hard > 18 ? 'hullHit' : 'shieldHit');
     else if (event.type === 'bump') sound.cue('shieldHit');
     else if (event.type === 'landed') sound.cue('mineDropped');
@@ -130,6 +130,6 @@ export class RaceDay {
     const speed = speedOf(racer) / RACER.top;
     const pushing = racer.boosting || racer.pushed > 0;
     const waiting = this.race.clock < 0;
-    this.sound.hum({ engine: waiting ? 0.35 : 0.5 + speed * 0.5, charge: waiting ? 0.12 : clamp(0.16 + speed * 0.46 + (pushing ? 0.12 : 0), 0, 0.9), coast: clamp(speed * 0.62, 0, 0.85), thruster: pushing ? 0.8 : racer.scrape * 0.5 });
+    this.sound.hum({ engine: waiting ? 0.35 : 0.5 + speed * 0.5, charge: waiting ? 0.12 : clamp(0.16 + speed * 0.46 + (pushing ? 0.12 : 0), 0, 0.9), coast: clamp(speed * 0.62, 0, 0.85), thruster: pushing ? 0.8 : Math.max(racer.scrape * 0.5, racer.braking ? Math.min(0.6, Math.abs(racer.slide)) : 0) });
   }
 }

@@ -75,7 +75,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
-- [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own
+- [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed
 - [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing
 - [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had

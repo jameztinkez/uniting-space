@@ -420,6 +420,8 @@ body.racing #hud > :not(.panel) { display: none !important; }
 #race .gauge > div { height: 10px; border-radius: 2px; background: rgb(9 11 20 / 0.55); overflow: hidden; }
 #race .gauge i { display: block; height: 100%; background: var(--amber); }
 #race.boosting .gauge i { background: #4dffc3; }
+/* Sliding fills it. */
+#race.sliding .gauge i { background: #ffe45c; box-shadow: 0 0 10px #ffe45c; }
 #race .steer { position: relative; height: 4px; margin: 14px 90px 0; border-radius: 2px; background: rgb(236 231 220 / 0.3); }
 #race .steer i { position: absolute; inset: -4px 0; }
 #race .steer i::after { content: ''; position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); }

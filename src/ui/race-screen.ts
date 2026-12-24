@@ -87,6 +87,7 @@ export class RaceScreen {
     const tank = `${Math.round(racer.tank * 100)}%`;
     el('race-tank').style.width = tank;
     this.root.classList.toggle('boosting', racer.boosting || racer.pushed > 0);
+    this.root.classList.toggle('sliding', racer.braking && Math.abs(racer.slide) > 0.2);
     this.root.classList.toggle('waiting', race.clock < 0);
     const boost = el('race-boost');
     boost.style.setProperty('--full', tank);
@@ -164,6 +165,6 @@ export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap
     ['Laps', String(def.laps)], ['Racers', String(def.rivals.length + 1)], ...def.prizes.map((p, i) => [ordinal(i + 1), credits(p)]),
     ...(best ? [['Your best place', ordinal(best.place)], ['Best time', lapTime(best.time)], ['Best lap', lapTime(best.lap)]] : []),
   ].map(([name, value]) => h('div', {}, h('dt', { textContent: name! }), h('dd', { textContent: value! })))),
-  h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
+  h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
 ];
 
