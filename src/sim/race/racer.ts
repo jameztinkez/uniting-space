@@ -8,7 +8,9 @@ export const RACER = {
   /** How hard it pulls away from standing still. */
   pull: 92,
   /** Turning, in radians a second, and how much sharper with the air brake on. */
-  turn: 1, brakeTurn: 1.15,
+  turn: 1, brakeTurn: 0.85,
+  /** Seconds for the air brake to bite, so that a tap only nudges the nose. */
+  brakeBite: 0.16,
   /** The share of a bend that the track itself steers round, so that long ones are not hard work. */
   help: 0.15,
   brakeDrag: 62,
@@ -64,6 +66,8 @@ export interface Racer {
   tank: number;
   boosting: boolean;
   braking: boolean;
+  /** How far the air brake has come on, 0 to 1. */
+  bite: number;
   /** How far the nose points away from the way it is going: radians, right above zero. */
   slide: number;
   /** Seconds left of the push from a pad. */
@@ -82,7 +86,7 @@ export type RacerEvent = { type: 'pad' } | { type: 'wall'; hard: number } | { ty
   | { type: 'jumped' } | { type: 'lost'; into: 'gap' | 'rock' | 'building' } | { type: 'returned' };
 
 export const createRacer = (travelled: number, x: number): Racer => ({
-  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, slide: 0, pushed: 0, scrape: 0, side: 0, flying: false, lost: 0, back: 0,
+  travelled, x, height: RACER.hover, climb: 0, nose: 0, along: 0, across: 0, turn: 0, tank: 0.6, boosting: false, braking: false, bite: 0, slide: 0, pushed: 0, scrape: 0, side: 0, flying: false, lost: 0, back: 0,
 });
 
 export const speedOf = ({ along, across }: Racer): number => Math.hypot(along, across);
@@ -128,6 +132,7 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   r.boosting = steering.boost && r.tank > (r.boosting ? 0 : 0.06);
   // The boost lets go of the brake, so nobody has to be quick with both.
   r.braking = steering.brake && !r.boosting;
+  r.bite = r.braking ? approach(r.bite, 1, RACER.brakeBite, dt) : 0;
   const sliding = clamp((Math.abs(r.slide) - 0.12) / 0.3, 0, 1);
   r.tank = clamp(r.tank + (r.boosting ? -TANK.use : TANK.refill + (r.braking && !flying ? sliding * TANK.slide : 0)) * dt, 0, 1);
   if (wasBoosting && steering.boost && r.tank === 0) events.push({ type: 'empty' });
@@ -141,7 +146,7 @@ export const stepRacer = (racer: Racer, spot: Spot, track: Track, steering: Stee
   const bite = 0.6 + 0.4 * clamp(speed / RACER.top, 0, 1);
   // The further round it already is, the harder it is to swing.
   const eased = r.turn * r.slide > 0 ? 1 - clamp((Math.abs(r.slide) - (flying ? RACER.airSwing : RACER.swing)) / 0.4, 0, 1) : 1;
-  r.nose += r.turn * (RACER.turn + (r.braking ? RACER.brakeTurn : 0)) * (flying ? RACER.airTurn : bite) * eased * dt - round * (flying ? 1 : 1 - RACER.help);
+  r.nose += r.turn * (RACER.turn + r.bite * RACER.brakeTurn) * (flying ? RACER.airTurn : bite) * eased * dt - round * (flying ? 1 : 1 - RACER.help);
   [r.along, r.across] = [r.along + round * r.across, r.across - round * r.along];
 
   // Split into how fast it goes the way it points, and how fast it slides sideways.
