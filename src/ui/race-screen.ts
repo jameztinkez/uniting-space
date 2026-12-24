@@ -1,6 +1,7 @@
 import type { RaceDef } from '../sim/race/events';
 import { type Race, type Result, type Winnings, lapOf, placeOf, standings } from '../sim/race/race';
-import { speedOf } from '../sim/race/racer';
+import { clamp } from '../sim/math';
+import { MISS, speedOf } from '../sim/race/racer';
 import type { Track } from '../sim/race/track';
 import { h, s, write } from './dom';
 import type { Input } from './input';
@@ -89,6 +90,9 @@ export class RaceScreen {
     this.root.classList.toggle('boosting', racer.boosting || racer.pushed > 0);
     this.root.classList.toggle('sliding', racer.braking && Math.abs(racer.slide) > 0.2);
     this.root.classList.toggle('waiting', race.clock < 0);
+    // Hides the moment when it is picked up and put back on the track.
+    const moved = racer.lost - (MISS.costs - MISS.falls);
+    el('race-blink').style.opacity = racer.lost > 0 ? clamp(moved > 0 ? 1 - moved / 0.22 : 1 + moved / 0.4, 0, 1).toFixed(2) : '0';
     const boost = el('race-boost');
     boost.style.setProperty('--full', tank);
     boost.classList.toggle('lit', racer.boosting);
@@ -110,12 +114,12 @@ export class RaceScreen {
   }
 
   /** Puts something in the middle of the screen for a moment. */
-  say(text: string, kind: 'light' | 'go' | 'news' = 'news'): void {
+  say(text: string, kind: 'light' | 'go' | 'news' | 'tip' = 'news'): void {
     const message = el('race-message');
     message.className = kind;
     write(message, text);
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const [grow, hold] = [still ? 'none' : `scale(${kind === 'news' ? 1.12 : 1.7})`, kind === 'light' ? 950 : kind === 'go' ? 1100 : 2400];
+    const [grow, hold] = [still ? 'none' : `scale(${kind === 'news' || kind === 'tip' ? 1.12 : 1.7})`, kind === 'light' ? 950 : kind === 'go' ? 1100 : 2400];
     message.getAnimations().forEach((a) => a.cancel());
     message.animate([{ opacity: 0, transform: grow }, { opacity: 1, transform: 'none', offset: 0.14 }, { opacity: 1, transform: 'none', offset: 0.75 }, { opacity: 0, transform: 'none' }], { duration: hold, fill: 'forwards', easing: 'ease-out' });
   }
@@ -165,6 +169,6 @@ export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap
     ['Laps', String(def.laps)], ['Racers', String(def.rivals.length + 1)], ...def.prizes.map((p, i) => [ordinal(i + 1), credits(p)]),
     ...(best ? [['Your best place', ordinal(best.place)], ['Best time', lapTime(best.time)], ['Best lap', lapTime(best.lap)]] : []),
   ].map(([name, value]) => h('div', {}, h('dt', { textContent: name! }), h('dd', { textContent: value! })))),
-  h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
+  h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. That works in the air as well. If you miss the track after the big jump, it costs you 2 seconds. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
 ];
 

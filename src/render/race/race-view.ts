@@ -11,7 +11,7 @@ import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPi
 import { Scene } from '@babylonjs/core/scene';
 import { type Quat, type Vec3, add, approach, approachVec, clamp, fromRotationVector, lerp, lookRotation, mul, normalize, rotate, scale, slerp, standRotation, sub, vec } from '../../sim/math';
 import { COUNTDOWN, type Entrant, LOOK_ROUND, type Race, type RaceEvent } from '../../sim/race/race';
-import { RACER, speedOf } from '../../sim/race/racer';
+import { MISS, RACER, isFalling, speedOf } from '../../sim/race/racer';
 import { isSharpScreen } from '../engine';
 import { Kit } from './kit';
 import { RacerModel } from './racer-model';
@@ -103,7 +103,7 @@ export class RaceView {
     const sky = CreateSphere('race-sky', { diameter: 2, segments: 12 }, this.scene);
     sky.material = this.paints.sky();
     sky.alwaysSelectAsActiveMesh = true;
-    const { lights, meshes } = buildScenery(this.scene, race.track, this.paints, 1066);
+    const { lights, meshes } = buildScenery(this.scene, race.track, race.obstacles.land, this.paints, 1066);
     // They are all round the pilot, all the time.
     for (const mesh of meshes) mesh.alwaysSelectAsActiveMesh = true;
     this.airship = buildAirship(this.scene, this.paints, DUSK);
@@ -181,6 +181,18 @@ export class RaceView {
       this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 8 + event.good * 10, true);
       if (event.entrant.isPlayer) this.kick = event.good;
     }
+    if (event.type === 'lost') {
+      if (event.into !== 'gap') this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 26, true);
+      if (event.entrant.isPlayer) this.shake = event.into === 'gap' ? 0.3 : 1;
+    }
+    if (event.type === 'returned') {
+      // It is somewhere else now, and did not fly there.
+      const d = this.drawn.find((o) => o.entrant === event.entrant)!;
+      d.before = beforeOf(d.entrant);
+      d.trail = [];
+      d.lean = 0;
+      if (event.entrant.isPlayer) [this.look, this.lag, this.swing] = [null, 0, 0];
+    }
     if (event.type === 'bump') this.shake = Math.max(this.shake, 0.35);
     if (event.type === 'finished' && event.entrant.isPlayer) this.sinceEnd = 0.001;
   }
@@ -219,7 +231,9 @@ export class RaceView {
     d.sideways = spot.right;
     const pitch = clamp(-racer.climb * 0.012, -0.24, 0.24) - (racer.boosting ? 0.035 : 0) + (racer.braking ? 0.05 : 0);
     const stand = standRotation(spot.forward, spot.up);
-    const q = mul(mul(stand, fromRotationVector(vec(0, nose, 0))), mul(fromRotationVector(vec(pitch, 0, 0)), fromRotationVector(vec(0, 0, d.lean))));
+    // Out of control, and over it goes.
+    const tumble = isFalling(racer) ? (MISS.costs - racer.lost) * (racer.x > 0 ? -1 : 1) * 2.6 : 0;
+    const q = mul(mul(stand, fromRotationVector(vec(0, nose, 0))), mul(fromRotationVector(vec(pitch + Math.abs(tumble) * 0.4, 0, 0)), fromRotationVector(vec(0, 0, d.lean + tumble))));
     d.model.root.position = toVector(d.position);
     d.model.root.rotationQuaternion!.copyFromFloats(q.x, q.y, q.z, q.w);
     const speed = speedOf(racer) / RACER.top;
@@ -228,7 +242,8 @@ export class RaceView {
     d.shadow.position = toVector(add(add(spot.position, scale(spot.right, x)), scale(spot.up, 0.16)));
     const s = mul(stand, fromRotationVector(vec(0, nose, 0)));
     d.shadow.rotationQuaternion!.copyFromFloats(s.x, s.y, s.z, s.w);
-    d.shadow.scaling.setAll(clamp(1.1 - height * 0.03, 0.4, 1.1));
+    // It shows where the racer would come down, so there is none when that is not on the track.
+    d.shadow.scaling.setAll(Math.abs(x) > spot.half ? 0 : clamp(1.1 - height * 0.012, 0.7, 1.1));
   }
 
   /** Follows close behind the player, a little late, so that turning and speed can be seen as well as felt. */
@@ -272,6 +287,12 @@ export class RaceView {
       eye = add(me.position, turnedBy(vec(Math.sin(angle) * 15, 4.3 + ease * 1.5, -Math.cos(angle) * 15)));
       look = slerp(look, lookRotation(sub(add(me.position, vec(0, 1, 0)), eye)), ease);
       fov = FOV + 0.3 * rush * (1 - ease);
+    }
+    if (isFalling(racer)) {
+      // Stays where it was, and watches it go.
+      eye = this.eye;
+      look = this.look = slerp(lookRotation(sub(me.position, eye)), this.look, Math.exp(-seconds / 0.12));
+      fov = FOV;
     }
     this.shake = Math.max(0, this.shake - seconds * 2.2);
     if (!this.calm) {

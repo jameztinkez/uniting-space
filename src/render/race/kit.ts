@@ -2,15 +2,8 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { type Vec3, add, cross, normalize, scale, sub, vec } from '../../sim/math';
-
-/** Somewhere to stand things, and which way they face. */
-export interface Stand {
-  position: Vec3;
-  right: Vec3;
-  up: Vec3;
-  forward: Vec3;
-}
+import { type Vec3, cross, normalize, sub, vec } from '../../sim/math';
+import type { Stand } from '../../sim/race/land';
 
 export const ORIGIN: Stand = { position: vec(), right: vec(1, 0, 0), up: vec(0, 1, 0), forward: vec(0, 0, 1) };
 
@@ -83,10 +76,3 @@ export class Kit {
     return mesh;
   }
 }
-
-/** Turns a stand round its own up, in radians. */
-export const turned = (stand: Stand, by: number): Stand => ({
-  ...stand,
-  right: add(scale(stand.right, Math.cos(by)), scale(stand.forward, -Math.sin(by))),
-  forward: add(scale(stand.forward, Math.cos(by)), scale(stand.right, Math.sin(by))),
-});

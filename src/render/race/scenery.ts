@@ -2,50 +2,18 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { type Vec3, add, clamp, normalize, scale, vec } from '../../sim/math';
+import { type Vec3, add, scale, vec } from '../../sim/math';
 import { createRng } from '../../sim/rng';
 import { PAD, type Spot, type Track } from '../../sim/race/track';
-import { Kit, type Stand, from, turned } from './kit';
+import { BOARDS_BESIDE, BOARDS_OVER, CELL, type Land, SEAT_BLOCK, type Stand, TUBE, WALL, framesOf, inTube, level, seatsOf, turned } from '../../sim/race/land';
+import { Kit, from } from './kit';
 import type { Mood, RacePaints } from './shaders';
-
-const WALL = 2.6;
-/** Metres of open ground beside the track before the cliffs begin. */
-const VERGE = 34;
-const CELL = 26;
-/** How much wider than the track a tube is on each side, and how high. */
-const TUBE = { wide: 4.5, high: 21 };
-/** How far the land goes past the track. By then the haze has hidden it. */
-const REACH = 1500;
-
-const smooth = (lo: number, hi: number, v: number): number => {
-  const t = clamp((v - lo) / (hi - lo), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-
-/** Smooth bumps over a plane, 0 to 1. */
-const bumps = (seed: number): ((x: number, z: number) => number) => {
-  const rng = createRng(seed);
-  const grid = Float32Array.from({ length: 4096 }, () => rng());
-  const at = (x: number, z: number): number => grid[((z & 63) << 6) + (x & 63)]!;
-  return (x, z) => {
-    const [ix, iz] = [Math.floor(x), Math.floor(z)];
-    const [u, v] = [smooth(0, 1, x - ix), smooth(0, 1, z - iz)];
-    const near = at(ix, iz) + (at(ix + 1, iz) - at(ix, iz)) * u;
-    return near + (at(ix, iz + 1) + (at(ix + 1, iz + 1) - at(ix, iz + 1)) * u - near) * v;
-  };
-};
-
-const level = (spot: Spot): Stand => {
-  const forward = normalize(vec(spot.forward.x, 0, spot.forward.z));
-  return { position: spot.position, forward, up: vec(0, 1, 0), right: vec(forward.z, 0, -forward.x) };
-};
 
 /** The road and its walls. */
 export const buildRoad = (scene: Scene, track: Track, paints: RacePaints): Mesh => {
   const { spots, gap } = track;
   const data = new VertexData();
   const [positions, normals, colours, uvs, indices]: number[][] = [[], [], [], [], []];
-  const inTube = (s: number): number => (track.tubes.some((t) => s > t.from && s < t.to) ? 1 : 0);
   const strip = (point: (s: Spot, edge: number) => Vec3, normal: (s: Spot) => Vec3, across: (s: Spot, edge: number) => number, kind: (s: Spot) => [number, number, number]): void => {
     const first = positions!.length / 3;
     for (let i = 0; i <= spots.length; i++) {
@@ -57,7 +25,7 @@ export const buildRoad = (scene: Scene, track: Track, paints: RacePaints): Mesh 
         positions!.push(p.x, p.y, p.z);
         normals!.push(n.x, n.y, n.z);
         uvs!.push(across(spot, edge), i * gap);
-        colours!.push(half, side, inTube(i * gap), wall);
+        colours!.push(half, side, inTube(track, i * gap) ? 1 : 0, wall);
       }
       if (i > 0) {
         const a = first + (i - 1) * 2;
@@ -86,57 +54,8 @@ export const buildRoad = (scene: Scene, track: Track, paints: RacePaints): Mesh 
   return mesh;
 };
 
-export interface Land {
-  mesh: Mesh;
-  height(x: number, z: number): number;
-}
-
 /** Red cliffs, cut by the canyon that the track runs through. */
-export const buildLand = (scene: Scene, track: Track, paints: RacePaints, seed: number): Land => {
-  const noise = bumps(seed);
-  const sparse = track.spots.filter((_, i) => i % 4 === 0).map((s, i) => ({ s, at: (i * 4 * track.gap) / track.length }));
-  const nearest = (x: number, z: number): { away: number; right: number; spot: Spot; at: number } => {
-    let best = sparse[0]!;
-    let least = Infinity;
-    for (const one of sparse) {
-      const d = (one.s.position.x - x) ** 2 + (one.s.position.z - z) ** 2;
-      if (d < least) [least, best] = [d, one];
-    }
-    const right = (x - best.s.position.x) * best.s.right.x + (z - best.s.position.z) * best.s.right.z;
-    return { away: Math.sqrt(least) - best.s.half, right, spot: best.s, at: best.at };
-  };
-  // Inside a hill, the tube goes on a little past the rock at both ends.
-  const buried = (at: number): number => Math.max(0, ...track.tubes.map(({ from: a, to: b }) => {
-    const m = at * track.length;
-    return smooth(a + 50, a + 75, m) * smooth(b - 50, b - 75, m);
-  }));
-  /** How much room there is at the start for people to sit. */
-  const open = (at: number): number => Math.max(smooth(0.17, 0.12, at), smooth(0.93, 0.98, at));
-  const shape = (x: number, z: number): { y: number; glow: number; right: number; bore: [number, number, number] } => {
-    const { away, right, spot, at } = nearest(x, z);
-    const n = noise(x / 330 + 9, z / 330);
-    const fine = noise(x / 95, z / 95 + 20);
-    const seats = open(at);
-    const start = VERGE + fine * 26 + seats * 95;
-    const steep = 45 + n * 60 + seats * 220;
-    const top = 30 + smooth(0.25, 0.75, n) * 165 + fine * 26 - seats * 40;
-    // Cliffs come in two steps, with a ledge between.
-    const rise = smooth(start, start + steep * 0.45, away) * 0.55 + smooth(start + steep * 0.7, start + steep * 1.25, away) * 0.45;
-    const far = smooth(500, 1200, away);
-    const mesa = smooth(0.56, 0.6, noise(x / 420 + 40, z / 420 + 3)) * (150 + n * 120);
-    const floor = Math.min(spot.position.y - 13, spot.position.y - 9 - Math.abs(spot.right.y) * spot.half) - fine * 7;
-    let y = floor + (Math.max(20, top) - floor) * rise;
-    y = y * (1 - far) + far * (noise(x / 160, z / 160) * 18 - 10 + mesa);
-    const under = buried(at);
-    if (under > 0) y += (spot.position.y + 74 + fine * 40 + n * 30 - y) * under * smooth(210, 60, away);
-    const inTube = track.tubes.some((t) => at * track.length > t.from - 30 && at * track.length < t.to + 30);
-    const bore: [number, number, number] = [right / (spot.half + TUBE.wide + 2), (y - spot.position.y - right * spot.right.y) / (TUBE.high + 3), inTube ? 1 : 0];
-    return { y, glow: smooth(95, 8, away) * (1 - under), right: right > 0 ? 1 : 0, bore };
-  };
-  const xs = track.spots.map((s) => s.position.x);
-  const zs = track.spots.map((s) => s.position.z);
-  const [x0, z0] = [Math.min(...xs) - REACH, Math.min(...zs) - REACH];
-  const [nx, nz] = [Math.ceil((Math.max(...xs) + REACH - x0) / CELL), Math.ceil((Math.max(...zs) + REACH - z0) / CELL)];
+const drawLand = (scene: Scene, { x0, z0, nx, nz, corner }: Land, paints: RacePaints): Mesh => {
   const positions = new Float32Array((nx + 1) * (nz + 1) * 3);
   const uvs = new Float32Array((nx + 1) * (nz + 1) * 2);
   const bores = new Float32Array((nx + 1) * (nz + 1) * 3);
@@ -144,7 +63,7 @@ export const buildLand = (scene: Scene, track: Track, paints: RacePaints, seed: 
   let i = 0;
   for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++, i++) {
     const [x, z] = [x0 + a * CELL, z0 + b * CELL];
-    const { y, glow, right, bore } = shape(x, z);
+    const { y, glow, right, bore } = corner(a, b);
     bores.set(bore, i * 3);
     positions.set([x, y, z], i * 3);
     uvs.set([glow, right], i * 2);
@@ -160,7 +79,7 @@ export const buildLand = (scene: Scene, track: Track, paints: RacePaints, seed: 
   data.applyToMesh(mesh);
   mesh.setVerticesData('bore', bores, false, 3);
   mesh.material = paints.land();
-  return { mesh, height: (x, z) => shape(x, z).y };
+  return mesh;
 };
 
 const CROWD = ['#e8504f', '#f0a04b', '#ffe45c', '#5ec8ff', '#f4efe2', '#b678ff', '#6fd38a', '#ff8fc0', '#3a4a7c', '#ffffff'];
@@ -169,7 +88,7 @@ const METAL = '#3c3a4c';
 
 /** Tiers of people, under a roof with lights along it. */
 const seats = (kit: Kit, crowd: Kit, track: Track, start: number, count: number, side: -1 | 1, rng: () => number, mood: Mood): void => {
-  const BLOCK = 42;
+  const BLOCK = SEAT_BLOCK;
   for (let b = 0; b < count; b++) {
     const stand = level(track.at(start + b * BLOCK));
     const out = track.at(start + b * BLOCK).half + 13;
@@ -222,12 +141,9 @@ const town = (kit: Kit, track: Track, land: Land, rng: () => number): void => {
 
 /** Frames that the track runs through, chevrons that point round the bends, and legs to hold it all up. */
 const furniture = (kit: Kit, track: Track, land: Land, mood: Mood): void => {
-  const { length, half } = { length: track.length, half: (s: number) => track.at(s).half };
-  /** Just past a crest, where everybody is in the air, and an arch would be in the way. */
-  const flownOver = (s: number): boolean => Array.from({ length: 27 }, (_, i) => track.at(s - 380 + i * 15).dip).some((dip) => dip < -1 / 600);
-  const inTube = (s: number, slack = 30): boolean => track.tubes.some((t) => s > t.from - slack && s < t.to + slack);
+  const { length } = track;
   for (let s = 30; s < length; s += 62) {
-    if (inTube(s, -60)) continue;
+    if (inTube(track, s, -60)) continue;
     const spot = track.at(s);
     const stand = level(spot);
     for (const side of [-1, 1]) {
@@ -238,12 +154,10 @@ const furniture = (kit: Kit, track: Track, land: Land, mood: Mood): void => {
     }
   }
   // Frames, tilted with the track.
-  for (let s = 940, i = 0; s < length - 260; s += 236, i++) {
-    if (inTube(s) || flownOver(s)) continue;
-    const spot = track.at(s);
-    const h = half(s);
-    const tall = 15 + (i % 3) * 3;
-    const hex = i % 2 ? mood.left : mood.right;
+  for (const { at, tall, odd } of framesOf(track)) {
+    const spot = track.at(at);
+    const h = spot.half;
+    const hex = odd ? mood.left : mood.right;
     for (const side of [-1, 1]) {
       kit.box(spot, [side * (h + 3.4), -5, 0], [2.4, tall + 5, 3], METAL);
       kit.box(spot, [side * (h + 2.1), 2.8, 0], [0.3, tall - 3.4, 0.9], hex, 1);
@@ -255,7 +169,7 @@ const furniture = (kit: Kit, track: Track, land: Land, mood: Mood): void => {
   // Chevrons on the outside of anything sharp.
   for (let s = 0; s < length; s += 27) {
     const spot = track.at(s);
-    if (Math.abs(spot.bend) < 1 / 420 || inTube(s)) continue;
+    if (Math.abs(spot.bend) < 1 / 420 || inTube(track, s, 30)) continue;
     const out = -Math.sign(spot.bend);
     const stand = turned(spot, out * -0.35);
     const [x, y, w] = [out * (spot.half + 3.2), 3.4, 4.2];
@@ -338,7 +252,7 @@ const boards = (scene: Scene, track: Track, paints: RacePaints): Mesh[] => {
     kit.face([from(stand, x - wide / 2, y, z), from(stand, x + wide / 2, y, z), from(stand, x + wide / 2, y + high, z), from(stand, x - wide / 2, y + high, z)], '#ffffff', 1, [0, bottom, 1, bottom, 1, top, 0, top]);
   };
   // Over the track, facing whoever is coming.
-  for (const [share, which] of [[0.147, 2], [0.29, 1], [0.425, 3], [0.77, 0], [0.885, 1]] as const) {
+  for (const [share, which] of BOARDS_OVER) {
     const spot = track.at(share * track.length);
     const wide = spot.half * 1.5;
     hang(spot, 0, 14, -0.4, wide, which);
@@ -347,7 +261,7 @@ const boards = (scene: Scene, track: Track, paints: RacePaints): Mesh[] => {
     for (const side of [-1, 1]) legs.box(spot, [side * (spot.half + 4), -5, 0.3], [1.6, 19.4, 1.6], METAL);
   }
   // Beside it, turned a little towards them.
-  for (const [share, side, which] of [[0.185, -1, 3], [0.34, 1, 2], [0.5, 1, 0], [0.7, 1, 1], [0.815, 1, 2], [0.95, -1, 3]] as const) {
+  for (const [share, side, which] of BOARDS_BESIDE) {
     const spot = track.at(share * track.length);
     const stand = turned(level(spot), side * -0.5);
     const x = side * (spot.half + 24);
@@ -396,21 +310,16 @@ export const buildAirship = (scene: Scene, paints: RacePaints, mood: Mood): Mesh
 
 export interface Scenery {
   meshes: Mesh[];
-  land: Land;
   /** Where the three lights over the start line are. */
   lights: Vec3[];
 }
 
-export const buildScenery = (scene: Scene, track: Track, paints: RacePaints, seed: number): Scenery => {
+export const buildScenery = (scene: Scene, track: Track, land: Land, paints: RacePaints, seed: number): Scenery => {
   const rng = createRng(seed);
   const { mood } = paints;
-  const land = buildLand(scene, track, paints, seed);
   const kit = new Kit();
   const crowd = new Kit();
-  seats(kit, crowd, track, -110, 9, 1, rng, mood);
-  seats(kit, crowd, track, -26, 12, -1, rng, mood);
-  // A few people who found a better view.
-  seats(kit, crowd, track, track.length * 0.735, 3, 1, rng, mood);
+  for (const { start, count, side } of seatsOf(track)) seats(kit, crowd, track, start, count, side, rng, mood);
   town(kit, track, land, rng);
   furniture(kit, track, land, mood);
   const lights = gantry(kit, track);
@@ -438,5 +347,5 @@ export const buildScenery = (scene: Scene, track: Track, paints: RacePaints, see
   const pads = strips.build('race-pads', scene);
   pads.hasVertexAlpha = true;
   pads.material = paints.glow('pad');
-  return { meshes: [land.mesh, buildRoad(scene, track, paints), built, people, tube, pads, ...boards(scene, track, paints)], land, lights };
+  return { meshes: [drawLand(scene, land, paints), buildRoad(scene, track, paints), built, people, tube, pads, ...boards(scene, track, paints)], lights };
 };
