@@ -209,8 +209,8 @@ body.paused .toast { animation-play-state: paused; }
 :is(#station, #inventory) dd small { margin-left: 6px; font-size: 0.9rem; }
 :is(#station, #inventory) .more { color: var(--blue); }
 :is(#station, #inventory) .less { color: var(--amber); }
-:is(#station, #inventory) .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-:is(#station, #inventory) .tabs button { padding: 8px 18px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 1.15rem; color: var(--dim); }
+:is(#station, #inventory) .tabs { display: flex; flex-wrap: wrap; gap: 0 2px; border-bottom: 1px solid var(--line); }
+:is(#station, #inventory) .tabs button { padding: 8px 9px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 1.15rem; color: var(--dim); }
 :is(#station, #inventory) .tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--amber); }
 :is(#station, #inventory) .sheet { flex: 1; min-height: 0; overflow-y: auto; margin-right: -32px; padding: 4px 32px 28px 2px; }
 :is(#station, #inventory) table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -699,7 +699,8 @@ body.touch :is(#station, #inventory) > header { padding-top: 12px; }
 body.touch :is(#station, #inventory) h2 { font-size: 1.6rem; }
 body.touch :is(#station, #inventory) .leave { position: fixed; z-index: 1; top: 10px; right: max(20px, env(safe-area-inset-right)); }
 body.touch :is(#station, #inventory) > header > div { padding-right: 110px; }
-body.touch :is(#station, #inventory) .tabs { overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 1; padding-right: 110px; background: #0a0d17; }
+body.touch :is(#station, #inventory) .tabs button { padding: 8px 18px; }
+body.touch :is(#station, #inventory) .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; position: sticky; top: 0; z-index: 1; padding-right: 110px; background: #0a0d17; }
 body.touch :is(#station, #inventory) .sheet { margin-right: 0; padding-right: 0; overflow: visible; }
 body.touch :is(#station, #inventory) :is(button, .options li) { min-height: 42px; }
 body.touch :is(#station, #inventory) .options button[title]::after { content: attr(title); display: block; font-size: 0.8rem; white-space: normal; }
