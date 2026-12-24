@@ -320,6 +320,16 @@ export interface Skin {
   tail: number;
 }
 
+/** How high a face is at a spot, if it is there at all. */
+const heightOn = (f: number[], x: number, z: number): number[] => {
+  const [ax, ay, az, bx, by, bz, cx, cy, cz] = f as [number, number, number, number, number, number, number, number, number];
+  const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+  if (Math.abs(area) < 1e-9) return [];
+  const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / area;
+  const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / area;
+  return u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6 ? [] : [u * ay + v * by + (1 - u - v) * cy];
+};
+
 /** Works out where the surface of some meshes is. Their parent must not have moved yet. */
 export const skinOf = (meshes: Mesh[]): Skin => {
   const faces: number[][] = [];
@@ -332,14 +342,17 @@ export const skinOf = (meshes: Mesh[]): Skin => {
     // Tails, feelers and the like are not the ends of a ship.
     if (/^(body|cone|beak|ball)/.test(mesh.name)) for (const p of moved) [nose, tail] = [Math.max(nose, p.z), Math.min(tail, p.z)];
   }
-  const heights = (x: number, z: number): number[] => faces.flatMap((f) => {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = f as [number, number, number, number, number, number, number, number, number];
-    const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-    if (Math.abs(area) < 1e-9) return [];
-    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / area;
-    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / area;
-    return u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6 ? [] : [u * ay + v * by + (1 - u - v) * cy];
-  });
+  // Asked about the same few spots over and over, and most faces are nowhere near any of them.
+  const reach = faces.map((f) => [Math.min(f[0]!, f[3]!, f[6]!), Math.max(f[0]!, f[3]!, f[6]!), Math.min(f[2]!, f[5]!, f[8]!), Math.max(f[2]!, f[5]!, f[8]!)] as const);
+  const asked = new Map<string, number[]>();
+  const heights = (x: number, z: number): number[] => {
+    const spot = `${x} ${z}`;
+    const known = asked.get(spot);
+    if (known) return known;
+    const found = faces.flatMap((f, i) => (x < reach[i]![0] - 1e-6 || x > reach[i]![1] + 1e-6 || z < reach[i]![2] - 1e-6 || z > reach[i]![3] + 1e-6 ? [] : heightOn(f, x, z)));
+    asked.set(spot, found);
+    return found;
+  };
   const pick = (all: number[], most: (...n: number[]) => number): number | null => (all.length === 0 ? null : most(...all));
   return { top: (x, z) => pick(heights(x, z), Math.max), under: (x, z) => pick(heights(x, z), Math.min), nose, tail };
 };
