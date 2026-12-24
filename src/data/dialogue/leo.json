@@ -117,6 +117,135 @@
           ]
         }
       ]
+    },
+    {
+      "id": "rasalas-racing",
+      "who": "old-rasalas",
+      "about": "When I was fast",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I was fast, you know. I raced a comet once. I came second. These days I sit here and I listen to the young ones go round that flower, in Vrindavan.",
+          "choices": [{"says": "The Garland?", "then": "garland"}, {"says": "You’re still fast at falling asleep."}]
+        },
+        {
+          "id": "garland",
+          "says": "That’s the one. It’s through The Lotus Door. No guns, no shouting. A lion would do well in it, if a lion could fit in the... zzz... seat.",
+          "choices": [{"says": "Show me The Lotus Door.", "shows": "lotus-door"}]
+        }
+      ]
+    },
+    {
+      "id": "leo-drawing",
+      "who": "leo",
+      "about": "My picture",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I did a picture! It’s me! It’s got five legs, because I ran out of room for four.",
+          "choices": [{"says": "Can I see it?", "then": "see"}, {"says": "That’s a lot of legs."}]
+        },
+        {
+          "id": "see",
+          "says": "It blew away. It’s a drawing of a lion, and it’s got my name on it. I did all the letters. It went out past The Scratchings. If you find it, you can have it, because you’re my friend.",
+          "choices": [{"says": "Show me The Scratchings.", "shows": "the-scratchings"}, {"says": "Thank you, Leo."}]
+        }
+      ]
+    },
+    {
+      "id": "zosma-roar",
+      "who": "zosma",
+      "about": "His first roar",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you got a minute? I want to tell somebody. His very first roar was a squeak. A very small roar. I’ve never been so proud of a noise in my life.",
+          "choices": [{"says": "Did you record it?", "then": "record"}, {"says": "I wish I’d heard it."}]
+        },
+        {
+          "id": "record",
+          "says": "One of the aunties did, and we put it somewhere safe. It’s so safe that we’ve lost it. It’s out in the dark somewhere, a long way past Algieba. If you hear a little ping, and then a squeak, that’s our boy.",
+          "choices": [{"says": "Show me Algieba.", "shows": "algieba"}]
+        }
+      ]
+    },
+    {
+      "id": "rasalas-game",
+      "who": "old-rasalas",
+      "about": "The hunter",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Did I tell you about the hunter? He came here with a big ship and a big gun, and he shouted a lot. We don’t like shouting. So we went and sat on him.",
+          "choices": [{"says": "What happened to him?", "then": "what"}, {"says": "All of you?", "then": "all"}]
+        },
+        {
+          "id": "all",
+          "says": "The aunties first. Then the rest of us, when we’d woken up.",
+          "choices": [{"says": "What happened to him?", "then": "what"}]
+        },
+        {
+          "id": "what",
+          "says": "He went home. He’s a baker now. His ship’s still here, it’s called The Big Game. There are paw prints all over the... the, er... zzz.",
+          "choices": [{"says": "Show me The Big Game.", "shows": "the-big-game"}, {"says": "Goodnight, Rasalas."}]
+        }
+      ]
+    },
+    {
+      "id": "leo-tail",
+      "who": "leo",
+      "about": "The thing with the tail",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s a comet, and it’s called The Leonid, and it’s MINE. It’s got its tail in the air, like this. We chase it every time. We nearly got it.",
+          "choices": [{"says": "How nearly?", "then": "nearly"}, {"says": "Can I chase it?", "then": "chase"}]
+        },
+        {
+          "id": "nearly",
+          "says": "This much. Well, this much. My arms don’t go any further.",
+          "choices": [{"says": "Can I chase it?", "then": "chase"}]
+        },
+        {
+          "id": "chase",
+          "says": "Yes! It comes back every eleven minutes. If you get right behind it, you go WHOOSH. I’m not allowed to do the whoosh until I’m four.",
+          "choices": [{"says": "Show me the comet.", "shows": "the-leonid"}]
+        }
+      ]
+    },
+    {
+      "id": "adhafera-school",
+      "who": "miss-adhafera",
+      "about": "Welcome to Small Paws",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to Small Paws. That’s the school, and the town, and the noise. We do pouncing in the morning, sharing before lunch, and then more pouncing. They’re very good at two of those.",
+          "choices": [{"says": "What’s out in the grass?", "then": "grass"}, {"says": "Can I stay for sharing?"}]
+        },
+        {
+          "id": "grass",
+          "says": "The Long Grass? Cubs, mostly. And some very big things that you can’t miss, so we use them for hide and seek. The ones who are seeking love it. If you fly over and see a tail sticking out, please pretend that you haven’t.",
+          "choices": [{"says": "I didn’t see a thing."}]
+        }
+      ]
+    },
+    {
+      "id": "zosma-out",
+      "who": "zosma",
+      "about": "Next door",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you need anything that isn’t a nap or a biscuit, First Light’s just through The Cub Flap. We put it low down on purpose. Leo’s not supposed to be able to reach the handle.",
+          "choices": [{"says": "Can he?", "then": "can"}, {"says": "Show me The Cub Flap.", "shows": "the-cub-flap"}]
+        },
+        {
+          "id": "can",
+          "says": "There’s no handle. He just runs at it.",
+          "choices": [{"says": "Show me The Cub Flap.", "shows": "the-cub-flap"}]
+        }
+      ]
     }
   ],
   "stories": [

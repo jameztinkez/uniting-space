@@ -97,7 +97,7 @@ export const minutes = (seconds: number): string => {
 const shuffled = (p: Place): number =>
   Object.keys(UNCHARTED).indexOf(p.image?.kind ?? p.kind) + ([...p.id].reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7) % 997) / 1000;
 
-export const labelOf = (p: Place): string => (p.charted ? p.name : p.debris ? 'Debris' : p.water ? 'Uncharted water' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.image?.kind ?? p.kind]);
+export const labelOf = (p: Place): string => (p.charted || p.named ? p.name : p.debris ? 'Debris' : p.water ? 'Uncharted water' : p.kind === 'wormhole' && p.hull ? 'Unknown stonework' : UNCHARTED[p.image?.kind ?? p.kind]);
 
 const describeSalvage = (s: Salvage): string => {
   if (s.kind === 'key') return s.name;

@@ -98,6 +98,23 @@
       ]
     },
     {
+      "id": "major-racers",
+      "who": "major-tom-tack",
+      "about": "Proper vehicles",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Trains, yes. Racers, no! Noisy little things. My corporal went off to see some, on Anvil, in The Foundry. He came back upside down, and he’s refused to turn over.",
+          "choices": [{"says": "He raced on the ceiling?", "then": "ceiling"}, {"says": "Could I see him?"}]
+        },
+        {
+          "id": "ceiling",
+          "says": "He calls it The Coil. Magnets, he says. I’m tin, sir! I’m not going anywhere near magnets. But if you’re made of something else, you’d probably enjoy it.",
+          "choices": [{"says": "I’m not made of tin."}]
+        }
+      ]
+    },
+    {
       "id": "nan-sofa",
       "who": "nan-spindle",
       "about": "Where the balls go",
@@ -116,6 +133,96 @@
           "choices": [
             {"says": "I might take a scanner and have a look."}
           ]
+        }
+      ]
+    },
+    {
+      "id": "major-timetable",
+      "who": "major-tom-tack",
+      "about": "The timetable",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Here’s the timetable for The Slow Train. It’s very short. It says “now”.",
+          "choices": [{"says": "Which way does it go?", "then": "way"}, {"says": "Show me the train.", "shows": "the-slow-train"}]
+        },
+        {
+          "id": "way",
+          "says": "Round! Best direction there is. If you fly alongside for a bit, the driver throws you a parcel. If you’re looking for the brick, it’s that one. The Big Brick. We’ve never found the rest of the set, and I have asked my men not to wonder how big the child was.",
+          "choices": [{"says": "Show me The Big Brick.", "shows": "brick"}, {"says": "How big was the child?"}]
+        }
+      ]
+    },
+    {
+      "id": "nan-sock",
+      "who": "nan-spindle",
+      "about": "The mending pile",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve been darning this for eleven years, dear, and I’m only at the ankle. It’s one of a pair. Well, it was.",
+          "choices": [{"says": "Where’s the other one?", "then": "where"}, {"says": "How big is it?", "then": "big"}]
+        },
+        {
+          "id": "big",
+          "says": "Four hundred metres, not counting the toe.",
+          "choices": [{"says": "Where’s the other one?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "That’s what everybody says about an odd sock, isn’t it? There’s one floating out past Tick, and it doesn’t match this one, so that makes two odd socks. I don’t like to think about how many there might be.",
+          "choices": [{"says": "Show me Tick.", "shows": "tick"}]
+        }
+      ]
+    },
+    {
+      "id": "boing-paper",
+      "who": "boing",
+      "about": "What’s in the box",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve lost the instructions! Every toy comes with instructions. I looked in the box, and there was only me.",
+          "choices": [{"says": "What did they say?", "then": "say"}, {"says": "I never read them."}]
+        },
+        {
+          "id": "say",
+          "says": "Nan’s read them. She says that they’re very short, and that they made her cry. She folded them up and put them somewhere safe, out past the brick. She won’t tell me what step one is. She just keeps patting me on the lid.",
+          "choices": [{"says": "Show me The Big Brick.", "shows": "brick"}]
+        }
+      ]
+    },
+    {
+      "id": "nan-marble",
+      "who": "nan-spindle",
+      "about": "Under things",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Everything ends up under something in the end. The Lost Marble rolled under here, that’s that lovely swirly one. The Bowling Ball’s a bit further on, and nobody’s asked how it got there. And there’s Under the Bed, which is all buttons and fluff. I get my best buttons there.",
+          "choices": [{"says": "Is it safe?", "then": "safe"}, {"says": "Show me the marble.", "shows": "marble"}]
+        },
+        {
+          "id": "safe",
+          "says": "Wriggles lives in it. So if you go to pick up some buttons, dear, tiptoe. Turn that noisy engine off.",
+          "choices": [{"says": "Show me Under the Bed.", "shows": "under-the-bed"}]
+        }
+      ]
+    },
+    {
+      "id": "boing-doors",
+      "who": "boing",
+      "about": "The two doors",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are two doors! One’s got a duck on it, and it goes to Welcome Home. They’re machines, and nothing makes them jump. I’ve tried for years. They just say “thank you”.",
+          "choices": [{"says": "And the other one?", "then": "other"}, {"says": "Show me The Duck Door.", "shows": "duck-door"}]
+        },
+        {
+          "id": "other",
+          "says": "The Cat Flap! It goes to The Menagerie. You never know what’s going to come through it. That’s MY job, and it’s being done by a flap.",
+          "choices": [{"says": "Show me The Cat Flap.", "shows": "cat-flap"}]
         }
       ]
     }

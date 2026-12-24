@@ -119,6 +119,23 @@
       ]
     },
     {
+      "id": "bertil-racing",
+      "who": "bertil",
+      "about": "Not our sort of toy",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I tried selling little racers, but nobody wanted them. They’d all been to Long Winter and driven a real one. How am I supposed to compete with being chased through the snow by a gang?",
+          "choices": [{"says": "Being chased?", "then": "chased"}, {"says": "Sell a toy gang."}]
+        },
+        {
+          "id": "chased",
+          "says": "It’s down on Hearth, in the town. You take the cook home, and they throw things at you. They’ve got ones without people throwing things too, in Vrindavan. That one goes round a giant flower, and the cows come out to watch. Now, cows I can sell.",
+          "choices": [{"says": "I’ll take a toy cow."}]
+        }
+      ]
+    },
+    {
       "id": "coral-cat",
       "who": "coral",
       "about": "The cat that is not on the list",
@@ -137,6 +154,152 @@
           "choices": [
             {"says": "I'll take my scanner."}
           ]
+        }
+      ]
+    },
+    {
+      "id": "idris-cage",
+      "who": "idris",
+      "about": "People who take animals",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve got a photograph here. That ship’s called The Open Cage. It comes in with nothing on board, and it goes out with our animals. I’d like a word with whoever’s driving.",
+          "choices": [{"says": "What do you want me to do?", "then": "do"}, {"says": "Where is it?", "shows": "the-open-cage"}]
+        },
+        {
+          "id": "do",
+          "says": "Take the turrets off, one at a time, and mind the hold. There are things in there that have been frightened enough. Then come and tell me, and I’ll go and sit with them.",
+          "choices": [{"says": "Where is it?", "shows": "the-open-cage"}, {"says": "I’ll be careful."}]
+        }
+      ]
+    },
+    {
+      "id": "idris-nests",
+      "who": "idris",
+      "about": "Where not to stand",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The Rookery’s the oldest nest here. She’s been adding to it for four hundred years. There are ships at the bottom that nobody makes any more. I’ve got a cousin at the bottom. He’s fine, he just likes it.",
+          "choices": [{"says": "Is anything else getting bigger?", "then": "bigger"}, {"says": "Show me The Rookery.", "shows": "the-rookery"}]
+        },
+        {
+          "id": "bigger",
+          "says": "The Molehills. There were half as many last year. If you’re mining and the rocks start to move, don’t stand there thinking about it. That’ll be The Mole.",
+          "choices": [{"says": "Show me The Molehills.", "shows": "the-molehills"}, {"says": "I’ll mine somewhere else."}]
+        }
+      ]
+    },
+    {
+      "id": "idris-lodge",
+      "who": "idris",
+      "about": "The giraffe",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "People ask why Warden’s Lodge has a giraffe on it. It’s a lookout. You climb up the neck, you sit in the head, and you watch for poachers. It’s so comfortable up there that I’ve never known anybody to see one.",
+          "choices": [{"says": "Has anybody ever seen anything?", "then": "seen"}, {"says": "I’d like a go."}]
+        },
+        {
+          "id": "seen",
+          "says": "One. He said that something digs its way in every spring, out by Paddling Pool, and goes off to Long Winter for the food. The burrow door, he called it. He’d followed its fur. We gave him a medal, and then he went back to sleep.",
+          "choices": [{"says": "Show me Paddling Pool.", "shows": "paddling-pool"}]
+        }
+      ]
+    },
+    {
+      "id": "coral-mouse",
+      "who": "coral",
+      "about": "The lonely one",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We had a little animal once that wouldn’t eat, because it was on its own. So Idris made it a wind-up mouse. Don’t tell him I told you. He sat up for three nights.",
+          "choices": [{"says": "Did it work?", "then": "work"}, {"says": "That’s kind of him."}]
+        },
+        {
+          "id": "work",
+          "says": "They were best friends. When the animal got better, it went home, and it took the mouse as far as it could carry it. It’ll be out between here and Lion, somewhere. If something pings, and it runs off when you let go of it, that’s him.",
+          "choices": [{"says": "Show me Lion.", "shows": "lion"}]
+        }
+      ]
+    },
+    {
+      "id": "coral-herons",
+      "who": "coral",
+      "about": "Somebody watching herons",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s a hide out in space, did you know that? A bird-watcher’s hide. He sat in it for forty years, trying to work out how herons turn round so fast.",
+          "choices": [{"says": "Did he find out?", "then": "find"}, {"says": "There are herons in space?", "then": "herons"}]
+        },
+        {
+          "id": "find",
+          "says": "He must have. He stopped writing to us. It’s somewhere off The Molehills, if you want to look. They say that he built himself a pair of wings, and that he left them on a stand.",
+          "choices": [{"says": "Show me The Molehills.", "shows": "the-molehills"}]
+        },
+        {
+          "id": "herons",
+          "says": "Only big ones.",
+          "choices": [{"says": "Did he find out?", "then": "find"}]
+        }
+      ]
+    },
+    {
+      "id": "coral-planets",
+      "who": "coral",
+      "about": "Where the big ones live",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You should see Burrow, it looks like a cheese! And then there’s Big Quiet. Something swims in it. It comes up for a look once every hundred years, and nobody knows when it’s due.",
+          "choices": [{"says": "What eats the cheese?", "then": "cheese"}, {"says": "I’d wait for that.", "shows": "big-quiet"}]
+        },
+        {
+          "id": "cheese",
+          "says": "We don’t know that, either! I love my job. If you’d rather have something smaller, land on Paddling Pool. It’s warm, and it only comes up to your middle. There’s a ship there called Ark Two. Please don’t ask me about Ark One.",
+          "choices": [{"says": "What happened to Ark One?", "then": "one"}, {"says": "Show me Paddling Pool.", "shows": "paddling-pool"}]
+        },
+        {
+          "id": "one",
+          "says": "Everybody asks that!",
+          "choices": [{"says": "Show me Paddling Pool.", "shows": "paddling-pool"}, {"says": "Sorry, Coral."}]
+        }
+      ]
+    },
+    {
+      "id": "bertil-toys",
+      "who": "bertil",
+      "about": "My supplier",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "All my best toys come through The Petting Door, from The Toy Box. The planets there are made of wood! I asked for a discount, and they sent me a jack-in-the-box. It screamed at me.",
+          "choices": [{"says": "Where else do you go?", "then": "else"}, {"says": "Show me The Petting Door.", "shows": "petting-door"}]
+        },
+        {
+          "id": "else",
+          "says": "The Long Count, for the chocolate. That’s through The Empty Pen. It’s where we used to keep something, and then one morning we weren’t keeping it any more. Nobody’s in a hurry to find out what.",
+          "choices": [{"says": "Show me The Empty Pen.", "shows": "empty-pen"}]
+        }
+      ]
+    },
+    {
+      "id": "oona-out",
+      "who": "oona",
+      "about": "What else is out here",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Still nothing in the bush. But if you’re flying about, do look at the other things on Meadow. They’re so big that people think they’re hills. I had my lunch on one for a week before it dawned on me.",
+          "choices": [{"says": "What was it?", "then": "what"}, {"says": "I’ll look out for them."}]
+        },
+        {
+          "id": "what",
+          "says": "I’m not going to tell you! That’s the whole point of going to look.",
+          "choices": [{"says": "Fair enough."}]
         }
       ]
     }

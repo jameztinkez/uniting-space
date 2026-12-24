@@ -89,6 +89,96 @@
           ]
         }
       ]
+    },
+    {
+      "id": "bickerstaff-race",
+      "who": "mrs-bickerstaff",
+      "about": "No running",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We had some racing people in last week. I said, no running. They said, we don’t run, we fly. I said, not on a full stomach you don’t.",
+          "choices": [{"says": "Where were they from?", "then": "from"}, {"says": "Quite right."}]
+        },
+        {
+          "id": "from",
+          "says": "All over. One of them brings the cook home to a place in the snow, with gangsters behind her. I gave her double chips. It’s in Long Winter, she said, on Hearth, and they’re always short of drivers. I thought of you, love. You’ve got the arms.",
+          "choices": [{"says": "I’ll take that as a compliment."}]
+        }
+      ]
+    },
+    {
+      "id": "bernard-locker",
+      "who": "bernard-float",
+      "about": "Locker forty",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve got the keys for every locker except one. Locker forty. It isn’t there. Somebody hired it, and the next morning there was just a gap, and some very clean tiles.",
+          "choices": [{"says": "Where did it go?", "then": "where"}, {"says": "Whose was it?", "then": "whose"}]
+        },
+        {
+          "id": "whose",
+          "says": "I don’t know, but their clothes are still in it. So somebody went home on the bus in their swimming trunks, and I think about them every winter.",
+          "choices": [{"says": "Where did it go?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "It floated off. It’s out on the far side of The Pool, past The Weeds. I’d go and get it, but there’s all that water in the way. And I’ve got this cold.",
+          "choices": [{"says": "Show me The Weeds.", "shows": "the-weeds"}]
+        }
+      ]
+    },
+    {
+      "id": "nerys-duck",
+      "who": "nerys-tidewell",
+      "about": "The one about the duck",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I worked out the song! The one about the duck. It isn’t a song at all, it’s a warning. It says, “Go round. It’s bigger than it looks.”",
+          "choices": [{"says": "How big is it?", "then": "big"}, {"says": "The duck’s real?", "then": "big"}]
+        },
+        {
+          "id": "big",
+          "says": "The size of a house. It’s been down here in the deep part since before there was a pool. It just sits there, smiling. If your ship starts to ping while you’re under the water, look for the duck. It’s expecting somebody.",
+          "choices": [{"says": "Me?"}, {"says": "Show me The Pool.", "shows": "the-pool"}]
+        }
+      ]
+    },
+    {
+      "id": "bickerstaff-goggles",
+      "who": "mrs-bickerstaff",
+      "about": "Found it yet?",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’ve dropped something, love, don’t dive for it. Everything that goes in comes out at Lost Goggles in the end. Goggles, armbands, one very surprised cat.",
+          "choices": [{"says": "Is it worth a look?", "then": "look"}, {"says": "Was the cat all right?"}]
+        },
+        {
+          "id": "look",
+          "says": "Bring a mining beam, and a bucket. And stay out of The Weeds, that’s where Old Tickler lives. He hears an engine, and he thinks that it’s dinner.",
+          "choices": [{"says": "Show me Lost Goggles.", "shows": "lost-goggles"}]
+        }
+      ]
+    },
+    {
+      "id": "bernard-plug",
+      "who": "bernard-float",
+      "about": "The way out",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "To leave, use The Steps, or The Plughole. The Steps go to Second Glance. The Plughole goes to Lantern Reach, and it’s a proper wormhole, whatever it’s called. Nobody’s going to be sucked down anything.",
+          "choices": [{"says": "Has anybody been?", "then": "been"}, {"says": "Show me The Plughole.", "shows": "the-plughole"}]
+        },
+        {
+          "id": "been",
+          "says": "I’d rather not discuss it. It was a very small duck, and it came back.",
+          "choices": [{"says": "Show me The Steps.", "shows": "the-steps"}]
+        }
+      ]
     }
   ],
   "stories": [

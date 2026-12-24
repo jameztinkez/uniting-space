@@ -111,6 +111,145 @@
           "choices": [{"says": "I believe you."}]
         }
       ]
+    },
+    {
+      "id": "grant-racing",
+      "who": "grant",
+      "about": "The old getaway driver",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I used to be the driver. Eight years, and nobody ever caught me. I’m a different man now, but I’ll be honest with you, I do miss the corners.",
+          "choices": [{"says": "Can’t you still go fast?", "then": "fast"}, {"says": "Do you still have the car?"}]
+        },
+        {
+          "id": "fast",
+          "says": "I found a way to do it for a good cause! There’s a town in Long Winter that needs somebody to drive the cook home, with a gang behind you. I did it last month. I dropped things on them. I’ve never slept so well.",
+          "choices": [{"says": "Where do I go?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Hearth, and the town’s called Kettle. If you’d rather do the chasing, there’s a thief on Ochre, in First Light. I taught him that corner by the big cactus. Don’t tell the sheriff.",
+          "choices": [{"says": "Your secret’s safe."}]
+        }
+      ]
+    },
+    {
+      "id": "tenzin-bowl",
+      "who": "tenzin",
+      "about": "A bowl that’s gone missing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "One of our brothers went out to beg for food, a long way from here. He came back without his bowl. He said that he’d left it somewhere that somebody might need it.",
+          "choices": [{"says": "Isn’t he supposed to be asking for things?", "then": "asking"}, {"says": "Where did he leave it?", "then": "where"}]
+        },
+        {
+          "id": "asking",
+          "says": "He told me that he’d had a good look, and that he already had enough. I’ve been teaching for thirty years, and I wrote that down.",
+          "choices": [{"says": "Where did he leave it?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Between First Lamp and The Long Road. If you find a begging bowl out there, you may take what’s in it. He only asks you to think about it first.",
+          "choices": [{"says": "Show me The Long Road.", "shows": "long-road"}, {"says": "I’ll think about it."}]
+        }
+      ]
+    },
+    {
+      "id": "suda-statue",
+      "who": "suda",
+      "about": "Not finishing things",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I never finish anything. I told the abbot, and he laughed! He said that I should go and look for the unfinished one.",
+          "choices": [{"says": "The unfinished what?", "then": "what"}, {"says": "I know the feeling."}]
+        },
+        {
+          "id": "what",
+          "says": "It’s a statue. The person who was carving it got halfway, and then put down the chisel, because it already looked happy. It’s floating out by Karuna. I was going to go and find it, but, well.",
+          "choices": [{"says": "Show me Karuna.", "shows": "karuna"}, {"says": "You didn’t finish looking."}]
+        }
+      ]
+    },
+    {
+      "id": "grant-ships",
+      "who": "grant",
+      "about": "Ships I didn’t rob",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s one ship that I never touched, and that’s The Alms Ship. It takes food and medicine to people who’ve got none. Even we had rules.",
+          "choices": [{"says": "Why has it got turrets?", "then": "turrets"}, {"says": "Good for you."}]
+        },
+        {
+          "id": "turrets",
+          "says": "They came with the ship. The monks have never fired one. They did ask if I knew how to take them off, and I said yes, much too quickly.",
+          "choices": [{"says": "Show me The Alms Ship.", "shows": "the-alms-ship"}, {"says": "What about the gold cloud?", "then": "cloud"}]
+        },
+        {
+          "id": "cloud",
+          "says": "Incense. You can smell it right through the hull. We used to hide in there, and that’s how we got caught in the end. We came out smelling of sandalwood.",
+          "choices": [{"says": "Show me Incense.", "shows": "incense"}]
+        }
+      ]
+    },
+    {
+      "id": "linh-walk",
+      "who": "linh",
+      "about": "The long way round",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The older children have asked if they can walk round Bodhi. That’s this planet. It takes about four years. I said yes, if they’re back for lunch.",
+          "choices": [{"says": "Is there anything to see on the way?", "then": "see"}, {"says": "Good answer."}]
+        },
+        {
+          "id": "see",
+          "says": "Oh, lots. There are things out there as big as mountains, and pilgrims have been leaving flowers on them for so long that they’ve got gardens. You could see them all in an afternoon, with a ship. I won’t tell the children.",
+          "choices": [{"says": "I’ll go and look."}]
+        }
+      ]
+    },
+    {
+      "id": "suda-road",
+      "who": "suda",
+      "about": "The bells that fell",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "When I was with the thieves, we lost a ship. It’s down on The Long Road. They kept putting bells in it, and I kept saying that it was full, and then it just sort of stopped being up.",
+          "choices": [{"says": "Was anybody hurt?", "then": "hurt"}, {"says": "Show me where.", "shows": "long-road"}]
+        },
+        {
+          "id": "hurt",
+          "says": "Only everybody’s feelings. We called it The Heavy Load. It’s still there, and so are the guards. I think about it when I’m packing.",
+          "choices": [{"says": "Show me where.", "shows": "long-road"}]
+        }
+      ]
+    },
+    {
+      "id": "tenzin-doors",
+      "who": "tenzin",
+      "about": "Where the doors go",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are three ways on from here. The Star Door goes to The Long Count, where they know exactly what day it is. The Open Hand goes to The Long Second, where it’s been the same moment for eighty-four years.",
+          "choices": [{"says": "Which should I see first?", "then": "first"}, {"says": "And the third?", "then": "third"}]
+        },
+        {
+          "id": "first",
+          "says": "The Long Second. The Long Count will still know what day it is when you get back.",
+          "choices": [{"says": "Show me The Open Hand.", "shows": "open-hand"}, {"says": "Show me The Star Door.", "shows": "star-door"}]
+        },
+        {
+          "id": "third",
+          "says": "The Lotus Door. It goes to Vrindavan, in the middle of everything. Lunch there is at any time at all. I try not to be envious.",
+          "choices": [{"says": "Which should I see first?", "then": "first"}, {"says": "Show me The Lotus Door.", "shows": "lotus-door"}]
+        }
+      ]
     }
   ],
   "stories": [

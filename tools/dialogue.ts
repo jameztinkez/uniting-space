@@ -35,12 +35,16 @@ How people talk:
 How to build it:
 - Every conversation needs a new id that is not in use. Write one or two for each person.
 - The first in a list of nodes is where a talk starts. Every other node has to be led to by a "then". A choice without "then" ends the talk.
+- A choice can have "shows", with the id of something near the person who is speaking. It puts its name on the map and makes it the target, so use it when somebody says where to find something. From a planet, only things on that planet can be shown.
 - "leads" is only for the talk in a story, and there a reward can only go on a choice that has it.
 - A story starts with a step of talk, and it should give the pilot a real decision somewhere, an ending that means something, and a way to say no at the start. Five to eight steps is about right.
 - Only use ids of places, people, factions and groups that you have been given. For something in another system write system-id/its-id.
 - Rewards for a whole story should come to between 1,500 and 5,000 credits, with standing where somebody would be grateful. A prize part is only for a long story, and only one.
 
 Answer with one JSON object and nothing else.`;
+
+/** True for talk that tells pilots where something is. That stays, or there would be things that nobody ever finds. */
+const pointsOut = (c: DialogueFile['conversations'][number]): boolean => c.nodes.some((n) => n.choices.some((x) => x.shows));
 
 /** The parts of a system that a writer needs, without the numbers. */
 export const briefFor = (def: SystemDef): object => {
@@ -150,7 +154,7 @@ export const writeDialogue = async (client: Anthropic, order: Order, say: (news:
       const { theme, conversations, stories } = read.draft;
       const file: DialogueFile = {
         formatVersion: 1, system: old.system, theme, author: 'Claude',
-        people: [...old.people, ...read.draft.people], conversations, stories: [...makeRoom(old, stories.length, order.others), ...stories],
+        people: [...old.people, ...read.draft.people], conversations: [...old.conversations.filter(pointsOut), ...conversations], stories: [...makeRoom(old, stories.length, order.others), ...stories],
       };
       const reused = conversations.filter((c) => old.conversations.some((o) => o.id === c.id)).map((c) => `${c.id}: this id is in use, so pilots who heard the old one would never hear yours`);
       const missing = order.newStory && stories.length === 0 ? ['a new story was asked for'] : [];

@@ -126,7 +126,7 @@ export const idFrom = (name: string, taken: ReadonlySet<string> = new Set()): st
 
 /** The parts of a file that name something else in it by its id. */
 const REFERENCES: Record<'place' | 'faction' | 'person' | 'story' | 'key', string[]> = {
-  place: ['facing', 'field', 'station', 'to', 'group', 'reveals', 'of'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after', 'story'], key: ['key'],
+  place: ['facing', 'field', 'station', 'to', 'group', 'reveals', 'shows', 'of'], faction: ['faction', 'rivals', 'friends', 'with'], person: ['who'], story: ['after', 'story'], key: ['key'],
 };
 const sortOf = (list: Pick['list']): keyof typeof REFERENCES =>
   list === 'factions' ? 'faction' : list === 'people' ? 'person' : list === 'stories' ? 'story' : 'place';

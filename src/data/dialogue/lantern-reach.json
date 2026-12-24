@@ -44,28 +44,6 @@
       ]
     },
     {
-      "id": "wick-storm",
-      "who": "wick",
-      "about": "Solar storms",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "Let me give you some advice. The star here has storms. Your ship will warn you when one is coming, so don't ignore it.",
-          "choices": [{"says": "What should I do?", "then": "do"}, {"says": "I'm not afraid of a bit of weather.", "then": "afraid"}]
-        },
-        {
-          "id": "do",
-          "says": "Hide behind something big. A planet is best, but a station will do. Your shields won't help, because the storm knocks them out.",
-          "choices": [{"says": "Thanks for the warning."}]
-        },
-        {
-          "id": "afraid",
-          "says": "That's what the last pilot said. We had to tow them home, and they were very quiet all the way.",
-          "choices": [{"says": "All right, what should I do?", "then": "do"}, {"says": "I see."}]
-        }
-      ]
-    },
-    {
       "id": "june-count",
       "who": "june",
       "about": "Counting ships",
@@ -155,6 +133,230 @@
           "id": "none",
           "says": "Maybe. But I get to sit by the sea all day, and nobody asks me to do anything, because I'm busy fishing. Please don't tell my wife what the scientist said.",
           "choices": [{"says": "I won't say a word."}]
+        }
+      ]
+    },
+    {
+      "id": "june-racing",
+      "who": "june",
+      "about": "Where they’re all going",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve started asking people where they’re off to, as well as counting them. It’s mostly the same answer. They’re going to The Narrows, for the racing.",
+          "choices": [{"says": "What racing?", "then": "what"}, {"says": "Not me. I’m just passing."}]
+        },
+        {
+          "id": "what",
+          "says": "There’s the big one through the rings. But the one they come back grinning from is down on a planet, at a place called Front Row. They lend you a little racer, and off you go. One man came back with his eyebrows gone. He said it was the best day of his life.",
+          "choices": [{"says": "Which door is it?", "shows": "narrow-door"}, {"says": "I’m quite fond of my eyebrows."}]
+        }
+      ]
+    },
+    {
+      "id": "wick-storm",
+      "who": "wick",
+      "about": "Solar storms",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Let me give you some advice. The star here has storms. Your ship will warn you when one is coming, so don't ignore it.",
+          "choices": [{"says": "What should I do?", "then": "do"}, {"says": "I'm not afraid of a bit of weather.", "then": "afraid"}]
+        },
+        {
+          "id": "do",
+          "says": "Hide behind something big. A planet is best, but a station will do. Your shields won't help, because the storm knocks them out.",
+          "choices": [{"says": "Thanks for the warning."}]
+        },
+        {
+          "id": "afraid",
+          "says": "That's what the last pilot said. We had to tow them home, and they were very quiet all the way.",
+          "choices": [{"says": "All right, what should I do?", "then": "do"}, {"says": "I see."}]
+        }
+      ]
+    },
+    {
+      "id": "wick-order",
+      "who": "wick",
+      "about": "A late delivery",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You haven’t seen a parcel, have you? The keeper before the keeper before me ordered a spare lantern. It was sent off, and it never came.",
+          "choices": [{"says": "When was that?", "then": "when"}, {"says": "I’ll keep an eye out."}]
+        },
+        {
+          "id": "when",
+          "says": "Ninety years ago. I’ve still got the receipt. The last anybody saw of the delivery ship, it was near Keeper’s Ring, and there were Toll Keepers behind it. I expect he threw it overboard. If your ship pings out there, that’ll be my parcel.",
+          "choices": [{"says": "Where’s Keeper’s Ring?", "shows": "keepers-ring"}, {"says": "That’s a long time to wait."}]
+        }
+      ]
+    },
+    {
+      "id": "june-ring",
+      "who": "june",
+      "about": "Two rings and a comet",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "From up here you can see everything that goes round. There’s Keeper’s Ring, which is one of ours, and shoots at the Toll Keepers for us. Then there’s The Tin Crown, which shoots at everybody.",
+          "choices": [{"says": "What’s the other light?", "then": "light"}, {"says": "Show me the good one.", "shows": "keepers-ring"}]
+        },
+        {
+          "id": "light",
+          "says": "That’s The Late Guest. It’s a comet. It comes past the lamp every quarter of an hour, slows down, and then goes off again. I wave. If you get into its tail, it’ll carry you along for nothing.",
+          "choices": [{"says": "Show me the comet.", "shows": "the-late-guest"}, {"says": "Do you count that too?"}]
+        }
+      ]
+    },
+    {
+      "id": "june-wreck",
+      "who": "june",
+      "about": "Eighty-six",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve crossed one off! I was waiting for eighty-seven, and now it’s eighty-six. Somebody found The Tender Argument. It’s been drifting all this time.",
+          "choices": [{"says": "What happened to it?", "then": "what"}, {"says": "I’m glad you know."}]
+        },
+        {
+          "id": "what",
+          "says": "It had two captains, and they couldn’t agree which way was home. In the end they each took a lifeboat, and they both got there. The ship’s still out there, with its power on. If you go aboard, take what’s useful, but be quick. It isn’t steady.",
+          "choices": [{"says": "Where is it?", "shows": "the-tender-argument"}, {"says": "They could have asked me."}]
+        }
+      ]
+    },
+    {
+      "id": "dov-planets",
+      "who": "dov",
+      "about": "Places I’ll go one day",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve made a list of everywhere I’m going, when I get to the front. First is Brine, for the rings. They’re frozen sea spray! Then Little Dun, for the walk. Then Kiln, but only for a minute, because it melts your shoes.",
+          "choices": [{"says": "What’s Mother Dun like?", "then": "dun"}, {"says": "Is there anything on Little Dun?", "then": "little"}]
+        },
+        {
+          "id": "dun",
+          "says": "That’s the one we’re floating over. Mother Dun has storms with names. There’s one called Maureen that’s older than the station. You can skim the clouds for gas, if you fly low, and if Maureen’s in a good mood.",
+          "choices": [{"says": "Is there anything on Little Dun?", "then": "little"}, {"says": "Say hello to Maureen.", "shows": "mother-dun"}]
+        },
+        {
+          "id": "little",
+          "says": "There’s supposed to be money! A gang had a hideout there, and they never trusted banks. Everybody at work calls it The Gang’s Savings. I’d go and look, but then I’d lose my place.",
+          "choices": [{"says": "I’ll look for you.", "shows": "little-dun"}]
+        }
+      ]
+    },
+    {
+      "id": "dov-bell",
+      "who": "dov",
+      "about": "The bell in the crate",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you believe in ghosts? I don’t. But a pilot came through who’d heard a bell, out in the dark, off Saltmere. There’s no air. You can’t hear a bell.",
+          "choices": [{"says": "Did he find it?", "then": "find"}, {"says": "I don’t believe in them either."}]
+        },
+        {
+          "id": "find",
+          "says": "He found a crate marked “Bell”, he said, and he didn’t open it. So I said, well, there you are then. He said, who was ringing it? I didn’t sleep for a week.",
+          "choices": [{"says": "Where was this?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Somewhere between Saltmere and The Unpaid Tolls. That’s all those wrecks, the ships that wouldn’t stop for the Toll Keepers. Don’t trust your autopilot near those.",
+          "choices": [{"says": "Show me the wrecks.", "shows": "unpaid-tolls"}, {"says": "I’ll go round, thanks."}]
+        }
+      ]
+    },
+    {
+      "id": "sefa-tolls",
+      "who": "sefa",
+      "about": "The Toll Keepers’ house",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you know what the Toll Keepers do with it all? They keep it in a fortress. The Toll House, they call it. It was built so that everybody would only have to pay once. That was two hundred years ago, and I’ve paid six times this month.",
+          "choices": [{"says": "Can it be taken?", "then": "take"}, {"says": "How do they get it there?", "then": "ship"}]
+        },
+        {
+          "id": "take",
+          "says": "People have done it. Knock out the guns, find the weak spot, and don’t go alone if you can help it. I’d buy whatever you bring back, and I wouldn’t look at the labels.",
+          "choices": [{"says": "How do they get it there?", "then": "ship"}, {"says": "Show me The Toll House.", "shows": "the-toll-house"}]
+        },
+        {
+          "id": "ship",
+          "says": "In a big ship called The Second Toll. It’s softer than the house, but it has turrets all over it. If you only want one of them today, I’d go for the ship.",
+          "choices": [{"says": "Show me the ship.", "shows": "the-second-toll"}, {"says": "Neither of them today."}]
+        }
+      ]
+    },
+    {
+      "id": "sefa-drowning",
+      "who": "sefa",
+      "about": "A place to disappear",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Has anybody told you about The Drowning? It’s a big cloud of plasma. My aunt says that ships used to go in there when they didn’t want to be found, and some of them were never seen again.",
+          "choices": [{"says": "Did they crash?", "then": "crash"}, {"says": "Sounds horrible."}]
+        },
+        {
+          "id": "crash",
+          "says": "That’s what we thought. Then one of them sent her a postcard from First Light! So there’s a way out, down at the bottom. She called it The Drowned Door. You won’t see it from outside. You have to go in and use your scanner.",
+          "choices": [{"says": "Show me The Drowning.", "shows": "the-drowning"}]
+        }
+      ]
+    },
+    {
+      "id": "sefa-doors",
+      "who": "sefa",
+      "about": "Good places to trade",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Everybody thinks it’s all about what you sell. It’s about where. Lotus Rise is through The Unlit Door, and they always want medicine. The Deep End is through The Puddle Door, and it’s wet, but they’ll buy anything that’s warm.",
+          "choices": [{"says": "Where would you go for fun?", "then": "fun"}, {"says": "I’ll remember that."}]
+        },
+        {
+          "id": "fun",
+          "says": "The Deep End! It’s a ball of water, just floating there with nothing round it. You can fly right in. I went for an hour, and I stayed for three days.",
+          "choices": [{"says": "Show me The Puddle Door.", "shows": "puddle-door"}]
+        }
+      ]
+    },
+    {
+      "id": "sefa-moon",
+      "who": "sefa",
+      "about": "The moon that broke",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you want crystals, there’s a field called The Broken Moon. It used to go round Mother Dun, and then one night it burst. From the inside, they say.",
+          "choices": [{"says": "What was inside it?", "then": "inside"}, {"says": "Show me.", "shows": "broken-moon"}]
+        },
+        {
+          "id": "inside",
+          "says": "Nobody knows, but whatever it was, it isn’t there now. Mine it if you like. I’d just do it in the daytime.",
+          "choices": [{"says": "It’s always night in space."}]
+        }
+      ]
+    },
+    {
+      "id": "tui-town",
+      "who": "tui",
+      "about": "Low Tide",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to Low Tide. It’s the only town on the planet, because it’s the only island that’s big enough for one. The other islands get upset if you mention it.",
+          "choices": [{"says": "Is there anything to see?", "then": "see"}, {"says": "I won’t say a word."}]
+        },
+        {
+          "id": "see",
+          "says": "There’s the sea. If you get tired of that, fly about a bit. There are some very big things standing in the shallows, and I don’t know who put them there. One of them looks like my uncle.",
+          "choices": [{"says": "I’ll go and find your uncle."}]
         }
       ]
     }

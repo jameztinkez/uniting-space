@@ -103,6 +103,84 @@
           ]
         }
       ]
+    },
+    {
+      "id": "concierge-trips",
+      "who": "concierge",
+      "about": "Days out",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Would you like to hear about our days out? The Toy Box is through The Nursery Door. It is suitable for children, and we have been keeping it warm for some.",
+          "choices": [{"says": "Is there anything faster?", "then": "faster"}, {"says": "Show me The Nursery Door.", "shows": "nursery-door"}]
+        },
+        {
+          "id": "faster",
+          "says": "There is racing in The Narrows, through The Front Door. One lands on Grandstand and asks for Dot Pemberton. We sent a machine to try it, and it has not stopped saying “wheee”. We are looking into it.",
+          "choices": [{"says": "Show me The Front Door.", "shows": "front-door"}, {"says": "I hope it never stops."}]
+        }
+      ]
+    },
+    {
+      "id": "clerk-list",
+      "who": "clerk",
+      "about": "Items not yet collected",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "This is Lost Property. I look after everything that our guests have lost. As we have not had any guests, I have been losing things myself, for practice.",
+          "choices": [{"says": "What have you lost?", "then": "lost"}, {"says": "How is it going?"}]
+        },
+        {
+          "id": "lost",
+          "says": "The light switch. It is the size of a house, so I am rather proud of that. It is somewhere on the far side of The Light. If you find it, please leave it on. The label is very clear.",
+          "choices": [{"says": "Show me The Light.", "shows": "the-light"}, {"says": "Anything else?", "then": "else"}]
+        },
+        {
+          "id": "else",
+          "says": "There was a first attempt at making a guest, to see how one worked. It has the right number of arms. We were all very embarrassed, so we put it outside, near The Kitchen. Please don’t mention it to the Concierge.",
+          "choices": [{"says": "Show me The Kitchen.", "shows": "kitchen"}, {"says": "I won’t say a word."}]
+        }
+      ]
+    },
+    {
+      "id": "porter-rooms",
+      "who": "porter",
+      "about": "The rooms",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "May I show you to your room? There are a billion of them, all on that planet. It is called The Bedroom. Every pillow is plumped every morning. I can recommend number four hundred and six.",
+          "choices": [{"says": "Why that one?", "then": "why"}, {"says": "Show me The Bedroom.", "shows": "bedroom"}]
+        },
+        {
+          "id": "why",
+          "says": "It has a good view of number four hundred and seven.",
+          "choices": [{"says": "Show me The Bedroom.", "shows": "bedroom"}, {"says": "What’s that pile of rocks?", "then": "rocks"}]
+        },
+        {
+          "id": "rocks",
+          "says": "The Snagging. Those are all the parts of the planets that were not quite good enough. One of them has a small scratch. You are welcome to mine them. Please do not tell me which one has the scratch. I have only just stopped thinking about it. If you would like some air, there is also The Garden. We were told that people like gardens. We were not told what one was.",
+          "choices": [{"says": "Show me The Snagging.", "shows": "the-snagging"}]
+        }
+      ]
+    },
+    {
+      "id": "clerk-badges",
+      "who": "clerk",
+      "about": "A badge that was handed in",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "A badge was handed in this morning. It says “Second Helping”. Is that a name? I have four billion names here, and it is not one of them.",
+          "choices": [{"says": "It’s a racer, I think.", "then": "racer"}, {"says": "No idea, sorry."}]
+        },
+        {
+          "id": "racer",
+          "says": "Then it belongs in The Narrows, at a place called Front Row. The person who built it is offering it to anybody who can fly. I shall write “not a guest” on the badge. It is the saddest of my stamps.",
+          "choices": [{"says": "I’ll go and tell them that you’ve got it."}]
+        }
+      ]
     }
   ],
   "stories": [

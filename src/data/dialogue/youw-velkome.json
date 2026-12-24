@@ -89,6 +89,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "mittens-letter",
+      "who": "mittens",
+      "about": "Something in the post",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "A letter came. I sat on it. That’s what you do with letters.",
+          "choices": [{"says": "Who was it for?", "then": "who"}, {"says": "Where is it now?", "then": "where"}]
+        },
+        {
+          "id": "who",
+          "says": "It wasn’t for me, so I stopped reading. It had an X at the bottom.",
+          "choices": [{"says": "Where is it now?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "It blew away when somebody opened the door. I did say about the door. It’s a love letter, so it won’t have gone far. They stay near the heart.",
+          "choices": [{"says": "Show me the heart.", "shows": "juanitas-heart"}]
+        }
+      ]
+    },
+    {
+      "id": "carol-sofa",
+      "who": "queen-carol",
+      "about": "The sofa",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Danny says that there isn’t room for me on the sofa. There used to be. I measured it.",
+          "choices": [{"says": "What happened to the rest?", "then": "rest"}, {"says": "How big is Danny?", "then": "big"}]
+        },
+        {
+          "id": "big",
+          "says": "He’s big-boned, dear. It’s the biscuits. He has very big-boned biscuits.",
+          "choices": [{"says": "What happened to the rest of the sofa?", "then": "rest"}]
+        },
+        {
+          "id": "rest",
+          "says": "It’s out past The Knee. He lay down, and the other half of the sofa just went. If you find it, look down the back. I’m missing nine pens.",
+          "choices": [{"says": "Show me The Knee.", "shows": "the-knee"}]
+        }
+      ]
+    },
+    {
+      "id": "danny-milk",
+      "who": "king-danny",
+      "about": "A royal matter",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Somebody has drunk The Saucer. It was full this morning. I want it known that I never touched it.",
+          "choices": [{"says": "There’s milk on your chin.", "then": "chin"}, {"says": "Who do you think it was?", "then": "who"}]
+        },
+        {
+          "id": "chin",
+          "says": "That’s a beard.",
+          "choices": [{"says": "Who do you think it was?", "then": "who"}]
+        },
+        {
+          "id": "who",
+          "says": "The same person who did The Good Slipper. It was very expensive, and now it’s got a hole in it, and it’s drifting about for everybody to see. I expect it was a dog.",
+          "choices": [{"says": "Show me The Good Slipper.", "shows": "the-good-slipper"}, {"says": "Show me The Saucer.", "shows": "the-saucer"}]
+        }
+      ]
+    },
+    {
+      "id": "carol-housework",
+      "who": "queen-carol",
+      "about": "Two places to avoid",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re going out, mind The Hairballs. There was a noise in the night, and then there they were. And somebody needs to do The Litter Tray. It’s on Danny’s list.",
+          "choices": [{"says": "Will he do it?", "then": "do"}, {"says": "I’ll go round.", "shows": "hairballs"}]
+        },
+        {
+          "id": "do",
+          "says": "No, dear. But you’ve got one of those mining beams, haven’t you? There’s all sorts of good stuff in there, if you hold your breath.",
+          "choices": [{"says": "Show me The Litter Tray.", "shows": "the-litter-tray"}, {"says": "I’ve just remembered that I’m busy."}]
+        }
+      ]
+    },
+    {
+      "id": "mittens-out",
+      "who": "mittens",
+      "about": "Getting out",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The Lap’s the way out. It goes to The Menagerie. I go for the food. They all think that I’m a wild animal, and they put it in a bowl for me.",
+          "choices": [{"says": "Do you go often?", "then": "often"}, {"says": "Show me The Lap.", "shows": "the-lap"}]
+        },
+        {
+          "id": "often",
+          "says": "Twice a day. I’ve got four names there. One of them’s “Shoo”.",
+          "choices": [{"says": "Show me The Lap.", "shows": "the-lap"}]
+        }
+      ]
     }
   ],
   "stories": [

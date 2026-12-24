@@ -40,6 +40,8 @@ export interface StationEvents {
   onTrip(trip: Trip): void;
   tripProblem(trip: Trip): string | null;
   onRace(race: RaceDef): void;
+  /** Somebody has said where something is. */
+  onLead(place: Place): void;
 }
 
 /** The screen shown while docked: trading on one side, the ship itself in view on the other. */
@@ -70,11 +72,13 @@ export class Station {
   /** The race being looked at, where there are several. */
   private racePicked = '';
 
-  open(world: World, place: Place): void {
+  /** `events` are what a race here has just led to, which somebody may want to talk about. */
+  open(world: World, place: Place, events: WorldEvent[] = []): void {
     this.world = world;
     this.place = place;
     this.talk = null;
-    this.news = [];
+    this.news = events.flatMap(newsOf);
+    if (this.news.length > 0) this.tab = 'people';
     if (this.tab === 'race' && this.races.length === 0) this.tab = 'trade';
     this.root.hidden = false;
     this.draw();
@@ -255,7 +259,8 @@ export class Station {
   private said(topic: Topic, speak: (events: WorldEvent[]) => NodeDef | null): void {
     const events: WorldEvent[] = [];
     const next = speak(events);
-    this.news = events.flatMap((e) => (e.type === 'story' ? storyNews(e) : e.type === 'relation' ? [`${relationNews(e)}.`] : standingNews(e)));
+    this.news = events.flatMap(newsOf);
+    for (const e of events) if (e.type === 'lead') this.events.onLead(e.place);
     if (next) this.talk = { topic, node: next };
     else {
       // If the same person has the next thing to say, they carry straight on.
@@ -538,6 +543,10 @@ export class Station {
 }
 
 /** What a step in a story brought, in words. */
+/** What came of something that was said or done, in words. */
+const newsOf = (e: WorldEvent): string[] =>
+  (e.type === 'story' ? storyNews(e) : e.type === 'relation' ? [`${relationNews(e)}.`] : e.type === 'lead' ? [`${e.place.name} is on your map now, and it is your target.`] : standingNews(e));
+
 export const storyNews = (e: Extract<WorldEvent, { type: 'story' }>): string[] => [
   e.phase === 'over' ? `${e.name} is over.` : null,
   e.got.length > 0 ? `You have been given ${e.got.length > 1 ? `${e.got.slice(0, -1).join(', ')} and ${e.got.at(-1)}` : e.got[0]}.` : null,

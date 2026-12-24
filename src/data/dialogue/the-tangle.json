@@ -120,6 +120,118 @@
           ]
         }
       ]
+    },
+    {
+      "id": "pim-fast",
+      "who": "pim",
+      "about": "Practice",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You flew in here? You should try racing. I’m serious. After this place, a track with no fire on it feels like a holiday.",
+          "choices": [{"says": "Where would I go?", "then": "where"}, {"says": "I need a holiday."}]
+        },
+        {
+          "id": "where",
+          "says": "The Coil, in The Foundry. Down on Anvil. Half the people who fly in it used to be Moths, and the other half used to be lost. You don’t have to say which.",
+          "choices": [{"says": "I’ll give it a go."}]
+        }
+      ]
+    },
+    {
+      "id": "nell-menu",
+      "who": "nell",
+      "about": "The first map",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Everybody asks me for a map. There’s only ever been one, and it’s on the back of a menu. The woman who drew it got all the way in and out again, and then she put it down somewhere and lost it.",
+          "choices": [{"says": "Where did she lose it?", "then": "where"}, {"says": "What was on the menu?", "then": "menu"}]
+        },
+        {
+          "id": "where",
+          "says": "Out by Bobbin. In the open! After all that! We’d give a lot to have the first map back. It’s nearly right, people say, and nearly’s a lot better than what I’ve got.",
+          "choices": [{"says": "Show me Bobbin.", "shows": "bobbin"}, {"says": "What was on the menu?", "then": "menu"}]
+        },
+        {
+          "id": "menu",
+          "says": "Soup.",
+          "choices": [{"says": "Where did she lose it?", "then": "where"}]
+        }
+      ]
+    },
+    {
+      "id": "pim-string",
+      "who": "pim",
+      "about": "The other end of it",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you know about the string? Somebody came in with a whole reel, to find their way back. It works, unless somebody cuts it.",
+          "choices": [{"says": "Did you cut it?", "then": "cut"}, {"says": "Where does it end?", "then": "end"}]
+        },
+        {
+          "id": "cut",
+          "says": "No! But I know who did, and that’s one of the reasons I left.",
+          "choices": [{"says": "Where does it end?", "then": "end"}]
+        },
+        {
+          "id": "end",
+          "says": "There’s a reel in one of the old rooms, off the middle of The Ball. The end of the string. It isn’t tied to anything. Whoever had it must have been carrying a lot, because they put it all down there. Follow the pings, and mind the walls.",
+          "choices": [{"says": "Show me The Ball.", "shows": "the-ball"}]
+        }
+      ]
+    },
+    {
+      "id": "ossie-cut",
+      "who": "ossie",
+      "about": "Somebody who was in a hurry",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You’ll see a big ship stuck in there. It’s called The Short Cut. He told me that he’d be five minutes. I kept his tea warm for a week.",
+          "choices": [{"says": "What happened to him?", "then": "what"}, {"says": "Where is it?", "shows": "the-short-cut"}]
+        },
+        {
+          "id": "what",
+          "says": "He got out and walked. I don’t know how, there’s no floor. But he left everything on board, and you’re welcome to it. I’d go myself, but, you know. Shelves.",
+          "choices": [{"says": "Where is it?", "shows": "the-short-cut"}]
+        }
+      ]
+    },
+    {
+      "id": "nell-outside",
+      "who": "nell",
+      "about": "Things that aren’t on fire",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Not everything here burns, you know. The Pins are only rocks. They’re long and thin, and they all point at the star, and I’ve never met anybody who could tell me why. You can mine them.",
+          "choices": [{"says": "What else is there?", "then": "else"}, {"says": "Show me The Pins.", "shows": "the-pins"}]
+        },
+        {
+          "id": "else",
+          "says": "There’s Bobbin, which spins so fast that you get four sunsets before lunch. And there’s Velvet. It looks so soft! I’ve got a rule about it. No lying down.",
+          "choices": [{"says": "Show me Velvet.", "shows": "velvet"}, {"says": "Show me Bobbin.", "shows": "bobbin"}]
+        }
+      ]
+    },
+    {
+      "id": "ossie-door",
+      "who": "ossie",
+      "about": "The other way out",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "They tell me that there’s a door that goes to Last Ember. The Dark Door. It sounds restful. You wouldn’t have to dust, if nobody could see it.",
+          "choices": [{"says": "Would you ever go?", "then": "go"}, {"says": "Show me The Dark Door.", "shows": "dark-door"}]
+        },
+        {
+          "id": "go",
+          "says": "Oh, no. But I might write to them. Do they need shelves?",
+          "choices": [{"says": "Everybody needs shelves."}]
+        }
+      ]
     }
   ],
   "stories": [
