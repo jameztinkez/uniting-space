@@ -65,7 +65,9 @@ type Noise2 = (x: number, z: number) => number;
 /** Smooth noise over a plane, from -1 to 1. */
 const createNoise2 = (seed: number): Noise2 => {
   const rng = createRng(seed);
-  const values = Float32Array.from({ length: 65_536 }, () => rng() * 2 - 1);
+  // A plain loop, as this is done for every planet whenever the game loads.
+  const values = new Float32Array(65_536);
+  for (let i = 0; i < values.length; i++) values[i] = rng() * 2 - 1;
   return (x, z) => {
     const [ix, iz] = [Math.floor(x), Math.floor(z)];
     const [fx, fz] = [x - ix, z - iz];
