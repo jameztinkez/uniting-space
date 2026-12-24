@@ -21,7 +21,7 @@ import { undock } from './sim/docking';
 import { progressOf } from './sim/pilot';
 import { type Controls, forwardOf } from './sim/ship';
 import type { SystemDef } from './sim/system';
-import { type Universe, ascend, descend, exileFrom, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
+import { type Universe, ascend, descend, exileFrom, exitOf, jump, likelyNext, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Trip, leadsOn, nextLeg, startTrip, tripProblem } from './sim/trips';
 import { checkRaces } from './sim/stories';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
@@ -32,6 +32,7 @@ import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { InventoryScreen } from './ui/inventory';
 import { FrameRate, bindGraphics } from './ui/graphics';
+import { onBack } from './app';
 import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
 import { TouchControls } from './ui/touch';
 import { type TouchSettings, bindTouchSettings } from './ui/touch-settings';
@@ -48,6 +49,9 @@ const TUNNEL_SECONDS = 3.4;
 /** The longest to wait for shaders. Past this, whatever is ready will do. */
 const SHADER_PATIENCE = 12;
 const SAVE_EVERY = 10;
+/** How often, in seconds, to work out where the pilot may go next, and how many of those systems to have ready. */
+const LOOK_AHEAD = 2;
+const DOORS_AHEAD = 3;
 /** The least time between frames while a station or the title fills the screen. The mouse needs the computer more than the view does. */
 const CALM_FRAME = 1 / 31;
 /**
@@ -102,6 +106,7 @@ export class Game {
   /** Set when the window changed size, which wipes the picture. */
   private wiped = false;
   private saveIn = SAVE_EVERY;
+  private lookAhead = LOOK_AHEAD;
   private journey: Journey | null = null;
   private race: RaceDay | null = null;
   /** How many races have started, so that no two are the same. */
@@ -189,7 +194,10 @@ export class Game {
     });
     // A phone goes from one app to another without asking.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.input.touch) this.pause();
+      if (!document.hidden) return;
+      if (this.input.touch) this.pause();
+      // It may close the game while it is away, without saying so.
+      if (this.started) this.save();
     });
     bindGraphics(({ savePower, simpleRaces, showFrameRate }) => {
       this.leastFrame = savePower ? SAVING_FRAME : LEAST_FRAME;
@@ -247,6 +255,7 @@ export class Game {
     window.addEventListener('pagehide', () => {
       if (this.started) this.save();
     });
+    onBack(() => this.back());
     this.prepareNeighbours();
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
   }
@@ -312,6 +321,8 @@ export class Game {
     }
     this.saveIn -= seconds;
     if (this.input.enabled && this.saveIn <= 0) this.save();
+    this.lookAhead -= seconds;
+    if (this.lookAhead <= 0) this.prepareNeighbours();
     // Changing the sharpness wipes the picture, so do it just before drawing a new one.
     this.pace.unnoticed = unnoticed(SHARPNESS);
     this.pace.phone = this.input.touch;
@@ -348,6 +359,23 @@ export class Game {
     this.pauseScreen.open();
     void keepAwake(false);
     this.save();
+  }
+
+  /** The back button of a phone: closes whatever is on top, or pauses. False if there is nothing left but to leave. */
+  private back(): boolean {
+    const box = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (box) {
+      box.close();
+      return true;
+    }
+    if (!this.started) return false;
+    if (this.hud.closePanels()) return true;
+    if (this.pauseScreen.isOpen) return false;
+    if (this.race?.isOver) this.leaveRace();
+    else if (this.input.enabled) this.pause();
+    // Stations, maps and the inventory all close with Esc.
+    else window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true }));
+    return true;
   }
 
   private unpause(): void {
@@ -654,10 +682,10 @@ export class Game {
     this.flyLeg();
   }
 
+  /** Paints the systems the pilot is likeliest to visit next, so that a wormhole is as short as it can be. */
   private prepareNeighbours(): void {
-    const next = neighbours(this.universe);
-    this.painter.keepOnly([this.world.def, ...next]);
-    for (const def of next) void this.painter.prepare(def);
+    this.lookAhead = LOOK_AHEAD;
+    this.painter.expect(likelyNext(this.universe, (this.world.autopilot ?? this.hud.target)?.id ?? null, DOORS_AHEAD));
   }
 }
 
