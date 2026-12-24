@@ -4,6 +4,7 @@ import { createRng } from '../rng';
 import type { World, WorldEvent } from '../world';
 import { type Crate, type EquipmentEvent, type Shot, type Slots, type Stockpile, createCrates, emptySlots, keepWhatIsLeft, stepEquipment, tempted } from './equipment';
 import type { RaceDef } from './events';
+import type { SkinId } from './skins';
 import { Obstacles, createLand } from './land';
 import { HANDS_OFF, RACER, type Racer, type RacerEvent, type Steering, createRacer, isFalling, loseRacer, speedOf, stepRacer } from './racer';
 import { type Track, buildTrack } from './track';
@@ -257,6 +258,8 @@ export interface Winnings {
   bestTime: boolean;
   bestLap: boolean;
   firstWin: boolean;
+  /** The skin this win gave, if any. */
+  skin: SkinId | null;
   /** Equipment that went into the stockpile. */
   kept: Stockpile;
 }
@@ -284,7 +287,7 @@ export const settle = (race: Race, world: World, events: WorldEvent[]): Winnings
   const hosts = factionsIn(world).find((f) => f.id === def.honour.faction);
   if (firstWin && hosts) changeStanding(world, hosts, def.honour.amount, events);
   const kept = def.crates ? keepWhatIsLeft(pilot.stockpile, player.slots) : {};
-  return { place, credits, time, kept, bestTime: !!before && time < before.time, bestLap: !!before && lap < before.lap, firstWin };
+  return { place, credits, time, kept, skin: firstWin && def.skin ? def.skin : null, bestTime: !!before && time < before.time, bestLap: !!before && lap < before.lap, firstWin };
 };
 
 export { HANDS_OFF };

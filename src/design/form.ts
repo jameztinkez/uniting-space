@@ -61,7 +61,7 @@ const WORDS: Record<string, Words> = {
   land: ['Can be landed on', 'Pilots can fly down and round it.'], wet: 'Sea', rugged: 'Mountains', rows: ['Trees in rows', 'As if somebody planted them.'], rings: 'Rings', patches: ['Patches', 'The colour of the patches on a football.'], trucks: 'Trucks', shape: ['Shape', 'Nobody can land on a cube or a broken planet.'], skin: 'Covered in', rebuilt: ['Rebuilt all the time', 'It is a different shape whenever a pilot comes back.'],
   role: ['Who they are', 'A few words.'], station: 'Found at', who: 'Who with', about: ['About', 'A few words, shown before pilots choose it.'],
   nodes: ['What is said', 'The talk starts with the first.'], says: 'They say', 'choices.says': 'Pilot says', choices: ['Answers', 'Up to 5.'],
-  then: 'Then they say', leads: 'Moves the story', reward: 'Reward', standing: 'Changes what people think', by: 'By how much', goods: 'Goods', good: 'Good', part: 'Ship part', finery: 'Decoration', 'reward.shape': 'Shape for the ship', reveals: 'Puts on the charts',
+  then: 'Then they say', leads: 'Moves the story', reward: 'Reward', standing: 'Changes what people think', by: 'By how much', goods: 'Goods', good: 'Good', part: 'Ship part', finery: 'Decoration', 'reward.shape': 'Shape for the ship', 'reward.skin': 'Paint for the racer', reveals: 'Puts on the charts',
   needs: 'Only offered', 'needs.after': 'After this story', 'needs.standing': 'To friends', level: 'At least',
   steps: ['Steps', 'The first is always a talk, where the story is offered.'], task: ['Task', 'What the pilot has to do.'], next: 'Afterwards', do: 'What to do', to: 'Where', group: 'This group of ships', 'defeat.faction': 'Or any ships of',
 };
@@ -121,7 +121,7 @@ const namesFor = (key: string, { draft, path, trail }: At): Option[] | null => {
   }
 };
 
-const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', 'reward.shape': 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
+const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', 'reward.shape': 'None', 'reward.skin': 'None', reveals: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
 const ONE: Record<string, string> = { doors: 'door', tunnels: 'tunnel', path: 'point', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', relations: 'pair', route: 'point' };
 
 const wordsFor = (key: string, trail: string[]): { label: string; note?: string } => {

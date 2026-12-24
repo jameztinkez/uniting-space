@@ -347,7 +347,7 @@
               ]
             }
           ],
-          "reward": {"credits": 2600, "standing": [{"faction": "tin-regiment", "by": 15}]}
+          "reward": {"credits": 2600, "skin": "blocks", "standing": [{"faction": "tin-regiment", "by": 15}]}
         }
       ]
     }

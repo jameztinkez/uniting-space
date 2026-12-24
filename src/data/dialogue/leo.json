@@ -409,7 +409,7 @@
               ]
             }
           ],
-          "reward": {"credits": 3000, "standing": [{"faction": "the-pride", "by": 15}]}
+          "reward": {"credits": 3000, "skin": "pride", "standing": [{"faction": "the-pride", "by": 15}]}
         }
       ]
     }

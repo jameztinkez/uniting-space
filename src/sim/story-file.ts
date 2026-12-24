@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LEVELS } from './standing';
 import { GOOD_IDS } from './goods';
 import { FINERY_IDS, PRIZE_IDS, PRIZE_SHAPES } from './parts';
+import { PRIZE_SKINS } from './race/skins';
 
 /**
  * People, what they say, and the stories they are part of. A system file can hold these itself, and a dialogue file
@@ -24,6 +25,8 @@ const reward = z.strictObject({
   part: z.enum(PRIZE_IDS).optional(),
   /** Another shape for the ship. */
   shape: z.enum(PRIZE_SHAPES).optional(),
+  /** Paint for the racer, for races on planets. */
+  skin: z.enum(PRIZE_SKINS).optional(),
   /** Something to wear. It changes nothing but how the ship looks. */
   finery: z.enum(FINERY_IDS).optional(),
   /** Puts a hidden place in this system on the charts. */

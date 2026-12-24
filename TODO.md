@@ -26,7 +26,6 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - Anti-gravity tracks on the futuristic and mystical planets, with loops, corkscrews and sharper turns, such as in The Foundry or Vrindavan. The track builder has to learn to roll right over first
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
-  - Racer skins, won from missions and races, in the way that ship designs are
   - Equipment for the chases: they start with what is in your stockpile, which The Scramble fills
   - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
 - [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
@@ -77,6 +76,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Paint for your racer: thirteen kinds, with chequers, embers, a lion’s mane, prayer flags, building bricks and more. Two are won in races and the rest at the end of the second story in a system. Stories finished before this count too. Pick one at an outpost with a race
 - [x] Racing equipment, in a second race at Front Row called The Scramble: shields, mines, rockets, homing missiles, nukes, cloaks and EMPs to collect on the track. Four slots, up to 3 of a kind or 1 nuke, used with keys 1 to 4 or buttons on a phone. Everybody starts with none, and what you finish with goes into your stockpile. The Grandstand Cup stays free of weapons
 - [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight. In the air you can fly over the walls, turn, and boost the way you point. Missing the track, or hitting the cliff or a building, costs 2 seconds
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed

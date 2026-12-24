@@ -12,6 +12,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { type Quat, type Vec3, add, approach, approachVec, clamp, fromRotationVector, length, lerp, lookRotation, mul, normalize, rotate, scale, slerp, standRotation, sub, vec } from '../../sim/math';
 import { COUNTDOWN, type Entrant, LOOK_ROUND, type Race, type RaceEvent } from '../../sim/race/race';
 import { MISS, RACER, isFalling, speedOf } from '../../sim/race/racer';
+import type { Skin } from '../../sim/race/skins';
 import { isSharpScreen } from '../engine';
 import { EQUIPMENT_COLOURS } from './equipment-colours';
 import { EquipmentView } from './equipment-view';
@@ -96,7 +97,7 @@ export class RaceView {
   private swing = 0;
   private sinceEnd = 0;
 
-  constructor(private readonly engine: Engine, private readonly race: Race) {
+  constructor(private readonly engine: Engine, private readonly race: Race, skin: Skin) {
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     this.scene.autoClear = true;
@@ -135,7 +136,7 @@ export class RaceView {
       under.rotationQuaternion = Quaternion.Identity();
       under.material = shadow;
       return {
-        entrant, model: new RacerModel(this.scene, this.paints, shine, entrant.colour, entrant.trim), shadow: under, before: beforeOf(entrant),
+        entrant, model: new RacerModel(this.scene, this.paints, shine, this.paints.skin(entrant.isPlayer ? skin : { pattern: 'plain', colours: [entrant.colour, entrant.colour, entrant.colour] }), entrant.colour, entrant.trim), shadow: under, before: beforeOf(entrant),
         lean: 0, thrust: 0, trail: [], position: vec(), sideways: vec(1, 0, 0), spinFrom: 1, shield: null,
       };
     });

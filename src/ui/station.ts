@@ -20,8 +20,9 @@ import type { ChoiceDef, NodeDef } from '../sim/story-file';
 import type { Place, World, WorldEvent } from '../sim/world';
 import type { Trip } from '../sim/trips';
 import { buildTrack } from '../sim/race/track';
+import { skinWorn, skinsFor } from '../sim/race/skins';
 import { type RaceDef, racesAt } from '../sim/race/events';
-import { raceSheet, trackMap } from './race-screen';
+import { raceSheet, skinPicker, trackMap } from './race-screen';
 import { onTouch, withoutKeys } from './touch';
 import { h } from './dom';
 import { Inventory } from './inventory';
@@ -164,7 +165,10 @@ export class Station {
       if (!pilot.races[r.id]) pick.append(h('span', { className: 'badge', textContent: 'New' }));
       return pick;
     }));
-    return [...(races.length > 1 ? [picks] : []), ...raceSheet(race, pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing, pilot.stockpile)];
+    return [...(races.length > 1 ? [picks] : []), ...raceSheet(race, pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing, pilot.stockpile, skinPicker(skinsFor(this.world), skinWorn(this.world), (id) => {
+      pilot.skin = id;
+      this.act('fit', true);
+    }))];
   }
 
   private people(): Node[] {

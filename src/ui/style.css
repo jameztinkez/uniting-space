@@ -442,6 +442,14 @@ body.racing #hud > :not(.panel) { display: none !important; }
 #race-news { position: absolute; top: 37%; left: 0; right: 0; text-align: center; font-size: 1.7rem; font-weight: 600; opacity: 0; color: #ff9d8a; }
 #race-news.good { color: #9dffbe; }
 #station h4:has(~ .racing-kit) { margin: 22px 0 4px; font-size: 1.15rem; }
+.skins ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
+#station .skins h4 { margin: 22px 0 4px; font-size: 1.15rem; }
+#station .skins button { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; width: 100%; height: 100%; padding: 8px 12px 12px; text-align: left; white-space: normal; }
+#station .skins [aria-pressed='true'] { border-color: var(--amber); }
+#station .skins [aria-pressed='true'] strong { color: var(--amber); }
+.skins img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.skins span { color: var(--dim); font-size: 0.92rem; line-height: 1.3; }
+.skins .locked img { filter: brightness(0) invert(0.32); }
 .racing-kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px 28px; margin-top: 14px; padding: 0; list-style: none; }
 .racing-kit li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; }
 .racing-kit .kit { width: 34px; height: 34px; }
