@@ -3,7 +3,9 @@ import type { RaceDef } from '../sim/race/events';
 import { type Race, type Result, type Winnings, lapOf, placeOf, standings } from '../sim/race/race';
 import { clamp } from '../sim/math';
 import { MISS, speedOf } from '../sim/race/racer';
+import { SKINS, type SkinId, skinOf } from '../sim/race/skins';
 import type { Track } from '../sim/race/track';
+import { skinPictures } from '../render/race/skin-pictures';
 import { h, s, write } from './dom';
 import type { Input } from './input';
 import { equipmentIcon } from './race-icons';
@@ -181,6 +183,7 @@ export class RaceScreen {
             winnings.bestTime ? 'Your best time yet' : null,
             winnings.bestLap ? 'Your best lap yet' : null,
             firstWin ? 'The Stewards think more of you' : null,
+            winnings.skin ? `New paint for your racer: ${SKINS[winnings.skin].name}` : null,
             Object.keys(winnings.kept).length > 0 ? `Into your stockpile: ${listOf(winnings.kept)}` : null,
           ].filter((line) => line !== null).map((line) => h('li', { textContent: line }))),
           h('div', { className: 'actions' }, ...(place === 1 ? [leave, again] : [again, leave])))),
@@ -199,8 +202,26 @@ export const equipmentList = (stock: Stockpile): HTMLElement => h('ul', { classN
   equipmentIcon(kind), h('div', {}, h('strong', { textContent: ABOUT[kind].name }), h('p', { textContent: `${ABOUT[kind].does}.` })),
   h('span', { textContent: `${stock[kind] ?? 0} of ${mostOf(kind)}`, title: 'In your stockpile' }))));
 
+/** Every skin there is, to pick from, and how to win the rest. Secret ones only show once they are won. */
+export const skinPicker = (skins: { id: SkinId; won: boolean; how: string }[], worn: SkinId, pick: (id: SkinId) => void): HTMLElement => {
+  const shown = skins.filter(({ id, won }) => won || !skinOf(id).secret);
+  const pictures = new Map<SkinId, HTMLImageElement>(shown.map(({ id }) => [id, h('img', { alt: '' })]));
+  void skinPictures().then((made) => pictures.forEach((img, id) => (img.src = made[id])), () => {});
+  return h('section', { className: 'skins' },
+    h('h4', { textContent: 'Paint for your racer' }),
+    h('ul', {}, ...shown.map(({ id, won, how }) => {
+      const { name, note } = skinOf(id);
+      const button = h('button', { type: 'button', className: won ? '' : 'locked', title: note }, pictures.get(id)!, h('strong', { textContent: name }), h('span', { textContent: won ? note : how }));
+      button.dataset.key = `skin-${id}`;
+      button.ariaPressed = String(id === worn);
+      if (won) button.onclick = () => pick(id);
+      else button.ariaDisabled = 'true';
+      return h('li', {}, button);
+    })));
+};
+
 /** The race as it is put to the pilot at the outpost. */
-export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap: number } | undefined, race: HTMLButtonElement, map: SVGSVGElement, stock: Stockpile): Node[] => [
+export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap: number } | undefined, race: HTMLButtonElement, map: SVGSVGElement, stock: Stockpile, skins: HTMLElement): Node[] => [
   h('div', { className: 'race-card' },
     h('div', {},
       h('h3', { textContent: def.name }),
@@ -213,6 +234,7 @@ export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap
     ...(best ? [['Your best place', ordinal(best.place)], ['Best time', lapTime(best.time)], ['Best lap', lapTime(best.lap)]] : []),
   ].map(([name, value]) => h('div', {}, h('dt', { textContent: name! }), h('dd', { textContent: value! })))),
   h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. That works in the air as well. If you miss the track after the big jump, it costs you 2 seconds. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
+  skins,
   ...(def.crates ? [
     h('h4', { textContent: 'Equipment' }),
     h('p', { className: 'note', textContent: 'Fly through a frame to pick up what is in it. You have four slots, and each holds one kind: up to 3 of it, or 1 nuke. Everybody starts with nothing. What you finish with goes into your stockpile.' }),

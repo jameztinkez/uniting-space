@@ -11,6 +11,7 @@ import { airOf } from './render/ground';
 import { View } from './render/view';
 import { RaceDay } from './race-day';
 import type { RaceDef } from './sim/race/events';
+import { skinOf, skinWorn } from './sim/race/skins';
 import { settle } from './sim/race/race';
 import { leadPoint, lockOn } from './sim/combat';
 import { type Vec3, angleBetween, distance, normalize, sub } from './sim/math';
@@ -434,7 +435,7 @@ export class Game {
       },
       onAgain: () => this.startRace(def, true),
       onLeave: () => this.leaveRace(),
-    }, Math.floor(performance.now()) + this.races, brief);
+    }, Math.floor(performance.now()) + this.races, brief, skinOf(skinWorn(this.world)));
     this.pace.forgive();
     this.resume();
     this.input.centre();

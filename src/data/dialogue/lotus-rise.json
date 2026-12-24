@@ -450,7 +450,7 @@
               ]
             }
           ],
-          "reward": {"credits": 3000, "standing": [{"faction": "lotus-order", "by": 20}]}
+          "reward": {"credits": 3000, "skin": "windhorse", "standing": [{"faction": "lotus-order", "by": 20}]}
         }
       ]
     }

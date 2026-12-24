@@ -3,6 +3,7 @@ import { loadSystems } from '../src/data/systems';
 import { parseProgress, progressOf } from '../src/sim/pilot';
 import { readSaveFile, writeSaveFile } from '../src/sim/save-file';
 import { RACES, racesAt } from '../src/sim/race/events';
+import { PATTERNS, PRIZE_SKINS, SKINS, SKIN_IDS, skinWorn, skinsFor } from '../src/sim/race/skins';
 import { COUNTDOWN, HANDS_OFF, LOOK_ROUND, type Race, type RaceEvent, createRace, drive, placeOf, prizeFor, resultsOf, settle, standings, stepRace } from '../src/sim/race/race';
 import { Obstacles, createLand } from '../src/sim/race/land';
 import { MISS, RACER, type Steering, createRacer, speedOf, stepRacer } from '../src/sim/race/racer';
@@ -315,5 +316,47 @@ describe('winning', () => {
     const old = JSON.parse(JSON.stringify(progress)) as { pilot: { races?: unknown } };
     delete old.pilot.races;
     expect(parseProgress(old)?.pilot.races).toEqual({});
+  });
+});
+
+describe('paint for the racer', () => {
+  const universe = () => createUniverse(systems, 'the-narrows', null, [], () => 0.5).current;
+  const won = (world: ReturnType<typeof universe>): string[] => skinsFor(world).filter((s) => s.won).map((s) => s.id);
+
+  it('can all be won somewhere, once each, and looks different', () => {
+    const inStories = systems.flatMap((s) => s.stories).flatMap((s) => s.steps).flatMap((s) => s.reward?.skin ?? []);
+    const inRaces = RACES.flatMap((r) => r.skin ?? []);
+    expect([...inStories, ...inRaces].sort()).toEqual([...PRIZE_SKINS].sort());
+    expect(new Set(SKIN_IDS.map((id) => SKINS[id].pattern)).size).toBe(SKIN_IDS.length);
+    for (const id of SKIN_IDS) expect(PATTERNS).toContain(SKINS[id].pattern);
+  });
+
+  it('comes with winning a race, but not with second place', () => {
+    const world = universe();
+    expect(won(world)).toEqual(['standard']);
+    const race = createRace(cup, 1, track);
+    race.player.laps = [30, 30, 30];
+    race.player.time = 100;
+    race.entrants[0]!.time = race.entrants[0] === race.player ? 100 : 90;
+    settle(race, world, []);
+    expect(won(world)).toEqual(['standard']);
+    race.entrants.forEach((e) => (e.time = e === race.player ? 80 : null));
+    expect(settle(race, world, []).skin).toBe('champion');
+    expect(won(world)).toEqual(['standard', 'champion']);
+    expect(settle(race, world, []).skin).toBeNull();
+  });
+
+  it('counts stories finished before there were skins, and says where to win the rest', () => {
+    const world = universe();
+    world.pilot.skin = 'pride';
+    expect(skinWorn(world)).toBe('standard');
+    expect(skinsFor(world).find((s) => s.id === 'pride')!.how).toBe('Finish \u201cThe Dark Bit\u201d, a story in Leo');
+    world.pilot.stories['leo/the-dark-bit'] = { step: 'zosma', count: 0, done: true };
+    expect(skinWorn(world)).toBe('pride');
+    const progress = JSON.parse(JSON.stringify(progressOf([world], world, null, null)));
+    expect(parseProgress(progress)?.pilot.skin).toBe('pride');
+    delete progress.pilot.skin;
+    delete progress.pilot.skins;
+    expect(parseProgress(progress)?.pilot).toMatchObject({ skin: 'standard', skins: [] });
   });
 });

@@ -4,6 +4,7 @@ import { RaceView } from './render/race/race-view';
 import { clamp } from './sim/math';
 import { ABOUT, gapBetween, missileIn } from './sim/race/equipment';
 import type { RaceDef } from './sim/race/events';
+import type { Skin } from './sim/race/skins';
 import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
 import { MISS, RACER, type Steering, speedOf } from './sim/race/racer';
 import type { Input } from './ui/input';
@@ -41,10 +42,11 @@ export class RaceDay {
   private over: { since: number; winnings: Winnings; shown: boolean } | null = null;
 
   /** `brief` leaves out the look round the track, for somebody who has just seen it. */
-  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean) {
+  constructor(engine: Engine, readonly def: RaceDef, private readonly input: Input, private readonly sound: Sound, private readonly events: RaceDayEvents, seed: number, brief: boolean, skin: Skin) {
     this.race = createRace(def, seed);
+    [this.race.player.colour, this.race.player.trim] = [skin.colours[0], skin.trim];
     if (brief) this.race.clock = -COUNTDOWN - 0.7;
-    this.view = new RaceView(engine, this.race);
+    this.view = new RaceView(engine, this.race, skin);
     this.screen = new RaceScreen(this.race);
   }
 

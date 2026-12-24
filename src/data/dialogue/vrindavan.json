@@ -615,7 +615,7 @@
               ]
             }
           ],
-          "reward": {"credits": 3500, "standing": [{"faction": "the-doorkeepers", "by": 20}]}
+          "reward": {"credits": 3500, "skin": "peacock", "standing": [{"faction": "the-doorkeepers", "by": 20}]}
         }
       ]
     }

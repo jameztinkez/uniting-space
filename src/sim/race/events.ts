@@ -1,4 +1,5 @@
 import type { TrackDef } from './track';
+import type { SkinId } from './skins';
 
 /** A rival, and how fast they are next to a borrowed racer flown well. */
 export interface RivalDef {
@@ -19,6 +20,8 @@ export interface RaceDef {
   station: string;
   laps: number;
   track: TrackDef;
+  /** The skin that the first win gives. */
+  skin?: SkinId;
   /** Rows of equipment to collect, as shares of a lap. Without any, nobody can shoot at anybody. */
   crates?: number[];
   /** Whoever lends the player a racer, and why. */
@@ -61,6 +64,7 @@ export const RACES: RaceDef[] = [
     station: 'front-row',
     laps: 3,
     track: GRANDSTAND,
+    skin: 'champion',
     owner: {
       name: 'Dot Pemberton',
       role: 'Owner of Second Helping, and of a very quiet trophy cabinet',
@@ -91,6 +95,7 @@ export const RACES: RaceDef[] = [
     station: 'front-row',
     laps: 3,
     track: GRANDSTAND,
+    skin: 'scorched',
     crates: [0.075, 0.2, 0.39, 0.5, 0.8, 0.945],
     owner: {
       name: 'Barnaby Tuck',

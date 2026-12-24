@@ -4,6 +4,7 @@ import { changeRelation } from './relations';
 import { GOODS, adjustHold, holdSpace } from './goods';
 import { distance, length } from './math';
 import { FINERY, PARTS, SHIP_SHAPES } from './parts';
+import { SKINS } from './race/skins';
 import type { Raider } from './raiders';
 import { type ChoiceDef, type ConversationDef, type NodeDef, type PersonDef, type RewardDef, type StepDef, type StoryDef, readRef } from './story-file';
 import type { SystemDef } from './system';
@@ -174,6 +175,10 @@ const give = (world: World, reward: RewardDef | undefined, tale: Tale | null, ev
   if (reward.shape && !pilot.shapes.includes(reward.shape)) {
     pilot.shapes.push(reward.shape);
     got.push(`a new shape for your ship: ${SHIP_SHAPES[reward.shape].name}`);
+  }
+  if (reward.skin && !pilot.skins.includes(reward.skin)) {
+    pilot.skins.push(reward.skin);
+    got.push(`paint for your racer: ${SKINS[reward.skin].name}`);
   }
   if (reward.finery && !pilot.finery.includes(reward.finery)) {
     pilot.finery.push(reward.finery);
