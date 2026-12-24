@@ -103,6 +103,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "dunnock-radio",
+      "who": "mrs-dunnock",
+      "about": "What we do in the evenings",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We’ve got a radio, dear. We listen to the racing. I can’t follow it, but I like the names. There’s one called Priya and Goat.",
+          "choices": [{"says": "Where’s that?", "then": "where"}, {"says": "Which one’s the goat?", "then": "goat"}]
+        },
+        {
+          "id": "goat",
+          "says": "I’ve been wondering that for two years.",
+          "choices": [{"says": "Where’s the race?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Vrindavan. It’s called The Garland. They fly round a flower, and then everybody has dinner together, even the ones who came last. We always put the big light on for that one.",
+          "choices": [{"says": "I’ll listen out for the goat."}]
+        }
+      ]
+    },
+    {
+      "id": "bess-postcard",
+      "who": "bess",
+      "about": "What they left",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There were people here, before it went dark. They all got away. They had two hundred years’ warning, and they still left it until the last minute, because that’s people for you.",
+          "choices": [{"says": "Where did they go?", "then": "where"}, {"says": "Did they leave anything?", "then": "leave"}]
+        },
+        {
+          "id": "where",
+          "says": "All over. My lot went as far as Half Light, and then they came back to dig. I think we missed it.",
+          "choices": [{"says": "Did they leave anything?", "then": "leave"}]
+        },
+        {
+          "id": "leave",
+          "says": "A postcard. That’s what my mum told me. The last postcard anybody ever sent from here. It blew off the ship near Cold Supper, and nobody went back for it. If you find it, read it to me, would you? I’d like to know if it was nice.",
+          "choices": [{"says": "Show me Cold Supper.", "shows": "cold-supper"}]
+        }
+      ]
+    },
+    {
+      "id": "tobias-tuesday",
+      "who": "tobias",
+      "about": "Where I go on Tuesdays",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You won’t tell Bess? There’s a warm spot, right in the middle of the star. I dug down to it by mistake. I took a chair, and a flask, and a blanket.",
+          "choices": [{"says": "What do you do there?", "then": "do"}, {"says": "I won’t tell her."}]
+        },
+        {
+          "id": "do",
+          "says": "I sit with it. It’s the last warm bit, and I didn’t like to think of it being on its own. You could go, on the other days. Take the tunnels from here, go slowly, and follow the pings. You can have what’s in the tin.",
+          "choices": [{"says": "I’ll go and say hello."}, {"says": "Does Bess really not know?", "then": "bess"}]
+        },
+        {
+          "id": "bess",
+          "says": "She packed the flask.",
+          "choices": [{"says": "I’ll go and say hello."}]
+        }
+      ]
+    },
+    {
+      "id": "dunnock-supper",
+      "who": "mrs-dunnock",
+      "about": "The tables on Cold Supper",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My great-great-aunt left a table laid, on Cold Supper. They thought that they’d be back by the evening. The plates are still there, they say. I do hope that somebody put the butter away.",
+          "choices": [{"says": "Is there anything worth mining here?", "then": "mine"}, {"says": "Show me Cold Supper.", "shows": "cold-supper"}]
+        },
+        {
+          "id": "mine",
+          "says": "The Clinker, dear. It’s all the burnt bits that came off the star when it cooled down. It’s dirty work, and you can’t see what you’re doing, so you’ll fit right in.",
+          "choices": [{"says": "Show me The Clinker.", "shows": "the-clinker"}]
+        }
+      ]
+    },
+    {
+      "id": "bess-doors",
+      "who": "bess",
+      "about": "Somewhere with a light on",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If it gets to you, the dark, go to Evensong for a day. It’s through The Low Door. It’s always evening there, and they’ve left all the lamps on. My lads go once a year, and they come back with sunglasses.",
+          "choices": [{"says": "Is it far?", "then": "far"}, {"says": "Show me The Low Door.", "shows": "the-low-door"}]
+        },
+        {
+          "id": "far",
+          "says": "One jump. The Tangle’s one jump as well, the other way, and that’s nothing but light. It’ll also set fire to you. Choose carefully.",
+          "choices": [{"says": "Show me The Low Door.", "shows": "the-low-door"}, {"says": "Show me The String Door.", "shows": "string-door"}]
+        }
+      ]
     }
   ],
   "stories": [

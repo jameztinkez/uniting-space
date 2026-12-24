@@ -33,28 +33,6 @@
       ]
     },
     {
-      "id": "bet-under",
-      "who": "bet",
-      "about": "Cheap copies",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "I want to show you something. Here are two bolts. This one is ours, and this one was made by the Undercutters. Squeeze theirs.",
-          "choices": [{"says": "It bent!", "then": "bent"}, {"says": "I'd rather not."}]
-        },
-        {
-          "id": "bent",
-          "says": "And people build ships with those! They steal our designs, and they make everything out of rubbish. If you ever see their cargo ship and feel like shooting its turrets off, I won't be upset.",
-          "choices": [{"says": "What does it carry?", "then": "carry"}, {"says": "I'll think about it."}]
-        },
-        {
-          "id": "carry",
-          "says": "Machinery and electronics, and most of it was stolen from us. If you get into the hold, you can keep whatever you find. I'd just like it not to be theirs any more.",
-          "choices": [{"says": "Good to know."}]
-        }
-      ]
-    },
-    {
       "id": "lorcan-bolt",
       "who": "lorcan",
       "about": "Counting bolts",
@@ -132,6 +110,206 @@
           "id": "who",
           "says": "Nobody. We make bolts all day, every day. I wanted to make something that sounds nice.",
           "choices": [{"says": "I can't wait to hear it."}]
+        }
+      ]
+    },
+    {
+      "id": "sunny-coil",
+      "who": "sunny",
+      "about": "The upside-down track",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you had a go on The Coil? My mates built it down on Anvil, on their lunch breaks. It’s made of spare magnets. There’s a loop, and a bit where you’re on the ceiling, and nobody’s fallen off yet.",
+          "choices": [{"says": "How do I have a go?", "then": "how"}, {"says": "On the ceiling?", "then": "ceiling"}, {"says": "No, thank you."}]
+        },
+        {
+          "id": "how",
+          "says": "Land on Anvil and dock at Cold Corner. Ask to race, and Roz will sort you out. She looks after the magnets. Don’t eat first.",
+          "choices": [{"says": "Show me Anvil.", "shows": "anvil"}, {"says": "On the ceiling?", "then": "ceiling"}]
+        },
+        {
+          "id": "ceiling",
+          "says": "The magnets hold you, so it feels like the floor. The trick is not to think about it. I thought about it once, and I had to be fetched down with a broom.",
+          "choices": [{"says": "Show me Anvil.", "shows": "anvil"}, {"says": "I’m already thinking about it."}]
+        }
+      ]
+    },
+    {
+      "id": "lorcan-laps",
+      "who": "lorcan",
+      "about": "Counting laps",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "They asked me to count laps for The Coil. Two laps! I said, is that all? I could do that in my sleep. I have done it in my sleep. I counted four hundred.",
+          "choices": [{"says": "Where’s the race?", "then": "where"}, {"says": "I’ll let you get back to it."}]
+        },
+        {
+          "id": "where",
+          "says": "Down on Anvil, at Cold Corner. The winner gets their racer painted like a magnet. I don’t approve of racing, but I did put the numbers on the racers, and they’re very neat.",
+          "choices": [{"says": "Show me Anvil.", "shows": "anvil"}]
+        }
+      ]
+    },
+    {
+      "id": "bet-under",
+      "who": "bet",
+      "about": "Cheap copies",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I want to show you something. Here are two bolts. This one is ours, and this one was made by the Undercutters. Squeeze theirs.",
+          "choices": [{"says": "It bent!", "then": "bent"}, {"says": "I'd rather not."}]
+        },
+        {
+          "id": "bent",
+          "says": "And people build ships with those! They steal our designs, and they make everything out of rubbish. If you ever see their cargo ship and feel like shooting its turrets off, I won't be upset.",
+          "choices": [{"says": "What does it carry?", "then": "carry"}, {"says": "I'll think about it."}]
+        },
+        {
+          "id": "carry",
+          "says": "Machinery and electronics, and most of it was stolen from us. If you get into the hold, you can keep whatever you find. I'd just like it not to be theirs any more.",
+          "choices": [{"says": "Good to know."}]
+        }
+      ]
+    },
+    {
+      "id": "moss-race",
+      "who": "moss",
+      "about": "The noise outside",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "That’s the race. It goes over the roof.",
+          "choices": [{"says": "Is it any good?", "then": "good"}, {"says": "Doesn’t it bother you?", "then": "bother"}]
+        },
+        {
+          "id": "good",
+          "says": "Yes. It’s loud, and it goes upside down. Ask Roz, if you want to fly in it. She’s the one shouting.",
+          "choices": [{"says": "Thanks, Moss."}]
+        },
+        {
+          "id": "bother",
+          "says": "I like it. When they all go over at once, the bell hums.",
+          "choices": [{"says": "Is it any good?", "then": "good"}]
+        }
+      ]
+    },
+    {
+      "id": "bet-strike",
+      "who": "bet",
+      "about": "The last strike",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You won’t remember the last strike. It was over biscuits. Everybody put a bit of money in a box, so that nobody would go hungry, and then we won in an afternoon. So we never spent it.",
+          "choices": [{"says": "Where’s the money now?", "then": "where"}, {"says": "What was wrong with the biscuits?", "then": "biscuits"}]
+        },
+        {
+          "id": "where",
+          "says": "Hidden! The strike fund’s out by Bellows Intake somewhere. We burnt the list, so that management couldn’t find out who’d paid in, and it turns out that the map was on the back. Whoever finds it can have it. That’s been voted on.",
+          "choices": [{"says": "Show me Bellows Intake.", "shows": "bellows-intake"}, {"says": "What was wrong with the biscuits?", "then": "biscuits"}]
+        },
+        {
+          "id": "biscuits",
+          "says": "There weren’t any.",
+          "choices": [{"says": "Where’s the money now?", "then": "where"}, {"says": "I’d have gone on strike too."}]
+        }
+      ]
+    },
+    {
+      "id": "bet-ships",
+      "who": "bet",
+      "about": "Friends and otherwise",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve got the name of that ship for you. It’s called Cheap at the Price. Six turrets, and not one receipt.",
+          "choices": [{"says": "Where is it?", "shows": "cheap-at-the-price"}, {"says": "Who’s on our side?", "then": "side"}]
+        },
+        {
+          "id": "side",
+          "says": "Clocking Off. It’s a robot ring that we built to test rivets, and it took up guarding people in its spare time. We offered to pay it, and it asked for Fridays off. If the Undercutters are on your tail, fly through it.",
+          "choices": [{"says": "Show me Clocking Off.", "shows": "clocking-off"}, {"says": "Show me the cheap ship.", "shows": "cheap-at-the-price"}]
+        }
+      ]
+    },
+    {
+      "id": "lorcan-apprentice",
+      "who": "lorcan",
+      "about": "The best bolt",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I shouldn’t tell you this, because it isn’t in the books. There was an apprentice, years ago, who made one bolt on their last day. No pattern, no drawing. People say it was the perfect bolt.",
+          "choices": [{"says": "Is that the missing one?", "then": "missing"}, {"says": "What happened to it?", "then": "what"}]
+        },
+        {
+          "id": "missing",
+          "says": "No! I’d know. It doesn’t count, because there’s no nut in the galaxy that fits it. I lie awake over it.",
+          "choices": [{"says": "What happened to it?", "then": "what"}]
+        },
+        {
+          "id": "what",
+          "says": "They packed it in a box, like a crown, and left it floating out behind this office. Not far, on the way to Quench. If your ship pings, go and look. And then please come and tell me that it’s real.",
+          "choices": [{"says": "Show me Quench.", "shows": "quench"}]
+        }
+      ]
+    },
+    {
+      "id": "lorcan-office",
+      "who": "lorcan",
+      "about": "Where to find rubbish",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to The Tally Office. Everything that’s made gets counted here. Everything that’s spoiled gets counted too, but nobody frames that list.",
+          "choices": [{"says": "Where does the spoiled stuff go?", "then": "spoiled"}, {"says": "Do you count visitors?", "then": "visitors"}]
+        },
+        {
+          "id": "spoiled",
+          "says": "The Offcuts. It’s two hundred years of bits that didn’t fit, all floating about together. The autopilot thinks that it’s empty, so go round. If it’s ore you’re after, that’s The Clinker, and it’s quite safe to mine.",
+          "choices": [{"says": "Show me The Clinker.", "shows": "the-clinker"}, {"says": "Show me The Offcuts.", "shows": "the-offcuts"}]
+        },
+        {
+          "id": "visitors",
+          "says": "You’re number nine thousand and one. I was hoping you’d be somebody who didn’t ask questions.",
+          "choices": [{"says": "Where does the spoiled stuff go?", "then": "spoiled"}, {"says": "Sorry, Lorcan."}]
+        }
+      ]
+    },
+    {
+      "id": "sunny-slag",
+      "who": "sunny",
+      "about": "A tractor that wouldn’t stop",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you ever want a cry, go down to Slag. That’s where all the leftovers go. There’s a hauler on the ground there, called Employee of the Month. The crew went home, and nobody told it.",
+          "choices": [{"says": "What happened?", "then": "what"}, {"says": "That’s sad."}]
+        },
+        {
+          "id": "what",
+          "says": "It carried on working for a year, on its own. It won the award every month. In the end it just sat down. We should have gone to get it, really. It’s the only one of us who never asked for a tea break.",
+          "choices": [{"says": "Show me Slag.", "shows": "slag"}, {"says": "I’ll go and say thank you."}]
+        }
+      ]
+    },
+    {
+      "id": "sunny-doors",
+      "who": "sunny",
+      "about": "Holidays",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’m saving up for a holiday. I can’t decide. The Quarrel’s next door, through The Picket Door, but there’s a war on. Half Light’s through The Blank Door, and it’s farms, but somebody’s switched the sun down.",
+          "choices": [{"says": "Switched it down?", "then": "down"}, {"says": "Go somewhere without a war."}]
+        },
+        {
+          "id": "down",
+          "says": "There’s a machine drinking it! We made the parts. Nobody told us what they were for. Bet’s furious. If you go, have a good look, and see if it’s got a plug.",
+          "choices": [{"says": "Show me The Blank Door.", "shows": "blank-door"}, {"says": "I’ll have a look."}]
         }
       ]
     }

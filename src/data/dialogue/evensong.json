@@ -107,6 +107,135 @@
           "choices": [{"says": "Then I think they like you."}]
         }
       ]
+    },
+    {
+      "id": "tobias-flower",
+      "who": "tobias",
+      "about": "A nice quiet race",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I went in a race! In Vrindavan, through The Lotus Door. They call it The Garland, and it goes round the biggest flower you’ve ever seen. I came fourth.",
+          "choices": [{"says": "Out of how many?", "then": "many"}, {"says": "How do I enter?", "then": "enter"}]
+        },
+        {
+          "id": "many",
+          "says": "That’s not important. Ada came fifth.",
+          "choices": [{"says": "How do I enter?", "then": "enter"}]
+        },
+        {
+          "id": "enter",
+          "says": "Land on Gokul, and look for the town with the cows. Nobody shoots at anybody, and they lend you the racer. I’d go again tomorrow, if Ada promised not to come.",
+          "choices": [{"says": "Show me The Lotus Door.", "shows": "lotus-door"}]
+        }
+      ]
+    },
+    {
+      "id": "ada-rooms",
+      "who": "ada",
+      "about": "The big rooms",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you been inside yet? They built a sky round a star, and then they put a floor in. We call it The Nave. You can fly straight in through the door, and it’s warm, and it’s so big that you’ll want to take your hat off.",
+          "choices": [{"says": "Is there another one?", "then": "other"}, {"says": "Show me The Nave.", "shows": "the-nave"}]
+        },
+        {
+          "id": "other",
+          "says": "The Vestry. It’s smaller, and there’s nothing in it, apart from the coats. We counted them, and there were forty. We haven’t tried them on. Well, Tobias has.",
+          "choices": [{"says": "Did it fit?"}, {"says": "Show me The Vestry.", "shows": "the-vestry"}]
+        }
+      ]
+    },
+    {
+      "id": "tobias-rings",
+      "who": "tobias",
+      "about": "Two robots",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are two robot rings, and I found them both. The Sexton looks after the place. It nods to you, if you wipe your feet. I’ve no idea how it can tell.",
+          "choices": [{"says": "And the other one?", "then": "other"}, {"says": "Show me The Sexton.", "shows": "the-sexton"}]
+        },
+        {
+          "id": "other",
+          "says": "The Organist. It doesn’t like to be interrupted, and it thinks that everything’s an interruption. It shot off my good aerial. If you hear music, turn round.",
+          "choices": [{"says": "I’ll go quietly."}, {"says": "Show me The Sexton.", "shows": "the-sexton"}]
+        }
+      ]
+    },
+    {
+      "id": "hush-page",
+      "who": "hush",
+      "about": "Why we hum the third verse",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We have a hymn book that we found here. It’s beautiful. But there’s a missing page, just where the third verse should be. So we hum it.",
+          "choices": [{"says": "Do you know where it went?", "then": "where"}, {"says": "It’s nice hummed."}]
+        },
+        {
+          "id": "where",
+          "says": "Somebody saw a piece of paper once, a long way out, by that comet we call The Long Note. They were too polite to chase it. If you found it, we could sing the whole thing. We’d still do it quietly.",
+          "choices": [{"says": "Show me the comet.", "shows": "the-long-note"}]
+        }
+      ]
+    },
+    {
+      "id": "rafe-saint",
+      "who": "rafe",
+      "about": "The saint I talk to",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My uncle says that there’s a saint for everything here. Bakers, bridges, sore throats. I found out which one’s mine. The patron of late arrivals.",
+          "choices": [{"says": "Is there a statue?", "then": "statue"}, {"says": "Were you late?", "then": "late"}]
+        },
+        {
+          "id": "late",
+          "says": "I’m always late. I was late to be born. My mum still brings it up.",
+          "choices": [{"says": "Is there a statue?", "then": "statue"}]
+        },
+        {
+          "id": "statue",
+          "says": "It’s only a small one, and it’s holding its hat on. It’s somewhere out past Compline. That’s here. We’re on it. People used to fly out and leave a coin, if they’d got away with it. There must be loads by now.",
+          "choices": [{"says": "I’ll go and look, when I get round to it."}]
+        }
+      ]
+    },
+    {
+      "id": "hush-stones",
+      "who": "hush",
+      "about": "A tune in the rocks",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re flying near The Hymnal, would you mind going slowly? Each stone has one note cut into it. The scholars have put forty of them in order.",
+          "choices": [{"says": "Is it a good tune?", "then": "good"}, {"says": "Of course.", "shows": "the-hymnal"}]
+        },
+        {
+          "id": "good",
+          "says": "It’s very good so far. The rest is still floating about. You may mine the ones without a note, but please check both sides. And if you’d like some morning after all this evening, there’s Matins. It’s just about to be light there, and it always will be.",
+          "choices": [{"says": "Show me The Hymnal.", "shows": "the-hymnal"}, {"says": "Show me Matins.", "shows": "matins"}]
+        }
+      ]
+    },
+    {
+      "id": "ada-ember",
+      "who": "ada",
+      "about": "The dark next door",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve only been through The Ember Door once. It goes to Last Ember. The star there went out, and nobody ever lit another one. After all these lamps, I found it hard to breathe.",
+          "choices": [{"says": "Do people live there?", "then": "people"}, {"says": "I’ve got a lamp on my ship."}]
+        },
+        {
+          "id": "people",
+          "says": "Miners. They’re the most cheerful people I’ve ever met. They gave me a cake, and I didn’t find out what sort it was until I got home.",
+          "choices": [{"says": "Show me The Ember Door.", "shows": "ember-door"}]
+        }
+      ]
     }
   ],
   "stories": [

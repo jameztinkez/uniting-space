@@ -13,6 +13,9 @@ const network = (): SystemDef[] => {
   first.wormholes = first.wormholes.filter((w: any) => w.leadsTo?.system === 'lantern-reach');
   lantern.wormholes = lantern.wormholes.filter((w: any) => w.leadsTo?.system === 'first-light');
   lantern.stories = [];
+  // People point at doors that are not there any more.
+  first.conversations = [];
+  lantern.conversations = [];
   const far = structuredClone(first);
   Object.assign(far, { id: 'far-shore', name: 'Far Shore' });
   far.wormholes[0].leadsTo = { system: 'lantern-reach', wormhole: 'drowned-door' };

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LEVELS } from './standing';
 import { GOOD_IDS } from './goods';
 import { FINERY_IDS, PRIZE_IDS, PRIZE_SHAPES } from './parts';
+import { RACES } from './race/events';
 import { PRIZE_SKINS } from './race/skins';
 
 /**
@@ -13,6 +14,7 @@ const id = z.string().regex(/^[a-z0-9-]{1,40}$/, 'must be lowercase letters, dig
 /** Something in this system, or `system-id/thing-id` for another. Things on a planet go by their own id too. */
 const ref = z.string().regex(/^([a-z0-9-]{1,40}\/)?[a-z0-9-]{1,40}$/, 'must be an id, or system-id/id');
 const spoken = z.string().min(1).max(600);
+const RACE_IDS = RACES.map((r) => r.id) as [string, ...string[]];
 
 /** What the pilot gets. */
 const reward = z.strictObject({
@@ -39,6 +41,8 @@ const choice = z.strictObject({
   then: id.optional(),
   /** Moves the story on: to the next step, to a step by name, or to its end. Only in the talk of a story. */
   leads: z.union([z.literal('next'), z.literal('end'), id]).optional(),
+  /** Points out somewhere nearby: its name goes on the map, and it becomes the target. */
+  shows: id.optional(),
   reward: reward.optional(),
 });
 
@@ -78,6 +82,8 @@ const step = z.discriminatedUnion('do', [
   z.strictObject({ ...common, do: z.literal('still'), to: ref, seconds: z.int().min(5).max(60) }),
   /** Shooting down ships of a group, or of a whole faction. */
   z.strictObject({ ...common, do: z.literal('defeat'), group: ref.optional(), faction: id.optional(), count: z.int().min(1).max(20) }),
+  /** Flying a race or a chase. Any place will do, unless it has to be won. Having done it before counts. */
+  z.strictObject({ ...common, do: z.literal('race'), race: z.enum(RACE_IDS), win: z.boolean().optional() }),
 ]);
 
 export const story = z.strictObject({
@@ -159,7 +165,7 @@ const after = (def: StoryDef, at: StepDef): (StepDef | null)[] => {
 };
 
 /** Checks everything that can be checked without the other systems. `places` and `groups` are the ids found here. */
-export const storyProblems = (system: string, cast: Cast, known: { stations: string[]; places: string[]; hidden: string[]; groups: string[]; factions: string[] }): string[] => {
+export const storyProblems = (system: string, cast: Cast, known: { stations: string[]; places: string[]; hidden: string[]; groups: string[]; factions: string[]; /** What can be pointed out from each station. */ around: Record<string, string[]> }): string[] => {
   const problems: string[] = [];
   const people = cast.people.map((p) => p.id);
   for (const [kind, ids] of [['people', people], ['conversations', cast.conversations.map((c) => c.id)], ['stories', cast.stories.map((x) => x.id)]] as const) {
@@ -175,8 +181,17 @@ export const storyProblems = (system: string, cast: Cast, known: { stations: str
     for (const { faction, with: other } of given?.relations ?? []) for (const id of [faction, other]) missing(label, id, known.factions, 'faction');
     if (given?.reveals && !known.hidden.includes(given.reveals)) problems.push(`${label}: ${given.reveals} is not a hidden place in this system`);
   };
+  /** Nobody can point at something from the wrong side of the clouds. */
+  const pointing = (label: string, who: string, nodes: NodeDef[]): void => {
+    const at = readRef(who, system);
+    const person = at.system === system ? cast.people.find((p) => p.id === at.id) : undefined;
+    for (const { shows } of nodes.flatMap((n) => n.choices)) {
+      if (shows && !known.around[person?.station ?? '']?.includes(shows)) problems.push(`${label}: ${shows} cannot be pointed out from there`);
+    }
+  };
   for (const c of cast.conversations) {
     missing(c.id, c.who, people, 'person');
+    pointing(c.id, c.who, c.nodes);
     problems.push(...talkProblems(c.id, c.nodes, null));
     for (const n of c.nodes) for (const x of n.choices) rewardProblems(c.id, x.reward);
   }
@@ -192,6 +207,7 @@ export const storyProblems = (system: string, cast: Cast, known: { stations: str
       if (at.do === 'talk' || at.do === 'bring') missing(label, at.who, people, 'person');
       if (at.do === 'go' || at.do === 'ping' || at.do === 'zip' || at.do === 'still') missing(label, at.to, known.places, 'place');
       if (at.do === 'talk') {
+        pointing(label, at.who, at.nodes);
         problems.push(...talkProblems(label, at.nodes, ids));
         for (const n of at.nodes) {
           for (const x of n.choices) {

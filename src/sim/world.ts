@@ -77,6 +77,8 @@ export interface Place {
   /** A field of wreckage rather than rock. */
   debris: boolean;
   charted: boolean;
+  /** Somebody has told the pilot what this is, so it goes by its name before they have been there. */
+  named: boolean;
   /** Found by the scanner, so it shows as a contact even if hidden. */
   detected: boolean;
   /** The warp drive cannot run within this distance. */
@@ -154,6 +156,8 @@ export type WorldEvent =
   | { type: 'lamp'; on: boolean }
   | { type: 'docked'; place: Place }
   /** `got` lists what the pilot was given, in words. `task` is what to do next. */
+  /** Somebody has pointed out where something is. */
+  | { type: 'lead'; place: Place }
   | { type: 'story'; phase: 'begun' | 'step' | 'over' | 'given'; name: string; task: string | null; got: string[] }
   /** A faction has changed its mind about the pilot. */
   | { type: 'standing'; faction: FactionDef; level: Level; better: boolean }
@@ -510,6 +514,7 @@ const place = (
   seal: null,
   debris: false,
   charted: false,
+  named: false,
   detected: false,
   cloud: null,
   hull: null,

@@ -23,6 +23,7 @@ import { type Controls, forwardOf } from './sim/ship';
 import type { SystemDef } from './sim/system';
 import { type Universe, ascend, descend, exileFrom, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Trip, leadsOn, nextLeg, startTrip, tripProblem } from './sim/trips';
+import { checkRaces } from './sim/stories';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
 import { Hud } from './ui/hud';
 import { MapScreen, type MapTab } from './ui/map';
@@ -211,6 +212,7 @@ export class Game {
       },
       tripProblem: (trip) => tripProblem(this.universe, trip),
       onRace: (race) => this.startRace(race),
+      onLead: (place) => this.hud.choose(place),
     });
     this.inventory = new InventoryScreen({
       onFit: () => {},
@@ -416,11 +418,11 @@ export class Game {
     this.hud.showCourse((bound && systems.get(bound)?.name) || null);
   }
 
-  private enterStation(place: Place): void {
+  private enterStation(place: Place, events: WorldEvent[] = []): void {
     this.input.pause();
     this.course = null;
     this.hud.setAside(true);
-    this.station.open(this.world, place);
+    this.station.open(this.world, place, events);
     this.save();
   }
 
@@ -501,7 +503,10 @@ export class Game {
     this.sharpen(this.sharpnessBefore);
     this.pending = 0;
     flash(500);
-    if (this.world.docked) this.enterStation(this.world.docked);
+    if (!this.world.docked) return;
+    const events: WorldEvent[] = [];
+    checkRaces(this.world, events);
+    this.enterStation(this.world.docked, events);
   }
 
   /** Hands the controls back after another screen. Anything pressed there should not take effect now. */

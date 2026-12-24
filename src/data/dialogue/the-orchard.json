@@ -35,28 +35,6 @@
       ]
     },
     {
-      "id": "hettie-wasps",
-      "who": "hettie",
-      "about": "The Wasps",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "Have you met the Wasps yet? Yellow ships, terrible manners. They steal our apples. They'd rather do that than grow their own, and it isn't even difficult.",
-          "choices": [{"says": "Can't anybody stop them?", "then": "stop"}, {"says": "I'll look out for them."}]
-        },
-        {
-          "id": "stop",
-          "says": "We have some pilots called the Beekeepers who chase them off. They fly green ships. If you see them in a fight, please help them out. They won't forget it, and neither will we.",
-          "choices": [{"says": "What do I get for helping?", "then": "shop"}, {"says": "I will."}]
-        },
-        {
-          "id": "shop",
-          "says": "Friends of the Growers pay less for ship parts in our shop. And I'll give you more apples, but I'd do that anyway.",
-          "choices": [{"says": "You've talked me into it."}]
-        }
-      ]
-    },
-    {
       "id": "ossian-trees",
       "who": "ossian",
       "about": "Talking to trees",
@@ -107,6 +85,135 @@
           "id": "long",
           "says": "Nine years. They used to turn the wheel every morning, with nothing in it, just to stop it getting stiff. People must have thought they were mad. We still turn it empty once a year, to remember them, and then we have a party.",
           "choices": [{"says": "Can I come to the party?"}, {"says": "I like that."}]
+        }
+      ]
+    },
+    {
+      "id": "hettie-wasps",
+      "who": "hettie",
+      "about": "The Wasps",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you met the Wasps yet? Yellow ships, terrible manners. They steal our apples. They'd rather do that than grow their own, and it isn't even difficult.",
+          "choices": [{"says": "Can't anybody stop them?", "then": "stop"}, {"says": "I'll look out for them."}]
+        },
+        {
+          "id": "stop",
+          "says": "We have some pilots called the Beekeepers who chase them off. They fly green ships. If you see them in a fight, please help them out. They won't forget it, and neither will we.",
+          "choices": [{"says": "What do I get for helping?", "then": "shop"}, {"says": "I will."}]
+        },
+        {
+          "id": "shop",
+          "says": "Friends of the Growers pay less for ship parts in our shop. And I'll give you more apples, but I'd do that anyway.",
+          "choices": [{"says": "You've talked me into it."}]
+        }
+      ]
+    },
+    {
+      "id": "hettie-planets",
+      "who": "hettie",
+      "about": "The rest of the farm",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You’ve only seen The Packing House, love, and that’s the nice bit. The farm goes on for four planets. Old Codlin’s the big stripy one. There’s been an argument about its fences for ninety years, and the rings are most of what’s left of the fences.",
+          "choices": [{"says": "What about the others?", "then": "others"}, {"says": "Who’s winning?"}]
+        },
+        {
+          "id": "others",
+          "says": "Frost Pocket never grew a thing, bless it, we’ve tried carrots. And then there’s Blight. We don’t talk about Blight. Our Ossian’s cousin thought that he could make apples grow in the dark, and he could, and that was the trouble. Don’t land there on an empty stomach.",
+          "choices": [{"says": "Show me Blight.", "shows": "blight"}, {"says": "I’ll have another apple, please."}]
+        }
+      ]
+    },
+    {
+      "id": "hettie-sunday",
+      "who": "hettie",
+      "about": "The slow boat",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you passed Slow Sunday on your way in? You will have. She’s got forty thousand crates on board, and she goes at about the speed of a cow. You can wave at everybody twice.",
+          "choices": [{"says": "Does she get robbed?", "then": "robbed"}, {"says": "What’s the hurry?"}]
+        },
+        {
+          "id": "robbed",
+          "says": "All the time! That’s what the turrets are for. If you see the Wasps round her, give them what for, and I’ll see you right. There’s The Bumblebee as well, that’s our comet. It comes by every orchard in turn. If you get in behind it, it pulls you along.",
+          "choices": [{"says": "Show me the ship.", "shows": "slow-sunday"}, {"says": "Show me the comet.", "shows": "the-bumblebee"}]
+        }
+      ]
+    },
+    {
+      "id": "ossian-seeds",
+      "who": "ossian",
+      "about": "The tin I shouldn’t have made",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I need to say sorry to you in advance. I lost a tin of seeds. It was years ago, off Harvest, and I’ve felt terrible about it ever since.",
+          "choices": [{"says": "What’s in it?", "then": "what"}, {"says": "It’s only seeds."}]
+        },
+        {
+          "id": "what",
+          "says": "I wrote it on the label. I wrote it quite small. If your ship starts pinging out that way, please pick it up, and don’t open it near your lunch. Sell it to somebody sensible. I don’t know anybody sensible, or I’d give you a name.",
+          "choices": [{"says": "Show me Harvest.", "shows": "harvest"}, {"says": "I’m really not very sensible."}]
+        }
+      ]
+    },
+    {
+      "id": "ossian-antlers",
+      "who": "ossian",
+      "about": "The carving",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My grandmother carved animals. She only did ones that she’d seen. There’s a sheep, there’s a hen, and there’s something with antlers that nobody’s ever been able to name.",
+          "choices": [{"says": "Can I see it?", "then": "see"}, {"says": "Maybe it was a big sheep."}]
+        },
+        {
+          "id": "see",
+          "says": "It’s gone. She took it out past this station one night, a long way out, and she came back without it. She said that it wanted to go home. The antlers were real, you know. I’ve never liked to ask.",
+          "choices": [{"says": "I’ll listen out for it."}]
+        }
+      ]
+    },
+    {
+      "id": "ossian-pollen",
+      "who": "ossian",
+      "about": "The Pollen",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Bless you. It’s The Pollen, it’s drifting over again. It gets into everything. It’s got into my sandwiches.",
+          "choices": [{"says": "Is it dangerous?", "then": "danger"}, {"says": "I wasn’t sneezing."}]
+        },
+        {
+          "id": "danger",
+          "says": "Only to your nose. It’s a good place to hide, because nobody can lock on to you in there. They can hear you sneezing, though. There’s The Windbreak as well, that’s the line of rocks. It was meant to stop the wind. There isn’t any wind. Nobody liked to say.",
+          "choices": [{"says": "Show me the cloud.", "shows": "the-pollen"}, {"says": "Show me the rocks.", "shows": "the-windbreak"}]
+        }
+      ]
+    },
+    {
+      "id": "hettie-doors",
+      "who": "hettie",
+      "about": "Who else needs feeding",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re going through The Chute, take a box of apples to The Foundry for me. They live on tea and biscuits in there. And tell Bet Harrow that I want my trolley back.",
+          "choices": [{"says": "What’s The Foundry like?", "then": "like"}, {"says": "Anybody else?", "then": "else"}]
+        },
+        {
+          "id": "like",
+          "says": "Hot, noisy, and the sky’s orange. But they’ll make you anything, and it’ll last. They’ve built a race track down on one of the planets, out of magnets. It goes upside down! I said, not after lunch, thank you.",
+          "choices": [{"says": "Show me The Chute.", "shows": "the-chute"}, {"says": "Anybody else?", "then": "else"}]
+        },
+        {
+          "id": "else",
+          "says": "There’s Fairweather, through The Side Gate. It’s all balloons and pink clouds, and they never eat a proper breakfast. Off you go. Take two boxes.",
+          "choices": [{"says": "Show me The Side Gate.", "shows": "side-gate"}, {"says": "I can’t carry any more apples."}]
         }
       ]
     }

@@ -111,6 +111,123 @@
           "choices": [{"says": "Thanks, Tomas."}]
         }
       ]
+    },
+    {
+      "id": "balam-race",
+      "who": "balam",
+      "about": "A sport with an engine",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You know, I tried racing. In The Narrows, down on Grandstand. They wouldn’t let me use my hips.",
+          "choices": [{"says": "How did you do?", "then": "do"}, {"says": "What did you use?"}]
+        },
+        {
+          "id": "do",
+          "says": "Last! But I got a cheer. An old boy at the front stood up and shouted until I was over the line. If you go, enter the Cup first. The Scramble’s the one with the rockets, and nobody told me.",
+          "choices": [{"says": "I’ll start with the Cup."}, {"says": "The one with rockets sounds good."}]
+        }
+      ]
+    },
+    {
+      "id": "balam-hoop",
+      "who": "balam",
+      "about": "Hitting the hoop",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Did you go through it yet? The Great Hoop? In the old game, a shot like that won you the whole match, and everybody’s jewellery.",
+          "choices": [{"says": "Do I get any jewellery?", "then": "jewels"}, {"says": "Show me.", "shows": "the-great-hoop"}]
+        },
+        {
+          "id": "jewels",
+          "says": "No, but I’ll tell you something. One of our players packed his bag before a big match, and he put a small box inside a big one. He threw it at the hoop, for luck, and missed. It’s still out there. He says that you can fit anything in it.",
+          "choices": [{"says": "A box inside a box?", "then": "box"}, {"says": "Show me the hoop.", "shows": "the-great-hoop"}]
+        },
+        {
+          "id": "box",
+          "says": "A box inside a box! He got it out once, and he couldn’t get it back in. Look between here and the hoop. If it pings, that’s his luggage.",
+          "choices": [{"says": "Show me the hoop.", "shows": "the-great-hoop"}]
+        }
+      ]
+    },
+    {
+      "id": "itzel-spare",
+      "who": "itzel",
+      "about": "One day too many",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Can I tell you something embarrassing? I’ve added up the calendar nine times, and there’s one day too many. My assistant told me to leave it out. So I did. I had it taken outside.",
+          "choices": [{"says": "Outside?", "then": "outside"}, {"says": "How do you take a day outside?", "then": "how"}]
+        },
+        {
+          "id": "outside",
+          "says": "Past Market Day, where it wouldn’t be in the way. We call it the spare day. People who’ve been near it say that they feel as if they’ve had a really good sleep. I haven’t dared to go. I’ve got a lot on.",
+          "choices": [{"says": "Show me Market Day.", "shows": "market-day"}, {"says": "You should go."}]
+        },
+        {
+          "id": "how",
+          "says": "In a box, with a label on it. I don’t understand it either, and I’m the expert.",
+          "choices": [{"says": "Where is it now?", "then": "outside"}]
+        }
+      ]
+    },
+    {
+      "id": "itzel-planets",
+      "who": "itzel",
+      "about": "What the telescope is looking at",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "It’s looking at Quetzal today. The green one. It’s named after a bird with a tail that’s longer than the rest of it put together. If I had a tail like that, I’d never be on time for anything.",
+          "choices": [{"says": "What else can you see?", "then": "else"}, {"says": "Show me Quetzal.", "shows": "quetzal"}]
+        },
+        {
+          "id": "else",
+          "says": "Obsidian. It’s all lava and black glass, and there’s a ship down there called The Collector. It belonged to the Looters, and it was full of stolen carvings. The heat got it. I like to think that the planet did that on purpose.",
+          "choices": [{"says": "Show me Obsidian.", "shows": "obsidian"}]
+        }
+      ]
+    },
+    {
+      "id": "tomas-glass",
+      "who": "tomas",
+      "about": "Glass and quiet",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "People come here to buy glass, and I tell them, it’s free! Go to The Glass Field and mine it. Then they ask me why I’m telling them that, and I say that the dog made me promise to be honest.",
+          "choices": [{"says": "Is there anywhere quiet round here?", "then": "quiet"}, {"says": "Good dog.", "shows": "the-glass-field"}]
+        },
+        {
+          "id": "quiet",
+          "says": "The Cenote. It’s a pool of blue-green gas. You can go in there to hide, or to think. Nobody can lock on to you, and nobody can ask you what the dog’s called.",
+          "choices": [{"says": "What’s the dog called?", "then": "dog"}, {"says": "Show me The Cenote.", "shows": "cenote"}]
+        },
+        {
+          "id": "dog",
+          "says": "Discount.",
+          "choices": [{"says": "Show me The Cenote.", "shows": "cenote"}]
+        }
+      ]
+    },
+    {
+      "id": "nicte-doors",
+      "who": "nicte",
+      "about": "People who need chocolate",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re going to The Pieces, take some of this with you. It’s through The Zero Door. Their planet broke into seven, and nobody moved out. If anybody needs a hot drink, it’s them.",
+          "choices": [{"says": "How do they get about?", "then": "about"}, {"says": "I’ll take some."}]
+        },
+        {
+          "id": "about",
+          "says": "They fly to the shops, and the kitchen’s in a different place from the bedroom. I’d go mad. I send them two sacks every month, and they send me back flowerpots.",
+          "choices": [{"says": "That’s neighbours for you."}]
+        }
+      ]
     }
   ],
   "stories": [

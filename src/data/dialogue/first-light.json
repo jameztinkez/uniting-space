@@ -10,7 +10,9 @@
     { "id": "ines", "name": "Ines Caro", "role": "Runs the city archive", "station": "unison" },
     { "id": "bram", "name": "Bram Tollis", "role": "Night engineer. Glad of the company", "station": "tarn-refinery" },
     { "id": "pell", "name": "Pell", "role": "Buys things and asks no questions", "station": "hollow-harbour" },
-    { "id": "greta", "name": "Greta Oyelaran", "role": "Runs the crane at Haven Freight", "station": "haven-freight" }
+    { "id": "greta", "name": "Greta Oyelaran", "role": "Runs the crane at Haven Freight", "station": "haven-freight" },
+    { "id": "kip", "name": "Kip Adeyo", "role": "Looks after the notice board", "station": "concord-station" },
+    { "id": "marge", "name": "Marge Dooley", "role": "Sheriff, postmaster and barber", "station": "copperhead" }
   ],
   "conversations": [
     {
@@ -50,28 +52,6 @@
       ]
     },
     {
-      "id": "odile-league",
-      "who": "odile",
-      "about": "The Concord League",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "Three League patrol ships came through this morning. They asked about you. Don't worry, they were friendly about it.",
-          "choices": [{"says": "What do they want?", "then": "want"}, {"says": "Tell them I said hello."}]
-        },
-        {
-          "id": "want",
-          "says": "The same as everyone here: fewer raiders and more medicine. If you trade with the League, they'll start to like you. If you shoot down raiders, they'll like you sooner. If you shoot at League ships, you'll have to pay a fine before I let you dock.",
-          "choices": [{"says": "Is it a big fine?", "then": "fine"}, {"says": "Understood."}]
-        },
-        {
-          "id": "fine",
-          "says": "It depends how badly you behaved. So don't, and then we can both have a quiet day.",
-          "choices": [{"says": "I'll do my best."}]
-        }
-      ]
-    },
-    {
       "id": "nub-maps",
       "who": "nub",
       "about": "A map with a mistake on it",
@@ -90,33 +70,6 @@
           "id": "map",
           "says": "Here you are. If there's nothing there, don't blame me. If there is, please tell everyone that Nub found it.",
           "choices": [{"says": "It's a deal.", "reward": {"reveals": "quiet-door"}}]
-        }
-      ]
-    },
-    {
-      "id": "nub-advice",
-      "who": "nub",
-      "about": "How to make money",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "Do you want to know how to get rich? Buy things where they're made and sell them where they're wanted. That's all there is to it. People pay good money for that advice.",
-          "choices": [{"says": "What sells best round here?", "then": "best"}, {"says": "Then why do you sell maps?", "then": "maps"}]
-        },
-        {
-          "id": "best",
-          "says": "Relics. They dig them out of the walls at Hollow Harbour, and the people at Unison love them. You can make a good profit on every trip.",
-          "choices": [{"says": "What happens when they run out of walls?", "then": "wall"}, {"says": "Good tip."}]
-        },
-        {
-          "id": "wall",
-          "says": "They live inside those walls, so I expect somebody will have to have a word with them. Best to buy your relics soon.",
-          "choices": [{"says": "I will."}]
-        },
-        {
-          "id": "maps",
-          "says": "I tried trading once. It turns out that I'm very bad at sums, but I'm good at drawing coastlines.",
-          "choices": [{"says": "That explains it."}]
         }
       ]
     },
@@ -149,33 +102,6 @@
       "nodes": [
         { "id": "start", "says": "Have you seen the wormhole with the petals round it? That’s The Lotus Door. It goes to Vrindavan, right in the middle of everything, and there’s a door in there to every other place you’ve ever heard of.", "choices": [{ "says": "What’s it like?", "then": "like" }, { "says": "I’ll have a look." }] },
         { "id": "like", "says": "I went for the kitchen, because it’s free. Then I saw the star. I forgot about lunch for two hours, and you know what I’m like about lunch.", "choices": [{ "says": "Then it must be good." }] }
-      ]
-    },
-    {
-      "id": "greta-crane",
-      "who": "greta",
-      "about": "Working the crane",
-      "nodes": [
-        {
-          "id": "start",
-          "says": "Mind the hook! It swings about a bit. I've asked them to fix it, but they say it's fine, because it's never hit any of them.",
-          "choices": [{"says": "Do you like it here?", "then": "like"}, {"says": "I'll keep out of its way."}]
-        },
-        {
-          "id": "like",
-          "says": "I love it. The whole town is built on the roof of a cargo hold. When a big ship docks, everything shakes and my soup ends up in my lap. I still wouldn't live anywhere else.",
-          "choices": [{"says": "Why not?", "then": "why"}, {"says": "Good luck with the soup."}]
-        },
-        {
-          "id": "why",
-          "says": "Because of the ships. You should see the big cargo ship that the raiders fly. It has six gun turrets. If you shoot all of them off, the doors open and you can fly right inside.",
-          "choices": [{"says": "What's in there?", "then": "inside"}, {"says": "That sounds tempting."}]
-        },
-        {
-          "id": "inside",
-          "says": "Mostly things they've stolen from us. If you get in, help yourself. I'd rather you had it than they did.",
-          "choices": [{"says": "Thanks, Greta."}]
-        }
       ]
     },
     {
@@ -260,6 +186,131 @@
       ]
     },
     {
+      "id": "kip-races",
+      "who": "kip",
+      "about": "Racing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Everything that’s going on goes on my board. What are you after? If it’s racing, I’ve got six cards up at the moment, and I’m running out of pins.",
+          "choices": [{"says": "Where are the races?", "then": "where"}, {"says": "Are they all races?", "then": "chase"}, {"says": "Just looking, thanks."}]
+        },
+        {
+          "id": "where",
+          "says": "The Narrows has the Grandstand Cup, and the Scramble, where you’re allowed to throw things. The Foundry has The Coil, which goes upside down. And The Garland is in Vrindavan, where nobody minds who wins. You land on the planet, dock at the town, and ask to race. They lend you a racer.",
+          "choices": [{"says": "Are they all races?", "then": "chase"}, {"says": "Which one’s nearest?", "then": "near"}]
+        },
+        {
+          "id": "chase",
+          "says": "Two of them are chases. There’s a thief to catch down on Ochre, right here in First Light. And in Long Winter, somebody has to get the cook home before the whole town runs out of soup.",
+          "choices": [{"says": "Which one’s nearest?", "then": "near"}, {"says": "I like the sound of the soup."}]
+        },
+        {
+          "id": "near",
+          "says": "The thief. Land on Ochre and find a town called Copperhead. The sheriff will lend you her racer. If you like it, the big races are in The Narrows. That’s two jumps from here, through Lantern Reach.",
+          "choices": [{"says": "Show me Ochre.", "shows": "ochre"}, {"says": "I’ll think about it."}]
+        }
+      ]
+    },
+    {
+      "id": "marge-road",
+      "who": "marge",
+      "about": "The road",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Haircut, stamp or crime? I only ask because there’s a queue for the haircuts.",
+          "choices": [{"says": "What about the racing?", "then": "race"}, {"says": "Just a stamp."}]
+        },
+        {
+          "id": "race",
+          "says": "It’s not racing, it’s the law! It only looks like racing. My racer’s outside, and Pete’s generally on the loose. Tell me you want the chase, and off you go. If you hold on to anything you’ve picked up on the road, use it. He does.",
+          "choices": [{"says": "How do I catch him?", "then": "catch"}, {"says": "I’ll get my gloves."}]
+        },
+        {
+          "id": "catch",
+          "says": "Get in close behind him and stay there. My beam does the rest. Don’t brake for the corners, swing round them on the air brake, and boost when you’re pointing the right way. My deputy used to brake for corners. He’s a librarian now.",
+          "choices": [{"says": "I’ll swing round them."}]
+        }
+      ]
+    },
+    {
+      "id": "odile-league",
+      "who": "odile",
+      "about": "The Concord League",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Three League patrol ships came through this morning. They asked about you. Don't worry, they were friendly about it.",
+          "choices": [{"says": "What do they want?", "then": "want"}, {"says": "Tell them I said hello."}]
+        },
+        {
+          "id": "want",
+          "says": "The same as everyone here: fewer raiders and more medicine. If you trade with the League, they'll start to like you. If you shoot down raiders, they'll like you sooner. If you shoot at League ships, you'll have to pay a fine before I let you dock.",
+          "choices": [{"says": "Is it a big fine?", "then": "fine"}, {"says": "Understood."}]
+        },
+        {
+          "id": "fine",
+          "says": "It depends how badly you behaved. So don't, and then we can both have a quiet day.",
+          "choices": [{"says": "I'll do my best."}]
+        }
+      ]
+    },
+    {
+      "id": "nub-advice",
+      "who": "nub",
+      "about": "How to make money",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you want to know how to get rich? Buy things where they're made and sell them where they're wanted. That's all there is to it. People pay good money for that advice.",
+          "choices": [{"says": "What sells best round here?", "then": "best"}, {"says": "Then why do you sell maps?", "then": "maps"}]
+        },
+        {
+          "id": "best",
+          "says": "Relics. They dig them out of the walls at Hollow Harbour, and the people at Unison love them. You can make a good profit on every trip.",
+          "choices": [{"says": "What happens when they run out of walls?", "then": "wall"}, {"says": "Good tip."}]
+        },
+        {
+          "id": "wall",
+          "says": "They live inside those walls, so I expect somebody will have to have a word with them. Best to buy your relics soon.",
+          "choices": [{"says": "I will."}]
+        },
+        {
+          "id": "maps",
+          "says": "I tried trading once. It turns out that I'm very bad at sums, but I'm good at drawing coastlines.",
+          "choices": [{"says": "That explains it."}]
+        }
+      ]
+    },
+    {
+      "id": "greta-crane",
+      "who": "greta",
+      "about": "Working the crane",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Mind the hook! It swings about a bit. I've asked them to fix it, but they say it's fine, because it's never hit any of them.",
+          "choices": [{"says": "Do you like it here?", "then": "like"}, {"says": "I'll keep out of its way."}]
+        },
+        {
+          "id": "like",
+          "says": "I love it. The whole town is built on the roof of a cargo hold. When a big ship docks, everything shakes and my soup ends up in my lap. I still wouldn't live anywhere else.",
+          "choices": [{"says": "Why not?", "then": "why"}, {"says": "Good luck with the soup."}]
+        },
+        {
+          "id": "why",
+          "says": "Because of the ships. You should see the big cargo ship that the raiders fly. It has six gun turrets. If you shoot all of them off, the doors open and you can fly right inside.",
+          "choices": [{"says": "What's in there?", "then": "inside"}, {"says": "That sounds tempting."}]
+        },
+        {
+          "id": "inside",
+          "says": "Mostly things they've stolen from us. If you get in, help yourself. I'd rather you had it than they did.",
+          "choices": [{"says": "Thanks, Greta."}]
+        }
+      ]
+    },
+    {
       "id": "nub-lions",
       "who": "nub",
       "about": "The door that purrs",
@@ -278,6 +329,332 @@
           "choices": [
             {"says": "I'll work on my bow."}
           ]
+        }
+      ]
+    },
+    {
+      "id": "kip-pings",
+      "who": "kip",
+      "about": "Lost property",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "This corner is lost property. If your ship starts pinging when you’re out in the middle of nowhere, don’t ignore it. It means there’s something close by that isn’t on any map. The faster it pings, the closer you are.",
+          "choices": [{"says": "What sort of thing?", "then": "what"}, {"says": "I wondered what that was."}]
+        },
+        {
+          "id": "what",
+          "says": "All sorts. There are two in every system, somebody told me, and more down on the planets. People find money, and parts that you can’t buy anywhere. The old hands listen to gossip first, because somebody nearly always remembers losing it.",
+          "choices": [{"says": "I’ll listen out."}]
+        }
+      ]
+    },
+    {
+      "id": "kip-sights",
+      "who": "kip",
+      "about": "Things to see on planets",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you ever land on planets? You should. There are huge things standing about on nearly all of them, and no two planets have the same ones. There’s a magazine that pays you for the picture, and it pays extra if you get everything on one planet.",
+          "choices": [{"says": "Where should I start?", "then": "first"}, {"says": "I’m more of a space person."}]
+        },
+        {
+          "id": "first",
+          "says": "Start with Haven. It’s close, and the doctor there is used to people who can’t land. Then try Rime, if you don’t mind being stared at.",
+          "choices": [{"says": "Show me Haven.", "shows": "haven"}, {"says": "Show me Rime.", "shows": "rime"}]
+        }
+      ]
+    },
+    {
+      "id": "kip-duels",
+      "who": "kip",
+      "about": "Other pilots",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you see another pilot out there, they may challenge you. Don’t worry, nobody shoots at anybody’s own ship. You each bring companions, and the first side to run out of them loses.",
+          "choices": [{"says": "Where do I get companions?", "then": "hire"}, {"says": "What if I lose?", "then": "lose"}]
+        },
+        {
+          "id": "hire",
+          "says": "At any station. Ask about an escort, and they’ll show you who’s for hire. Train them up if you can afford to. Nobody can fight here in First Light, so it’s a good place to meet people first.",
+          "choices": [{"says": "What if I lose?", "then": "lose"}, {"says": "Good to know."}]
+        },
+        {
+          "id": "lose",
+          "says": "You lose the companions, and you have to stay out of that system for ten minutes. There’s a league table, too. I don’t pin it up, because some people cry.",
+          "choices": [{"says": "I’ll bring good companions."}]
+        }
+      ]
+    },
+    {
+      "id": "kip-doors",
+      "who": "kip",
+      "about": "The door that goes nowhere",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "People ask me about The Spare Door. It doesn’t go anywhere, and it isn’t broken. It’s waiting for somebody to build something on the other side.",
+          "choices": [{"says": "Who would do that?", "then": "who"}, {"says": "How odd."}]
+        },
+        {
+          "id": "who",
+          "says": "Anybody. There’s a designer, you’ll find it from the front page. You make your own star and planets, you put people in them, and you hang the whole thing on a door like that one. A boy came in last week who’d made a planet for his hamster.",
+          "choices": [{"says": "Maybe I’ll make one too."}, {"says": "Show me the door.", "shows": "spare-door"}]
+        }
+      ]
+    },
+    {
+      "id": "kip-map",
+      "who": "kip",
+      "about": "Getting about",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Here’s a tip for nothing. Once you’ve been to a system, you can go back there through any wormhole you like. Open the galaxy map and choose where you want to come out.",
+          "choices": [{"says": "What if I don’t choose?", "then": "none"}, {"says": "That’ll save me some time."}]
+        },
+        {
+          "id": "none",
+          "says": "Then it takes you wherever it normally goes, and that’s how you find new places. I’d do that a lot, if I were you. Most of this board is about places that people only found because they weren’t paying attention.",
+          "choices": [{"says": "I’m good at that."}]
+        }
+      ]
+    },
+    {
+      "id": "odile-rings",
+      "who": "odile",
+      "about": "The two robot rings",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Two robot rings live out here, and you’ll want to know which is which. The Kind Halo is a dear. If a raider’s after you, fly through the middle of it, and it’ll shoot them for you.",
+          "choices": [{"says": "And the other one?", "then": "other"}, {"says": "Where’s The Kind Halo?", "shows": "the-kind-halo"}]
+        },
+        {
+          "id": "other",
+          "says": "That’s The Grudge. It’s never forgiven anybody for anything. We’ve asked it what we did, and it shot the man who was asking. If you meet a ring and it starts firing, that’s the one.",
+          "choices": [{"says": "I’ll look for the kind one.", "shows": "the-kind-halo"}, {"says": "I’ll try to stay out of its way."}]
+        }
+      ]
+    },
+    {
+      "id": "odile-hide",
+      "who": "odile",
+      "about": "Where to hide",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re ever in real trouble, there’s a cloud out there called The Veil. Nobody can lock on to you while you’re inside it. You can’t warp in there, but nor can they.",
+          "choices": [{"says": "Is there anywhere I shouldn’t go?", "then": "wreck"}, {"says": "Where is it?", "shows": "the-veil"}]
+        },
+        {
+          "id": "wreck",
+          "says": "The Wreck of the Meridian. Forty ships went down together, and the pieces are still there. The autopilot thinks it’s empty space. You can mine it, if you’re careful, but fly it by hand.",
+          "choices": [{"says": "Put it on my map, so I can avoid it.", "shows": "meridian-wreck"}, {"says": "I’ll go round."}]
+        }
+      ]
+    },
+    {
+      "id": "greta-magpie",
+      "who": "greta",
+      "about": "The big raider ship",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I found out what it’s called, that big raider ship. The Fat Magpie! They’ve taken eleven of my crates now, and I’d know them anywhere. I painted a duck on the side of each one.",
+          "choices": [{"says": "How do I get them back?", "then": "how"}, {"says": "Where is it?", "shows": "the-fat-magpie"}]
+        },
+        {
+          "id": "how",
+          "says": "Shoot off all six turrets, and then fly in. When something’s floating about loose, your ship’s beam will pull it in, if you hold it steady. You can keep what’s in them. I’d only like to know if the ducks are all right.",
+          "choices": [{"says": "I’ll look for the ducks.", "shows": "the-fat-magpie"}, {"says": "I need better guns first."}]
+        }
+      ]
+    },
+    {
+      "id": "greta-home",
+      "who": "greta",
+      "about": "The town on the roof",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You won’t have seen the best of Haven Freight from where you’re parked. Go round the front, and the whole hold’s open. You can fly right inside, turn round and fly out again. Everybody does it once.",
+          "choices": [{"says": "Is that allowed?", "then": "allowed"}, {"says": "I’ll give it a go."}]
+        },
+        {
+          "id": "allowed",
+          "says": "Nobody’s ever told me it isn’t. Mind the hook. If you want a proper building to fly round, go and see Unison, or the hollow star at Hollow Harbour. But we’ve got better soup.",
+          "choices": [{"says": "I’ll bring a bowl."}]
+        }
+      ]
+    },
+    {
+      "id": "bram-lunch",
+      "who": "bram",
+      "about": "My gran’s lunch",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Can I ask you something? My gran worked out here before I did. One day she left her lunch behind at work, and by the time she went back, the work had been towed away. She talked about that sandwich for forty years.",
+          "choices": [{"says": "You want me to find a sandwich?", "then": "find"}, {"says": "I’m sorry about the sandwich."}]
+        },
+        {
+          "id": "find",
+          "says": "Just the box, if it’s still there. It’ll be a very old lunchbox by now. It was somewhere out past The Garden Door. Your ship will ping when you get near it. If there’s any money in the lid, keep it. She was always putting money in things.",
+          "choices": [{"says": "I’ll look for it.", "shows": "garden-door"}]
+        }
+      ]
+    },
+    {
+      "id": "bram-goliath",
+      "who": "bram",
+      "about": "Easy work",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you want to earn a bit without anybody shooting at you, try Goliath. It’s the big one with the rings. Fly low over the clouds, hold your mining beam on them, and you’ll fill up with gas.",
+          "choices": [{"says": "Who buys it?", "then": "who"}, {"says": "Where is it?", "shows": "goliath"}]
+        },
+        {
+          "id": "who",
+          "says": "Any place that burns it. Ask at the next station you stop at, or look in your inventory, because it remembers what everybody paid. I used to write it all on my hand.",
+          "choices": [{"says": "Point me at Goliath.", "shows": "goliath"}]
+        }
+      ]
+    },
+    {
+      "id": "ines-buoy",
+      "who": "ines",
+      "about": "The first surveyor",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve got a letter here from the first person who ever surveyed this system. She says that nobody had been here before her, and that she left a buoy to prove it.",
+          "choices": [{"says": "Is it still there?", "then": "there"}, {"says": "What did she find?", "then": "found"}]
+        },
+        {
+          "id": "there",
+          "says": "It should be, but it isn’t on any map. I’ve looked. The surveyor’s buoy went out somewhere off Haven, on the way to that gas cloud they call The Veil. I’d love to know what she wrote on it.",
+          "choices": [{"says": "I’ll go and read it for you.", "shows": "the-veil"}]
+        },
+        {
+          "id": "found",
+          "says": "Rocks, she says. Rocks, a nice blue planet, and “a feeling of having walked in on something”. I like her very much.",
+          "choices": [{"says": "Is the buoy still there?", "then": "there"}]
+        }
+      ]
+    },
+    {
+      "id": "ines-ground",
+      "who": "ines",
+      "about": "Things on the ground",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "People ask me what’s left of the first settlers, and I have to send them down to look. The Early Arrival is still on Haven. It got there a week before the other ships, and it landed a great deal faster.",
+          "choices": [{"says": "Is there anything else?", "then": "else"}, {"says": "Show me Haven.", "shows": "haven"}]
+        },
+        {
+          "id": "else",
+          "says": "The Second Landing, on Cinder. Nobody believed that anyone would land there twice. And there’s The Cold King, on Rime. That one’s a stone giant in a chair, and it isn’t ours. It was sitting there when we came.",
+          "choices": [{"says": "Show me Cinder.", "shows": "cinder"}, {"says": "Show me Rime.", "shows": "rime"}]
+        }
+      ]
+    },
+    {
+      "id": "pell-short",
+      "who": "pell",
+      "about": "How my suppliers get home",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Some of my suppliers get home sooner than they should. They fly out past that bad-tempered ring, and nobody sees them come back. They call it The Short Way. I don’t ask.",
+          "choices": [{"says": "What if I asked?", "then": "ask"}, {"says": "Very wise."}]
+        },
+        {
+          "id": "ask",
+          "says": "Then I’d say that a scanner is a wonderful thing, and that somebody with one might try it out beyond The Grudge. I’d also say that you didn’t hear it from me.",
+          "choices": [{"says": "Hear what?", "shows": "the-grudge"}]
+        }
+      ]
+    },
+    {
+      "id": "imre-road",
+      "who": "imre",
+      "about": "Where to go next",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You’ve got the look of somebody who’s about to go a long way without telling anyone. So tell me. Where are you off to?",
+          "choices": [{"says": "Where would you go?", "then": "go"}, {"says": "Only to the shops."}]
+        },
+        {
+          "id": "go",
+          "says": "The Orchard, if you want feeding up. It’s through The Garden Door. The Hush, if you like old stones, but don’t touch them. And if you go to Lantern Reach, say hello to the keeper from me. He’s got a bad chest, and he tells people it’s dust.",
+          "choices": [{"says": "I’ll tell him you said so."}]
+        }
+      ]
+    },
+    {
+      "id": "pell-cloak",
+      "who": "pell",
+      "about": "Not being seen",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Some of my friends have a cloak. It hides the whole ship for up to three minutes. They’re very good friends, and I never see them.",
+          "choices": [{"says": "What’s the catch?", "then": "catch"}, {"says": "I’d rather be seen."}]
+        },
+        {
+          "id": "catch",
+          "says": "It’s dear, and it takes five seconds to start. You can’t use your thrusters or your guns without it dropping, and one hit will do it, too. Look on the equipment shelf. If you can see it, I can’t tell you any more.",
+          "choices": [{"says": "What about something louder?", "then": "loud"}, {"says": "Interesting."}]
+        },
+        {
+          "id": "loud",
+          "says": "Mines. You drop them behind you, and you hope that whoever’s following is in a hurry. They nearly always are.",
+          "choices": [{"says": "I’m usually the one in a hurry."}]
+        }
+      ]
+    },
+    {
+      "id": "nub-quiet",
+      "who": "nub",
+      "about": "A name for my mistake",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You know that wormhole I drew by mistake? I’ve given it a name, in case it’s real. The Quiet Door. I’ve put a little moon next to it on the new map.",
+          "choices": [{"says": "Why quiet?", "then": "why"}, {"says": "Isn’t that cheating?", "then": "cheat"}]
+        },
+        {
+          "id": "why",
+          "says": "Because everybody who comes back from there goes quiet. One of them did say something about a lamp. It’s out past The Shoals, still, on the side away from the star. A scanner should find it, if I’m as good as I think I am.",
+          "choices": [{"says": "Show me The Shoals.", "shows": "the-shoals"}, {"says": "I’ll go and check for you."}]
+        },
+        {
+          "id": "cheat",
+          "says": "I’m not cheating. I’m early.",
+          "choices": [{"says": "Why quiet?", "then": "why"}]
+        }
+      ]
+    },
+    {
+      "id": "greta-leo",
+      "who": "greta",
+      "about": "A small king",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I had a delivery for Leo last week. That’s the system through The Lion’s Door, and it’s the name of the king, too. He signed for it with his whole paw. It took me an hour to get the ink off the box.",
+          "choices": [{"says": "What was in it?", "then": "what"}, {"says": "A lion ordered something?", "then": "what"}]
+        },
+        {
+          "id": "what",
+          "says": "Biscuits. Forty boxes. The lions are ever so friendly, if you like being leant on. If you’ve only got time for one trip today, I’d make it that one.",
+          "choices": [{"says": "Show me The Lion’s Door.", "shows": "lions-door"}]
         }
       ]
     }
@@ -656,6 +1033,92 @@
             }
           ],
           "reward": {"credits": 1800, "standing": [{"faction": "concord-league", "by": 10}]}
+        }
+      ]
+    },
+    {
+      "id": "the-sheriffs-hat",
+      "name": "The Sheriff’s Hat",
+      "description": "A thief has run off with the miners’ wages on Ochre, and with the sheriff’s best hat. She needs somebody quick.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Kip about the card on the notice board",
+          "do": "talk",
+          "who": "kip",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "This card’s only just gone up. “Quick pilot wanted. Must like hats.” It’s from Marge Dooley. She’s the sheriff down on Ochre, and the postmaster, and she cuts hair.",
+              "choices": [{"says": "What does she need?", "then": "need"}, {"says": "I don’t like hats. Sorry."}]
+            },
+            {
+              "id": "need",
+              "says": "Somebody’s run off with the miners’ wages. They call him Slippery Pete. He took her hat as well, and that’s the bit she’s written in capital letters. There’s only one road out there, and it goes round in a circle, so he hasn’t got very far.",
+              "choices": [{"says": "Why hasn’t anybody caught him?", "then": "why"}, {"says": "Where do I go?", "then": "where"}]
+            },
+            {
+              "id": "why",
+              "says": "He’s fast, and he’s got two friends who throw things. She’s got a proper racer with a beam on the front, but she can’t drive it and write out the ticket at the same time.",
+              "choices": [{"says": "Where do I go?", "then": "where"}, {"says": "That sounds like a lot. Not today."}]
+            },
+            {
+              "id": "where",
+              "says": "Land on Ochre and dock at a town called Copperhead. Go to the Race tab, and she’ll lend you the racer. Stay close behind him until the beam’s got him. You don’t have to know how to race. Most people find out on the first corner.",
+              "choices": [{"says": "I’ll catch him.", "leads": "next"}, {"says": "Let me practise first."}]
+            }
+          ]
+        },
+        {
+          "id": "chase",
+          "task": "Land on Ochre, dock at Copperhead, and catch Slippery Pete",
+          "do": "race",
+          "race": "stop-thief",
+          "win": true,
+          "reward": {"credits": 500}
+        },
+        {
+          "id": "cell",
+          "task": "Talk to Marge Dooley at Copperhead",
+          "do": "talk",
+          "who": "marge",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "He’s in the cell. The wages are back, my hat’s back, and it still fits. Can I ask you something, though? You’ve spent more time looking at the back of his head than I have.",
+              "choices": [{"says": "What’s the matter?", "then": "matter"}, {"says": "It was a very odd haircut.", "then": "haircut"}]
+            },
+            {
+              "id": "matter",
+              "says": "I asked him why he took the hat. He could have had the money and gone. He went red, and he took it off, and I saw his hair. I cut that hair. I was doing the post at the same time.",
+              "choices": [{"says": "So he was hiding it?", "then": "hiding"}]
+            },
+            {
+              "id": "haircut",
+              "says": "I know. I did it. I was sorting the post at the same time, and I got to the parcels. That’s why he took the hat! He told me so. He’s been too embarrassed to go home.",
+              "choices": [{"says": "And the wages?", "then": "hiding"}]
+            },
+            {
+              "id": "hiding",
+              "says": "He says that he was going to buy a wig, and give back the change. I think that I believe him. It was still wrong, and the miners had a bad week. But some of it was my scissors. What would you do with him?",
+              "choices": [{"says": "Let him say sorry to the miners, and work it off.", "then": "work"}, {"says": "Keep him in. The miners did nothing wrong.", "then": "keep"}]
+            },
+            {
+              "id": "work",
+              "says": "He can sweep the road. He knows it well enough. And I’ll do his hair again, properly, with nothing else in my hands. I think that we both owe somebody something.",
+              "choices": [{"says": "That sounds fair.", "then": "more"}]
+            },
+            {
+              "id": "keep",
+              "says": "You’re right, they didn’t. He’ll do his week, and I’ll tell them why. But I’ll go in and do his hair again tonight. You can lock somebody up and still be decent to them.",
+              "choices": [{"says": "That sounds fair.", "then": "more"}]
+            },
+            {
+              "id": "more",
+              "says": "Here, this is from the miners. You’re good at this, you know. There’s a woman called Dot Pemberton in The Narrows, at a place called Front Row. She’s built the best racer I’ve ever seen, and she can’t find anybody to fly it. Tell her that the barber sent you.",
+              "choices": [{"says": "I’ll go and find her.", "leads": "next", "reward": {"credits": 900, "standing": [{"faction": "deep-drillers", "by": 6}]}}]
+            }
+          ]
         }
       ]
     }

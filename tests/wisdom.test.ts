@@ -78,6 +78,9 @@ const play = (name: string, choose: (ways: number) => number): Pilot => {
         const ways = walks(at.nodes).filter((w) => w.at(-1)!.leads);
         for (const choice of ways[choose(ways.length)]!) answer(world, topic!, choice, []);
       }
+    } else if (at.do === 'race') {
+      pilot.races[at.race] = { place: 1, time: 1, lap: 1 };
+      stepWorld(world, NO_CONTROLS, 1 / 60);
     } else if (at.do === 'defeat') pilot.stories[name] = { step: def.steps[def.steps.indexOf(at) + 1]!.id, count: 0, done: false };
     else {
       const { system: where, id } = readRef(at.to, system.id);

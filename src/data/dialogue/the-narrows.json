@@ -7,7 +7,8 @@
     { "id": "vesna", "name": "Vesna Ruhl", "role": "In charge of the race, and of its 406 rules", "station": "the-paddock" },
     { "id": "tam", "name": "Tam Okafor", "role": "Racing pilot. Has come second eleven times", "station": "the-paddock" },
     { "id": "dimmock", "name": "Mrs Dimmock", "role": "Takes bets on everything", "station": "long-odds" },
-    { "id": "jory", "name": "Jory", "role": "A race fan. Has had the same seat for forty years", "station": "front-row" }
+    { "id": "jory", "name": "Jory", "role": "A race fan. Has had the same seat for forty years", "station": "front-row" },
+    { "id": "dot", "name": "Dot Pemberton", "role": "Built the best racer on the planet", "station": "front-row" }
   ],
   "conversations": [
     {
@@ -120,6 +121,179 @@
           "id": "sit",
           "says": "No, not since she died. You're the first person who's ever asked. Please, sit down. But if you sit there, you have to shout for the one at the back. That's the rule.",
           "choices": [{"says": "Then I'll shout as loudly as I can."}]
+        }
+      ]
+    },
+    {
+      "id": "dimmock-planet",
+      "who": "dimmock",
+      "about": "The other race",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Welcome to Long Odds, dear. If you ask me, you’re at the wrong race. This one’s all very grand, but the one I bet on is down on Grandstand. They race little ground racers through a canyon, about two metres off the floor.",
+          "choices": [{"says": "Can anybody enter?", "then": "enter"}, {"says": "Is it dangerous?", "then": "danger"}, {"says": "I’m happy up here."}]
+        },
+        {
+          "id": "enter",
+          "says": "Anybody who turns up! Land on Grandstand, dock at Front Row, and look for the Race tab. There’s the Cup, for people with manners, and there’s the Scramble, for everybody else. In that one there are rockets lying about on the track.",
+          "choices": [{"says": "Show me Grandstand.", "shows": "grandstand"}, {"says": "Is it dangerous?", "then": "danger"}]
+        },
+        {
+          "id": "danger",
+          "says": "You can’t lose your ship, dear, it’s a borrowed racer. All you can hurt is your feelings. If you fall off, they put you back on the track two seconds later, and everybody pretends not to have seen.",
+          "choices": [{"says": "Show me Grandstand.", "shows": "grandstand"}, {"says": "That does sound better."}]
+        }
+      ]
+    },
+    {
+      "id": "tam-canyon",
+      "who": "tam",
+      "about": "How to take a corner",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I do a bit of canyon racing, on my days off. Do you want to know what everybody gets wrong? They steer round the corners.",
+          "choices": [{"says": "How else would you do it?", "then": "slide"}, {"says": "I’ll work it out myself."}]
+        },
+        {
+          "id": "slide",
+          "says": "Slide! Hold the air brake, turn the nose until it’s pointing at the way out, then let go and hit the boost. The boost pushes you wherever you’re facing. It works in the air, too, so if you jump, you can aim yourself back at the track.",
+          "choices": [{"says": "What about the weapons?", "then": "weapons"}, {"says": "I’ll try that."}]
+        },
+        {
+          "id": "weapons",
+          "says": "In the Scramble, and the chases, you pick up whatever’s on the track. You get four slots. What you don’t use, you can take home, so don’t throw it all away on Vic Sterling. I always do.",
+          "choices": [{"says": "Where’s the track?", "shows": "grandstand"}, {"says": "Who’s Vic Sterling?", "then": "vic"}]
+        },
+        {
+          "id": "vic",
+          "says": "He wins. It’s most of his personality. If you beat him, they’ll give you gold paint for your racer, and you’ll be my favourite person.",
+          "choices": [{"says": "Where’s the track?", "shows": "grandstand"}]
+        }
+      ]
+    },
+    {
+      "id": "vesna-gravel",
+      "who": "vesna",
+      "about": "Lost on the course",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Rule two hundred and twelve. If you brake late, you’ll end up in The Gravel Trap, and you’ll have to find your own way out. There are eleven racing pilots in there who say that they’re just having a rest.",
+          "choices": [{"says": "Has anybody else been out there long?", "then": "comet"}, {"says": "I never brake late."}]
+        },
+        {
+          "id": "comet",
+          "says": "The Runner-up. It’s a comet, and it’s been in this race for six thousand years. We’ve never had the heart to tell it that the winner’s gone home. If you ride along in its tail, please be encouraging. If anything else out there disagrees with you, that’s The Referee. It’s a robot, it’s armed, and it’s never liked a result yet.",
+          "choices": [{"says": "Show me the comet.", "shows": "the-runner-up"}, {"says": "Show me the gravel.", "shows": "the-gravel-trap"}]
+        }
+      ]
+    },
+    {
+      "id": "vesna-hands",
+      "who": "vesna",
+      "about": "The two black holes",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Those aren’t obstacles, they’re The Left Hand and The Right Hand. The right one is heavier. I’ve had to move the finishing line away from it four times, and every time I’ve had to fill in a form.",
+          "choices": [{"says": "What if I go close to one?", "then": "close"}, {"says": "I’ll keep away."}]
+        },
+        {
+          "id": "close",
+          "says": "With your engine off, it’ll throw you. With your engine on, it’ll keep you. I’m not allowed to recommend it. I’m only saying that The Left Hand is the kinder one, if somebody were to try.",
+          "choices": [{"says": "Show me The Left Hand.", "shows": "left-hand"}, {"says": "I didn’t hear that from you."}]
+        }
+      ]
+    },
+    {
+      "id": "dimmock-trophy",
+      "who": "dimmock",
+      "about": "A bet that nobody has won",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s one bet that’s been open for thirty years. Two ships crossed the line together, and neither of them would share the cup. Somebody got so fed up with the shouting that they threw it out of the window.",
+          "choices": [{"says": "What’s the bet?", "then": "bet"}, {"says": "Good for them."}]
+        },
+        {
+          "id": "bet",
+          "says": "Whether anybody will ever find it. The missing trophy went out past First Bell, off The Paddock. If you hear a ping out there, that’s it. I’ve got money on you not finding it, dear, but I’ll cheer all the same.",
+          "choices": [{"says": "Show me First Bell.", "shows": "first-bell"}, {"says": "I’ll take that bet."}]
+        }
+      ]
+    },
+    {
+      "id": "dimmock-case",
+      "who": "dimmock",
+      "about": "Something not legal",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ll tell you what’s never been in the rule book, and that’s what was in the sealed case. An engineer brought it to the race one year. Vesna took one look, and she went as white as that star.",
+          "choices": [{"says": "What was it?", "then": "what"}, {"says": "I don’t want to know."}]
+        },
+        {
+          "id": "what",
+          "says": "Lasers. Lots of small ones. She made him take it outside and leave it there, and he did. It’s out past my window, on the way to The Left Hand. I can’t say that it’s safe, but I can say that it’s very quick.",
+          "choices": [{"says": "Show me the way.", "shows": "left-hand"}]
+        }
+      ]
+    },
+    {
+      "id": "dimmock-doors",
+      "who": "dimmock",
+      "about": "What’s through the other doors",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Slack Water goes to Welcome Home, dear. Robots built the whole place, and they’re dying for somebody to stay the night. The Cold Door goes to Long Winter. Take a cardigan.",
+          "choices": [{"says": "What’s in Long Winter?", "then": "winter"}, {"says": "Show me Slack Water.", "shows": "slack-water"}]
+        },
+        {
+          "id": "winter",
+          "says": "A hospital, a lot of snow, and the best chase you’ll ever see. The Frostbitten keep stealing the cook. Somebody has to drive him home with half a gang behind them. I’ve got a cousin there who sells tickets.",
+          "choices": [{"says": "Show me The Cold Door.", "shows": "cold-door"}, {"says": "Poor cook."}]
+        }
+      ]
+    },
+    {
+      "id": "jory-cup",
+      "who": "jory",
+      "about": "A better view",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You could be down there, you know, instead of up here with me. Dot’s looking for a pilot. She’s two rows along. She’s the one glaring at Vic Sterling.",
+          "choices": [{"says": "I might ask her."}, {"says": "What’s it like down there?", "then": "like"}]
+        },
+        {
+          "id": "like",
+          "says": "Loud. You start in the crowd, and then you’re in the canyon, and there’s a big jump at the far side where everybody forgets to breathe. My wife always stood up for that bit. If you come last, I’ll stand up for you.",
+          "choices": [{"says": "Thank you, Jory."}]
+        }
+      ]
+    },
+    {
+      "id": "tam-slingshot",
+      "who": "tam",
+      "about": "Leaving quickly",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Vesna won’t have a slingshot anywhere near the race. It’s a bit of equipment that throws you forward, all at once. I bought one to get away from bandits, and I used it on my first date.",
+          "choices": [{"says": "To get there faster?", "then": "faster"}, {"says": "Is it any good against bandits?", "then": "good"}]
+        },
+        {
+          "id": "faster",
+          "says": "No.",
+          "choices": [{"says": "Is it any good against bandits?", "then": "good"}]
+        },
+        {
+          "id": "good",
+          "says": "It’s the best thing there is. One press, and you’re somewhere else. Have a look at the equipment, next time you’re docked. You’ll need the power for it, so you may want a bigger engine first.",
+          "choices": [{"says": "I’ll save up."}]
         }
       ]
     }
@@ -307,6 +481,137 @@
             }
           ],
           "reward": {"credits": 2600, "standing": [{"faction": "stewards", "by": 15}]}
+        }
+      ]
+    },
+    {
+      "id": "the-sticker-collection",
+      "name": "The Sticker Collection",
+      "description": "Dot Pemberton’s racer has never been anywhere. Vic Sterling’s is covered in stickers, and he keeps pointing at them.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Talk to Dot Pemberton at Front Row, on Grandstand",
+          "do": "talk",
+          "who": "dot",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "See that racer over there, with all the stickers on? That’s Vic Sterling’s. He’s got one from every track in the galaxy, and he parks it so that I have to look at them.",
+              "choices": [{"says": "How many have you got?", "then": "many"}, {"says": "They’re only stickers.", "then": "only"}]
+            },
+            {
+              "id": "only",
+              "says": "That’s what I told myself. Then he said, “Has yours been anywhere, Dot?” and I had to go and stand outside.",
+              "choices": [{"says": "How many have you got?", "then": "many"}]
+            },
+            {
+              "id": "many",
+              "says": "None! I built Second Helping in my kitchen, and it’s the best thing I’ve ever made, and it’s never left this planet. I can’t fly it. I get sick on the stairs. I need somebody to take it round all of them.",
+              "choices": [{"says": "All of what?", "then": "all"}, {"says": "I get sick as well. Sorry."}]
+            },
+            {
+              "id": "all",
+              "says": "Two here, the Cup and the Scramble. Then The Coil in The Foundry, The Garland in Vrindavan, and The Soup Run in Long Winter. You don’t have to win. They give you a sticker for turning up. I just want it to have been somewhere.",
+              "choices": [{"says": "I’ll take it.", "leads": "next"}, {"says": "I’ll need to think about that."}]
+            }
+          ]
+        },
+        {
+          "id": "cup",
+          "task": "Fly in The Grandstand Cup, at Front Row",
+          "do": "race",
+          "race": "grandstand-cup"
+        },
+        {
+          "id": "scramble",
+          "task": "Fly in The Scramble, at Front Row",
+          "do": "race",
+          "race": "grandstand-scramble"
+        },
+        {
+          "id": "two",
+          "task": "Show Dot the first two stickers",
+          "do": "talk",
+          "who": "dot",
+          "reward": {"credits": 600},
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Two! Look at them. That one’s a bit burnt, but it’s supposed to be. I put them on straight, and then I took one off and put it on crooked, so that it would look as if I didn’t care.",
+              "choices": [{"says": "Has Vic seen them?", "then": "vic"}, {"says": "Where next?", "then": "next"}]
+            },
+            {
+              "id": "vic",
+              "says": "He walked past twice. He didn’t say anything. It was wonderful.",
+              "choices": [{"says": "Where next?", "then": "next"}]
+            },
+            {
+              "id": "next",
+              "says": "I’ve sent Second Helping on ahead to The Foundry. That’s through The North Door. Land on Anvil and go to Cold Corner. After that it’ll be waiting for you in Vrindavan, on Gokul. You can get there through any Lotus Door.",
+              "choices": [{"says": "What about Long Winter?", "then": "winter"}, {"says": "I’m on my way.", "leads": "next"}]
+            },
+            {
+              "id": "winter",
+              "says": "That’s through The Cold Door. Go to Kettle, on Hearth. Marit won’t let you bring your own racer, because hers has a heater in the back for the cook. She says that you’ll still get a sticker. Go in whatever order you like. They’ll all wait.",
+              "choices": [{"says": "I’m on my way.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "coil",
+          "task": "Fly in The Coil, at Cold Corner on Anvil, in The Foundry",
+          "do": "race",
+          "race": "the-coil",
+          "reward": {"credits": 600}
+        },
+        {
+          "id": "garland",
+          "task": "Fly in The Garland, at Cowbell Corner on Gokul, in Vrindavan",
+          "do": "race",
+          "race": "the-garland",
+          "reward": {"credits": 600}
+        },
+        {
+          "id": "soup",
+          "task": "Fly in The Soup Run, at Kettle on Hearth, in Long Winter",
+          "do": "race",
+          "race": "soup-run",
+          "reward": {"credits": 600}
+        },
+        {
+          "id": "all",
+          "task": "Take the last sticker back to Dot at Front Row",
+          "do": "talk",
+          "who": "dot",
+          "reward": {"credits": 2500, "skin": "stickers", "standing": [{"faction": "stewards", "by": 10}]},
+          "nodes": [
+            {
+              "id": "start",
+              "says": "You’re back! Let me see. The magnet one keeps trying to stick itself on. And this one’s got petals on it. What’s that one? It smells of carrots.",
+              "choices": [{"says": "That’s the soup one.", "then": "soup"}, {"says": "What will you do now?", "then": "now"}]
+            },
+            {
+              "id": "soup",
+              "says": "I’ll put it near the front, then, where the engine warms it up.",
+              "choices": [{"says": "What will you do now?", "then": "now"}]
+            },
+            {
+              "id": "now",
+              "says": "Well, I had a speech ready for Vic. I’d been practising. But he came over this morning, and he looked at the gap where the last one goes, and he said, “I never did get that one.” He’s never been to Long Winter! He’s scared of the snow.",
+              "choices": [{"says": "Did you laugh at him?", "then": "laugh"}, {"says": "What did you say?", "then": "laugh"}]
+            },
+            {
+              "id": "laugh",
+              "says": "I was going to. Then I thought about standing outside, that time. So I said that I’d go with him, if he wanted. We’re going on Tuesday. I’m bringing a bucket.",
+              "choices": [{"says": "That’s kind, Dot.", "then": "paint"}, {"says": "For the stairs?", "then": "paint"}]
+            },
+            {
+              "id": "paint",
+              "says": "This is for you. I’ve copied every sticker on to a coat of paint, so that you can have it on whenever you race. You went to all those places. I only did the sticking.",
+              "choices": [{"says": "Thank you, Dot.", "leads": "next"}]
+            }
+          ]
         }
       ]
     }

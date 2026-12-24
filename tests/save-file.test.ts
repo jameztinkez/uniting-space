@@ -21,7 +21,7 @@ const played = () => {
   world.places[1]!.charted = true;
   const progress = progressOf([world], world, null, 'leo');
   // Courses are only for systems the pilot has been to.
-  progress.found.leo = { charted: [], detected: [] };
+  progress.found.leo = { charted: [], detected: [], named: [] };
   return progress;
 };
 const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));

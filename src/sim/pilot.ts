@@ -122,7 +122,7 @@ const progressFile = z.object({
   /** The system chosen on the galaxy map. */
   bound: z.string().nullable().default(null),
   /** Ids of places found, by system. */
-  found: z.record(z.string(), z.object({ charted: z.array(z.string()), detected: z.array(z.string()) })),
+  found: z.record(z.string(), z.object({ charted: z.array(z.string()), detected: z.array(z.string()), named: z.array(z.string()).default([]) })),
 });
 
 /** Everything kept between visits. */
@@ -134,7 +134,7 @@ export interface Progress {
   torpedoes: number;
   mines: number;
   bound: string | null;
-  found: Record<string, { charted: string[]; detected: string[] }>;
+  found: Record<string, { charted: string[]; detected: string[]; named: string[] }>;
 }
 
 /** `before` supplies the charts of systems not visited since. */
@@ -150,6 +150,7 @@ export const progressOf = (worlds: Iterable<World>, current: World, before: Prog
   found: { ...before?.found, ...Object.fromEntries([...worlds].map(({ def, places }) => [def.id, {
     charted: places.filter((p) => p.charted).map((p) => p.id),
     detected: places.filter((p) => p.detected).map((p) => p.id),
+    named: places.filter((p) => p.named).map((p) => p.id),
   }])) },
 });
 
@@ -185,5 +186,6 @@ export const restoreFound = (world: World, progress: Progress): void => {
   for (const p of world.places) {
     p.charted = found.charted.includes(p.id);
     p.detected = found.detected.includes(p.id);
+    p.named = found.named.includes(p.id);
   }
 };

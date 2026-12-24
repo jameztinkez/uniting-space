@@ -95,6 +95,91 @@
           ]
         }
       ]
+    },
+    {
+      "id": "hilda-racing",
+      "who": "hilda-booker",
+      "about": "My day off",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "On my day off, I go and watch the racing in The Narrows. There’s one called The Scramble, and it hasn’t got any rules. Not one! I sit there with my whistle in my pocket, and I shake.",
+          "choices": [{"says": "Do you enjoy it?", "then": "enjoy"}, {"says": "That must be hard for you."}]
+        },
+        {
+          "id": "enjoy",
+          "says": "I’ve never been so happy. Go to Front Row, down on Grandstand, and have a go. If somebody hits you with a rocket, think of me. I’ll be the one who’s stood up.",
+          "choices": [{"says": "I’ll give you a wave."}]
+        }
+      ]
+    },
+    {
+      "id": "ron-oranges",
+      "who": "pie-man-ron",
+      "about": "Half-time oranges",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You want something healthy? You’ve come to the wrong stall. There were some half-time oranges, but somebody sent them out before half time, and there hasn’t been a half time.",
+          "choices": [{"says": "Where did they go?", "then": "where"}, {"says": "I’ll have a pie, then."}]
+        },
+        {
+          "id": "where",
+          "says": "Past The Divots, on the Anfield side. They’re already cut into quarters. Forty-one years old, and I’ll be honest with you, they’ll still be better than the pies.",
+          "choices": [{"says": "Show me The Divots.", "shows": "divots"}]
+        }
+      ]
+    },
+    {
+      "id": "stan-cup",
+      "who": "stan-redfern",
+      "about": "The cup",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "That lot lost the big cup, you know. It was on the shelf, it was their turn to dust it, and it was gone.",
+          "choices": [{"says": "Where would they lose it?", "then": "where"}, {"says": "What does Dilys say?", "then": "says"}]
+        },
+        {
+          "id": "says",
+          "says": "She says that we did it. She would, wouldn’t she? She’s brilliant, but she would.",
+          "choices": [{"says": "Where would they lose it?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "A long way out on their side, past The Right Boot. There’s room on it for one more name. If you find it, you keep it. That way, neither of us has to look at the other one holding it.",
+          "choices": [{"says": "Show me The Right Boot.", "shows": "the-right-boot"}]
+        }
+      ]
+    },
+    {
+      "id": "dilys-goodison",
+      "who": "dilys-bluett",
+      "about": "The proper ground",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Have you had a look at Goodison? It’s the blue one. It’s the older of the two, and if anybody at the other end tells you different, send them to me.",
+          "choices": [{"says": "I’ll go and see it.", "shows": "goodison"}, {"says": "What about the coach?", "then": "coach"}]
+        },
+        {
+          "id": "coach",
+          "says": "The Away Coach? It’s been parked there for years. It was bringing the away fans, and then nobody could agree which of us was away. They got off and joined in with both ends. It’s still full of scarves.",
+          "choices": [{"says": "Show me the coach.", "shows": "the-away-coach"}, {"says": "Show me Goodison.", "shows": "goodison"}]
+        }
+      ]
+    },
+    {
+      "id": "ron-dig",
+      "who": "pie-man-ron",
+      "about": "Mind the grass",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’re mining, stay on The Divots. They’re only lumps of pitch, from the tackles. Forty-one years of tackles. The groundsman cries if you go near anything that’s still flat.",
+          "choices": [{"says": "Fair enough.", "shows": "divots"}]
+        }
+      ]
     }
   ],
   "stories": [

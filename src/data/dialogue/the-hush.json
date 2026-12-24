@@ -108,6 +108,140 @@
           "choices": [{"says": "That's as good a reason as any."}]
         }
       ]
+    },
+    {
+      "id": "quill-sphinx",
+      "who": "quill",
+      "about": "Where we live",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you like the house? We came here to dig up a small statue. It kept getting bigger. By the third year we’d found the paws, and somebody said, why don’t we just live in it?",
+          "choices": [{"says": "So this is Dig Site Nine?", "then": "nine"}, {"says": "It’s very grand."}]
+        },
+        {
+          "id": "nine",
+          "says": "This is Dig Site Nine. One to five were holes, six we don’t discuss, and seven and eight turned out to be the same place. I’ve been asked not to start a ten until we’ve finished the washing up.",
+          "choices": [{"says": "What else is out there?", "then": "else"}]
+        },
+        {
+          "id": "else",
+          "says": "Testament, for a start. The deserts there are covered in writing, and from up here you can nearly read it. We sent somebody down, and his ship’s still there. We call it The Reader. He came back on foot, very excited, and with no trousers.",
+          "choices": [{"says": "Show me Testament.", "shows": "testament"}, {"says": "What did it say?"}]
+        }
+      ]
+    },
+    {
+      "id": "bea-notebook",
+      "who": "bea",
+      "about": "The missing notebook",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You’ll like this one. There was a team here before ours, forty years back. They went out past The Evening Door, and they kept a dig notebook, one page a day. We’ve got a photograph of day thirty-nine.",
+          "choices": [{"says": "What happened on day forty?", "then": "forty"}, {"says": "And the team?", "then": "team"}]
+        },
+        {
+          "id": "forty",
+          "says": "That’s what I want to know! The notebook’s still out there. I’ve heard it on my ship, ping, ping, and then the worm turned up and I had to leave. If you find it, don’t tell me how it ends.",
+          "choices": [{"says": "Show me where you were.", "shows": "evening-door"}, {"says": "And the team?", "then": "team"}]
+        },
+        {
+          "id": "team",
+          "says": "Oh, they’re fine. They all live in Evensong now. They just won’t talk about it. Well, they whisper.",
+          "choices": [{"says": "What happened on day forty?", "then": "forty"}, {"says": "That’s not very comforting."}]
+        }
+      ]
+    },
+    {
+      "id": "bea-worm-name",
+      "who": "bea",
+      "about": "The worm’s name",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We’ve named the worm! It was going to be Nigel, but the professor wanted something with more dignity. So it’s The Long Hunger. I still call it Nigel when he’s not listening.",
+          "choices": [{"says": "Where does it live?", "then": "live"}, {"says": "Nigel’s better."}]
+        },
+        {
+          "id": "live",
+          "says": "In The Pavement, same as ever. If you want to have a look, turn your engine off before you get there, and coast. I’ll be here, with the lights off, being very quiet.",
+          "choices": [{"says": "Show me The Pavement.", "shows": "the-pavement"}, {"says": "I’ll take your word for it."}]
+        }
+      ]
+    },
+    {
+      "id": "bea-cloud",
+      "who": "bea",
+      "about": "The cloud that doesn’t move",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The professor says that The Held Breath is weather. I’ve got nothing against weather, but it’s been in the same place for nine hundred years.",
+          "choices": [{"says": "What do you think it is?", "then": "think"}, {"says": "Weather can be slow."}]
+        },
+        {
+          "id": "think",
+          "says": "I think it’s waiting for something. You can hide in it, if somebody’s chasing you. Just don’t stay long. I came out once, and I’d forgotten what I went in for.",
+          "choices": [{"says": "Show me where it is.", "shows": "the-held-breath"}]
+        }
+      ]
+    },
+    {
+      "id": "tamsin-listener",
+      "who": "tamsin",
+      "about": "Somebody listening",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Can you keep a secret? I found a statue once, a long way out past the star. It’s only small. It’s got one hand behind its ear.",
+          "choices": [{"says": "What was it listening to?", "then": "what"}, {"says": "Where is it?", "then": "where"}]
+        },
+        {
+          "id": "what",
+          "says": "Me, I think. I’d been singing to the trees. There’s dust on it that’s thousands of years old. And there were footprints next to it that weren’t. So I sang it another one, and I came home.",
+          "choices": [{"says": "Where is it?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "I didn’t put it on the map, because the professor would dig it up. But go out past Old Ember, on the far side from here, and listen for the pings. If you see the small listener, tell it that the trees are doing well.",
+          "choices": [{"says": "I’ll pass that on."}]
+        }
+      ]
+    },
+    {
+      "id": "tamsin-planets",
+      "who": "tamsin",
+      "about": "Quiet planets",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you want some peace, go and float about over Mute. Radios don’t work there. Nobody knows why, and nobody can ring up to ask.",
+          "choices": [{"says": "Are there any noisy ones?", "then": "noisy"}, {"says": "That sounds lovely.", "shows": "mute"}]
+        },
+        {
+          "id": "noisy",
+          "says": "The Choir hums. It’s the rings that do it. It’s one note, and it goes down a tiny bit every year. I’m a soprano, so I’ve got about four hundred years before I can’t join in.",
+          "choices": [{"says": "Show me The Choir.", "shows": "the-choir"}]
+        }
+      ]
+    },
+    {
+      "id": "tamsin-ways",
+      "who": "tamsin",
+      "about": "The way on",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Are you going on, or going back? Most people only see the gate that they came through. There’s The Evening Door, which goes to Evensong. It’s beautiful, and it’s always nearly dinner time.",
+          "choices": [{"says": "What about the other one?", "then": "other"}, {"says": "Show me The Evening Door.", "shows": "evening-door"}]
+        },
+        {
+          "id": "other",
+          "says": "The Yawn? That goes to The Sleeper. I don’t want to worry you, but the whole place is alive. You come out in the throat. People live in there, and they’re very nice about it.",
+          "choices": [{"says": "Show me The Yawn.", "shows": "the-yawn"}, {"says": "I think I’ll go back."}]
+        }
+      ]
     }
   ],
   "stories": [

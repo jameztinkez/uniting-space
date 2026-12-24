@@ -89,6 +89,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "siri-race",
+      "who": "siri-enav",
+      "about": "Something I did by myself",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I went in a race! In Vrindavan. There were eight of us, and I was the only me. Do you know how good that feels?",
+          "choices": [{"says": "Did you win?", "then": "win"}, {"says": "How do I go in it?", "then": "how"}]
+        },
+        {
+          "id": "win",
+          "says": "I was seventh. SEVENTH! Nobody else was. That was all mine.",
+          "choices": [{"says": "How do I go in it?", "then": "how"}]
+        },
+        {
+          "id": "how",
+          "says": "Go through The Lotus Door, and land on Gokul. A woman there lends you a racer, and then she puts flowers on you, whatever happens. It’s called The Garland.",
+          "choices": [{"says": "Show me The Lotus Door.", "shows": "lotus-door"}]
+        }
+      ]
+    },
+    {
+      "id": "pocket-comb",
+      "who": "mr-pocket",
+      "about": "Something of mine",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You haven’t seen a comb, have you? I’ve lost mine. I asked the others, and they’ve all lost theirs as well, at exactly the same time. I call that suspicious.",
+          "choices": [{"says": "Where did you last have it?", "then": "where"}, {"says": "What does it look like?", "then": "look"}]
+        },
+        {
+          "id": "look",
+          "says": "Like a comb. There’s a note on it. I wrote it myself, in case I found it.",
+          "choices": [{"says": "Where did you last have it?", "then": "where"}]
+        },
+        {
+          "id": "where",
+          "says": "Out by Vanity. I went to have a look at the rings, and I wanted to look nice. If you find a lost comb out there, you can keep it. I’ve got used to the hair.",
+          "choices": [{"says": "Show me Vanity.", "shows": "vanity"}, {"says": "The hair suits you."}]
+        }
+      ]
+    },
+    {
+      "id": "iris-portrait",
+      "who": "iris-vane",
+      "about": "Half a picture",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I had my portrait painted once. He was a very honest painter. He did one half, and he put down his brush, and he said that he’d rather not do the other.",
+          "choices": [{"says": "What did you do with it?", "then": "did"}, {"says": "How rude."}]
+        },
+        {
+          "id": "did",
+          "says": "I threw it out of the window. It’s still out there, past Spitting Image. Somebody’s good side, going round in the dark. It’s worth a fair bit now, because he’s famous. He never did learn to do a whole face.",
+          "choices": [{"says": "Show me Spitting Image.", "shows": "spitting-image"}]
+        }
+      ]
+    },
+    {
+      "id": "siri-glass",
+      "who": "siri-enav",
+      "about": "Bad luck",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you know about Seven Years? It’s all broken mirror. Somebody dropped the first one, and it knocked over the next one, and now it’s a whole field.",
+          "choices": [{"says": "Is it unlucky?", "then": "unlucky"}, {"says": "Can I mine it?", "then": "mine"}]
+        },
+        {
+          "id": "unlucky",
+          "says": "I was made in there! So either it’s very unlucky, or it’s the luckiest place in the world. I change my mind every day. I’m allowed to.",
+          "choices": [{"says": "Can I mine it?", "then": "mine"}]
+        },
+        {
+          "id": "mine",
+          "says": "Yes, it’s good glass. Don’t count how many of you there are, though. I did that, and there was one too many.",
+          "choices": [{"says": "Show me Seven Years.", "shows": "seven-years"}]
+        }
+      ]
+    },
+    {
+      "id": "iris-doors",
+      "who": "iris-vane",
+      "about": "A door with manners",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There are two doors that I trust. After You goes to The Long Second, and The Other Side goes to The Deep End. There’s a third, but it’s too polite to go anywhere. It’s waiting for somebody to go first.",
+          "choices": [{"says": "What’s in The Deep End?", "then": "deep"}, {"says": "I’ll go first, one day."}]
+        },
+        {
+          "id": "deep",
+          "says": "Water. A great ball of it, with no planet under it. It’s the only place I’ve ever been where my reflection was wetter than I was.",
+          "choices": [{"says": "Show me The Other Side.", "shows": "tother-side"}]
+        }
+      ]
     }
   ],
   "stories": [

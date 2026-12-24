@@ -2,7 +2,7 @@ import type { World } from '../world';
 import { RACES } from './events';
 
 /** What each paint job is made of. The patterns are drawn in `src/render/race/shaders.ts`, in this order. */
-export const PATTERNS = ['plain', 'chequers', 'embers', 'mane', 'football', 'flags', 'blocks', 'ice', 'feather', 'patches', 'mirror', 'circuit', 'ripples', 'stars', 'magnet', 'police', 'shadow'] as const;
+export const PATTERNS = ['plain', 'chequers', 'embers', 'mane', 'football', 'flags', 'blocks', 'ice', 'feather', 'patches', 'mirror', 'circuit', 'ripples', 'stars', 'magnet', 'police', 'stickers', 'shadow'] as const;
 
 export interface Skin {
   name: string;
@@ -34,6 +34,7 @@ export const SKINS = {
   mirror: { name: 'Mirror', note: 'You can see everybody behind you. They can see themselves losing.', pattern: 'mirror', colours: ['#c4ccda', '#eef4ff', '#7f8aa6'], trim: '#e3a6ff' },
   circuit: { name: 'Circuit', note: 'Drawn by the machines of The Foundry. The lines do something. They won’t say what.', pattern: 'circuit', colours: ['#10231f', '#38ffb0', '#d8b04a'], trim: '#38ffb0' },
   shallows: { name: 'Shallows', note: 'Sunlight on the bottom of a pool.', pattern: 'ripples', colours: ['#128fb8', '#aef7ff', '#0a5b8a'], trim: '#ffe26a' },
+  stickers: { name: 'Been Everywhere', note: 'One sticker from every track. The one from Long Winter smells of carrots.', pattern: 'stickers', colours: ['#26304a', '#f07a1c', '#1f7fd0'], trim: '#ff9a3c' },
 } as const satisfies Record<string, Skin>;
 
 export type SkinId = keyof typeof SKINS;

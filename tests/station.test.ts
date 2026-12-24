@@ -209,7 +209,7 @@ describe('saved progress', () => {
   it('keeps the charts of systems not visited since', () => {
     const { current, worlds } = universe();
     const old = progressOf(worlds.values(), current, null);
-    old.found['lantern-reach'] = { charted: ['dun'], detected: [] };
+    old.found['lantern-reach'] = { charted: ['dun'], detected: [], named: [] };
     expect(progressOf(worlds.values(), current, old).found['lantern-reach']!.charted).toEqual(['dun']);
   });
 

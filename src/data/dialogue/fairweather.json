@@ -114,6 +114,135 @@
           "choices": [{"says": "I might try it."}]
         }
       ]
+    },
+    {
+      "id": "bea-racers",
+      "who": "bea",
+      "about": "What young people fly",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "My neighbour’s girl has gone off to be a racing pilot. I said, in a balloon? She said no, Mrs Hale, in a thing that goes upside down.",
+          "choices": [{"says": "Where does she race?", "then": "where"}, {"says": "Good for her."}]
+        },
+        {
+          "id": "where",
+          "says": "All over. The Foundry’s the upside-down one. She started in The Narrows, at a place called Front Row, because they lend you everything there. She sent me a photograph. All you can see is her teeth.",
+          "choices": [{"says": "She sounds happy."}]
+        }
+      ]
+    },
+    {
+      "id": "posy-second",
+      "who": "posy",
+      "about": "Please don’t shoot the post",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you see a big ship with turrets on it, that’s Second Post. The turrets are only for people who try to read other people’s letters. We’ve only had to use them on my aunt.",
+          "choices": [{"says": "Where does it go?", "then": "where"}, {"says": "I won’t read anything."}]
+        },
+        {
+          "id": "where",
+          "says": "The Gas Works first, to fill up. That’s where every balloon in Fairweather gets its puff. Please don’t smoke there. We had a very exciting Thursday once.",
+          "choices": [{"says": "Show me The Gas Works.", "shows": "gas-works"}, {"says": "Show me Second Post.", "shows": "second-post"}]
+        }
+      ]
+    },
+    {
+      "id": "posy-kite",
+      "who": "posy",
+      "about": "Something in the undelivered pile",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s a parcel here with no address, and all that’s in it is a ball of string. The label says “for my kite”. I’d send it on, but I’ve no idea where the kite went.",
+          "choices": [{"says": "Who lost it?", "then": "who"}, {"says": "Perhaps it’s still flying."}]
+        },
+        {
+          "id": "who",
+          "says": "A little boy on Cirrus. He let go by accident, and he watched it until it was a dot. He’s fifty now. If you ever see a lost kite out past Cloud Nine, would you let me know? I’ve still got the string.",
+          "choices": [{"says": "Show me Cloud Nine.", "shows": "cloud-nine"}]
+        }
+      ]
+    },
+    {
+      "id": "wren-straw",
+      "who": "wren",
+      "about": "Something I threw away",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You again. All right, one thing, and it isn’t about carpets. I had a propeller. It was the first one that my mother ever let me fit. I polished it every day, and I told people I didn’t know what it was for.",
+          "choices": [{"says": "Where is it now?", "then": "where"}, {"says": "That’s sad, Captain."}]
+        },
+        {
+          "id": "where",
+          "says": "I put it in a crate of straw, and I pushed it out of the door. Out there somewhere, towards the sun. I was cross. If you find it, put it on your ship. It should be on something that flies.",
+          "choices": [{"says": "Show me the sun.", "shows": "sunday"}, {"says": "I’ll look after it."}]
+        }
+      ]
+    },
+    {
+      "id": "jun-clouds",
+      "who": "jun",
+      "about": "Which cloud is which",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Let me tell you about the clouds, everybody mixes them up. Candyfloss is the pink one, and no, you can’t. The Duvet’s the big white one, and the Squall sleep in it, so knock first.",
+          "choices": [{"says": "Which one’s safe?", "then": "safe"}, {"says": "What are they made of?", "then": "made"}]
+        },
+        {
+          "id": "safe",
+          "says": "Peach Bank, if you’re hiding from somebody. Lilac Bank, if you’re hiding with somebody. Oh, don’t look at me like that, I run a tea balloon, I hear everything.",
+          "choices": [{"says": "What are they made of?", "then": "made"}, {"says": "I’ll bear it in mind."}]
+        },
+        {
+          "id": "made",
+          "says": "Not sugar. Every child in Fairweather finds that out for themselves. If you want something that you can sell, there’s Nimbus, for hydrogen, and The Hailstones, which are mostly dirty ice.",
+          "choices": [{"says": "Which one’s safe?", "then": "safe"}, {"says": "Thanks, Jun."}]
+        }
+      ]
+    },
+    {
+      "id": "jun-first",
+      "who": "jun",
+      "about": "The first balloon",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Has anybody told you how we got here? The first ship came down in the reeds, over on Puddle. They called it The First Basket. It never got up again, so everybody sat on it and had a picnic. Half of it’s in Old Thunder’s nest now. The Nest on the Wind, we call that.",
+          "choices": [{"says": "Is it still there?", "then": "there"}, {"says": "That’s a good way to start."}]
+        },
+        {
+          "id": "there",
+          "says": "It is! You can land and look round it. And if you fly about over the clouds here, keep your eyes open. There are some enormous things floating about, and the magazine pays for pictures. I’ve got one of me in front of one, with my eyes shut.",
+          "choices": [{"says": "I’ll go and see."}]
+        }
+      ]
+    },
+    {
+      "id": "posy-doors",
+      "who": "posy",
+      "about": "Letters for other places",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I’ve got three letters here for The Tangle, and nobody will take them. It’s a ball of burning tunnels! I don’t blame them. It’s through The Tangled Door, if you’re feeling brave.",
+          "choices": [{"says": "Who lives in there?", "then": "who"}, {"says": "What’s the other door?", "then": "other"}]
+        },
+        {
+          "id": "who",
+          "says": "Two shopkeepers, one of them by accident, and a lot of people who are lost. I put “please forward” on the envelopes, but I don’t know who to.",
+          "choices": [{"says": "Show me The Tangled Door.", "shows": "tangled-door"}, {"says": "What’s the other door?", "then": "other"}]
+        },
+        {
+          "id": "other",
+          "says": "The Weather Door? It doesn’t go anywhere yet. We just like to know that it’s there. Somebody might build something behind it, and then I’ll have more post.",
+          "choices": [{"says": "Show me The Tangled Door.", "shows": "tangled-door"}]
+        }
+      ]
     }
   ],
   "stories": [

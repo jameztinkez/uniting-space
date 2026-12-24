@@ -109,6 +109,108 @@
           ]
         }
       ]
+    },
+    {
+      "id": "plum-racing",
+      "who": "councillor-plum",
+      "about": "A motion about racing",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "The council’s been asked if we can have a race track. I said that we’d need somewhere to put it. We did look into it. There’s one in The Foundry that goes upside down, so you don’t need much ground.",
+          "choices": [{"says": "Did you try it?", "then": "try"}, {"says": "Would people come?"}]
+        },
+        {
+          "id": "try",
+          "says": "I held on to my hat, and my hat held on to nothing. It’s called The Coil. The minutes of that meeting are mostly screaming. We’ve voted to send other people instead, so I’m telling you.",
+          "choices": [{"says": "I’ll go, on behalf of the council."}]
+        }
+      ]
+    },
+    {
+      "id": "gerald-label",
+      "who": "gerald",
+      "about": "It’s still out there",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you know what the worst part is? It’s still out there. The lever. It’s floating about, right in the middle of the pieces, near Clockside. I can hear it on people’s ships when they fly past. Ping. Ping.",
+          "choices": [{"says": "Should somebody fetch it?", "then": "fetch"}, {"says": "I’ve never heard it."}]
+        },
+        {
+          "id": "fetch",
+          "says": "Would you? There’s a label on it with my name on. I’d like that back. Keep the rest. And if you could avoid pulling it, that would be good for everybody.",
+          "choices": [{"says": "Show me Clockside.", "shows": "clockside"}, {"says": "I won’t pull anything."}]
+        }
+      ]
+    },
+    {
+      "id": "hattie-kite",
+      "who": "hattie",
+      "about": "Where the wind went",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "When I was little, we lost a kite. I had the string in my hand, and then there wasn’t any wind any more. Or any sky. It went one way, and we went the other.",
+          "choices": [{"says": "Did you ever find it?", "then": "find"}, {"says": "That must have been a shock."}]
+        },
+        {
+          "id": "find",
+          "says": "No, but it can’t have landed, because there’s nothing to land on. A lost kite, still up, after all these years. I like that. It’s somewhere just off Hearth. If you catch it, tell it that the string’s in my drawer.",
+          "choices": [{"says": "Show me Hearth.", "shows": "hearth"}]
+        }
+      ]
+    },
+    {
+      "id": "jonah-bus",
+      "who": "jonah",
+      "about": "The bus",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Everybody was on that bus. The Number Seven. It was half way across town when town stopped being there. The driver kept going for another two streets, out of habit.",
+          "choices": [{"says": "Did everybody get off?", "then": "off"}, {"says": "Where is it now?", "shows": "the-number-seven"}]
+        },
+        {
+          "id": "off",
+          "says": "Oh yes. They were very cross. It was their stop. But they left all their shopping on it, and nobody’s been back. It’s still got its lights on, and I think that somebody ought to turn them off.",
+          "choices": [{"says": "Where is it now?", "shows": "the-number-seven"}]
+        }
+      ]
+    },
+    {
+      "id": "jonah-round",
+      "who": "jonah",
+      "about": "The neighbours",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Pebble used to be our moon. It’s still here. Nobody’s told it what to go round now, so it just sort of waits. I ring the bell for it, sometimes.",
+          "choices": [{"says": "Who’s the big stripy one?", "then": "vi"}, {"says": "Show me Pebble.", "shows": "pebble"}]
+        },
+        {
+          "id": "vi",
+          "says": "Aunt Vi. She keeps an eye on everybody. And the small bits all together are The Garden Wall. People fish out flowerpots. I got my own front gate back, last summer. I’ve nowhere to put it, but I’ve got it.",
+          "choices": [{"says": "Show me The Garden Wall.", "shows": "the-garden-wall"}, {"says": "Show me Aunt Vi.", "shows": "aunt-vi"}]
+        }
+      ]
+    },
+    {
+      "id": "plum-neighbours",
+      "who": "councillor-plum",
+      "about": "People who understand",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "We’re twinned with two places. The Long Count sends us chocolate, through The Counting Door. Armistice sends us spoons. When your world breaks, you find out who your neighbours are.",
+          "choices": [{"says": "What do you send them?", "then": "send"}, {"says": "Show me The Counting Door.", "shows": "count-door"}]
+        },
+        {
+          "id": "send",
+          "says": "Flowerpots, mostly. We’re trying to get rid of them.",
+          "choices": [{"says": "Show me The Mended Door.", "shows": "mended-door"}, {"says": "I could use a flowerpot."}]
+        }
+      ]
     }
   ],
   "stories": [

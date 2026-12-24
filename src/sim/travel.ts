@@ -153,7 +153,7 @@ const visit = (universe: Universe, def: SystemDef): World => {
     to.time = time;
     for (const p of to.places) {
       const old = places.find((x) => x.id === p.id);
-      if (old) [p.charted, p.detected] = [old.charted, old.detected];
+      if (old) [p.charted, p.named, p.detected] = [old.charted, old.named, old.detected];
     }
     addBandits(to, universe.roll);
     addDuels(to, universe.roll, false);

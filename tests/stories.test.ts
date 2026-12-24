@@ -72,12 +72,12 @@ describe('people', () => {
 
   it('say something new each time, then start again with what they said longest ago', () => {
     const world = start();
-    const said = [1, 2, 3, 4].map(() => {
+    const said = [1, 2, 3, 4, 5].map(() => {
       const about = topicsAt(world, 'concord-station').find((t) => t.kind === 'chat' && t.person.id === 'nub')!;
       answer(world, about, null, []);
       return about.kind === 'chat' ? about.conversation.id : '';
     });
-    expect(said).toEqual(['nub-maps', 'nub-advice', 'nub-lions', 'nub-maps']);
+    expect(said).toEqual(['nub-maps', 'nub-advice', 'nub-lions', 'nub-quiet', 'nub-maps']);
   });
 
   it('give what they give only once', () => {
