@@ -305,13 +305,13 @@ export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap
   h('p', { className: 'note', textContent: def.chase ? HOW[def.chase.kind] : `You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. ${def.track.holds ? 'This track holds on to you, so you can’t fall off, even upside down.' : 'That works in the air as well. If you miss the track after the big jump, it costs you 2 seconds.'} If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.` }),
   ...(def.chase ? [
     h('h4', { textContent: 'What to take' }),
-    h('p', { className: 'note', textContent: 'This is what you have saved from races. You have four slots. There is more to pick up on the way, and whatever you don’t use comes back with you.' }),
+    h('p', { className: 'note', textContent: 'This is what you have saved from races. You have four slots. There is more to pick up on the way, under the green arrows, and whatever you don’t use comes back with you.' }),
     packingList(pilot.stockpile, pilot.packing, repack),
   ] : []),
   skins,
   ...(def.crates && !def.chase ? [
     h('h4', { textContent: 'Equipment' }),
-    h('p', { className: 'note', textContent: 'Fly through a frame to pick up what is in it. You have four slots, and each holds one kind: up to 3 of it, or 1 nuke. Everybody starts with nothing. What you finish with goes into your stockpile, for the chases.' }),
+    h('p', { className: 'note', textContent: 'Fly through a frame with a green arrow over it to pick up what is in it. Keep away from black balls with spikes, in a red ring on the road: those are mines. You have four slots, and each holds one kind: up to 3 of it, or 1 nuke. Everybody starts with nothing. What you finish with goes into your stockpile, for the chases.' }),
     equipmentList(pilot.stockpile),
   ] : []),
 ];
