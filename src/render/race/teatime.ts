@@ -191,6 +191,8 @@ export const teatime: Place = {
       const [a, out] = [rng() * TURN, 1500 + rng() * 1300];
       const stand = upright(vec(Math.sin(a) * out, CLOUDS - 40, Math.cos(a) * out), rng() * TURN);
       const h = 260 + rng() * 420;
+      // The track goes a long way out, and nobody wants to fly through the inside of one.
+      if (roomAt(track, stand.position.x, stand.position.z) < h * 0.72 + 60) continue;
       kit.lathe(stand, [0, 0, 0], [[0, h * 0.72], [h * 0.4, h * 0.42], [h * 0.62, h * 0.24]], 9, '#8494bc', 0, 0.4);
       kit.lathe(stand, [0, h * 0.62, 0], [[0, h * 0.245], [h * 0.2, h * 0.12], [h * 0.38, 0.1]], 9, '#ffffff', 0.05, 0.4);
     }

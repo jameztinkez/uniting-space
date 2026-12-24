@@ -128,7 +128,8 @@ export const arena: Place = {
         const low = Math.min(land.ground(spot.position.x, spot.position.z), spot.position.y - 40) - 8;
         // Along the road, so it is the sides that have the holes in them.
         const side: Stand = { ...flat, right: flat.forward, forward: flat.right, position: vec(spot.position.x, low, spot.position.z) };
-        const h = spot.position.y - 5 - low;
+        // The road leans in its bends and climbs, so the top stays under the lowest corner of it.
+        const h = spot.position.y - 5 - Math.abs(spot.right.y) * spot.half * 0.75 - Math.abs(spot.forward.y) * 13 - low;
         const tier = h * 0.56;
         archway(kit, side, [0, 0, 0], 24, tier, spot.half * 1.5, 5, STONE);
         for (const x of [-8.5, 8.5]) archway(kit, side, [x, tier, 0], 11, h - tier, spot.half * 1.35, 3, CREAM);
