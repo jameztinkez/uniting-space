@@ -27,8 +27,12 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
   - Racer skins, won from missions and races, in the way that ship designs are
-  - Weapons and shields in some races, above all the chases. Equipment to collect on the track, which you keep in a stockpile and use with the number keys. On phones it will need buttons
-  - Still to decide: whether the stockpile carries over from race to race, or starts empty so that everybody begins equal, and whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
+  - Weapons and shields in some races, above all the chases. Agreed with James, 24 December 2026:
+    - Equipment to collect on the track, used with the number keys. On phones it will need buttons
+    - Six kinds: shield, mine, rockets, homing missile, timed nuke, and timed invisibility cloak
+    - Everybody starts a race with none, so that it is fair. Whatever you finish with goes into your stockpile
+    - The stockpile is for the chases. It holds 3 of each kind, but only 1 nuke
+  - Still to decide: whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
 - [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
   - Air: haze that thickens with distance, so that it makes sense when far things fade away
   - The same care that the systems have had: more to look at, landmarks with some character, and more to find
