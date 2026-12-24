@@ -99,7 +99,8 @@ describe('flying a racer', () => {
     const [nose, speed, tank] = [racer.nose, speedOf(racer), racer.tank];
     // Even with the brake still held.
     const events = step({ turn: 0, boost: true, brake: true }, 0.13);
-    expect(events.map((e) => e.type)).toEqual(['launch']);
+    // There may be a pad on the way out, but it must not hit a wall.
+    expect(events.map((e) => e.type).filter((type) => type !== 'pad')).toEqual(['launch']);
     expect(Math.abs(racer.slide)).toBeLessThan(0.05);
     expect(Math.abs(Math.atan2(racer.across, racer.along) - nose)).toBeLessThan(0.1);
     expect(speedOf(racer)).toBeGreaterThan(speed + 15);
