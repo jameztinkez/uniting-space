@@ -1,6 +1,6 @@
 # Uniting Space
 
-A space exploration game for the browser, inspired by Freelancer. This is an early prototype: twenty-eight solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, and stations where you trade and build up your ship.
+A space exploration game for the browser, inspired by Freelancer. This is an early prototype: twenty-eight solar systems joined by wormholes, each with a theme of its own (from ice and fire to a frontier town, ancient Egypt and a neon casino), thrusters, inertia, warp, an autopilot, a scanner, raiders to fight, plasma clouds to hide in, rocks and wrecks to mine, cargo ships to disable and loot, a Dyson sphere to fly into, planets to land on, a race to enter on one of them, and stations where you trade and build up your ship.
 
 ## Run it
 
@@ -78,6 +78,8 @@ A station's `design` is `wheel`, `hangar`, `gantry`, `refinery` or `city`: ships
 Every wormhole sits in a bubble 1000 metres across each way. Nothing can be fired inside it, and nothing fired from outside gets in, so nobody can lie in wait there. See `src/sim/bubble.ts`.
 
 Bandits can strike in any system, on trips through empty space. How often, how many and what they do to the warp drive is at the top of `src/sim/bandits.ts`. New pilots are left alone for their first few minutes.
+
+Races are entered at an outpost on a planet: the first is at Front Row, on Grandstand in The Narrows. `src/sim/race` holds their rules, which have nothing to do with how ships fly. `events.ts` lists each race with its track, its rivals and its prizes, `track.ts` turns a list of corners into a road that leans into its bends, `racer.ts` is how a racer handles, and `race.ts` runs the laps and flies the rivals. `src/render/race` draws them, and `src/race-day.ts` runs one from the grid to the results.
 
 The inventory (key 9, or its tab at a station) shows the ship and the hold. It remembers what every station paid for each kind of cargo when you were last there, and the autopilot can fly you to any of them, through wormholes and down to planets. See `src/sim/prices.ts` and `src/sim/trips.ts`.
 

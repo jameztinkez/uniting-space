@@ -43,7 +43,7 @@ const GRANDSTAND: TrackDef = {
     // Up through the cliff.
     [260, 22, 830], [20, 42, 690], [-200, 80, 640],
     // Over the top, through the air, and down again.
-    [-420, 120, 650], [-640, 62, 720], [-900, 24, 850, 52],
+    [-330, 116, 632, 50], [-430, 122, 640, 52], [-530, 84, 662, 54], [-690, 48, 718, 54], [-900, 24, 840, 52],
     // The big banked left, and home.
     [-1180, 20, 800], [-1350, 20, 560], [-1330, 24, 250], [-1160, 30, 10], [-1090, 36, -230], [-1190, 40, -450], [-1080, 40, -680],
   ],
@@ -69,13 +69,13 @@ export const RACES: RaceDef[] = [
     },
     racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
     rivals: [
-      { name: 'Vic Sterling', colour: '#c9ced8', trim: '#ff3d6e', skill: 0.995, wild: 0.1 },
-      { name: 'Ama Boateng', colour: '#2b6f4e', trim: '#ffe45c', skill: 0.982, wild: 0.16 },
-      { name: 'The Duchess', colour: '#5b2a86', trim: '#f3b6ff', skill: 0.968, wild: 0.2 },
-      { name: 'Kit Marlowe', colour: '#1d4fa3', trim: '#5ef0ff', skill: 0.952, wild: 0.32 },
-      { name: 'Big Sue', colour: '#8a2c1d', trim: '#ffc14a', skill: 0.935, wild: 0.3 },
-      { name: 'Nobody You Know', colour: '#23262d', trim: '#9dff6a', skill: 0.918, wild: 0.45 },
-      { name: 'Percy Late', colour: '#d8a01e', trim: '#ffffff', skill: 0.895, wild: 0.6 },
+      { name: 'Vic Sterling', colour: '#c9ced8', trim: '#ff3d6e', skill: 0.988, wild: 0.1 },
+      { name: 'Ama Boateng', colour: '#2b6f4e', trim: '#ffe45c', skill: 0.974, wild: 0.16 },
+      { name: 'The Duchess', colour: '#5b2a86', trim: '#f3b6ff', skill: 0.96, wild: 0.2 },
+      { name: 'Kit Marlowe', colour: '#1d4fa3', trim: '#5ef0ff', skill: 0.942, wild: 0.32 },
+      { name: 'Big Sue', colour: '#8a2c1d', trim: '#ffc14a', skill: 0.915, wild: 0.3 },
+      { name: 'Nobody You Know', colour: '#23262d', trim: '#9dff6a', skill: 0.885, wild: 0.45 },
+      { name: 'Percy Late', colour: '#d8a01e', trim: '#ffffff', skill: 0.85, wild: 0.6 },
     ],
     prizes: [1500, 900, 500],
     honour: { faction: 'stewards', amount: 12 },

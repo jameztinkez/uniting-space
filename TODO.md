@@ -20,13 +20,13 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
-- [ ] Racing, to give people a reason to visit planets. James's idea, 24 December 2026: fast, low, hovering racers in the spirit of Wipeout, entered from an outpost on a planet. The race loads as a place of its own, with its own track and its own way of flying, so it doesn't depend on the planet's hills. Every race has a story, of one of three kinds:
-  - An event, raced for money, goods, fame, or to save somebody else's pride
+- [ ] More racing. The first race is built: The Grandstand Cup, entered at Front Row. James's ideas for what comes next, 24 December 2026:
   - A getaway: rescue somebody, and don't get caught
   - A pursuit: catch somebody who has stolen something or kidnapped somebody
-  - Suggested: build one event on one track first, at Front Row, the outpost on Grandstand in The Narrows, which is already about racing, and see if it's fun. Then the getaway and the pursuit, then tracks in each planet's own style, then tracks in the designer. 16 planets have an outpost today
   - Anti-gravity tracks on the futuristic and mystical planets, with loops, corkscrews and sharper turns, such as in The Foundry or Vrindavan. The track builder has to learn to roll right over first
-  - Still to decide: whether racers carry weapons, whether you fly your own ship or borrow a racer, and what happens when you lose
+  - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
+  - Suggested: music while racing, made in code like the rest of the sound
+  - Still to decide: whether racers carry weapons, and whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
 - [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
   - Air: haze that thickens with distance, so that it makes sense when far things fade away
   - The same care that the systems have had: more to look at, landmarks with some character, and more to find
@@ -75,6 +75,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed
 - [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing
 - [x] Controls for phones: drag to steer, tilt to slide, a speed slider with reverse, buttons for the rest, and a tap to pick an enemy or a place. Computers keep the controls and screens they had

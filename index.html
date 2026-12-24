@@ -160,6 +160,26 @@
       </aside>
     </div>
 
+    <section id="race" aria-label="Race" hidden>
+      <div class="standing"><p><b id="race-place"></b> <span id="race-field"></span></p><p id="race-lap"></p><p id="race-gap"></p></div>
+      <div class="times"><p id="race-time"></p><p id="race-best"></p><div id="race-map"></div></div>
+      <p id="race-message" role="status"></p>
+      <div class="dials">
+        <p class="speed"><b id="race-speed">0</b><span>km/h</span></p>
+        <div class="gauge"><label>Boost</label><div><i id="race-tank"></i></div></div>
+        <div class="steer" aria-hidden="true"><i id="race-steer"></i></div>
+        <p class="keys by-mouse">Mouse or arrows to steer. <kbd>Shift</kbd> or left button: boost. <kbd>Space</kbd> or right button: air brake</p>
+      </div>
+      <div class="pads by-touch">
+        <button id="race-menu" type="button" data-key="KeyI">Menu</button>
+        <button id="race-boost" class="round" type="button" data-key="ShiftLeft">Boost</button>
+        <button id="race-brake" class="round" type="button" data-key="KeyX">Air brake</button>
+        <p id="race-drag">Drag here to steer</p>
+      </div>
+      <div id="race-results" role="dialog" aria-label="Results" hidden></div>
+      <div id="race-cover"><h2 id="race-cover-name"></h2><p>Walking you to the grid</p></div>
+    </section>
+
     <section id="station" aria-label="Station" hidden></section>
     <section id="inventory" aria-label="Inventory" hidden></section>
     <section id="map" aria-label="Map" hidden></section>
@@ -169,10 +189,20 @@
       <button id="continue" type="button">Continue <kbd>I</kbd></button>
       <button class="full-screen" type="button" hidden>Full screen</button>
       <button class="saves" type="button" hidden>Save and load</button>
+      <button class="by-race" type="button" data-menu="race-again">Start the race again</button>
+      <button class="by-race" type="button" data-menu="race-leave">Leave the race</button>
       <button class="by-touch" type="button" data-menu="inventory">Inventory</button>
       <button class="by-touch" type="button" data-menu="story">Point at my story</button>
       <button class="by-touch" type="button" data-menu="settings">Settings</button>
       <button class="by-touch" type="button" data-menu="help">Controls</button>
+      <dl class="by-race">
+        <dt class="by-mouse">Mouse, arrows or <kbd>A</kbd> <kbd>D</kbd></dt><dd class="by-mouse">Steer. The racer keeps itself at full speed</dd>
+        <dt class="by-mouse">Left button or <kbd>Shift</kbd></dt><dd class="by-mouse">Boost (hold)</dd>
+        <dt class="by-mouse">Right button or <kbd>Space</kbd></dt><dd class="by-mouse">Air brake (hold), for the sharpest bends</dd>
+        <dt class="by-touch">Drag or tilt</dt><dd class="by-touch">Steer. The racer keeps itself at full speed</dd>
+        <dt class="by-touch">Boost, Air brake</dt><dd class="by-touch">Hold. The brake is for the sharpest bends</dd>
+        <dt>Green arrows</dt><dd>Fly over them for a push, and more boost</dd>
+      </dl>
     </section>
 
     <p id="sideways">Turn your phone sideways to fly</p>

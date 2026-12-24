@@ -51,7 +51,7 @@ export class TouchControls {
   private readonly goal = el('goal');
 
   constructor(private readonly input: Input) {
-    for (const button of document.querySelectorAll<HTMLElement>('#touch [data-key]')) this.asKey(button, button.dataset.key!);
+    for (const button of document.querySelectorAll<HTMLElement>(':is(#touch, #race) [data-key]')) this.asKey(button, button.dataset.key!);
     el('fire').addEventListener('pointerdown', (e) => {
       if (!this.keepFiring) this.press('KeyG', e.pointerId);
       else if (input.isDown('KeyG')) input.keyUp('KeyG');
@@ -89,7 +89,7 @@ export class TouchControls {
     const gear = el('gadgets');
     new ResizeObserver(() => document.body.style.setProperty('--gear-height', `${gear.offsetHeight}px`)).observe(gear);
     // Holding a button down is not a request for a menu.
-    el('hud').addEventListener('contextmenu', (e) => e.preventDefault());
+    for (const id of ['hud', 'race']) el(id).addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   /** Makes a button press a key for as long as a finger is on it. */

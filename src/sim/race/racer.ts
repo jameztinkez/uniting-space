@@ -10,7 +10,7 @@ export const RACER = {
   turn: 0.92, brakeTurn: 0.78,
   brakeDrag: 62,
   /** Seconds for a slide to die away: gripping, with the air brake on, and off the ground. */
-  grip: 0.13, slide: 0.42, float: 1.6,
+  grip: 0.13, slide: 0.42, float: 0.7,
   /** How high it hovers, and how far up the track still holds on to it. */
   hover: 1.7, reach: 5.5,
   gravity: 62,

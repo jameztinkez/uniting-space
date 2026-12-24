@@ -223,6 +223,8 @@ const town = (kit: Kit, track: Track, land: Land, rng: () => number): void => {
 /** Frames that the track runs through, chevrons that point round the bends, and legs to hold it all up. */
 const furniture = (kit: Kit, track: Track, land: Land, mood: Mood): void => {
   const { length, half } = { length: track.length, half: (s: number) => track.at(s).half };
+  /** Just past a crest, where everybody is in the air, and an arch would be in the way. */
+  const flownOver = (s: number): boolean => Array.from({ length: 27 }, (_, i) => track.at(s - 380 + i * 15).dip).some((dip) => dip < -1 / 600);
   const inTube = (s: number, slack = 30): boolean => track.tubes.some((t) => s > t.from - slack && s < t.to + slack);
   for (let s = 30; s < length; s += 62) {
     if (inTube(s, -60)) continue;
@@ -237,7 +239,7 @@ const furniture = (kit: Kit, track: Track, land: Land, mood: Mood): void => {
   }
   // Frames, tilted with the track.
   for (let s = 940, i = 0; s < length - 260; s += 236, i++) {
-    if (inTube(s)) continue;
+    if (inTube(s) || flownOver(s)) continue;
     const spot = track.at(s);
     const h = half(s);
     const tall = 15 + (i % 3) * 3;

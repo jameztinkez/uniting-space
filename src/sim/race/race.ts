@@ -50,7 +50,7 @@ export interface Race {
 /** Metres between one row on the grid and the next. */
 const ROW = 15;
 /** How far behind or ahead of the player the others start to ease off or push, and by how much. It keeps races close. */
-const LEASH = { from: 60, to: 420, most: 0.045 };
+const LEASH = { from: 60, to: 420, most: 0.06 };
 
 export const createRace = (def: RaceDef, seed = 1, track = buildTrack(def.track)): Race => {
   const rng = createRng(seed);

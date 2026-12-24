@@ -251,8 +251,8 @@ export class RaceView {
       // Swings down from above the grid, past everybody, to behind the player.
       const t = clamp(1 - waiting / LOOK_ROUND, 0, 1);
       const ease = t * t * (3 - 2 * t);
-      const front = race.track.at(105);
-      const high = add(add(front.position, scale(front.right, -30 + ease * 24)), vec(0, 46 - ease * 26, 0));
+      const front = race.track.at(-6);
+      const high = add(add(front.position, scale(front.right, 11 - ease * 14)), vec(0, 9 + ease * 9, 0));
       eye = lerp(high, behind, ease ** 1.6);
       look = slerp(lookRotation(sub(add(me.position, scale(spot.forward, 26)), high)), look, ease ** 2.2);
       fov = FOV;
