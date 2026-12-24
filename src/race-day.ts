@@ -224,6 +224,10 @@ export class RaceDay {
     const speed = speedOf(racer) / RACER.top;
     const pushing = racer.boosting || racer.pushed > 0;
     const waiting = this.race.clock < 0;
+    // The music gets going with the race. The last lap, or the end of a chase, turns it up.
+    const { laps } = this.def;
+    const done = clamp(racer.travelled / (laps * this.race.track.length), 0, 1);
+    this.sound.heat(waiting ? 0 : this.over || done < 0.3 / laps ? 1 : done >= (laps > 1 ? 1 - 1 / laps : 0.68) ? 3 : 2);
     this.sound.hum({ engine: waiting ? 0.35 : 0.5 + speed * 0.5, charge: waiting ? 0.12 : clamp(0.16 + speed * 0.46 + (pushing ? 0.12 : 0), 0, 0.9), coast: clamp(speed * 0.62, 0, 0.85), thruster: pushing ? 0.8 : Math.max(racer.scrape * 0.5, racer.braking ? Math.min(0.6, Math.abs(racer.slide)) : 0) });
   }
 }

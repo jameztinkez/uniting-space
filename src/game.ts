@@ -63,7 +63,7 @@ const THUMB_AIM = 0.11;
 const NARROW = 600;
 
 /** What a command key may still do during a race. */
-const RACE_COMMANDS: ReadonlySet<Command> = new Set<Command>(['mute', 'full-screen', 'pause', 'settings']);
+const RACE_COMMANDS: ReadonlySet<Command> = new Set<Command>(['mute', 'music', 'full-screen', 'pause', 'settings']);
 
 interface Journey {
   /** Moves the ship to the other end. */
@@ -142,7 +142,7 @@ export class Game {
     this.view = new View(this.engine, canvas, this.world, painting);
     this.tunnel = new Tunnel(this.engine);
     this.hud = new Hud(this.world);
-    const toggleMute = bindSoundControls(this.sound);
+    const sounds = bindSoundControls(this.sound);
     const toggleFullScreen = bindFullScreen(() => this.hud.explainFullScreen());
     this.input = new Input(canvas, (command) => {
       // The controls of a race are on the pause screen.
@@ -150,7 +150,8 @@ export class Game {
       if (this.race && !RACE_COMMANDS.has(command)) return;
       if (command === 'next-target') this.hud.nextTarget();
       else if (command === 'story') this.hud.targetStory();
-      else if (command === 'mute') toggleMute();
+      else if (command === 'mute') sounds.mute();
+      else if (command === 'music') sounds.music();
       else if (command === 'autopilot') this.toggleAutopilot();
       else if (command === 'full-screen') toggleFullScreen();
       else if (command === 'pause') this.pause();
@@ -450,6 +451,7 @@ export class Game {
     this.input.racing = true;
     this.input.lookAround(false);
     this.sound.hush();
+    this.sound.scoreRace(def, this.world.def.theme);
     this.races += 1;
     const detail: Detail = this.simpleRaces ? 'least' : this.input.touch ? 'phone' : 'all';
     this.sharpen(Math.max(this.sharpnessBefore, STARTS_AT[detail]));
@@ -504,6 +506,7 @@ export class Game {
     this.input.pause();
     document.body.classList.remove('steering');
     this.sound.hush();
+    this.sound.score(this.world);
     this.sharpen(this.sharpnessBefore);
     this.pending = 0;
     flash(500);
