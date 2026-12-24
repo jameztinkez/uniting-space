@@ -32,6 +32,7 @@ import { PauseScreen } from './ui/pause';
 import { Station } from './ui/station';
 import { InventoryScreen } from './ui/inventory';
 import { FrameRate, bindGraphics } from './ui/graphics';
+import { onBack } from './app';
 import { bindFullScreen, fillPhone, keepAwake } from './ui/full-screen';
 import { TouchControls } from './ui/touch';
 import { type TouchSettings, bindTouchSettings } from './ui/touch-settings';
@@ -189,7 +190,10 @@ export class Game {
     });
     // A phone goes from one app to another without asking.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.input.touch) this.pause();
+      if (!document.hidden) return;
+      if (this.input.touch) this.pause();
+      // It may close the game while it is away, without saying so.
+      if (this.started) this.save();
     });
     bindGraphics(({ savePower, simpleRaces, showFrameRate }) => {
       this.leastFrame = savePower ? SAVING_FRAME : LEAST_FRAME;
@@ -247,6 +251,7 @@ export class Game {
     window.addEventListener('pagehide', () => {
       if (this.started) this.save();
     });
+    onBack(() => this.back());
     this.prepareNeighbours();
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
   }
@@ -348,6 +353,23 @@ export class Game {
     this.pauseScreen.open();
     void keepAwake(false);
     this.save();
+  }
+
+  /** The back button of a phone: closes whatever is on top, or pauses. False if there is nothing left but to leave. */
+  private back(): boolean {
+    const box = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (box) {
+      box.close();
+      return true;
+    }
+    if (!this.started) return false;
+    if (this.hud.closePanels()) return true;
+    if (this.pauseScreen.isOpen) return false;
+    if (this.race?.isOver) this.leaveRace();
+    else if (this.input.enabled) this.pause();
+    // Stations, maps and the inventory all close with Esc.
+    else window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true }));
+    return true;
   }
 
   private unpause(): void {

@@ -10,7 +10,11 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 ## Next: Android
 
-- [ ] An Android app: the same game in a wrapper, so that there is still only one game to look after
+- [ ] Try the app on a real phone. The first version is built, and works on a pretend one: flying, stations, maps, saving, loading and the back button
+- [ ] Decide the app's permanent name on Google Play, which can never change once it is there. It is `io.github.jameztinkez.unitingspace` for now
+- [ ] Make the key that signs the real app, and keep it safe and private. Without it nobody can update the app
+- [ ] The store page: pictures, a description, an age rating and a privacy policy
+- [ ] Check Google's rules about content from other players before the app offers their systems
 - [ ] Decide who puts it on Google Play. A new personal account has to have 12 people test it for 14 days first. An account for a registered company should not need that, but needs a D-U-N-S number and proof of the company's details, some of which show on the store page. Check Google's rules again before signing up
 
 ## After version 1
@@ -65,6 +69,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] A first Android app: the whole game inside it, so it plays without the internet, with the whole screen, the back button, and saved games you can bring over from the website
 - [x] The Close button on the maps and the journal shows the key that opened them, since Esc also leaves full screen
 - [x] One-handed boost and equipment in a race: ` boosts, right beside 1 to 4, while the other hand steers with the arrow keys and brakes with the down arrow. The old keys still work
 - [x] Collectables and mines are easy to tell apart in a race: a green arrow bobs over whatever you can collect, and a dropped mine is a spiky black ball in a red striped ring on the road

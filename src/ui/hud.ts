@@ -242,8 +242,11 @@ export class Hud {
     this.toast('', `Display hidden. Press ${press('Digit0')} to bring it back.`);
   }
 
-  closePanels(): void {
+  /** Returns whether one was open. */
+  closePanels(): boolean {
+    const open = !this.help.hidden || !this.settings.hidden;
     this.help.hidden = this.settings.hidden = true;
+    return open;
   }
 
   toggleHelp(): void {

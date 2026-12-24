@@ -1,3 +1,4 @@
+import { HERE, keepFile } from '../app';
 import { HOME_REPO, approvedPlanets } from '../data/community';
 import { FILES, loadSystems } from '../data/systems';
 import { STARTER_SHIP } from '../sim/ship';
@@ -92,7 +93,7 @@ export class Designer {
         begin,
         h('div', {},
           h('h2', { textContent: 'Your designs' }),
-          designs.length > 0 ? h('ul', { className: 'designs' }, ...designs.map((d) => this.designRow(d))) : h('p', { className: 'note', textContent: 'Nothing here yet. They are kept in this browser, and you can save them as files.' }),
+          designs.length > 0 ? h('ul', { className: 'designs' }, ...designs.map((d) => this.designRow(d))) : h('p', { className: 'note', textContent: `Nothing here yet. They are kept in ${HERE}, and you can save them as files.` }),
           this.opener())),
       h('p', {}, h('a', { href: './index.html', textContent: 'Back to the game' }))));
     name.focus();
@@ -270,7 +271,7 @@ export class Designer {
     } });
     this.bar.replaceChildren(
       h('div', { className: 'what' }, h('h1', { textContent: this.draft.name }),
-        h('p', { className: this.kept ? 'note' : 'bad', textContent: this.kept ? 'Kept in this browser' : 'This browser has no room to keep it. Save it as a file.' })),
+        h('p', { className: this.kept ? 'note' : 'bad', textContent: this.kept ? `Kept in ${HERE}` : 'This browser has no room to keep it. Save it as a file.' })),
       h('div', { className: 'actions' },
         h('button', { type: 'button', textContent: 'Undo', title: 'Ctrl Z', disabled: this.past.length === 0, onclick: () => this.travel(this.past, this.future) }),
         h('button', { type: 'button', textContent: 'Redo', title: 'Ctrl Shift Z', disabled: this.future.length === 0, onclick: () => this.travel(this.future, this.past) }),
@@ -332,9 +333,7 @@ export class Designer {
   }
 
   private saveFile(name: string, text: string): void {
-    const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    void keepFile(name, text);
     if (this.problems.length > 0) this.tell('Saved. It still has things to put right.');
   }
 
