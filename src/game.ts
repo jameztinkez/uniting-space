@@ -21,7 +21,7 @@ import { undock } from './sim/docking';
 import { progressOf } from './sim/pilot';
 import { type Controls, forwardOf } from './sim/ship';
 import type { SystemDef } from './sim/system';
-import { type Universe, ascend, descend, exileFrom, exitOf, jump, neighbours, setCourse, surfaceBelow } from './sim/travel';
+import { type Universe, ascend, descend, exileFrom, exitOf, jump, likelyNext, neighbours, setCourse, surfaceBelow } from './sim/travel';
 import { type Trip, leadsOn, nextLeg, startTrip, tripProblem } from './sim/trips';
 import { checkRaces } from './sim/stories';
 import { type Place, type World, type WorldEvent, stepWorld } from './sim/world';
@@ -49,6 +49,9 @@ const TUNNEL_SECONDS = 3.4;
 /** The longest to wait for shaders. Past this, whatever is ready will do. */
 const SHADER_PATIENCE = 12;
 const SAVE_EVERY = 10;
+/** How often, in seconds, to work out where the pilot may go next, and how many of those systems to have ready. */
+const LOOK_AHEAD = 2;
+const DOORS_AHEAD = 3;
 /** The least time between frames while a station or the title fills the screen. The mouse needs the computer more than the view does. */
 const CALM_FRAME = 1 / 31;
 /**
@@ -103,6 +106,7 @@ export class Game {
   /** Set when the window changed size, which wipes the picture. */
   private wiped = false;
   private saveIn = SAVE_EVERY;
+  private lookAhead = LOOK_AHEAD;
   private journey: Journey | null = null;
   private race: RaceDay | null = null;
   /** How many races have started, so that no two are the same. */
@@ -317,6 +321,8 @@ export class Game {
     }
     this.saveIn -= seconds;
     if (this.input.enabled && this.saveIn <= 0) this.save();
+    this.lookAhead -= seconds;
+    if (this.lookAhead <= 0) this.prepareNeighbours();
     // Changing the sharpness wipes the picture, so do it just before drawing a new one.
     this.pace.unnoticed = unnoticed(SHARPNESS);
     this.pace.phone = this.input.touch;
@@ -676,10 +682,10 @@ export class Game {
     this.flyLeg();
   }
 
+  /** Paints the systems the pilot is likeliest to visit next, so that a wormhole is as short as it can be. */
   private prepareNeighbours(): void {
-    const next = neighbours(this.universe);
-    this.painter.keepOnly([this.world.def, ...next]);
-    for (const def of next) void this.painter.prepare(def);
+    this.lookAhead = LOOK_AHEAD;
+    this.painter.expect(likelyNext(this.universe, (this.world.autopilot ?? this.hud.target)?.id ?? null, DOORS_AHEAD));
   }
 }
 

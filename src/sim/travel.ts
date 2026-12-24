@@ -124,6 +124,15 @@ export const neighbours = (universe: Universe): SystemDef[] => universe.current.
   ...new Set(universe.current.places.flatMap((p) => [exitOf(universe, p)?.system ?? [], usualExit(universe, p)?.system ?? []].flat())),
 ];
 
+/** Where the pilot is likeliest to go next: through the wormhole they have picked, if any, and then through the nearest ones. */
+export const likelyNext = (universe: Universe, picked: string | null, most: number): SystemDef[] => {
+  const { current } = universe;
+  if (current.def.ground) return [systemNow(universe)];
+  const far = (p: Place): number => (p.id === picked ? 0 : distance(p.position, current.ship.position));
+  const doors = current.places.filter((p) => p.kind === 'wormhole').sort((a, b) => far(a) - far(b));
+  return [...new Set(doors.flatMap((p) => exitOf(universe, p)?.system ?? []))].slice(0, most);
+};
+
 /** The system the pilot is in, or whose planet they are on. */
 export const systemNow = (universe: Universe): SystemDef => {
   const { def } = universe.current;
