@@ -1,6 +1,6 @@
 import { isSealed } from '../sim/gates';
-import { isCrossroads } from '../sim/system';
-import { type MappedSystem, chartedIn, galaxyChart, galaxyLayout, knownDoors } from '../sim/galaxy';
+import { type SystemDef, isCrossroads } from '../sim/system';
+import { type MappedSystem, chartedIn, galaxyChart, galaxyLayout, knownDoors, knownRaces } from '../sim/galaxy';
 import { GOODS, type GoodId } from '../sim/goods';
 import { type Vec3, distance, vec } from '../sim/math';
 import { forwardOf } from '../sim/ship';
@@ -12,12 +12,14 @@ import type { Trip } from '../sim/trips';
 import { type Place, type World, knownPlaces } from '../sim/world';
 import { EDGE } from '../sim/ground';
 import { paintLand } from '../render/land-picture';
-import { RACES } from '../sim/race/events';
+import type { RaceDef } from '../sim/race/events';
+import { surfaceId } from '../sim/surface';
 import { h, s } from './dom';
 import { JournalSheet } from './journal';
-import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
+import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, raceFlag, scaleBar, viewOfAll, zoomView } from './chart';
 import { formatDistance, labelOf, minutes } from './hud';
 import { keyCap, meaningOf, press } from './keys';
+import { ordinal } from './race-screen';
 import { onTouch } from './touch';
 
 /** The author of the ready-made systems. */
@@ -266,11 +268,12 @@ export class MapScreen {
     const shapes = [...places].sort((a, b) => b.radius - a.radius).map((p) => {
       const [x, y] = this.at(p.position);
       const { nodes, clear } = drawPlace(world, p, this.view);
-      labels.push({ id: p.id, text: labelOf(p), x, y, clear, className: p === place ? 'picked' : p.charted ? '' : 'faint', must: p === place || wanted.has(p) });
+      labels.push({ id: p.id, text: labelOf(p), x, y, clear: clear + (this.racesAt(p).length > 0 ? 12 : 0), className: p === place ? 'picked' : p.charted ? '' : 'faint', must: p === place || wanted.has(p) });
       return s('g', { 'data-id': p.id, class: `spot${p === place ? ' picked' : ''}` },
         ...nodes,
         p === place ? s('circle', { cx: x, cy: y, r: clear + 5, class: 'ring' }) : null,
         wanted.has(p) ? s('circle', { cx: x, cy: y, r: clear + 9, class: 'step' }) : null,
+        this.racesAt(p).length > 0 ? raceFlag(x + clear * 0.5, y - clear * 0.6) : null,
         s('circle', { cx: x, cy: y, r: Math.max(clear, 13), class: 'touch' }));
     });
     const rank = new Map(places.map((p) => [labelOf(p), IMPORTANCE.indexOf(p.image?.kind ?? p.kind) + (p.charted ? 0 : 20)]));
@@ -294,7 +297,7 @@ export class MapScreen {
     const sorted = [...places].sort((a, b) => this.rangeTo(a) - this.rangeTo(b));
     this.side.replaceChildren(
       place && places.includes(place) ? this.placeDetails(place) : h('p', { className: 'note', textContent: 'Pick a place to see more about it.' }),
-      h('ul', {}, ...sorted.map((p) => this.row(p.id, p === place, p.charted, labelOf(p), formatDistance(this.rangeTo(p)), () => this.pickPlace(p)))),
+      h('ul', {}, ...sorted.map((p) => this.row(p.id, p === place, p.charted, labelOf(p), formatDistance(this.rangeTo(p)), () => this.pickPlace(p), this.racesAt(p).length > 0))),
     );
   }
 
@@ -320,11 +323,28 @@ export class MapScreen {
     return Math.max(0, distance(p.position, this.world.ship.position) - p.radius);
   }
 
-  private row(key: string, picked: boolean, bright: boolean, name: string, note: string, onclick: () => void): HTMLLIElement {
+  private row(key: string, picked: boolean, bright: boolean, name: string, note: string, onclick: () => void, race = false): HTMLLIElement {
     const button = h('button', { type: 'button', className: bright ? 'charted' : '', ariaPressed: String(picked), onclick },
-      h('span', { textContent: name }), h('span', { textContent: note }));
+      h('span', {}, name, race ? this.smallFlag() : null), h('span', { textContent: note }));
     button.dataset.key = key;
     return h('li', {}, button);
+  }
+
+  private smallFlag(): SVGElement {
+    return s('svg', { viewBox: '-1 -20 17 21', width: 14, height: 17, class: 'chart small-flag', role: 'img', 'aria-label': 'Race here' }, raceFlag(0, 0));
+  }
+
+  /** The races that the pilot knows of on a planet, or at a town while down on one. */
+  private racesAt(p: Place): RaceDef[] {
+    const { world, universe } = this;
+    return knownRaces(universe, systemNow(universe)).filter((r) => (world.ground ? r.surface === world.def.id && r.station === p.id : r.surface === surfaceId(world.def.id, p.id)));
+  }
+
+  /** One line about a race, and how the pilot did in it. */
+  private aboutRace(r: RaceDef): HTMLElement {
+    const best = this.world.pilot.races[r.id];
+    const did = !best ? 'Not flown yet' : r.chase ? (best.place === 1 ? 'You won it' : 'Not won yet') : best.place === 1 ? 'You won it' : `Your best is ${ordinal(best.place)}`;
+    return h('p', { className: 'race' }, this.smallFlag(), h('span', { textContent: `${r.name.replace(/[!?]$/, '')}. ${did}.` }));
   }
 
   private placeDetails(p: Place): HTMLElement {
@@ -351,6 +371,7 @@ export class MapScreen {
       h('p', { textContent: p.charted ? p.description : 'Fly close to put it on your charts.' }),
       ...steps.map((textContent) => h('p', { className: 'step', textContent })),
       ...facts.map((textContent) => h('p', { className: 'fact', textContent })),
+      ...this.racesAt(p).map((r) => this.aboutRace(r)),
       h('div', { className: 'actions' }, this.action('Fly there', 'fly', () => this.events.onFly(p), 'KeyP')));
   }
 
@@ -359,11 +380,9 @@ export class MapScreen {
     const { def, pilot } = this.world;
     const { land } = def.planets.find((x) => x.id === p.id)!;
     const towns = land!.stations.map((x) => x.name);
-    const race = RACES.find((r) => land!.stations.some((x) => x.id === r.station));
     const seen = pilot.taken.filter((t) => t.startsWith(`sight:${def.id}/${p.id}/`)).length;
     return [
       `You can go down to it: fly into its air.${towns.length > 0 ? ` You can dock at ${towns.join(' and ')} there.` : ''}`,
-      ...(race ? [race.chase ? `There is a chase there: ${race.name.replace(/[!?]$/, '')}.` : `There is a race there: ${race.name}.`] : []),
       `${seen} of ${SIGHTS} sights seen.`,
     ];
   }
@@ -431,6 +450,7 @@ export class MapScreen {
           x.discovered ? s('circle', { cx, cy, r: r * 2.2, fill: star.colour, opacity: 0.14 }) : null,
           x.discovered ? s('circle', { cx, cy, r, fill: star.colour }) : s('circle', { cx, cy, r, class: 'unseen' }),
           id === system ? s('circle', { cx, cy, r: r * 2.2 + 5, class: 'ring' }) : null,
+          x.discovered && knownRaces(universe, x.def).length > 0 ? raceFlag(cx + r * 0.9, cy - r * 0.9) : null,
           s('circle', { cx, cy, r: r * 2.2, class: 'touch' }));
       }),
       // Names go on last, so that nothing covers them.
@@ -449,7 +469,7 @@ export class MapScreen {
     this.side.replaceChildren(
       picked ? this.systemDetails(picked) : h('p', { className: 'note', textContent: 'Pick a system to see more about it.' }),
       h('ul', {}, ...systems.map((x) => this.row(x.def.id, x.def.id === system, x.discovered, x.discovered ? x.def.name : 'Not yet discovered',
-        x.def.id === here ? 'You are here' : x.def.id === universe.bound ? 'Your course' : x.discovered ? '' : doorTo(x.def.id), () => this.pickSystem(x.def.id)))),
+        x.def.id === here ? 'You are here' : x.def.id === universe.bound ? 'Your course' : x.discovered ? '' : doorTo(x.def.id), () => this.pickSystem(x.def.id), x.discovered && knownRaces(universe, x.def).length > 0))),
     );
   }
 
@@ -466,7 +486,7 @@ export class MapScreen {
     const head = [h('h3', { textContent: def.name }), text(`${charted} of ${total} places charted`, 'kind'), text(def.description),
       // Players are always credited for their systems, as the licence of those asks.
       ...(def.author === OURS ? [] : [text(`Made by ${def.author}.`, 'fact')]),
-      ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : [])];
+      ...(homes.length > 0 ? [text(`Home of ${homes.length < 2 ? homes[0] : `${homes.slice(0, -1).join(', ')} and ${homes.at(-1)}`}.`, 'fact')] : []), ...this.racesIn(def)];
     if (def === universe.current.def) return h('div', { className: 'details' }, ...head, text(galaxyChart(universe).systems.length > 1
       ? 'You are here.' : 'You are here. Wormholes lead to other systems, but some are hidden: ' + (onTouch() ? 'scan as you fly.' : `scan with ${press('KeyV')} as you fly.`), 'fact'));
     if (isBanished(universe, def.id)) {
@@ -482,6 +502,20 @@ export class MapScreen {
       h('div', { className: 'actions' },
         nearest ? this.action(`Fly to ${labelOf(nearest)}`, 'course', () => this.events.onFly(nearest)) : null,
         this.action('Clear course', 'clear', () => this.setCourse(null), null, true)));
+  }
+
+  /** The races known in a system, each with a way back to it. */
+  private racesIn(def: SystemDef): HTMLElement[] {
+    const { universe } = this;
+    const planetOf = (r: RaceDef): SystemDef['planets'][number] => def.planets.find((p) => r.surface === surfaceId(def.id, p.id))!;
+    return knownRaces(universe, def).map((r) => {
+      const planet = planetOf(r);
+      const town = planet.land!.stations.find((x) => x.id === r.station)!;
+      const line = this.aboutRace(r);
+      line.append(h('span', { className: 'town', textContent: `${town.name}, on ${planet.name}` }));
+      if (!isBanished(universe, def.id)) line.append(this.action('Fly there', `race-${r.id}`, () => this.events.onTrip({ system: def.id, planet: planet.id, station: town.id, name: town.name }), null, true));
+      return line;
+    });
   }
 
   private setCourse(id: string | null): void {

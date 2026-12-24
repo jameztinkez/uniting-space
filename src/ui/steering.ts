@@ -56,6 +56,13 @@ export const thumbSteer = (
   return { from: { x: at.x - x, y: at.y - y }, pointer: { x: width / 2 + x * scale, y: height / 2 + y * scale } };
 };
 
+/**
+ * Which way two opposite keys steer: 1, -1 or 0. `held` is in the order that the keys went down. With both down the later
+ * one counts, so that turning back works even before the other finger is up.
+ */
+export const laterOf = (held: Iterable<string>, plus: string, minus: string): number =>
+  [...held].reduce((way, key) => (key === plus ? 1 : key === minus ? -1 : way), 0);
+
 /** Which way the pilot is looking from the ship, in radians: right and up from straight ahead. */
 export interface Look {
   yaw: number;
