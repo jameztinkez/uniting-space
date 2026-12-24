@@ -6,6 +6,8 @@ const WINDOW = 2.5;
 const TOO_SLOW = 1 / 42;
 /** The same on a phone, where steering with a thumb suffers sooner, and slow enough there to go two steps softer at once. */
 const PHONE = { window: 1.2, tooSlow: 1 / 52, farTooSlow: 1 / 32 };
+/** How long a phone waits before trying a softer picture again, after it made no difference. Whatever was slowing it down may be over. */
+const SECOND_TRY = 20;
 const FAST_ENOUGH = 1 / 56;
 /** How long it must run well before trying a sharper picture. */
 const PATIENCE = 25;
@@ -38,6 +40,7 @@ export class Pace {
   private before: { average: number; step: number } | null = null;
   /** Set once fewer pixels turn out to make no difference: something else is slow. */
   private pointless = false;
+  private pointlessFor = 0;
   /** How often frames are meant to come, in frames a second. */
   limit = 60;
   /** The softest step that nobody would notice, to be used for keeping cool. Past it, only a slow game is worth a softer picture. */
@@ -73,6 +76,8 @@ export class Pace {
       this.time = this.frames = this.cost = this.shown = 0;
       return false;
     }
+    this.pointlessFor = this.pointless ? this.pointlessFor + seconds : 0;
+    if (this.phone && this.pointlessFor > SECOND_TRY) this.pointless = false;
     if (cost !== null && !this.timed) {
       this.timed = true;
       this.time = this.frames = this.cost = this.shown = 0;
