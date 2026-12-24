@@ -16,10 +16,12 @@ export const DEAD_ZONE = { min: 0, max: 0.3 };
 const STORAGE_KEY = 'uniting-space-mouse';
 /** At standard sensitivity a full turn is this far from the centre, as a share of the shorter screen side. */
 const FULL_TURN_AT = 0.38;
+/** How gently steering starts near the centre. Aiming needs that. A thumb in a race needs an answer at once, and 1 is a straight line. */
+export const CURVE = { flying: 1.4, racing: 1 } as const;
 
 /** Turns a mouse position into steering from -1 to 1 on each axis, with y pointing up. */
 export const steerFrom = (
-  x: number, y: number, width: number, height: number, settings: MouseSettings,
+  x: number, y: number, width: number, height: number, settings: MouseSettings, curve: number = CURVE.flying,
 ): { x: number; y: number } => {
   const { sensitivity, deadZone, invertY } = settings;
   const reach = Math.min(width, height) * FULL_TURN_AT;
@@ -27,15 +29,15 @@ export const steerFrom = (
   const dy = (height / 2 - y) / reach;
   const pull = Math.hypot(dx, dy);
   if (pull <= deadZone || pull === 0) return { x: 0, y: 0 };
-  // Gentle near the centre for aiming, full strength at the rim.
-  const strength = Math.min(1, ((pull - deadZone) / (1 - deadZone)) * sensitivity) ** 1.4;
+  // Full strength at the rim.
+  const strength = Math.min(1, ((pull - deadZone) / (1 - deadZone)) * sensitivity) ** curve;
   return { x: (dx / pull) * strength, y: (dy / pull) * strength * (invertY ? -1 : 1) };
 };
 
 /** How far a thumb slides for a full turn, in pixels, on a small screen and on a big one. */
 const THUMB_REACH = { share: 0.18, least: 55, most: 110 };
-/** How much further it slides in a race, where a small movement should only be a small correction. */
-const RACE_REACH = 1.4;
+/** The same in a race, compared with flying. Any further and the racer feels slow to answer. */
+const RACE_REACH = 0.9;
 
 /**
  * Turns a thumb sliding on the glass into a mouse position. It steers from wherever it landed. Past a full turn that point

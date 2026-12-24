@@ -6,7 +6,7 @@ import { NO_CONTROLS, STARTER_SHIP, forwardOf } from '../src/sim/ship';
 import { parseSystem } from '../src/sim/system';
 import { type World, createWorld, stepWorld } from '../src/sim/world';
 import { pickAt } from '../src/ui/pick';
-import { MOUSE_DEFAULTS, steerFrom, thumbSteer } from '../src/ui/steering';
+import { CURVE, MOUSE_DEFAULTS, steerFrom, thumbSteer } from '../src/ui/steering';
 import { Tilt, slideFrom, upFelt, upFrom } from '../src/ui/tilt';
 import { heightOf, speedAt, tapSpeed } from '../src/ui/touch';
 
@@ -20,14 +20,16 @@ it('leaves tilting out of races unless the pilot asks for it', () => {
   expect([tilt.counts(false), tilt.counts(true)]).toEqual([false, true]);
 });
 
-it('takes a longer slide of the thumb to turn as hard in a race, and ignores up and down', () => {
+it('answers a thumb sooner in a race than in flight, and ignores up and down', () => {
   const turn = (dx: number, dy: number, racing: boolean): number => {
     const { pointer } = thumbSteer({ x: 600, y: 200 }, { x: 600 + dx, y: 200 + dy }, 915, 412, racing);
-    return steerFrom(pointer.x, pointer.y, 915, 412, MOUSE_DEFAULTS).x;
+    return steerFrom(pointer.x, pointer.y, 915, 412, MOUSE_DEFAULTS, racing ? CURVE.racing : CURVE.flying).x;
   };
-  expect(turn(30, 0, true)).toBeLessThan(turn(30, 0, false) * 0.7);
+  for (const slide of [15, 30, 45]) expect(turn(slide, 0, true)).toBeGreaterThan(turn(slide, 0, false) * 1.2);
+  // Resting a thumb on the glass still turns nothing.
+  expect(turn(4, 0, true)).toBe(0);
   expect(turn(200, 0, true)).toBeCloseTo(1);
-  expect(turn(60, 80, true)).toBeCloseTo(turn(60, 0, true));
+  expect(turn(40, 80, true)).toBeCloseTo(turn(40, 0, true));
 });
 
 describe('tilting', () => {
