@@ -471,6 +471,8 @@ body.touch #settings .full-screen { display: block; margin: 8px 0 0 max(0px, (10
 body.touch .panel button { min-height: 44px; padding: 6px 20px; }
 body.touch #hud .panel .done { border: 0; border-radius: 4px; background: var(--amber); color: #14100a; font: inherit; font-weight: 600; margin: 0; }
 body.touch #settings input[type='range'] { height: 34px; }
+body.touch #settings #reset-mouse { display: block; }
+body.touch #settings #tilt-missing { color: var(--amber); }
 body.touch #settings .check input { width: 26px; height: 26px; }
 
 /* Screens to read and tap. They scroll as a whole, so that a short screen has room for what is on them. */
