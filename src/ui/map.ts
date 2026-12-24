@@ -8,11 +8,13 @@ import { activeTales, objective } from '../sim/stories';
 import { SIGHTS } from '../sim/sights';
 import { called, factionOf, levelWith } from '../sim/factions';
 import { type Universe, exitOf, isBanished, systemNow } from '../sim/travel';
+import type { Trip } from '../sim/trips';
 import { type Place, type World, knownPlaces } from '../sim/world';
 import { EDGE } from '../sim/ground';
 import { paintLand } from '../render/land-picture';
 import { RACES } from '../sim/race/events';
 import { h, s } from './dom';
+import { JournalSheet } from './journal';
 import { type Label, type View, drawOrbits, drawPlace, nightShade, onChart, putLabels, scaleBar, viewOfAll, zoomView } from './chart';
 import { formatDistance, labelOf, minutes } from './hud';
 import { keyCap, meaningOf, press } from './keys';
@@ -21,13 +23,15 @@ import { onTouch } from './touch';
 /** The author of the ready-made systems. */
 const OURS = 'Uniting Space';
 
-export type MapTab = 'system' | 'galaxy';
-const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'KeyM' }, galaxy: { name: 'Galaxy', key: 'KeyJ' } };
+export type MapTab = 'system' | 'galaxy' | 'journal';
+const TABS: Record<MapTab, { name: string; key: string }> = { system: { name: 'Solar system', key: 'KeyM' }, galaxy: { name: 'Galaxy', key: 'KeyJ' }, journal: { name: 'Journal', key: 'Comma' } };
 
 export interface MapEvents {
   onChoose(place: Place): void;
   /** Send the autopilot there. */
   onFly(place: Place): void;
+  /** Send the autopilot somewhere that may be in another system. */
+  onTrip(trip: Trip): void;
   /** Make every wormhole lead to this system, or put them back to normal. */
   onCourse(system: string | null): void;
   onClose(): void;
@@ -45,11 +49,12 @@ const SLIP = { space: 5, place: 16 };
 
 const listGoods = (goods: readonly GoodId[]): string => goods.map((id) => GOODS[id].name.toLowerCase()).join(', ');
 
-/** The maps of the solar system and of the galaxy. The game waits while either is open. */
+/** The maps of the solar system and of the galaxy, and the journal beside them. The game waits while they are open. */
 export class MapScreen {
   private readonly root = document.getElementById('map')!;
   private readonly chart = s('svg', { class: 'chart', role: 'group' });
   private readonly side = h('div', { className: 'side' });
+  private readonly journal: JournalSheet;
   private universe!: Universe;
   private tab: MapTab = 'system';
   private place: Place | null = null;
@@ -65,13 +70,14 @@ export class MapScreen {
   private sky = { x: 0, y: 0, zoom: 1 };
 
   constructor(private readonly events: MapEvents) {
+    this.journal = new JournalSheet({ onTrip: (trip) => this.events.onTrip(trip), onCourse: (id) => this.events.onCourse(id) });
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.repeat && !['Equal', 'Minus'].includes(e.code)) return;
       const does = meaningOf(e.code);
       if (does === 'Escape') this.events.onClose();
-      else if (does === 'KeyM' || does === 'KeyJ') {
-        const tab = does === 'KeyM' ? 'system' : 'galaxy';
+      else if (does === 'KeyM' || does === 'KeyJ' || does === 'Comma') {
+        const tab = (Object.keys(TABS) as MapTab[]).find((id) => TABS[id].key === does)!;
         if (tab === this.tab) this.events.onClose();
         else this.show(tab);
       }
@@ -84,7 +90,7 @@ export class MapScreen {
       e.stopImmediatePropagation();
     }, { capture: true });
     new ResizeObserver(() => {
-      if (this.isOpen) this.fit();
+      if (this.isOpen && this.tab !== 'journal') this.fit();
     }).observe(this.chart);
     this.listen();
   }
@@ -119,12 +125,18 @@ export class MapScreen {
         id === 'system' && this.universe.current.ground ? this.universe.current.def.name : TABS[id].name, keyCap(TABS[id].key));
       return button;
     }));
+    const header = h('header', {}, tabs, h('button', { type: 'button', className: 'close', onclick: () => this.events.onClose() }, 'Close', h('kbd', { textContent: 'Esc' })));
+    if (tab === 'journal') {
+      this.root.replaceChildren(header, this.journal.open(this.universe));
+      this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
+      return;
+    }
     const zoom = h('div', { className: 'zoom', hidden: tab !== 'system' && !onTouch() },
       h('button', { type: 'button', textContent: '+', ariaLabel: 'Zoom in', onclick: () => this.zoom(1.4) }),
       h('button', { type: 'button', textContent: '\u2212', ariaLabel: 'Zoom out', onclick: () => this.zoom(1 / 1.4) }),
       h('button', { type: 'button', textContent: 'Show all', onclick: () => this.fit() }));
     this.root.replaceChildren(
-      h('header', {}, tabs, h('button', { type: 'button', className: 'close', onclick: () => this.events.onClose() }, 'Close', h('kbd', { textContent: 'Esc' }))),
+      header,
       h('div', { className: 'body' }, h('div', { className: 'frame' }, this.chart, zoom), this.side),
     );
     this.fit();
@@ -217,6 +229,7 @@ export class MapScreen {
   }
 
   private zoom(by: number, x?: number, y?: number): void {
+    if (this.tab === 'journal') return;
     if (this.tab !== 'system') {
       if (!onTouch()) return;
       const { width, height } = this.size();

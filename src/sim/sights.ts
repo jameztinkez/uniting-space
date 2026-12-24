@@ -358,6 +358,12 @@ const designOf = (name: string, kind: GroundKind, theme: Theme | undefined): Des
   return WONDERS[kind][name] ?? ODDITIES[name]!;
 };
 
+/** What one of the sights of a planet is called, and what people say about it, from its id. */
+export const describeSight = (id: string, kind: GroundKind, theme: Theme | undefined): { name: string; about: string } | null => {
+  const design = designOf(id.replace(/^sight-/, ''), kind, theme) as Design | undefined;
+  return design ? { name: design.name, about: design.about } : null;
+};
+
 /** Every design there is that could stand on a planet like this, for checking them all. */
 export const designsFor = (kind: GroundKind, theme?: Theme): string[] => [...(theme ? ['hero', 'grand'] : []), ...Object.keys(WONDERS[kind]), ...Object.keys(ODDITIES)];
 

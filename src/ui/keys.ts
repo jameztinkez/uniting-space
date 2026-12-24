@@ -61,6 +61,7 @@ export const KEY_ACTIONS: readonly KeyAction[] = [
 
   action('screens', 'Solar system map', 'KeyM'),
   action('screens', 'Galaxy map', 'KeyJ'),
+  action('screens', 'Journal', 'Comma'),
   action('screens', 'Inventory', 'Digit9'),
   action('screens', 'Pause', 'KeyI', 'KeyI', 'Pause'),
   action('screens', 'Controls', 'KeyH'),

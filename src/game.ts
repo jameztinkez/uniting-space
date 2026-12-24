@@ -156,7 +156,7 @@ export class Game {
       else if (command === 'pause') this.pause();
       else if (command === 'inventory') this.openInventory();
       else if (command === 'display') this.hud.toggleDisplay();
-      else if (command === 'map' || command === 'galaxy') this.openMap(command === 'map' ? 'system' : 'galaxy');
+      else if (command === 'map' || command === 'galaxy' || command === 'journal') this.openMap(command === 'map' ? 'system' : command);
       else {
         if (command === 'settings') this.hud.toggleSettings();
         else this.hud.toggleHelp();
@@ -229,6 +229,10 @@ export class Game {
         this.closeMap();
         // The same request again would switch the autopilot off.
         if (this.world.autopilot !== place) this.course = place.id;
+      },
+      onTrip: (trip) => {
+        this.closeMap();
+        this.beginTrip(trip);
       },
       onCourse: (id) => {
         setCourse(this.universe, id);

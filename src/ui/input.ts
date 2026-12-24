@@ -5,7 +5,7 @@ import { heard, keysNow } from './keys';
 import { AHEAD, CURVE, type Look, type MouseSettings, STILL, loadMouseSettings, lookFrom, nudge, steerFrom, stir, thumbSteer, wasMeant } from './steering';
 import { Tilt } from './tilt';
 
-export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'story' | 'pause' | 'inventory' | 'display';
+export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'full-screen' | 'map' | 'galaxy' | 'journal' | 'story' | 'pause' | 'inventory' | 'display';
 
 const LASER_KEY = 'KeyG';
 const TORPEDO_KEYS = ['KeyB', 'Digit8'];
@@ -235,6 +235,7 @@ export class Input {
     else if (code === 'KeyM') { if (!repeat) this.onCommand('map'); }
     else if (code === 'KeyY') { if (!repeat) this.onCommand('story'); }
     else if (code === 'KeyJ') { if (!repeat) this.onCommand('galaxy'); }
+    else if (code === 'Comma') { if (!repeat) this.onCommand('journal'); }
     else if (code === 'KeyK') { if (!repeat) this.onCommand('mute'); }
     else if (code === 'KeyH') { if (!repeat) this.onCommand('help'); }
     else if (code === 'KeyU') { if (!repeat) this.onCommand('full-screen'); }

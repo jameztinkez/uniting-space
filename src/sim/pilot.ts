@@ -38,6 +38,8 @@ export interface Pilot {
   heard: string[];
   /** Things to wear that this pilot has won. */
   finery: FineryId[];
+  /** Which parts of each conversation this pilot has had, for the journal. */
+  notes: Record<string, string[]>;
   /** Shapes for the ship that this pilot has won. */
   shapes: ShipShape[];
   /** How each shape was painted when the pilot last flew it. */
@@ -69,7 +71,7 @@ export interface Pilot {
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {}, races: {}, stockpile: {}, packing: null, skins: [], skin: 'standard' };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], notes: {}, finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {}, races: {}, stockpile: {}, packing: null, skins: [], skin: 'standard' };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -98,6 +100,7 @@ const progressFile = z.object({
     stories: z.record(z.string(), z.object({ step: z.string(), count, done: z.boolean() })).default({}),
     following: z.string().nullable().default(null),
     heard: z.array(z.string()).default([]),
+    notes: z.record(z.string(), z.array(z.string()).max(24)).default({}),
     finery: z.array(z.enum(FINERY_IDS)).default([]),
     shapes: z.array(z.enum(SHIP_SHAPE_IDS)).default([]),
     coats: z.partialRecord(z.enum(SHIP_SHAPE_IDS), z.partialRecord(z.enum(PAINTED), colour)).default({}),

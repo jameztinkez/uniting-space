@@ -343,6 +343,27 @@ body.paused .toast { animation-play-state: paused; }
 /* Names can be clicked too, anywhere in the word rather than only on the letters. */
 #map .chart [data-id] text, #map .chart text[data-id] { pointer-events: all; pointer-events: bounding-box; cursor: pointer; }
 #map .chart text[data-id]:hover { fill: #fff; }
+/* The journal: a list of systems beside a page to read. */
+#map .journal { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr; }
+#map .journal .side { border-left: 0; border-right: 1px solid var(--line); }
+#map .pages { overflow-y: auto; padding: 26px 40px 60px; line-height: 1.45; }
+#map .pages > * { max-width: 780px; }
+#map .pages h2 { font-size: 2rem; font-weight: 600; line-height: 1.1; }
+#map .pages h3 { margin: 28px 0 2px; font-size: 1.05rem; font-weight: 600; color: var(--amber); }
+#map .pages article { padding: 14px 0 16px; border-bottom: 1px solid var(--line); }
+#map .pages article h4 { font-size: 1.2rem; font-weight: 600; }
+#map .pages article p + p, #map .pages details p { margin-top: 8px; }
+#map .pages .by, #map .pages .done p { color: var(--dim); }
+#map .pages summary { margin-top: 8px; color: var(--dim); cursor: pointer; }
+#map .pages .note { border: 0; padding: 14px 0; }
+#map .pages .check { display: flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--dim); cursor: pointer; }
+#map .pages .check input { width: 18px; height: 18px; }
+#map .pages .leads { margin-top: 12px; padding: 0; display: grid; gap: 6px; }
+#map .pages .leads li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 38px; padding: 4px 6px 4px 12px; border-left: 3px solid var(--line); background: rgb(236 231 220 / 0.05); }
+#map .pages .leads li.known, #map .pages .leads li.secret, #map .pages .leads li.unseen { border-left-color: var(--amber); }
+#map .pages .leads li button { width: auto; padding: 4px 14px; border: 1px solid var(--line); color: var(--ink); white-space: nowrap; }
+#map .pages .leads li button:hover { border-color: var(--amber); }
+#map .pages .leads li div span { display: block; white-space: normal; color: var(--dim); font-size: 0.95em; }
 .chart text.faint { fill: #9296a6; }
 .chart text.picked, .chart text.you { fill: var(--amber); }
 .chart text.big { font-size: 21px; font-weight: 600; }
@@ -411,6 +432,7 @@ body.paused .toast { animation-play-state: paused; }
 @media (max-width: 1000px) { :is(#station, #inventory) { width: 100%; padding-inline: 20px; } :is(#station, #inventory) .sheet { margin-right: -20px; padding-right: 20px; } }
 @media (max-width: 1040px) { .flight { gap: 12px; padding-inline: 14px; grid-template-columns: 1fr 130px 1fr; } #toasts { top: 372px; } }
 @media (max-width: 800px) { #map .body { grid-template-columns: 1fr; grid-template-rows: 1fr 45%; } #map .side { border-left: 0; border-top: 1px solid var(--line); overflow-y: auto; } #map ul { flex: none; } #map header { padding-inline: 10px; } }
+@media (max-width: 700px) { #map .journal, body.touch #map .journal { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } #map .journal .side { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--line); } }
 @media (max-height: 720px) { .contacts { font-size: 0.9rem; } .contacts button { padding-block: 2px; } }
 @media (prefers-reduced-motion: reduce) { #breath { animation: none; } .toast { animation-timing-function: step-end; } }
 .chart .fortress { fill: #6b2f28; stroke: #e0402c; stroke-width: 1.5; }
@@ -681,6 +703,10 @@ body.touch #map .details p { margin-top: 6px; }
 body.touch #map .details h3 { font-size: 1.3rem; }
 body.touch #map .zoom { bottom: max(12px, env(safe-area-inset-bottom)); right: 12px; }
 body.touch #map .zoom button { min-width: 44px; background: rgb(9 11 20 / 0.8); }
+body.touch #map .journal { grid-template-columns: 210px 1fr; }
+body.touch #map .pages { padding: 14px max(18px, env(safe-area-inset-right)) 30px 18px; }
+body.touch #map .pages h2 { font-size: 1.5rem; }
+body.touch #map .pages h3 { margin-top: 16px; }
 
 body.touch #title { overflow-y: auto; justify-content: safe center; padding: 16px max(8vw, env(safe-area-inset-right)) 16px max(8vw, env(safe-area-inset-left)); }
 body.touch #title h1 { font-size: clamp(2.6rem, 14vh, 6rem); }
