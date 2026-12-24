@@ -2,7 +2,7 @@ import type { World } from '../world';
 import { RACES } from './events';
 
 /** What each paint job is made of. The patterns are drawn in `src/render/race/shaders.ts`, in this order. */
-export const PATTERNS = ['plain', 'chequers', 'embers', 'mane', 'football', 'flags', 'blocks', 'ice', 'feather', 'patches', 'mirror', 'circuit', 'ripples', 'stars', 'police', 'shadow'] as const;
+export const PATTERNS = ['plain', 'chequers', 'embers', 'mane', 'football', 'flags', 'blocks', 'ice', 'feather', 'patches', 'mirror', 'circuit', 'ripples', 'stars', 'magnet'] as const;
 
 export interface Skin {
   name: string;
@@ -20,6 +20,8 @@ export const SKINS = {
   standard: { name: 'House colours', note: 'What everybody gets. Somebody has polished it.', pattern: 'plain', colours: ['#f2f0e8', '#f2f0e8', '#f2f0e8'], trim: '#ff9a3c' },
   champion: { name: 'Champion', note: 'Gold chequers. Not subtle, and not meant to be.', pattern: 'chequers', colours: ['#f7f1df', '#d9a227', '#8a5a0c'], trim: '#ffd75a' },
   scorched: { name: 'Scorched', note: 'It has been on fire. It may still be, a little.', pattern: 'embers', colours: ['#1c1a1d', '#ff5a1c', '#ffc14a'], trim: '#ff6a2a' },
+  magnet: { name: 'Magnet', note: 'Red at one end, blue at the other. Spoons follow it home.', pattern: 'magnet', colours: ['#d8281e', '#1f5fd0', '#d8dde4'], trim: '#ffffff' },
+  stardust: { name: 'Stardust', note: 'A clear night, all over. If you look closely, it looks back.', pattern: 'stars', colours: ['#0d1036', '#7a4ad8', '#fff4d0'], trim: '#8fd8ff' },
   pride: { name: 'Pride', note: 'A lion’s coat, with a mane at the back where the wind gets it.', pattern: 'mane', colours: ['#e8b35a', '#8a3f12', '#fff0c8'], trim: '#ffb52e' },
   matchday: { name: 'Match Day', note: 'Stitched like a football. Please don’t kick it.', pattern: 'football', colours: ['#f6f6f2', '#17181c', '#c9ccd2'], trim: '#5dff8a', secret: true },
   windhorse: { name: 'Wind Horse', note: 'Prayer flags in five colours. The wind reads them as you go.', pattern: 'flags', colours: ['#f4ead2', '#e0872a', '#8a1f2b'], trim: '#ffc85a' },

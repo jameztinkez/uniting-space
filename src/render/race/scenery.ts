@@ -87,16 +87,17 @@ const CONCRETE = '#a7867a';
 const METAL = '#3c3a4c';
 
 /** Tiers of people, under a roof with lights along it. */
-const seats = (kit: Kit, crowd: Kit, track: Track, start: number, count: number, side: -1 | 1, rng: () => number, mood: Mood): void => {
+export const seats = (kit: Kit, crowd: Kit, track: Track, start: number, count: number, side: -1 | 1, rng: () => number, mood: Mood, stone: readonly [string, string, string] = [CONCRETE, '#8f6f66', METAL]): void => {
+  const [pale, dark, roof] = stone;
   const BLOCK = SEAT_BLOCK;
   for (let b = 0; b < count; b++) {
     const stand = level(track.at(start + b * BLOCK));
     const out = track.at(start + b * BLOCK).half + 13;
     const x = (n: number): number => side * (out + n);
-    kit.box(stand, [x(9), -16, 0], [21, 17, BLOCK - 3], CONCRETE);
+    kit.box(stand, [x(9), -16, 0], [21, 17, BLOCK - 3], pale);
     for (let row = 0; row < 7; row++) {
       const [n, y] = [row * 2.7, 1 + row * 1.7];
-      kit.box(stand, [x(n), 0, 0], [2.7, y + 0.6, BLOCK - 3], row % 2 ? CONCRETE : '#8f6f66');
+      kit.box(stand, [x(n), 0, 0], [2.7, y + 0.6, BLOCK - 3], row % 2 ? pale : dark);
       for (let k = 0; k < 15; k++) {
         if (rng() < 0.24) continue;
         const [z, tall] = [(k - 7) * 2.55 + rng() * 0.8 - 0.4, 1.05 + rng() * 0.45];
@@ -108,10 +109,10 @@ const seats = (kit: Kit, crowd: Kit, track: Track, start: number, count: number,
     }
     // The roof slopes back, and has a strip of light along the front.
     const [a, z] = [BLOCK / 2 - 0.4, 17.5];
-    kit.face([from(stand, x(-4), 23, -a), from(stand, x(-4), 23, a), from(stand, x(21), z, a), from(stand, x(21), z, -a)], METAL);
+    kit.face([from(stand, x(-4), 23, -a), from(stand, x(-4), 23, a), from(stand, x(21), z, a), from(stand, x(21), z, -a)], roof);
     kit.box(stand, [x(-4), 22.6, 0], [0.5, 0.6, BLOCK - 1], side > 0 ? mood.right : mood.left, 1);
     kit.box(stand, [x(3), 21, 0], [0.5, 0.4, BLOCK - 8], '#ffdca8', 1);
-    for (const end of [-1, 1]) kit.box(stand, [x(20.4), -10, end * (a - 0.6)], [0.9, 28, 0.9], METAL);
+    for (const end of [-1, 1]) kit.box(stand, [x(20.4), -10, end * (a - 0.6)], [0.9, 28, 0.9], roof);
   }
 };
 
@@ -135,6 +136,26 @@ const town = (kit: Kit, track: Track, land: Land, rng: () => number): void => {
     for (let y = 11; y < h - 3; y += 5.2) {
       kit.box(here, [(face * w) / 2 + face * 0.9, y - 0.7, 0], [1.8, 0.4, l * 0.86], '#6e3f3c');
       for (let k = -1; k <= 1; k++) if (rng() < 0.75) kit.box(here, [(face * w) / 2 + face * 0.05, y, k * l * 0.28], [0.3, 2.6, l * 0.15], rng() < 0.7 ? '#ffc46e' : '#ff8f5a', 0.9);
+    }
+  }
+};
+
+/** Chevrons on the outside of anything sharp. */
+export const chevrons = (kit: Kit, track: Track, sharp: number): void => {
+  for (let s = 0; s < track.length; s += 27) {
+    const spot = track.at(s);
+    if (Math.abs(spot.bend) < sharp || inTube(track, s, 30)) continue;
+    const out = -Math.sign(spot.bend);
+    const stand = turned(spot, out * -0.35);
+    const [x, y, w] = [out * (spot.half + 3.2), 3.4, 4.2];
+    kit.box(spot, [x, -4, 0.3], [0.7, 9, 0.7], METAL);
+    kit.face([from(stand, x - w, y, 0), from(stand, x + w, y, 0), from(stand, x + w, y + 6, 0), from(stand, x - w, y + 6, 0)], '#15131f');
+    // They point the way the track is about to go.
+    const way = -out;
+    for (const k of [-1.7, 0.7]) {
+      const p = (a: number, b: number): Vec3 => from(stand, x + way * (k + a), y + 3 + b, -0.12);
+      kit.face([p(-0.9, 2.3), p(0.6, 2.3), p(2, 0), p(0.5, 0)], '#ffd23f', 1);
+      kit.face([p(-0.9, -2.3), p(0.6, -2.3), p(2, 0), p(0.5, 0)], '#ffd23f', 1);
     }
   }
 };
@@ -166,23 +187,7 @@ const furniture = (kit: Kit, track: Track, land: Land, mood: Mood): void => {
     kit.box(spot, [0, tall, 0], [h * 2 + 9.2, 2, 3], METAL);
     kit.box(spot, [0, tall - 0.4, 0], [h * 2 + 3, 0.35, 0.9], hex, 1);
   }
-  // Chevrons on the outside of anything sharp.
-  for (let s = 0; s < length; s += 27) {
-    const spot = track.at(s);
-    if (Math.abs(spot.bend) < 1 / 420 || inTube(track, s, 30)) continue;
-    const out = -Math.sign(spot.bend);
-    const stand = turned(spot, out * -0.35);
-    const [x, y, w] = [out * (spot.half + 3.2), 3.4, 4.2];
-    kit.box(spot, [x, -4, 0.3], [0.7, 9, 0.7], METAL);
-    kit.face([from(stand, x - w, y, 0), from(stand, x + w, y, 0), from(stand, x + w, y + 6, 0), from(stand, x - w, y + 6, 0)], '#15131f');
-    // They point the way the track is about to go.
-    const way = -out;
-    for (const k of [-1.7, 0.7]) {
-      const p = (a: number, b: number): Vec3 => from(stand, x + way * (k + a), y + 3 + b, -0.12);
-      kit.face([p(-0.9, 2.3), p(0.6, 2.3), p(2, 0), p(0.5, 0)], '#ffd23f', 1);
-      kit.face([p(-0.9, -2.3), p(0.6, -2.3), p(2, 0), p(0.5, 0)], '#ffd23f', 1);
-    }
-  }
+  chevrons(kit, track, 1 / 420);
 };
 
 /** A tube round the track, with rings of light. */
@@ -277,7 +282,7 @@ const boards = (scene: Scene, track: Track, paints: RacePaints): Mesh[] => {
 };
 
 /** The gantry over the start line, and its three lights. */
-const gantry = (kit: Kit, track: Track): Vec3[] => {
+export const gantry = (kit: Kit, track: Track): Vec3[] => {
   const spot = track.at(3);
   const { half } = spot;
   for (const side of [-1, 1]) {
@@ -293,8 +298,26 @@ const gantry = (kit: Kit, track: Track): Vec3[] => {
   return [-5, 0, 5].map((x) => from(spot, x, 18.6, -3.1));
 };
 
+/** Every strip that throws a racer forwards. */
+export const buildPads = (scene: Scene, track: Track, paints: RacePaints): Mesh => {
+  const strips = new Kit();
+  for (const { at, x } of track.pads) {
+    // Several short pieces follow the lean and the hills.
+    const N = 5;
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [track.at(at + (i / N) * PAD.length), track.at(at + ((i + 1) / N) * PAD.length)];
+      const y = 0.12;
+      strips.face([from(a, x - PAD.half, y, 0), from(a, x + PAD.half, y, 0), from(b, x + PAD.half, y, 0), from(b, x - PAD.half, y, 0)], '#4dffc3', 1, [-1, i / N, 1, i / N, 1, (i + 1) / N, -1, (i + 1) / N]);
+    }
+  }
+  const pads = strips.build('race-pads', scene);
+  pads.hasVertexAlpha = true;
+  pads.material = paints.glow('pad');
+  return pads;
+};
+
 /** A fat airship over the straight, watching. */
-export const buildAirship = (scene: Scene, paints: RacePaints, mood: Mood): Mesh => {
+const buildAirship = (scene: Scene, paints: RacePaints, mood: Mood): Mesh => {
   const kit = new Kit();
   const stand: Stand = { position: vec(), right: vec(1, 0, 0), up: vec(0, 1, 0), forward: vec(0, 0, 1) };
   kit.loft(stand, 0, [[-52, 2, 2, 0], [-44, 9, 8, 0], [-22, 15, 14, 0], [10, 17, 15, 0], [34, 12, 11, 0], [48, 4, 4, 0]], '#f0d9b8');
@@ -312,9 +335,14 @@ export interface Scenery {
   meshes: Mesh[];
   /** Where the three lights over the start line are. */
   lights: Vec3[];
+  /** Moves whatever moves. */
+  tick(time: number): void;
 }
 
-export const buildScenery = (scene: Scene, track: Track, land: Land, paints: RacePaints, seed: number): Scenery => {
+/** Grandstand: seats, a town, a canyon, and an airship over the straight. */
+export const buildCanyon = (scene: Scene, track: Track, land: Land, paints: RacePaints, seed: number): Scenery => {
+  const airship = buildAirship(scene, paints, paints.mood);
+  const over = track.at(track.length * 0.07).position;
   const rng = createRng(seed);
   const { mood } = paints;
   const kit = new Kit();
@@ -334,18 +362,12 @@ export const buildScenery = (scene: Scene, track: Track, land: Land, paints: Rac
   const tube = inside.build('race-tubes', scene);
   tube.material = paints.solid(0.25);
 
-  const strips = new Kit();
-  for (const { at, x } of track.pads) {
-    // Several short pieces follow the lean and the hills.
-    const N = 5;
-    for (let i = 0; i < N; i++) {
-      const [a, b] = [track.at(at + (i / N) * PAD.length), track.at(at + ((i + 1) / N) * PAD.length)];
-      const y = 0.12;
-      strips.face([from(a, x - PAD.half, y, 0), from(a, x + PAD.half, y, 0), from(b, x + PAD.half, y, 0), from(b, x - PAD.half, y, 0)], '#4dffc3', 1, [-1, i / N, 1, i / N, 1, (i + 1) / N, -1, (i + 1) / N]);
-    }
-  }
-  const pads = strips.build('race-pads', scene);
-  pads.hasVertexAlpha = true;
-  pads.material = paints.glow('pad');
-  return { meshes: [drawLand(scene, land, paints), buildRoad(scene, track, paints), built, people, tube, pads, ...boards(scene, track, paints)], lights };
+  const pads = buildPads(scene, track, paints);
+  return {
+    meshes: [drawLand(scene, land, paints), buildRoad(scene, track, paints), built, people, tube, pads, ...boards(scene, track, paints)], lights,
+    tick: (time) => {
+      airship.position.set(over.x + Math.sin(time * 0.05) * 160, over.y + 175 + Math.sin(time * 0.4) * 3, over.z + 190);
+      airship.rotation.y = Math.PI / 2 + Math.cos(time * 0.05) * 0.35;
+    },
+  };
 };

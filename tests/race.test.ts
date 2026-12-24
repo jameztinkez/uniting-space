@@ -44,14 +44,17 @@ describe('race tracks', () => {
       expect(distance(s.position, next.position)).toBeLessThan(gap * 1.2);
       expect(dot(s.forward, next.forward)).toBeGreaterThan(0.995);
       expect(length(s.up)).toBeCloseTo(1, 5);
-      expect(s.up.y).toBeGreaterThan(0.6);
+      expect(dot(s.up, s.forward)).toBeCloseTo(0, 5);
+      expect(dot(s.up, next.up)).toBeGreaterThan(0.98);
+      if (!def.holds) expect(s.up.y).toBeGreaterThan(0.6);
       expect(Math.abs(s.line)).toBeLessThan(s.half - RACER.half);
       // Too sharp a bend could not be flown.
-      expect(Math.abs(s.bend)).toBeLessThan(1 / 130);
+      expect(Math.abs(s.bend)).toBeLessThan(def.holds ? 1 / 110 : 1 / 130);
     });
     for (let i = 0; i < spots.length; i += 6) for (let j = i + 60; j < spots.length - (i < 60 ? 60 - i : 0); j += 6) {
       const [a, b] = [spots[i]!.position, spots[j]!.position];
-      if (Math.abs(a.y - b.y) < 25) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(90);
+      if (def.holds) expect(distance(a, b)).toBeGreaterThan(65);
+      else if (Math.abs(a.y - b.y) < 25) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(90);
     }
     expect(distance(at(-10).position, at(round - 10).position)).toBeLessThan(0.01);
   });
@@ -64,6 +67,27 @@ describe('race tracks', () => {
     expect(ground.stations.map((s) => s.id)).toContain(station);
     expect(racesAt(surface, station).map((r) => r.rivals)).toContain(rivals);
     expect(ground.factions.concat(def.factions).map((f) => f.id)).toContain(honour.faction);
+  });
+});
+
+describe.each(RACES.filter((r) => r.track.holds))('$name, which goes upside down', (def) => {
+  const road = buildTrack(def.track);
+
+  it('turns right over more than once', () => {
+    const over = road.spots.map((s) => s.up.y < -0.9);
+    expect(over.filter((o, i) => o && !over[i - 1]).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('never drops anybody, and can be finished by everybody', () => {
+    const race = createRace(def, 5, road);
+    expect(race.obstacles).toBeNull();
+    for (let t = 0; t < 200 && race.player.time === null; t += STEP) {
+      stepRace(race, well(race), STEP);
+      for (const { racer } of race.entrants) if (racer.flying || Math.abs(racer.x) > road.at(racer.travelled).half) throw new Error('somebody fell off');
+    }
+    expect(race.player.time!).toBeGreaterThan(60);
+    expect(race.player.time!).toBeLessThan(130);
+    expect(placeOf(race, race.player)).toBeLessThanOrEqual(5);
   });
 });
 

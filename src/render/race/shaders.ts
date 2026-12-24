@@ -20,6 +20,10 @@ export interface Mood {
   right: string;
   /** Metres at which the haze hides about two thirds of what is behind it. */
   haze: number;
+  /** What the track is made of: its colour, and whether it is metal or marble. */
+  road?: { colour: string; marble: boolean };
+  /** Which sky there is above it. */
+  heaven?: 'ringed' | 'smoke' | 'dawn';
 }
 
 const SKY = `
@@ -257,13 +261,10 @@ vec4 painted(vec2 p) {
     float twinkle = 0.55 + 0.45 * sin(time * (2.0 + r.x * 4.0) + r.y * 20.0);
     return vec4(mix(first, second, smoothstep(0.12, 0.6, cloud)) + third * star * twinkle, max(star * twinkle, cloud * 0.55));
   }
-  if (pattern < 14.5) {
-    vec2 q = floor(p * vec2(2.2, 1.25));
-    float row = mod(q.x + q.y, 2.0);
-    return vec4(p.y > 2.6 || p.y < -3.0 ? first : mix(second, third, row), 0.1 * row);
-  }
-  float weave = mod(floor(p.x * 9.0) + floor(p.y * 9.0), 2.0);
-  return vec4(first * (0.75 + weave * 0.35) + second * 0.12 * smoothstep(0.03, 0.0, abs(fract(p.y * 0.5) - 0.5)), 0.0);
+  // A horseshoe magnet: two ends, and bare metal at the tips.
+  float ends = step(0.0, p.x);
+  vec3 paint = mix(first, second, ends) * (0.92 + 0.1 * step(0.5, fract(p.y * 1.4)));
+  return vec4(mix(paint, third, smoothstep(3.0, 3.06, p.y)), 0.0);
 }
 void main() {
   vec3 toEye = eye - vWorld;
@@ -377,6 +378,8 @@ uniform vec3 leftGlow;
 uniform vec3 rightGlow;
 uniform float time;
 uniform float beat;
+uniform vec3 road;
+uniform float marble;
 ${SKY}${NOISE2}
 void main() {
   vec3 toEye = eye - vWorld;
@@ -404,7 +407,18 @@ void main() {
     c = mix(c, glow * 0.8, smoothstep(0.1, 0.0, abs(up - 0.42)) * 0.35);
   } else {
     float grit = noise(vWorld.xz * 1.7) * 0.6 + noise(vWorld.xz * 6.0) * 0.4;
-    c = vec3(0.075, 0.07, 0.105) * (0.85 + 0.3 * grit * exp(-range / 160.0));
+    c = road * (0.85 + 0.3 * grit * exp(-range / 160.0));
+    if (marble > 0.5) {
+      // Pale stone with veins, laid with flowers of gold.
+      float vein = abs(noise(vec2(x * 0.16, s * 0.07)) + noise(vec2(x * 0.5, s * 0.23)) * 0.5 - 0.75);
+      c *= 1.0 - 0.3 * smoothstep(0.07, 0.0, vein) * fine;
+      vec2 q = vec2(x, mod(s, 72.0) - 36.0);
+      float r = length(q), turn = atan(q.y, q.x);
+      float petal = 4.4 + 4.6 * abs(cos(turn * 4.0));
+      float gold = smoothstep(0.35 + soft, 0.12, abs(r - petal)) + smoothstep(0.4 + soft, 0.15, abs(r - 10.4));
+      gold += smoothstep(0.3 + softX, 0.1, abs(abs(x) - half_ * 0.72));
+      c = mix(c, vec3(0.86, 0.6, 0.2), clamp(gold, 0.0, 1.0) * fine * 0.85);
+    }
     // Plates.
     float seam = smoothstep(0.05 + soft / 12.0, 0.0, abs(fract(s / 12.0) - 0.5) - 0.0) * 0.5 * fine;
     seam = max(seam, smoothstep(0.12 + softX, 0.0, abs(abs(x) - half_ * 0.5)) * 0.5 * fine);
@@ -435,6 +449,60 @@ void main() {
   gl_FragColor = vec4(hazed(c * lit, ray, range * 0.8, vWorld.y), 1.0);
 }`;
 
+// What lies far below. It is one wide sheet that goes along with whoever is looking.
+const SEA_HEIGHT = `
+uniform float clouds;
+float swell(vec2 p) {
+  p += time * vec2(1.6, 0.7);
+  float big = noise(p / 420.0), mid = noise(p / 150.0 + 9.0), small = noise(p / 58.0 + 31.0);
+  return (big * big * 190.0 + mid * 62.0 + small * 22.0) * clouds;
+}`;
+Effect.ShadersStore['raceSeaVertexShader'] = `
+precision highp float;
+attribute vec3 position;
+uniform mat4 viewProjection;
+uniform vec3 eye;
+uniform float time;
+uniform float level;
+varying vec3 vWorld;
+${NOISE2}${SEA_HEIGHT}
+void main() {
+  vec2 at = floor(eye.xz / 60.0) * 60.0 + position.xz;
+  vWorld = vec3(at.x, level + swell(at), at.y);
+  gl_Position = viewProjection * vec4(vWorld, 1.0);
+}`;
+Effect.ShadersStore['raceSeaFragmentShader'] = `
+precision highp float;
+varying vec3 vWorld;
+uniform vec3 eye;
+uniform float time;
+${SKY}${NOISE2}${SEA_HEIGHT}
+void main() {
+  vec3 toEye = eye - vWorld;
+  float range = length(toEye);
+  vec3 ray = -toEye / range;
+  vec2 p = vWorld.xz;
+  vec3 c;
+  if (clouds > 0.5) {
+    float h = swell(p), e = 9.0;
+    vec3 n = normalize(vec3(h - swell(p + vec2(e, 0.0)), e, h - swell(p + vec2(0.0, e))));
+    float lit = 0.5 + 0.5 * dot(n, sunWay);
+    vec3 shade = mix(zenith * 0.5 + middle * 0.35, middle * 0.55 + horizon * 0.4, smoothstep(10.0, 170.0, h));
+    c = mix(shade, horizon * 0.92 + sunColour * 0.2, smoothstep(0.42, 0.9, lit) * smoothstep(0.0, 150.0, h));
+    c += sunColour * 0.25 * pow(max(dot(ray, sunWay), 0.0), 6.0);
+  } else {
+    // Dark crust in plates that drift, with the heat showing between them.
+    vec2 q = p / 95.0 + vec2(time * 0.012, 0.0);
+    q += (vec2(noise(q * 1.7), noise(q * 1.7 + 40.0)) - 0.5) * 1.3;
+    float a = noise(q * 2.0), b = noise(q * 5.0 + 3.0);
+    float crack = 1.0 - smoothstep(0.0, 0.13, abs(a - 0.5 + (b - 0.5) * 0.22));
+    float glow = crack * (0.65 + 0.35 * sin(time * 0.7 + a * 20.0));
+    c = mix(vec3(0.05, 0.022, 0.025) * (0.7 + b), mix(vec3(0.9, 0.16, 0.02), vec3(1.5, 0.85, 0.28), glow * glow), glow);
+    c += vec3(0.5, 0.1, 0.02) * (0.25 + 0.4 * noise(p / 300.0));
+  }
+  gl_FragColor = vec4(hazed(c, ray, range * (clouds > 0.5 ? 0.62 : 0.8), 200.0), 1.0);
+}`;
+
 Effect.ShadersStore['raceSkyVertexShader'] = `
 precision highp float;
 attribute vec3 position;
@@ -451,6 +519,7 @@ Effect.ShadersStore['raceSkyFragmentShader'] = `
 precision highp float;
 varying vec3 vRay;
 uniform float time;
+uniform float heaven;
 ${SKY}${NOISE2}
 float cloud(vec2 p) { return noise(p) * 0.5 + noise(p * 2.3 + 7.0) * 0.3 + noise(p * 5.1) * 0.2; }
 void main() {
@@ -461,7 +530,7 @@ void main() {
   vec3 cell = floor(ray * 190.0);
   float star = hash(cell.xy + cell.z * 17.0);
   vec3 inside = fract(ray * 190.0) - 0.5;
-  c += step(0.9925, star) * smoothstep(0.32, 0.0, length(inside)) * smoothstep(0.2, 0.7, up) * (0.6 + 0.4 * sin(time * 2.0 + star * 900.0));
+  if (heaven != 1.0) c += step(0.9925, star) * smoothstep(0.32, 0.0, length(inside)) * smoothstep(0.2, 0.7, up) * (0.6 + 0.4 * sin(time * 2.0 + star * 900.0));
   // The sun, low and wide in the dust.
   float towards = dot(ray, sunWay);
   
@@ -469,7 +538,31 @@ void main() {
   vec3 way = normalize(vec3(0.72, 0.33, 0.62));
   vec3 side = normalize(cross(vec3(0.25, 1.0, 0.1), way));
   vec3 top = cross(way, side);
-  if (dot(ray, way) > 0.0) {
+  if (heaven > 1.5) {
+    // Feathers of light, high up, and the moon that has stayed to watch.
+    vec2 p = ray.xz / (ray.y + 0.5);
+    float fan = atan(p.x, p.y + 0.4), out_ = length(p + vec2(0.0, 0.4));
+    float veil = smoothstep(0.35, 0.75, noise(vec2(fan * 7.0 + time * 0.02, out_ * 1.4 - time * 0.03))) * smoothstep(0.1, 0.45, up);
+    vec3 plume = mix(vec3(0.1, 0.75, 0.7), vec3(0.35, 0.4, 1.0), noise(vec2(fan * 3.0, out_ * 2.0)));
+    c += plume * veil * 0.24 * (0.7 + 0.3 * sin(out_ * 40.0));
+    vec3 moonWay = normalize(vec3(-0.62, 0.42, 0.55));
+    float moon = dot(ray, moonWay);
+    vec3 face = (ray - moonWay * moon) * 26.0;
+    c = mix(c, vec3(1.0, 0.97, 0.9) * (0.9 + 0.16 * noise(face.xy * 3.0 + 4.0)), smoothstep(0.9968, 0.9972, moon) * 0.9);
+    c += vec3(0.9, 0.85, 1.0) * pow(max(moon, 0.0), 90.0) * 0.16;
+  } else if (heaven > 0.5) {
+    // Smoke, lit from underneath, and a hot moon behind it.
+    float moon = dot(ray, way);
+    vec2 m = vec2(dot(ray, side), dot(ray, top)) * 9.0;
+    float crust = noise(m * 2.4) * 0.6 + noise(m * 6.0) * 0.4;
+    vec3 hot = mix(vec3(1.0, 0.34, 0.06), vec3(0.12, 0.03, 0.03), smoothstep(0.36, 0.52, crust)) * (0.5 + 0.6 * smoothstep(0.975, 0.995, moon));
+    c = mix(c, hot, smoothstep(0.9745, 0.976, moon) * 0.9);
+    c += vec3(1.0, 0.3, 0.08) * pow(max(moon, 0.0), 24.0) * 0.16;
+    vec2 p = ray.xz / (ray.y + 0.2);
+    float smoke = cloud(p * 1.3 + vec2(time * 0.01, 0.0)) * 0.6 + cloud(p * 3.1 - vec2(0.0, time * 0.016)) * 0.4;
+    float thick = smoothstep(0.42, 0.78, smoke) * smoothstep(0.0, 0.1, ray.y);
+    c = mix(c, mix(vec3(0.03, 0.022, 0.035), horizon * 0.62, smoothstep(0.62, 0.42, smoke) * (1.0 - up)), thick * 0.85);
+  } else if (dot(ray, way) > 0.0) {
     vec2 p = vec2(dot(ray, side), dot(ray, top)) / dot(ray, way) / 0.17;
     float r = length(p);
     float ball = smoothstep(1.0, 0.985, r);
@@ -486,7 +579,7 @@ void main() {
     c = mix(c, vec3(1.0, 0.8, 0.72) * 0.85, band * 0.6 * max(front, 1.0 - ball));
   }
   // Long thin clouds, lit from below.
-  if (ray.y > 0.01) {
+  if (ray.y > 0.01 && heaven != 1.0) {
     vec2 p = ray.xz / (ray.y + 0.16);
     float bank = smoothstep(0.52, 0.8, cloud(vec2(p.x * 0.7 + p.y * 0.5, p.y * 2.4 - p.x * 1.2) + time * 0.004)) * smoothstep(0.01, 0.12, ray.y) * smoothstep(0.75, 0.3, ray.y);
     c = mix(c, mix(horizon * 1.1, sunColour, 0.3 + 0.7 * pow(max(towards, 0.0), 3.0)), bank * 0.6);
@@ -527,6 +620,14 @@ uniform float haze;
 uniform vec3 eye;
 void main() {
   float far = exp(-pow(length(eye - vWorld) / haze, 1.35));
+  if (kind > 2.5) {
+    // Something pouring down. The numbers across are -1 to 1, and up it one for every so many metres.
+    float side = clamp(1.0 - abs(vUv.x), 0.0, 1.0);
+    float run = 0.5 + 0.5 * sin(vUv.x * 9.0 + sin(vUv.y * 3.0 + time * 2.0) * 1.4) * sin(vUv.y * 11.0 + time * 9.0);
+    float a = smoothstep(0.0, 0.5, side) * (0.55 + 0.6 * run) * strength * far;
+    gl_FragColor = vec4(mix(vTint.rgb, vec3(1.0), run * side * 0.55) * a, 1.0);
+    return;
+  }
   if (kind > 1.5) {
     float d = length(vUv);
     gl_FragColor = vec4(0.0, 0.0, 0.02, smoothstep(1.0, 0.25, d) * strength);
@@ -657,7 +758,7 @@ export class RacePaints {
     const material = this.make('race-skin', { vertex: 'raceSkin', fragment: 'raceSkin' }, ['position', 'normal'], ['shine', 'pattern', 'first', 'second', 'third']);
     (['first', 'second', 'third'] as const).forEach((name, i) => material.setColor3(name, Color3.FromHexString(colours[i]!)));
     material.setFloat('pattern', PATTERNS.indexOf(pattern));
-    material.setFloat('shine', ({ mirror: 5, ice: 1.4, shadow: 0.3, mane: 0.35, flags: 0.3 } as Partial<Record<Skin['pattern'], number>>)[pattern] ?? 0.75);
+    material.setFloat('shine', ({ mirror: 5, ice: 1.4, mane: 0.35, flags: 0.3 } as Partial<Record<Skin['pattern'], number>>)[pattern] ?? 0.75);
     return material;
   }
 
@@ -668,11 +769,25 @@ export class RacePaints {
   }
 
   track(): ShaderMaterial {
-    return this.make('race-track', { vertex: 'raceTrack', fragment: 'raceTrack' }, ['position', 'normal', 'color', 'uv'], ['leftGlow', 'rightGlow', 'beat']);
+    const material = this.make('race-track', { vertex: 'raceTrack', fragment: 'raceTrack' }, ['position', 'normal', 'color', 'uv'], ['leftGlow', 'rightGlow', 'beat', 'road', 'marble']);
+    const { colour, marble } = this.mood.road ?? { colour: '#13121b', marble: false };
+    material.setColor3('road', Color3.FromHexString(colour));
+    material.setFloat('marble', marble ? 1 : 0);
+    return material;
   }
 
   sky(): ShaderMaterial {
-    return this.make('race-sky', { vertex: 'raceSky', fragment: 'raceSky' }, ['position'], []);
+    const material = this.make('race-sky', { vertex: 'raceSky', fragment: 'raceSky' }, ['position'], ['heaven']);
+    material.setFloat('heaven', { ringed: 0, smoke: 1, dawn: 2 }[this.mood.heaven ?? 'ringed']);
+    return material;
+  }
+
+  /** What lies far below: melted metal, or clouds. */
+  sea(kind: 'melt' | 'clouds', height: number): ShaderMaterial {
+    const material = this.make('race-sea', { vertex: 'raceSea', fragment: 'raceSea' }, ['position'], ['clouds', 'level']);
+    material.setFloat('clouds', kind === 'clouds' ? 1 : 0);
+    material.setFloat('level', height);
+    return material;
   }
 
   board(picture: BaseTexture): ShaderMaterial {
@@ -681,9 +796,9 @@ export class RacePaints {
     return material;
   }
 
-  glow(kind: 'flame' | 'trail' | 'pad' | 'shadow', strength = 1): ShaderMaterial {
+  glow(kind: 'flame' | 'trail' | 'pad' | 'shadow' | 'pour', strength = 1): ShaderMaterial {
     const material = this.make(`race-${kind}`, { vertex: 'raceGlow', fragment: 'raceGlow' }, ['position', 'color', 'uv'], ['strength', 'kind']);
-    material.setFloat('kind', { flame: -1, trail: 0, pad: 1, shadow: 2 }[kind]);
+    material.setFloat('kind', { flame: -1, trail: 0, pad: 1, shadow: 2, pour: 3 }[kind]);
     material.setFloat('strength', strength);
     material.alphaMode = kind === 'shadow' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
     material.alpha = 0.99;

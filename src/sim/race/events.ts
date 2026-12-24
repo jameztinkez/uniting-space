@@ -1,4 +1,5 @@
 import type { TrackDef } from './track';
+import { COIL, GARLAND, GRANDSTAND } from './tracks';
 import type { SkinId } from './skins';
 
 /** A rival, and how fast they are next to a borrowed racer flown well. */
@@ -11,6 +12,8 @@ export interface RivalDef {
   wild: number;
 }
 
+export type RacePlace = 'canyon' | 'forge' | 'vrindavan';
+
 /** A race that can be entered at an outpost. */
 export interface RaceDef {
   id: string;
@@ -19,6 +22,8 @@ export interface RaceDef {
   surface: string;
   station: string;
   laps: number;
+  /** What there is round the track. */
+  place: RacePlace;
   track: TrackDef;
   /** The skin that the first win gives. */
   skin?: SkinId;
@@ -34,28 +39,6 @@ export interface RaceDef {
   honour: { faction: string; amount: number };
 }
 
-const GRANDSTAND: TrackDef = {
-  width: 46,
-  corners: [
-    // The straight past the seats.
-    [-700, 40, -760, 54], [-300, 40, -780, 56], [100, 40, -790, 56], [500, 42, -770, 50],
-    // A long left-hander, dropping into the canyon.
-    [860, 34, -640], [1040, 14, -380], [1000, -14, -90], [800, -34, 90],
-    // Right, and left again, along the canyon floor.
-    [560, -42, 190], [430, -44, 370], [560, -44, 560], [840, -40, 660], [1010, -30, 850],
-    // The hairpin.
-    [940, -20, 1090, 52], [700, -10, 1160, 54], [470, 4, 1030, 50],
-    // Up through the cliff.
-    [260, 22, 830], [20, 42, 690], [-200, 80, 640],
-    // Over the top, through the air, and down again.
-    [-330, 116, 632, 50], [-430, 122, 640, 52], [-530, 84, 662, 54], [-690, 48, 718, 54], [-900, 24, 840, 52],
-    // The big banked left, and home.
-    [-1180, 20, 800], [-1350, 20, 560], [-1330, 24, 250], [-1160, 30, 10], [-1090, 36, -230], [-1190, 40, -450], [-1080, 40, -680],
-  ],
-  pads: [[0.04, 0], [0.105, 0.6], [0.225, 0.7], [0.315, -0.7], [0.405, 0], [0.53, 0], [0.575, 0.4], [0.64, 0], [0.735, 0], [0.84, -0.6], [0.93, 0.5]],
-  tubes: [[0.55, 0.615]],
-};
-
 export const RACES: RaceDef[] = [
   {
     id: 'grandstand-cup',
@@ -63,6 +46,7 @@ export const RACES: RaceDef[] = [
     surface: 'the-narrows/grandstand',
     station: 'front-row',
     laps: 3,
+    place: 'canyon',
     track: GRANDSTAND,
     skin: 'champion',
     owner: {
@@ -94,6 +78,7 @@ export const RACES: RaceDef[] = [
     surface: 'the-narrows/grandstand',
     station: 'front-row',
     laps: 3,
+    place: 'canyon',
     track: GRANDSTAND,
     skin: 'scorched',
     crates: [0.075, 0.2, 0.39, 0.5, 0.8, 0.945],
@@ -119,6 +104,71 @@ export const RACES: RaceDef[] = [
     ],
     prizes: [1800, 1100, 600],
     honour: { faction: 'stewards', amount: 8 },
+  },
+  {
+    id: 'the-coil',
+    name: 'The Coil',
+    surface: 'the-foundry/anvil',
+    station: 'cold-corner',
+    laps: 2,
+    place: 'forge',
+    track: COIL,
+    skin: 'magnet',
+    crates: [0.055, 0.265, 0.46, 0.625, 0.8, 0.94],
+    owner: {
+      name: 'Roz Hammond',
+      role: 'Looks after the magnets',
+      asks: 'We built a track out of spare magnets. It goes upside down, twice, and it won’t drop you. Probably. There is equipment lying about on it, and nobody has said you can’t use it.',
+      won: 'You won! And you kept your lunch down. I had money on the lunch.',
+      placed: 'On the podium. The magnets liked you. They don’t like everybody.',
+      lost: 'Don’t worry about it. Half of them don’t know which way is up either. Pick a wall and pretend it is the floor.',
+      ready: 'Magnets are on. Off you go, before somebody trips over the plug.',
+      again: 'The crew want to weld your name on it. Win again and I will let them.',
+    },
+    racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
+    rivals: [
+      { name: 'Ferris Okoro', colour: '#c8321e', trim: '#ffd23f', skill: 0.978, wild: 0.12 },
+      { name: 'Old Lathe', colour: '#7f8a94', trim: '#ff6a2a', skill: 0.966, wild: 0.14 },
+      { name: 'Dot Weldon', colour: '#1f6f7a', trim: '#8ff5ff', skill: 0.953, wild: 0.2 },
+      { name: 'Slim Rivet', colour: '#e0a52a', trim: '#2b2b2b', skill: 0.938, wild: 0.26 },
+      { name: 'Mags', colour: '#6a3fa0', trim: '#ff8ad0', skill: 0.92, wild: 0.3 },
+      { name: 'Bucket', colour: '#4a4f3a', trim: '#c8ff5a', skill: 0.895, wild: 0.4 },
+      { name: 'The Apprentice', colour: '#f0f0f0', trim: '#5a8cff', skill: 0.865, wild: 0.5 },
+    ],
+    prizes: [2200, 1300, 700],
+    honour: { faction: 'foundry-union', amount: 8 },
+  },
+  {
+    id: 'the-garland',
+    name: 'The Garland',
+    surface: 'vrindavan/gokul',
+    station: 'cowbell-corner',
+    laps: 3,
+    place: 'vrindavan',
+    track: GARLAND,
+    skin: 'stardust',
+    owner: {
+      name: 'Nandini',
+      role: 'Strings the marigolds',
+      asks: 'Once a year we fly round the great lotus. There are no weapons, and nobody minds who comes first. They still go very fast. Fly as well as you can, and let the result look after itself.',
+      won: 'First! How lovely. Second was lovely too, I was just telling them. Here, have a garland.',
+      placed: 'You flew beautifully. Did you see the cows? They always come out for the start.',
+      lost: 'You had the longest go of anybody, then. I would call that a good day.',
+      ready: 'The lamps are lit and the cows are waiting. Whenever you like.',
+      again: 'You again! Good. Win it or don’t, but look at the flower this time.',
+    },
+    racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
+    rivals: [
+      { name: 'Arjun Vale', colour: '#f4f1e6', trim: '#4a8cff', skill: 0.985, wild: 0.08 },
+      { name: 'Tulsi Rao', colour: '#1f7a5a', trim: '#b8ff8a', skill: 0.973, wild: 0.12 },
+      { name: 'Madhav', colour: '#1c3f9a', trim: '#ffd23f', skill: 0.96, wild: 0.16 },
+      { name: 'Lila Sen', colour: '#d84a8a', trim: '#ffe0f0', skill: 0.945, wild: 0.22 },
+      { name: 'Uncle Ganga', colour: '#8fb8d8', trim: '#ffffff', skill: 0.928, wild: 0.26 },
+      { name: 'Priya and Goat', colour: '#c8762c', trim: '#fff2a8', skill: 0.9, wild: 0.36 },
+      { name: 'Slow Mohan', colour: '#7a5a9a', trim: '#ffb0f0', skill: 0.87, wild: 0.44 },
+    ],
+    prizes: [1800, 1500, 1200],
+    honour: { faction: 'the-doorkeepers', amount: 8 },
   },
 ];
 

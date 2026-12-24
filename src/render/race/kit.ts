@@ -56,6 +56,16 @@ export class Kit {
     for (const [a, c, d, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]] as const) this.face([p(a, 0, c), p(d, 0, e), p(d, 1, e), p(a, 1, c)], hex, glow, uv);
   }
 
+  /** Something round, standing up, through rings given as [height, radius]. `twist` turns each ring against the one below. */
+  lathe(stand: Stand, [x, y, z]: [number, number, number], rings: [number, number][], sides: number, hex: string, glow = 0, twist = 0): void {
+    const at = (ring: number, i: number): Vec3 => {
+      const [h, r] = rings[ring]!;
+      const a = ((i + ring * twist) / sides) * Math.PI * 2;
+      return from(stand, x + Math.sin(a) * r, y + h, z + Math.cos(a) * r);
+    };
+    for (let k = 1; k < rings.length; k++) for (let i = 0; i < sides; i++) this.face([at(k - 1, i), at(k - 1, i + 1), at(k, i + 1), at(k, i)], hex, glow);
+  }
+
   /** A six-sided body through cross-sections given as [z, half width, half height, y], `x` to the side. */
   loft(stand: Stand, x: number, sections: [number, number, number, number][], hex: string, glow = 0): void {
     const ring = ([z, w, h, y]: [number, number, number, number]): Vec3[] =>

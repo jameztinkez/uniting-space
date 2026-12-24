@@ -56,7 +56,8 @@ export interface Race {
   def: RaceDef;
   track: Track;
   /** The rock and the buildings, which are the same however a race goes. */
-  obstacles: Obstacles;
+  /** What there is to fly into. Null on a track that holds on, where nobody flies. */
+  obstacles: Obstacles | null;
   entrants: Entrant[];
   player: Entrant;
   /** Things to collect, and things let loose. */
@@ -85,7 +86,7 @@ export const createRace = (def: RaceDef, seed = 1, track = buildTrack(def.track)
   // Nobody gives a good place on the grid to a borrowed racer.
   const player = entrant('You', def.racer.colour, def.racer.trim, 0.97, 0.1, def.rivals.length, true);
   const crates = def.crates ? createCrates(track, def.crates, rng) : [];
-  return { def, track, crates, shots: [], nextShot: 1, obstacles: new Obstacles(track, createLand(track, LAND)), player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
+  return { def, track, crates, shots: [], nextShot: 1, obstacles: def.track.holds ? null : new Obstacles(track, createLand(track, LAND)), player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
 };
 
 /** Everybody in the order they are in, or finished in. */
@@ -167,12 +168,12 @@ export const stepRace = (race: Race, steering: Steering, dt: number): RaceEvent[
     }
     const from = racer.travelled;
     const done = stepRacer(racer, track.at(from), track, flies ? drive(race, entrant) : steering, dt, best);
-    const into = racer.flying ? race.obstacles.hit(racer.travelled, racer.x, racer.height) : null;
+    const into = racer.flying && race.obstacles ? race.obstacles.hit(racer.travelled, racer.x, racer.height) : null;
     if (into) done.push(loseRacer(racer, into));
     events.push(...done.map((e) => ({ ...e, entrant })));
     if (racer.lost > 0) {
       // The ground is as far as it falls.
-      if (!into && isFalling(racer) && race.obstacles.hit(racer.travelled, racer.x, racer.height) === 'rock') {
+      if (!into && isFalling(racer) && race.obstacles?.hit(racer.travelled, racer.x, racer.height) === 'rock') {
         racer.height -= racer.climb * dt;
         Object.assign(racer, { climb: 0, along: racer.along * 0.9, across: racer.across * 0.9 });
       }

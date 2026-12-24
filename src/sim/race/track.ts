@@ -1,12 +1,17 @@
 import { type Vec3, add, clamp, cross, dot, lerp, normalize, scale, sub, vec } from '../math';
 
-/** A place the track passes near: metres to the east, up and north, and how wide the track is there if not as usual. */
-export type Corner = [x: number, y: number, z: number, width?: number];
+/**
+ * A place the track passes near: metres to the east, up and north, how wide the track is there if not as usual, and which
+ * way is up for it if not decided by how it bends. See `figures.ts`.
+ */
+export type Corner = [x: number, y: number, z: number, width?: number | undefined, up?: [x: number, y: number, z: number]];
 
 export interface TrackDef {
   corners: Corner[];
   /** Usual width, edge to edge. */
   width: number;
+  /** It pulls racers to it whichever way up they are, and leans much further into its bends. Nobody can fly off it. */
+  holds?: boolean;
   /** Strips that throw a racer forwards: how far round the lap, 0 to 1, and how far to the right of the middle, -1 to 1. */
   pads: [at: number, side: number][];
   /** Where it runs through a tube, as shares of a lap. */
@@ -53,22 +58,26 @@ export interface Track {
 const GAP = 6;
 /** Most that the track leans into a bend, in radians. */
 const STEEPEST = 0.62;
+/** And that a track which holds on leans. */
+const STEEPEST_HELD = 0.92;
 /** Bends this sharp lean by that much. */
 const SHARP = 1 / 190;
 
 /** A smooth way through the corners. Unlike most curves, its bends change gradually, so racers are never jolted. */
-const curve = (corners: Corner[], usual: number, t: number): { position: Vec3; half: number } => {
+const curve = (corners: Corner[], usual: number, t: number): { position: Vec3; half: number; up: Vec3; free: number } => {
   const n = corners.length;
   const i = Math.floor(t);
   const u = t - i;
   const weights = [(1 - u) ** 3 / 6, (3 * u ** 3 - 6 * u * u + 4) / 6, (-3 * u ** 3 + 3 * u * u + 3 * u + 1) / 6, u ** 3 / 6];
-  let [position, half] = [vec(), 0];
+  let [position, half, up, free] = [vec(), 0, vec(), 0];
   weights.forEach((w, k) => {
-    const [x, y, z, width] = corners[(i + k + n - 1) % n]!;
+    const [x, y, z, width, over] = corners[(i + k + n - 1) % n]!;
     position = add(position, vec(x * w, y * w, z * w));
     half += ((width ?? usual) / 2) * w;
+    if (over) up = add(up, scale(vec(...over), w));
+    else free += w;
   });
-  return { position, half };
+  return { position, half, up, free };
 };
 
 const wrap = (i: number, n: number): number => ((i % n) + n) % n;
@@ -121,16 +130,19 @@ export const buildTrack = (def: TrackDef): Track => {
   const even_ = Array.from({ length: count }, (_, i) => {
     while (along[k + 1]! < i * gap) k++;
     const share = (i * gap - along[k]!) / (along[k + 1]! - along[k]!);
-    return { position: lerp(fine[k]!.position, fine[k + 1]!.position, share), half: fine[k]!.half + (fine[k + 1]!.half - fine[k]!.half) * share };
+    return { position: lerp(fine[k]!.position, fine[k + 1]!.position, share), half: fine[k]!.half + (fine[k + 1]!.half - fine[k]!.half) * share, over: lerp(fine[k]!.up, fine[k + 1]!.up, share), free: fine[k]!.free + (fine[k + 1]!.free - fine[k]!.free) * share };
   });
   const point = (i: number): Vec3 => even_[wrap(i, count)]!.position;
   const forward = even_.map((_, i) => normalize(sub(point(i + 1), point(i - 1))));
   const flat = forward.map((f) => normalize(cross(vec(0, 1, 0), f)));
   const turning = forward.map((_, i) => scale(sub(forward[wrap(i + 1, count)]!, forward[wrap(i - 1, count)]!), 1 / (2 * gap)));
-  const lean = even(even(turning.map((t, i) => clamp(dot(t, flat[i]!) / SHARP, -1, 1) * STEEPEST), 9), 5);
-  const spots = even_.map(({ position, half }, i): Spot => {
+  const steepest = def.holds ? STEEPEST_HELD : STEEPEST;
+  const lean = even(even(turning.map((t, i) => (even_[i]!.free < 0.01 ? 0 : clamp(dot(t, flat[i]!) / SHARP, -1, 1) * steepest)), 9), 5);
+  const spots = even_.map(({ position, half, over, free }, i): Spot => {
     const level = cross(forward[i]!, flat[i]!);
-    const up = normalize(add(scale(level, Math.cos(lean[i]!)), scale(flat[i]!, Math.sin(lean[i]!))));
+    const leant = add(scale(level, Math.cos(lean[i]!)), scale(flat[i]!, Math.sin(lean[i]!)));
+    const wanted = free === 1 ? leant : add(over, scale(leant, free));
+    const up = normalize(sub(wanted, scale(forward[i]!, dot(wanted, forward[i]!))));
     return { position, half, forward: forward[i]!, up, right: normalize(cross(up, forward[i]!)), bend: 0, dip: 0, line: 0 };
   });
   const bends = even(turning.map((t, i) => dot(t, spots[i]!.right)), 2);
