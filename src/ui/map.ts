@@ -127,7 +127,8 @@ export class MapScreen {
         id === 'system' && this.universe.current.ground ? this.universe.current.def.name : TABS[id].name, keyCap(TABS[id].key));
       return button;
     }));
-    const header = h('header', {}, tabs, h('button', { type: 'button', className: 'close', onclick: () => this.events.onClose() }, 'Close', h('kbd', { textContent: 'Esc' })));
+    // Esc closes it as well, but takes the pilot out of full screen while it is at it.
+    const header = h('header', {}, tabs, h('button', { type: 'button', className: 'close', onclick: () => this.events.onClose() }, 'Close', keyCap(TABS[tab].key)));
     if (tab === 'journal') {
       this.root.replaceChildren(header, this.journal.open(this.universe));
       this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
