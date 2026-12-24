@@ -25,8 +25,12 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - A getaway: rescue somebody, and don't get caught
   - A pursuit: catch somebody who has stolen something or kidnapped somebody
   - Suggested: build one event on one track first, at Front Row, the outpost on Grandstand in The Narrows, which is already about racing, and see if it's fun. Then the getaway and the pursuit, then tracks in each planet's own style, then tracks in the designer. 16 planets have an outpost today
+  - Anti-gravity tracks on the futuristic and mystical planets, with loops, corkscrews and sharper turns, such as in The Foundry or Vrindavan. The track builder has to learn to roll right over first
   - Still to decide: whether racers carry weapons, whether you fly your own ship or borrow a racer, and what happens when you lose
-- [ ] Make the planets themselves more impressive. Still to decide: what lets them down most, from space or on the ground
+- [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
+  - Air: haze that thickens with distance, so that it makes sense when far things fade away
+  - The same care that the systems have had: more to look at, landmarks with some character, and more to find
+  - A map that makes clear where you can go, and an edge or an end to the part worth flying over
 - [ ] A match in Stadium: push a giant ball into the other side's goal with your ship
 
 ## Phones and tablets
