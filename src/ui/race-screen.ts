@@ -1,3 +1,4 @@
+import { ABOUT, EQUIPMENT, type Equipment, type Stockpile, missileIn, mostOf } from '../sim/race/equipment';
 import type { RaceDef } from '../sim/race/events';
 import { type Race, type Result, type Winnings, lapOf, placeOf, standings } from '../sim/race/race';
 import { clamp } from '../sim/math';
@@ -5,6 +6,7 @@ import { MISS, speedOf } from '../sim/race/racer';
 import type { Track } from '../sim/race/track';
 import { h, s, write } from './dom';
 import type { Input } from './input';
+import { equipmentIcon } from './race-icons';
 import { credits } from './station';
 
 const el = (id: string): HTMLElement => document.getElementById(id)!;
@@ -45,6 +47,8 @@ export class RaceScreen {
   private readonly dots: SVGCircleElement[];
   private readonly place: (travelled: number) => [number, number];
   private gapIn = 0;
+  /** What each slot showed last, so that it is only drawn again when that changes. */
+  private readonly shown: string[] = [];
 
   constructor(private readonly race: Race) {
     const { drawing, place } = trackMap(race.track);
@@ -55,7 +59,9 @@ export class RaceScreen {
     el('race-map').replaceChildren(drawing);
     write(el('race-field'), `of ${race.entrants.length}`);
     write(el('race-cover-name'), race.def.name);
-    for (const id of ['race-gap', 'race-best', 'race-message']) write(el(id), '');
+    for (const id of ['race-gap', 'race-best', 'race-message', 'race-news']) write(el(id), '');
+    el('race-slots').hidden = !race.def.crates;
+    el('race-warning').hidden = true;
     el('race-cover').hidden = false;
     this.results.hidden = true;
     this.root.hidden = false;
@@ -103,6 +109,7 @@ export class RaceScreen {
       const [x, y] = this.place(e.racer.travelled);
       this.dots[i]!.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     });
+    if (race.def.crates) this.showSlots();
     // Often enough to follow, and seldom enough to read.
     this.gapIn -= seconds;
     if (this.gapIn > 0 || race.clock < 1) return;
@@ -111,6 +118,33 @@ export class RaceScreen {
     const other = order[place === 1 ? 1 : place - 2]!;
     const gap = Math.abs(other.racer.travelled - racer.travelled) / Math.max(60, speedOf((place === 1 ? other : player).racer));
     write(el('race-gap'), player.time !== null ? '' : `${gap.toFixed(1)} s ${place === 1 ? 'ahead of' : 'behind'} ${other.name}`);
+  }
+
+  private showSlots(): void {
+    const { player } = this.race;
+    [...el('race-slots').children].forEach((node, i) => {
+      const slot = player.slots[i] ?? null;
+      const now = slot ? `${slot.kind}${slot.count}` : '';
+      if (this.shown[i] === now) return;
+      this.shown[i] = now;
+      node.classList.toggle('empty', !slot);
+      (node as HTMLElement).ariaLabel = slot ? `Use ${ABOUT[slot.kind].name}, ${slot.count} left` : 'Empty';
+      node.replaceChildren(h('b', { className: 'by-mouse', textContent: String(i + 1) }), ...(slot ? [equipmentIcon(slot.kind), h('span', { className: 'dots' }, ...Array.from({ length: slot.count }, () => h('i')))] : []));
+      if (slot) node.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    });
+    const coming = player.time === null ? missileIn(this.race, player) : null;
+    el('race-warning').hidden = coming === null || coming > 4;
+    this.root.classList.toggle('shielded', player.shield > 0);
+    this.root.classList.toggle('cloaked', player.cloak > 0);
+  }
+
+  /** A line of news about who hit whom, lower down and smaller. */
+  tell(text: string, good: boolean): void {
+    const news = el('race-news');
+    write(news, text);
+    news.classList.toggle('good', good);
+    news.getAnimations().forEach((a) => a.cancel());
+    news.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2300, fill: 'forwards' });
   }
 
   /** Puts something in the middle of the screen for a moment. */
@@ -147,6 +181,7 @@ export class RaceScreen {
             winnings.bestTime ? 'Your best time yet' : null,
             winnings.bestLap ? 'Your best lap yet' : null,
             firstWin ? 'The Stewards think more of you' : null,
+            Object.keys(winnings.kept).length > 0 ? `Into your stockpile: ${listOf(winnings.kept)}` : null,
           ].filter((line) => line !== null).map((line) => h('li', { textContent: line }))),
           h('div', { className: 'actions' }, ...(place === 1 ? [leave, again] : [again, leave])))),
     );
@@ -156,12 +191,20 @@ export class RaceScreen {
   }
 }
 
+/** Equipment in words, such as "2 mines". */
+const listOf = (some: Stockpile): string => EQUIPMENT.filter((kind) => some[kind]).map((kind) => (some[kind]! > 1 ? `${ABOUT[kind].name} ×${some[kind]}` : ABOUT[kind].name)).join(', ');
+
+/** Every kind there is, what it does, and how many the pilot has kept. */
+export const equipmentList = (stock: Stockpile): HTMLElement => h('ul', { className: 'racing-kit' }, ...EQUIPMENT.map((kind: Equipment) => h('li', {},
+  equipmentIcon(kind), h('div', {}, h('strong', { textContent: ABOUT[kind].name }), h('p', { textContent: `${ABOUT[kind].does}.` })),
+  h('span', { textContent: `${stock[kind] ?? 0} of ${mostOf(kind)}`, title: 'In your stockpile' }))));
+
 /** The race as it is put to the pilot at the outpost. */
-export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap: number } | undefined, race: HTMLButtonElement, map: SVGSVGElement): Node[] => [
+export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap: number } | undefined, race: HTMLButtonElement, map: SVGSVGElement, stock: Stockpile): Node[] => [
   h('div', { className: 'race-card' },
     h('div', {},
       h('h3', { textContent: def.name }),
-      h('p', { className: 'says', textContent: best ? (best.place === 1 ? 'Back again? Vic wants another go at you. I said you would think about it.' : 'Ready when you are. I have polished it and everything.') : def.owner.asks }),
+      h('p', { className: 'says', textContent: best ? def.owner[best.place === 1 ? 'again' : 'ready'] : def.owner.asks }),
       h('p', { className: 'by', textContent: `${def.owner.name}. ${def.owner.role}` }),
       race),
     map),
@@ -170,5 +213,10 @@ export const raceSheet = (def: RaceDef, best: { place: number; time: number; lap
     ...(best ? [['Your best place', ordinal(best.place)], ['Best time', lapTime(best.time)], ['Best lap', lapTime(best.lap)]] : []),
   ].map(([name, value]) => h('div', {}, h('dt', { textContent: name! }), h('dd', { textContent: value! })))),
   h('p', { className: 'note', textContent: 'You fly a borrowed racer, so everybody starts equal. Your own ship stays safely docked. In a sharp bend, slide on the air brake until you point the way out, then boost to shoot off in a straight line. That works in the air as well. If you miss the track after the big jump, it costs you 2 seconds. If you lose, it costs nothing to try again. Prizes are smaller once you have already won them.' }),
+  ...(def.crates ? [
+    h('h4', { textContent: 'Equipment' }),
+    h('p', { className: 'note', textContent: 'Fly through a frame to pick up what is in it. You have four slots, and each holds one kind: up to 3 of it, or 1 nuke. Everybody starts with nothing. What you finish with goes into your stockpile.' }),
+    equipmentList(stock),
+  ] : []),
 ];
 

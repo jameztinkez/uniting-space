@@ -2,6 +2,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { Sound } from './audio/sound';
 import { RaceView } from './render/race/race-view';
 import { clamp } from './sim/math';
+import { ABOUT, gapBetween, missileIn } from './sim/race/equipment';
 import type { RaceDef } from './sim/race/events';
 import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
 import { MISS, RACER, type Steering, speedOf } from './sim/race/racer';
@@ -32,6 +33,9 @@ export class RaceDay {
   private waited = 0;
   /** True once the pilot has been told what to do in the air. */
   private jumped = false;
+  /** And how to use what they pick up. */
+  private collected = false;
+  private beepIn = 0;
   private covered = true;
   /** Seconds since the pilot finished, and what they won. */
   private over: { since: number; winnings: Winnings; shown: boolean } | null = null;
@@ -81,6 +85,7 @@ export class RaceDay {
     this.view.render(this.pending / STEP, seconds);
     this.screen.update(this.input, seconds);
     this.hum();
+    if (this.def.crates) this.warn(seconds);
     if (!this.over || this.over.shown) return;
     this.over.since += seconds;
     if (this.over.since < SAVOUR) return;
@@ -93,7 +98,7 @@ export class RaceDay {
   private steering(): Steering {
     if (!this.input.enabled) return HANDS_OFF;
     const c = this.input.take();
-    return { turn: clamp(c.yaw + c.strafeX, -1, 1), boost: c.thruster || c.fireLaser, brake: c.brake || c.throttleChange < 0 || c.fireTorpedo };
+    return { turn: clamp(c.yaw + c.strafeX, -1, 1), boost: c.thruster || c.fireLaser, brake: c.brake || c.throttleChange < 0 || c.fireTorpedo, use: this.input.takeSlot() };
   }
 
   private announce(event: RaceEvent): void {
@@ -108,9 +113,20 @@ export class RaceDay {
       sound.cue('raceGo');
       return sound.cue('cheer');
     }
+    if (event.type === 'blast') {
+      const near = Math.abs(gapBetween(race.track, race.player.racer.travelled, event.at));
+      if (near < (event.big ? 700 : 260)) sound.cue('explosion');
+      return;
+    }
+    if (event.type === 'hit' && event.by === race.player && event.entrant !== race.player) {
+      sound.cue('targetHit');
+      if (event.with !== 'emp') screen.tell(`You got ${event.entrant.name}`, true);
+      return;
+    }
     if (!event.entrant.isPlayer) return;
     if (event.type === 'pad' || event.type === 'launch') sound.cue('slingshot');
     else if (event.type === 'wall') sound.cue(event.hard > 18 ? 'hullHit' : 'shieldHit');
+    else if (this.useEquipment(event)) return;
     else if (event.type === 'bump') sound.cue('shieldHit');
     else if (event.type === 'landed') sound.cue('mineDropped');
     else if (event.type === 'empty') sound.cue('refused');
@@ -131,6 +147,37 @@ export class RaceDay {
       screen.say('Finished');
       this.over = { since: 0, winnings: this.events.onFinish(race), shown: false };
     }
+  }
+
+  /** Everything about the pilot's own equipment. False if the event is about something else. */
+  private useEquipment(event: RaceEvent): boolean {
+    const { screen, sound, race } = this;
+    if (event.type === 'collected') {
+      sound.cue('collected');
+      if (this.collected) return true;
+      this.collected = true;
+      screen.tell(this.input.touch ? `${ABOUT[event.kind].name}! Tap it to use it` : `${ABOUT[event.kind].name}! Press ${event.slot + 1} to use it`, true);
+    } else if (event.type === 'full') screen.tell(`No room for the ${event.kind === 'emp' ? 'EMP' : ABOUT[event.kind].name.toLowerCase()}`, false);
+    else if (event.type === 'nothing') sound.cue('refused');
+    else if (event.type === 'used') sound.cue(({ shield: 'aegisOn', mine: 'mineDropped', rockets: 'torpedo', missile: 'torpedo', nuke: 'hullAlarm', cloak: 'cloakOn', emp: 'emp' } as const)[event.kind]);
+    else if (event.type === 'blocked') {
+      sound.cue('shieldDown');
+      screen.tell(`Your shield stopped ${event.by.name}`, true);
+    } else if (event.type === 'hit') {
+      sound.cue(event.with === 'emp' ? 'emp' : 'hullHit');
+      const what = ABOUT[event.with].name;
+      screen.tell(event.by === race.player ? `That was your own ${what.toLowerCase()}!` : `${event.by.name} got you: ${what}`, false);
+    } else return false;
+    return true;
+  }
+
+  /** Beeps faster and faster as a missile gets closer. */
+  private warn(seconds: number): void {
+    const coming = this.race.player.time === null ? missileIn(this.race, this.race.player) : null;
+    this.beepIn -= seconds;
+    if (coming === null || coming > 4 || this.beepIn > 0) return;
+    this.beepIn = clamp(coming * 0.22, 0.09, 0.6);
+    this.sound.cue('ping');
   }
 
   /** The racer's own whine and wind, which rise with its speed. */

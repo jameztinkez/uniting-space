@@ -2,6 +2,7 @@ import { changeStanding, factionsIn } from '../factions';
 import { add, clamp, dot, scale, sub } from '../math';
 import { createRng } from '../rng';
 import type { World, WorldEvent } from '../world';
+import { type Crate, type EquipmentEvent, type Shot, type Slots, type Stockpile, createCrates, emptySlots, keepWhatIsLeft, stepEquipment, tempted } from './equipment';
 import type { RaceDef } from './events';
 import { Obstacles, createLand } from './land';
 import { HANDS_OFF, RACER, type Racer, type RacerEvent, type Steering, createRacer, isFalling, loseRacer, speedOf, stepRacer } from './racer';
@@ -28,9 +29,21 @@ export interface Entrant {
   laps: number[];
   /** Seconds the whole race took, once it is over. */
   time: number | null;
+  slots: Slots;
+  /** Seconds left of a shield, of a cloak, and of being left alone after a hit. */
+  shield: number;
+  cloak: number;
+  mercy: number;
+  /** When they were last hit, and last had no room for something, on the race clock. */
+  struckAt: number;
+  refusedAt: number;
+  /** Seconds until a rival looks at what to use again, and until they may attack again. */
+  thinkIn: number;
+  holdFire: number;
 }
 
 export type RaceEvent =
+  | EquipmentEvent
   | (RacerEvent & { entrant: Entrant })
   | { type: 'light'; left: number }
   | { type: 'go' }
@@ -45,6 +58,10 @@ export interface Race {
   obstacles: Obstacles;
   entrants: Entrant[];
   player: Entrant;
+  /** Things to collect, and things let loose. */
+  crates: Crate[];
+  shots: Shot[];
+  nextShot: number;
   /** Seconds since the start. Below zero while everybody waits for it. */
   clock: number;
   rng: () => number;
@@ -61,11 +78,13 @@ export const createRace = (def: RaceDef, seed = 1, track = buildTrack(def.track)
   const rng = createRng(seed);
   const entrant = (name: string, colour: string, trim: string, skill: number, wild: number, row: number, isPlayer = false): Entrant => ({
     name, colour, trim, isPlayer, skill, wild, wander: 0, wanderIn: 0, laps: [], time: null,
+    slots: emptySlots(), shield: 0, cloak: 0, mercy: 0, struckAt: -99, refusedAt: -99, thinkIn: def.crates ? rng() : 0, holdFire: def.crates ? 6 + rng() * 4 : 0,
     racer: createRacer(-14 - row * ROW, (row % 2 === 0 ? -1 : 1) * 9),
   });
   // Nobody gives a good place on the grid to a borrowed racer.
   const player = entrant('You', def.racer.colour, def.racer.trim, 0.97, 0.1, def.rivals.length, true);
-  return { def, track, obstacles: new Obstacles(track, createLand(track, LAND)), player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
+  const crates = def.crates ? createCrates(track, def.crates, rng) : [];
+  return { def, track, crates, shots: [], nextShot: 1, obstacles: new Obstacles(track, createLand(track, LAND)), player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
 };
 
 /** Everybody in the order they are in, or finished in. */
@@ -90,7 +109,7 @@ const glide = ({ track }: Race, { racer, wander, wild }: Entrant, speed: number)
 
 /** How the computer flies: towards the best way round a little way ahead, braking only for bends too sharp to take. */
 export const drive = (race: Race, entrant: Entrant): Steering => {
-  const { track, entrants } = race;
+  const { track, entrants, def } = race;
   const { racer } = entrant;
   const speed = Math.max(40, speedOf(racer));
   if (racer.flying) return glide(race, entrant, speed);
@@ -103,7 +122,7 @@ export const drive = (race: Race, entrant: Entrant): Steering => {
     if (other === racer || other.lost > 0 || gap < 2 || gap > 55 || speedOf(other) > speed + 4 || Math.abs(other.x - target) > 9) continue;
     target = other.x + (other.x > (there.half * Math.sign(racer.x - other.x)) * 0.3 ? -10 : 10);
   }
-  target = clamp(target, -there.half + 5, there.half - 5);
+  target = clamp(def.crates ? tempted(race, entrant, target) : target, -there.half + 5, there.half - 5);
   const now = track.at(racer.travelled + speed * 0.09);
   const wanted = Math.atan2(target - racer.x, ahead);
   const most = RACER.turn * (0.6 + 0.4 * clamp(speed / RACER.top, 0, 1));
@@ -171,6 +190,7 @@ export const stepRace = (race: Race, steering: Steering, dt: number): RaceEvent[
       if (lap >= def.laps) events.push({ type: 'finished', entrant, place: placeOf(race, entrant) });
     }
   }
+  if (def.crates) events.push(...stepEquipment(race, steering.use ?? null, dt));
   events.push(...bump(entrants));
   return events;
 };
@@ -237,6 +257,8 @@ export interface Winnings {
   bestTime: boolean;
   bestLap: boolean;
   firstWin: boolean;
+  /** Equipment that went into the stockpile. */
+  kept: Stockpile;
 }
 
 /** The share of a prize paid to somebody who has already done as well before. */
@@ -261,7 +283,8 @@ export const settle = (race: Race, world: World, events: WorldEvent[]): Winnings
   pilot.races[def.id] = { place: Math.min(place, before?.place ?? Infinity), time: Math.min(time, before?.time ?? Infinity), lap: Math.min(lap, before?.lap ?? Infinity) };
   const hosts = factionsIn(world).find((f) => f.id === def.honour.faction);
   if (firstWin && hosts) changeStanding(world, hosts, def.honour.amount, events);
-  return { place, credits, time, bestTime: !!before && time < before.time, bestLap: !!before && lap < before.lap, firstWin };
+  const kept = def.crates ? keepWhatIsLeft(pilot.stockpile, player.slots) : {};
+  return { place, credits, time, kept, bestTime: !!before && time < before.time, bestLap: !!before && lap < before.lap, firstWin };
 };
 
 export { HANDS_OFF };

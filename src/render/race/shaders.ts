@@ -391,6 +391,37 @@ uniform vec3 sunColour;
 uniform float strength;
 void main() { gl_FragColor = vec4(sunColour * vFade * strength, 1.0); }`;
 
+// Something see-through, brightest where you look along its edge.
+Effect.ShadersStore['raceBubbleVertexShader'] = `
+precision highp float;
+attribute vec3 position;
+attribute vec3 normal;
+uniform mat4 world;
+uniform mat4 viewProjection;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+void main() {
+  vec4 at = world * vec4(position, 1.0);
+  vWorld = at.xyz;
+  vNormalW = mat3(world) * normal;
+  gl_Position = viewProjection * at;
+}`;
+Effect.ShadersStore['raceBubbleFragmentShader'] = `
+precision highp float;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+uniform vec3 eye;
+uniform vec3 tint;
+uniform float strength;
+uniform float time;
+void main() {
+  vec3 n = normalize(vNormalW + vec3(0.0, 0.0001, 0.0));
+  float facing = clamp(abs(dot(n, normalize(eye - vWorld))), 0.0, 1.0);
+  float rim = pow(1.0 - facing, 2.2);
+  float ripple = 0.85 + 0.15 * sin(vWorld.y * 3.0 + time * 9.0);
+  gl_FragColor = vec4(tint * (0.1 + rim * 1.1) * ripple * strength, 1.0);
+}`;
+
 Effect.ShadersStore['raceBoardFragmentShader'] = `
 precision highp float;
 varying vec2 vUv;
@@ -465,6 +496,23 @@ export class RacePaints {
     material.alpha = 0.99;
     material.disableDepthWrite = true;
     return material;
+  }
+
+  /** A ball of light, or a racer that can hardly be seen. */
+  bubble(hex: string, strength: number): ShaderMaterial {
+    const material = this.make('race-bubble', { vertex: 'raceBubble', fragment: 'raceBubble' }, ['position', 'normal'], ['tint', 'strength']);
+    material.setColor3('tint', Color3.FromHexString(hex));
+    material.setFloat('strength', strength);
+    material.alphaMode = Constants.ALPHA_ADD;
+    material.alpha = 0.99;
+    material.disableDepthWrite = true;
+    return material;
+  }
+
+  /** Throws away a material that nothing uses any more. */
+  forget(material: ShaderMaterial): void {
+    this.all.splice(this.all.indexOf(material), 1);
+    material.dispose();
   }
 
   dust(): ShaderMaterial {

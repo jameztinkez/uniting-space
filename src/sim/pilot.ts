@@ -6,6 +6,7 @@ import {
 import type { Errand } from './errands';
 import type { PriceNote } from './prices';
 import { type Escort, MOST_COMPANIONS, RANKS, type Score, noScore } from './escort';
+import { EQUIPMENT, type Stockpile } from './race/equipment';
 import type { RaceRecord } from './race/race';
 import type { Thread } from './stories';
 import type { World } from './world';
@@ -56,11 +57,13 @@ export interface Pilot {
   prices: Record<string, PriceNote>;
   /** The best this pilot has done in each race, by id. */
   races: Record<string, RaceRecord>;
+  /** Racing equipment kept for the chases. */
+  stockpile: Stockpile;
 }
 
 export const createPilot = (): Pilot => {
   const loadout = starterLoadout();
-  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {}, races: {} };
+  return { credits: 500, parts: SLOTS.map((slot) => loadout.parts[slot]), gear: [], loadout, taken: [], keys: [], standing: {}, relations: {}, errand: null, met: [], stories: {}, following: null, heard: [], finery: [], shapes: [], coats: {}, escort: [], score: noScore(), rivals: {}, banished: {}, duelling: false, clock: 0, prices: {}, races: {}, stockpile: {} };
 };
 
 const count = z.number().int().min(0).max(1e9);
@@ -102,6 +105,7 @@ const progressFile = z.object({
       system: z.string(), planet: z.string().nullable(), station: z.string(), name: z.string(), at: count, pays: z.partialRecord(z.enum(GOOD_IDS), count),
     })).default({}),
     races: z.record(z.string(), z.object({ place: z.number().int().min(1).max(100), time: z.number().positive(), lap: z.number().positive() })).default({}),
+    stockpile: z.partialRecord(z.enum(EQUIPMENT), z.number().int().min(0).max(3)).default({}),
   }),
   hold: z.partialRecord(z.enum(GOOD_IDS), count),
   torpedoes: count,

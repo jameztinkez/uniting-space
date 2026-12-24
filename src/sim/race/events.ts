@@ -19,8 +19,10 @@ export interface RaceDef {
   station: string;
   laps: number;
   track: TrackDef;
+  /** Rows of equipment to collect, as shares of a lap. Without any, nobody can shoot at anybody. */
+  crates?: number[];
   /** Whoever lends the player a racer, and why. */
-  owner: { name: string; role: string; asks: string; won: string; placed: string; lost: string };
+  owner: { name: string; role: string; asks: string; won: string; placed: string; lost: string; /** What they say to somebody who has raced before, and to somebody who has won. */ ready: string; again: string };
   racer: { name: string; colour: string; trim: string };
   rivals: RivalDef[];
   /** Credits for first, second and so on. */
@@ -65,6 +67,8 @@ export const RACES: RaceDef[] = [
       asks: 'I built the best racer on this planet, and my pilot has locked himself in the toilet. He says it is a cold. Vic Sterling has been telling everybody that I would pull out, and I would rather eat the racer. Will you fly it for me?',
       won: 'You did it! Did you see Vic’s face? I am going to have this one framed. The race, not his face. Actually, both.',
       placed: 'On the podium, in a racer Vic called a garden shed. He has gone very quiet, and it is lovely. Next time, let’s take first.',
+      ready: 'Ready when you are. I have polished it and everything.',
+      again: 'Back again? Vic wants another go at you. I said you would think about it.',
       lost: 'You brought it back in one piece, which is more than my last pilot did. Have another go. Vic is already smiling, and I can’t have that.',
     },
     racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
@@ -80,6 +84,38 @@ export const RACES: RaceDef[] = [
     prizes: [1500, 900, 500],
     honour: { faction: 'stewards', amount: 12 },
   },
+  {
+    id: 'grandstand-scramble',
+    name: 'The Scramble',
+    surface: 'the-narrows/grandstand',
+    station: 'front-row',
+    laps: 3,
+    track: GRANDSTAND,
+    crates: [0.075, 0.2, 0.39, 0.5, 0.8, 0.945],
+    owner: {
+      name: 'Barnaby Tuck',
+      role: 'Sells racing insurance, but not to anybody in this race',
+      asks: 'Same track, no rules. There is equipment all over it: pick it up, and use it on somebody. I organise this one because nobody else would sign the form. Whatever you still have at the end, you can keep.',
+      won: 'You won, and most of the track is still there! That is a first, and a second. I am putting my prices up.',
+      placed: 'On the podium, and only slightly on fire. Lovely work. Do you have insurance? You should.',
+      ready: 'Back for more? The track has been swept. Mostly.',
+      again: 'The others have asked me to ban you. I told them there are no rules to break.',
+      lost: 'I saw what they did to you on that last bend. I have watched it four times. Go on, get your own back.',
+    },
+    racer: { name: 'Second Helping', colour: '#f2f0e8', trim: '#ff9a3c' },
+    rivals: [
+      { name: 'Vic Sterling', colour: '#c9ced8', trim: '#ff3d6e', skill: 0.982, wild: 0.12 },
+      { name: 'Ama Boateng', colour: '#2b6f4e', trim: '#ffe45c', skill: 0.97, wild: 0.16 },
+      { name: 'The Duchess', colour: '#5b2a86', trim: '#f3b6ff', skill: 0.956, wild: 0.2 },
+      { name: 'Kit Marlowe', colour: '#1d4fa3', trim: '#5ef0ff', skill: 0.94, wild: 0.3 },
+      { name: 'Big Sue', colour: '#8a2c1d', trim: '#ffc14a', skill: 0.92, wild: 0.3 },
+      { name: 'Nobody You Know', colour: '#23262d', trim: '#9dff6a', skill: 0.895, wild: 0.4 },
+      { name: 'Percy Late', colour: '#d8a01e', trim: '#ffffff', skill: 0.87, wild: 0.5 },
+    ],
+    prizes: [1800, 1100, 600],
+    honour: { faction: 'stewards', amount: 8 },
+  },
 ];
 
-export const raceAt = (surface: string, station: string): RaceDef | null => RACES.find((r) => r.surface === surface && r.station === station) ?? null;
+/** The races held at an outpost, if any. */
+export const racesAt = (surface: string, station: string): RaceDef[] => RACES.filter((r) => r.surface === surface && r.station === station);

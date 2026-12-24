@@ -19,8 +19,9 @@ export class RacerModel {
   private readonly flames: Mesh;
   private readonly flame: ShaderMaterial;
   private readonly nozzle: ShaderMaterial;
+  private readonly body: Mesh;
 
-  constructor(scene: Scene, paints: RacePaints, body: ShaderMaterial, colour: string, trim: string) {
+  constructor(scene: Scene, paints: RacePaints, private readonly paint: ShaderMaterial, colour: string, trim: string) {
     this.root = new TransformNode('racer', scene);
     this.root.rotationQuaternion = Quaternion.Identity();
     const kit = new Kit();
@@ -45,8 +46,9 @@ export class RacerModel {
     kit.box(ORIGIN, [0, 1.5, -4.78], [5.3, 0.14, 0.12], trim, 1);
     kit.box(ORIGIN, [0, 0.42, -3.5], [0.16, 1.1, 0.8], DARK);
     const mesh = kit.build('racer-body', scene);
-    mesh.material = body;
+    mesh.material = paint;
     mesh.parent = this.root;
+    this.body = mesh;
 
     const fire = new Kit();
     const nozzles = new Kit();
@@ -68,6 +70,14 @@ export class RacerModel {
     this.flames.hasVertexAlpha = true;
     this.flames.material = this.flame;
     this.flames.parent = this.root;
+  }
+
+  /** Hides it, all but its outline. Null brings it back. */
+  hide(outline: ShaderMaterial | null): void {
+    const material = outline ?? this.paint;
+    if (this.body.material === material) return;
+    this.body.material = material;
+    this.flames.setEnabled(!outline);
   }
 
   /** 0 is idle, 1 is full speed, and boosting goes up to 2. */

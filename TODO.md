@@ -27,13 +27,8 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
   - Racer skins, won from missions and races, in the way that ship designs are
-  - Weapons and shields in some races, above all the chases. Agreed with James, 24 December 2026:
-    - Equipment to collect on the track, used with the number keys. On phones it will need buttons
-    - Seven kinds: shield, mine, rockets, homing missile, timed nuke, timed invisibility cloak, and an EMP that cuts engines for 1 second
-    - Four slots to carry them in during a race. Each holds one kind: up to 3 of it, or 1 nuke. With all four in use you can't pick up another kind, until you have used up everything in a slot
-    - Everybody starts a race with none, so that it is fair. Whatever you finish with goes into your stockpile
-    - The stockpile is for the chases. It holds 3 of each kind, but only 1 nuke
-  - Still to decide: whether any race is flown in your own ship. In the first there are no weapons, everybody borrows a racer, and losing costs nothing
+  - Equipment for the chases: they start with what is in your stockpile, which The Scramble fills
+  - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
 - [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
   - Air: haze that thickens with distance, so that it makes sense when far things fade away
   - The same care that the systems have had: more to look at, landmarks with some character, and more to find
@@ -82,6 +77,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Racing equipment, in a second race at Front Row called The Scramble: shields, mines, rockets, homing missiles, nukes, cloaks and EMPs to collect on the track. Four slots, up to 3 of a kind or 1 nuke, used with keys 1 to 4 or buttons on a phone. Everybody starts with none, and what you finish with goes into your stockpile. The Grandstand Cup stays free of weapons
 - [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight. In the air you can fly over the walls, turn, and boost the way you point. Missing the track, or hitting the cliff or a building, costs 2 seconds
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed
 - [x] On phones, hold the laser button to fire, or choose in the settings to have a tap keep them firing

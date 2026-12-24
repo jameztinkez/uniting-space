@@ -42,7 +42,7 @@ export class Input {
   enabled = false;
   /** True while the pilot is using a touch screen, until they pick up a mouse or keyboard again. */
   touch = false;
-  /** True during a race, where Space is the air brake. */
+  /** True during a race, where Space is the air brake and the first number keys are for racing equipment. */
   racing = false;
   readonly tilt = new Tilt();
   /** Called when the pilot taps something in the view. */
@@ -80,6 +80,8 @@ export class Input {
   private dock = false;
   private challenge = false;
   private decline = false;
+  /** Racing equipment slots pressed, from 0, handed over one at a time. */
+  private slots: number[] = [];
   /** Equipment keys pressed, handed over one at a time. */
   private gear: GearId[] = [];
   /** A flight key went down since the last read, so the pilot wants the controls back from the autopilot. */
@@ -173,6 +175,10 @@ export class Input {
   keyDown(code: string, repeat = false): boolean {
     if (!this.enabled) return false;
     if (this.racing && code === 'Space') return this.keyDown('KeyX', repeat);
+    if (this.racing && /^Digit[1-4]$/.test(code)) {
+      if (!repeat) this.slots.push(Number(code.at(-1)) - 1);
+      return true;
+    }
     const flying = HELD.has(code) && !HANDS_OFF.has(code);
     if (!repeat && (flying || code === 'KeyZ' || code === 'KeyC')) this.manual = true;
     // The slider would otherwise still be braking.
@@ -335,6 +341,12 @@ export class Input {
   forget(): void {
     this.take();
     this.gear = [];
+    this.slots = [];
+  }
+
+  /** The next racing equipment slot that was pressed, from 0. */
+  takeSlot(): number | null {
+    return this.slots.shift() ?? null;
   }
 
   /** Reads the controls. One-shot presses are handed over once, then forgotten. */
