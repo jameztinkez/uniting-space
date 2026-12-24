@@ -69,6 +69,7 @@ export const KEY_ACTIONS: readonly KeyAction[] = [
   action('screens', 'Hide the display', 'Digit0'),
   action('screens', 'Full screen', 'KeyU'),
   action('screens', 'Sound on, off', 'KeyK'),
+  action('screens', 'Music on, off', 'Semicolon'),
 ];
 
 /** The most keys that can do the same thing. */

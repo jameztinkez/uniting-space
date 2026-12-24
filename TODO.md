@@ -12,7 +12,6 @@ Every idea for Uniting Space, so none get lost. Finished things move to the bott
 
 James, 24 December 2026: these are the last features before the Android app, and together with everything below they are version 1 of the game.
 
-- [ ] Music in space and in races, made in code like the rest of the sound, that can be turned off so that people can listen to their own
 - [ ] More race tracks, each in its own planet's style
 
 ## Next: Android
@@ -71,6 +70,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Music in space and in races, made in code like the rest of the sound. Every system has a tune of its own in the style of its theme, it speeds up when somebody attacks, and races get the same style in a hurry. It has its own switch (the `;` key, or in the settings) and its own volume, so that people can listen to their own
 - [x] A showroom at every station, with each ship turning round so that you can look at it first. Four new ones to buy (a rocket, a flying saucer, a fighter with crossed wings and a manta ray) and two to win in stories (a hawk and a ladybird). They only change how your ship looks
 - [x] Bandits that fly five different kinds of ship
 - [x] The drawing in the inventory shows the ship you are really flying
