@@ -65,6 +65,8 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Races on the map: a chequered flag on the solar system, planet and galaxy maps wherever you have found a race, or somebody pointed one out, with how well you did and a button to fly back to it
+- [x] Nothing blocks the view on any race track: a mountain on The Tea Round, arches on The Chariot Race and beams on The Stolen Light used to stick through the road. In a race with both direction keys down, the one pressed last counts
 - [x] Four more race tracks, which makes nine, used by ten races and chases. The Chariot Race, at The High Ground on Casus in The Quarrel: an arena, an aqueduct and equipment to throw. The Tea Round, at The Tea Balloon on Cirrus in Fairweather: round a giant teacup, some of it upside down. The Golden Frog, at Cacao Landing on Ceiba in The Long Count: get away from the Looters through the jungle. The Stolen Light, at Low Tide on Saltmere in Lantern Reach: catch a Toll Keeper on a road over the sea. Each has a story and paint to win
 - [x] Music in space and in races, made in code like the rest of the sound. Every system has a tune of its own in the style of its theme, it speeds up when somebody attacks, and races get the same style in a hurry. It has its own switch (the `;` key, or in the settings) and its own volume, so that people can listen to their own
 - [x] A showroom at every station, with each ship turning round so that you can look at it first. Four new ones to buy (a rocket, a flying saucer, a fighter with crossed wings and a manta ray) and two to win in stories (a hawk and a ladybird). They only change how your ship looks

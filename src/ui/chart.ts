@@ -57,11 +57,17 @@ export const zoomView = (view: View, by: number, least: number, most: number, x 
   return { ...view, scale, x: view.x + (x - view.width / 2) * shift, z: view.z - (y - view.height / 2) * shift };
 };
 
-/** Draws one place, and says how much room it takes. */
+/** A chequered flag on a pole that stands on x, y: there is a race here. */
+export const raceFlag = (x: number, y: number): SVGElement => s('g', { class: 'race-flag', transform: `translate(${x} ${y})` },
+  s('path', { d: 'M0 0V-19', class: 'pole' }),
+  s('rect', { x: 0, y: -19, width: 15, height: 10, class: 'cloth' }),
+  s('path', { d: 'M0-19h5v5h-5zM10-19h5v5h-5zM5-14h5v5h-5z', class: 'checks' }));
+
 /** The ways through something, seen from above. */
 const burrows = (view: View, { position, carve }: Place): Child[] => (carve?.tunnels ?? []).map(({ path }) => s('polyline', {
   points: path.map((o) => onChart(view, add(position, o)).join()).join(' '), fill: 'none', stroke: '#070912', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
 
+/** Draws one place, and says how much room it takes. */
 export const drawPlace = (world: World, p: Place, view: View): { nodes: Child[]; clear: number } => {
   const [x, y] = onChart(view, p.position);
   const { def } = world;

@@ -2,7 +2,7 @@ import { clamp } from '../sim/math';
 import { type Controls, NO_CONTROLS } from '../sim/ship';
 import { GEAR_IDS, type GearId, gearKey } from '../sim/parts';
 import { heard, keysNow } from './keys';
-import { AHEAD, CURVE, type Look, type MouseSettings, STILL, loadMouseSettings, lookFrom, nudge, steerFrom, stir, thumbSteer, wasMeant } from './steering';
+import { AHEAD, CURVE, type Look, type MouseSettings, STILL, laterOf, loadMouseSettings, lookFrom, nudge, steerFrom, stir, thumbSteer, wasMeant } from './steering';
 import { Tilt } from './tilt';
 
 export type Command = 'next-target' | 'autopilot' | 'help' | 'settings' | 'mute' | 'music' | 'full-screen' | 'map' | 'galaxy' | 'journal' | 'story' | 'pause' | 'inventory' | 'display';
@@ -27,10 +27,10 @@ const HELD = new Set([
 const canHold = (): boolean => 'requestPointerLock' in HTMLElement.prototype && window.matchMedia('(any-pointer: fine)').matches;
 const middle = (): { x: number; y: number } => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
 
-/** Turns keyboard and mouse into ship controls. */
 /** A finger that lifts again this soon, in milliseconds, having moved no further than this, in pixels, was a tap. */
 const TAP = { time: 350, slip: 10 };
 
+/** Turns keyboard and mouse into ship controls. */
 export class Input {
   /** Where the mouse is steering, -1 to 1 on each axis with y pointing up. */
   steer = { x: 0, y: 0 };
@@ -99,7 +99,8 @@ export class Input {
   constructor(private readonly surface: HTMLElement, private readonly onCommand: (command: Command) => void) {
     window.addEventListener('keydown', (e) => {
       // Ctrl belongs to the browser, unless the pilot uses that one for something here.
-      const ownCtrl = e.code.startsWith('Control') || this.ctrlDown;
+      // In a race it fires things, and the browser has no use for it with an arrow.
+      const ownCtrl = e.code.startsWith('Control') || this.ctrlDown || (this.racing && /^(Arrow|Shift|Space)/.test(e.code));
       if (!this.enabled || (e.ctrlKey && !ownCtrl) || e.metaKey || e.altKey) return;
       // On a button that has the focus, Enter still means that button.
       if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return;
@@ -110,13 +111,14 @@ export class Input {
       e.preventDefault();
     });
     window.addEventListener('keyup', (e) => {
+      // A Mac never says that a key came up while Cmd was down, and it would steer for ever.
+      if (e.code.startsWith('Meta')) this.letGo();
       const code = this.down.get(e.code);
       this.down.delete(e.code);
       if (code && ![...this.down.values()].includes(code)) this.keyUp(code);
     });
     window.addEventListener('blur', () => {
-      this.held.clear();
-      this.down.clear();
+      this.letGo();
       this.buttons = 0;
       this.steer = { x: 0, y: 0 };
     });
@@ -212,6 +214,8 @@ export class Input {
     // The slider would otherwise still be braking.
     if (['KeyC', 'KeyP', 'ShiftLeft'].includes(code)) this.reversing = false;
     if (HELD.has(code)) {
+      // The latest goes last.
+      if (!repeat) this.held.delete(code);
       this.held.add(code);
       this.tapped.add(code);
     }
@@ -248,6 +252,11 @@ export class Input {
 
   keyUp(code: string): void {
     this.held.delete(code);
+  }
+
+  private letGo(): void {
+    this.held.clear();
+    this.down.clear();
   }
 
   isDown(code: string): boolean {
@@ -401,7 +410,7 @@ export class Input {
     const buttons = this.buttons | this.clicked;
     this.clicked = 0;
     const axis = (plus: string, minus: string): number =>
-      (this.held.has(plus) ? 1 : 0) - (this.held.has(minus) ? 1 : 0);
+      (this.racing ? laterOf(this.held, plus, minus) : (this.held.has(plus) ? 1 : 0) - (this.held.has(minus) ? 1 : 0));
     const slide = this.touch ? this.tilt.follow(this.racing) : { x: 0, y: 0 };
     const controls: Controls = {
       yaw: clamp(this.steer.x + axis('ArrowRight', 'ArrowLeft'), -1, 1),

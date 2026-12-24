@@ -1,4 +1,6 @@
 import { openedMark } from './gates';
+import { RACES, type RaceDef } from './race/events';
+import { surfaceId } from './surface';
 import { type SystemDef, isCrossroads } from './system';
 import type { Universe } from './travel';
 import { knownPlaces } from './world';
@@ -16,11 +18,11 @@ export interface MappedLink {
   door: { name: string; system: string };
 }
 
-const found = (universe: Universe, id: string): { charted: string[]; detected: string[] } | null => {
+const found = (universe: Universe, id: string): { charted: string[]; detected: string[]; named: string[] } | null => {
   const world = universe.worlds.get(id);
   if (!world) return universe.progress?.found[id] ?? null;
-  const ids = (key: 'charted' | 'detected'): string[] => world.places.filter((p) => p[key]).map((p) => p.id);
-  return { charted: ids('charted'), detected: ids('detected') };
+  const ids = (key: 'charted' | 'detected' | 'named'): string[] => world.places.filter((p) => p[key]).map((p) => p.id);
+  return { charted: ids('charted'), detected: ids('detected'), named: ids('named') };
 };
 
 /** A system counts as discovered once the pilot has been there, or if they added it to the game themselves. */
@@ -43,6 +45,14 @@ export const chartedIn = (universe: Universe, def: SystemDef): { charted: number
     + def.clouds.length + def.spheres.length + def.spheres.filter((s) => s.core).length + def.rings.length + def.comets.length + def.holes.length + def.derelicts.length + def.fortresses.length + def.ruins.length + def.birds.length + def.warrens.length;
   const movers = new Set([...def.freighters, ...def.trains, ...def.images].map((f) => f.id));
   return { charted: (found(universe, def.id)?.charted ?? []).filter((id) => !movers.has(id)).length, total };
+};
+
+/** The races and chases that the pilot knows of in a system: flown before, or on a planet that they have found or had pointed out. */
+export const knownRaces = (universe: Universe, def: SystemDef): RaceDef[] => {
+  const { races } = universe.current.pilot;
+  const seen = found(universe, def.id);
+  const known = new Set([...(seen?.charted ?? []), ...(seen?.named ?? [])]);
+  return RACES.filter((r) => def.planets.some((p) => r.surface === surfaceId(def.id, p.id) && (known.has(p.id) || races[r.id] !== undefined)));
 };
 
 /** Discovered systems, those that known wormholes lead on to, and the links between them. */

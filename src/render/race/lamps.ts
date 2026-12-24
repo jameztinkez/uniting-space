@@ -103,7 +103,7 @@ export const lamps: Place = {
         const at = from(spot, side * spot.half * 0.7, -2, 0);
         kit.box({ ...flat, position: vec(at.x, WATER - 6, at.z) }, [0, 0, 0], [2.2, at.y - WATER + 6, 2.2], WOOD);
       }
-      kit.box({ ...flat, position: vec(spot.position.x, spot.position.y - 12, spot.position.z) }, [0, 0, 0], [spot.half * 1.5, 1.4, 1.6], PLANK);
+      kit.box({ ...flat, position: vec(spot.position.x, spot.position.y - 12 - Math.abs(spot.right.y) * spot.half * 0.8, spot.position.z) }, [0, 0, 0], [spot.half * 1.5, 1.4, 1.6], PLANK);
       for (const side of [-1, 1]) {
         kit.box(spot, [side * (spot.half + 3), -2, 0], [0.5, 9, 0.5], WOOD);
         lantern(kit, spot, side * (spot.half + 3), 8, 0, 1.2, PAPER[Math.round(s / 62) % 4]!);

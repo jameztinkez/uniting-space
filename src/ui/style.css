@@ -324,6 +324,15 @@ body.paused .toast { animation-play-state: paused; }
 .chart .trail { fill: none; stroke: #ffe2a4; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; opacity: 0.85; }
 .chart .edge { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 9 7; opacity: 0.5; }
 .chart .edge-name { fill: #ffffff; opacity: 0.75; font-size: 14px; letter-spacing: 0.04em; text-anchor: middle; }
+.chart .race-flag { pointer-events: none; }
+.chart .race-flag .pole { fill: none; stroke: var(--amber); stroke-width: 2; stroke-linecap: round; }
+.chart .race-flag .cloth { fill: #14100a; stroke: var(--amber); stroke-width: 1; }
+.chart .race-flag .checks { fill: #fff; }
+#map .small-flag { display: inline-block; position: static; inset: auto; flex: none; width: 14px; height: 17px; background: none; vertical-align: -3px; margin-left: 8px; }
+#map .details .race { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+#map .details .race .small-flag { margin-left: 0; }
+#map .details .race .town { flex-basis: 100%; padding-left: 22px; color: var(--dim); }
+#map .details .race button { margin-left: 22px; }
 .chart .ruin { fill: #7fd8bd; }
 .chart .ruin.unknown { fill: #7d8194; }
 .chart .wormhole { fill: none; stroke: var(--blue); stroke-width: 2; }
