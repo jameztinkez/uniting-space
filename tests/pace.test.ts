@@ -170,3 +170,23 @@ it('starts somewhere new at the sharpness it is given, and may get sharper', () 
   pace.startAt(99);
   expect(pace.sharpness).toBe(SHARPNESS.at(-1));
 });
+
+it('tries a softer picture again on a phone, once whatever else was slowing it down may be over', () => {
+  for (const cost of [null, 0.02]) {
+    const pace = new Pace();
+    pace.phone = true;
+    const run = (frame: () => number, seconds: number): void => {
+      for (let t = 0; t < seconds; ) {
+        const f = frame();
+        pace.add(f, cost);
+        t += f;
+      }
+    };
+    // Something else has the phone busy, so fewer pixels make no difference.
+    run(() => 1 / 5, 15);
+    expect(pace.sharpness).toBe(1);
+    // Now only the pixels are slow.
+    run(() => pace.sharpness ** 2 / 25, 40);
+    expect(pace.sharpness).toBeLessThan(0.7);
+  }
+});
