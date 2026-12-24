@@ -116,6 +116,33 @@
       ]
     },
     {
+      "id": "posy-tea",
+      "who": "posy",
+      "about": "The biggest cup in the galaxy",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "You know Jun’s cup? I had to deliver it. It’s four hundred metres across, and the label said “fragile”. I didn’t breathe for two days.",
+          "choices": [{"says": "What’s it for?", "then": "what"}, {"says": "Did it break?", "then": "broke"}]
+        },
+        {
+          "id": "broke",
+          "says": "No! Not a chip. I’ve got a certificate.",
+          "choices": [{"says": "What’s it for?", "then": "what"}]
+        },
+        {
+          "id": "what",
+          "says": "They race round it now. It’s called The Tea Round. You go right up the side, and through the handle, and some of it’s upside down. Land on Cirrus, and dock at The Tea Balloon. Nobody’s allowed to throw anything. It’s ever so friendly.",
+          "choices": [{"says": "Show me Cirrus.", "shows": "cirrus"}, {"says": "Upside down?", "then": "upside"}]
+        },
+        {
+          "id": "upside",
+          "says": "The track holds on to you. I asked. I’d still empty your pockets.",
+          "choices": [{"says": "Show me Cirrus.", "shows": "cirrus"}]
+        }
+      ]
+    },
+    {
       "id": "bea-racers",
       "who": "bea",
       "about": "What young people fly",
@@ -532,6 +559,110 @@
             }
           ],
           "reward": {"credits": 2600, "standing": [{"faction": "aeronauts", "by": 15}]}
+        }
+      ]
+    },
+    {
+      "id": "the-long-way-round",
+      "name": "The Long Way Round",
+      "description": "Jun’s nan races in The Tea Round every week, and she never tries to win. Jun wants to know whether she’s all right.",
+      "steps": [
+        {
+          "id": "offer",
+          "task": "Ask Posy Marlow about Jun’s note",
+          "do": "talk",
+          "who": "posy",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Jun’s sent me a note. “Need a racing pilot who won’t make a fuss.” Do you make a fuss?",
+              "choices": [{"says": "Not usually. What’s wrong?", "then": "wrong"}, {"says": "I do, a bit. Sorry."}]
+            },
+            {
+              "id": "wrong",
+              "says": "It’s Jun’s nan. She races in The Tea Round every week. She used to win it, and now she doesn’t even try. Jun thinks that she’s poorly, and that she won’t say.",
+              "choices": [{"says": "Why don’t they just ask her?", "then": "ask"}, {"says": "What can I do?", "then": "do"}]
+            },
+            {
+              "id": "ask",
+              "says": "Jun did. She said, “Eat your biscuit.”",
+              "choices": [{"says": "What can I do?", "then": "do"}]
+            },
+            {
+              "id": "do",
+              "says": "Go in the race, and have a look at how she’s flying. Land on Cirrus, and dock at The Tea Balloon. You don’t have to win it. It might be better if you didn’t go too fast.",
+              "choices": [{"says": "I’ll go and see.", "leads": "next"}, {"says": "Not just now."}]
+            }
+          ]
+        },
+        {
+          "id": "race",
+          "task": "Land on Cirrus, dock at The Tea Balloon, and fly in The Tea Round",
+          "do": "race",
+          "race": "the-tea-round",
+          "reward": {"credits": 400}
+        },
+        {
+          "id": "nan",
+          "task": "Tell Jun Park what you saw",
+          "do": "talk",
+          "who": "jun",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "Well? Did you see her? Is she all right? She’s in the kitchen. Keep your voice down.",
+              "choices": [{"says": "She flies beautifully.", "then": "fly"}, {"says": "She waved at me.", "then": "wave"}]
+            },
+            {
+              "id": "wave",
+              "says": "She does that. She waves at everybody. She waved at the cup last week.",
+              "choices": [{"says": "I don’t think she’s poorly.", "then": "fly"}]
+            },
+            {
+              "id": "fly",
+              "says": "Then why doesn’t she win? She’s got forty cups in that cupboard! Hang on. Nan? NAN. Why don’t you win any more?",
+              "choices": [{"says": "What did she say?", "then": "say"}]
+            },
+            {
+              "id": "say",
+              "says": "She says that she won for thirty years, and she never once saw what the place looked like. She was looking at the track. Now she goes round, and she looks at the clouds, and the balloons, and who’s got a new hat. She says that she’s never had so much fun.",
+              "choices": [{"says": "She’s happy, Jun.", "then": "happy"}, {"says": "Did you see the view?", "then": "view"}]
+            },
+            {
+              "id": "view",
+              "says": "Me? I live here! I’ve got tea to make, and. Oh. No. I don’t think that I’ve looked out of that window since I put the curtains up.",
+              "choices": [{"says": "Go and have a look.", "then": "happy"}]
+            },
+            {
+              "id": "happy",
+              "says": "She’s made me sit down. She’s doing the teas. I’m to look out of the window until I’ve seen something that I like. It’s really very pretty, isn’t it? Tell Posy that Nan’s fine. Tell her it was me who needed looking at.",
+              "choices": [{"says": "I’ll tell her.", "leads": "next"}]
+            }
+          ]
+        },
+        {
+          "id": "posy",
+          "task": "Tell Posy Marlow that Nan’s fine",
+          "do": "talk",
+          "who": "posy",
+          "nodes": [
+            {
+              "id": "start",
+              "says": "So she isn’t ill, she’s having a nice time? I never thought of that. Isn’t it awful, that it’s the last thing we think of?",
+              "choices": [{"says": "Do you enjoy the post?", "then": "post"}, {"says": "Jun’s looking out of the window.", "then": "window"}]
+            },
+            {
+              "id": "window",
+              "says": "Jun is? Sitting down? I’d better tell the paper.",
+              "choices": [{"says": "Do you enjoy the post?", "then": "post"}]
+            },
+            {
+              "id": "post",
+              "says": "I used to read every stamp. Every one! There are some lovely birds on them. I’ve been in such a hurry lately. I’m going to do one bag slowly today, and if anybody complains, I’ll say that Nan told me to.",
+              "choices": [{"says": "Take your time.", "leads": "end"}, {"says": "Save me a good stamp.", "leads": "end"}]
+            }
+          ],
+          "reward": {"credits": 2200, "standing": [{"faction": "aeronauts", "by": 12}]}
         }
       ]
     }

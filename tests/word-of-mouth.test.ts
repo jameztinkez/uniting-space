@@ -73,7 +73,7 @@ describe('word of mouth', () => {
   });
 
   it('mentions what a ship can do', () => {
-    for (const words of ['ping', 'mining beam', 'inventory', 'galaxy map', 'escort', 'league table', 'cloak', 'slingshot', 'battleship shield', 'turret', 'mines', 'air brake', 'pictures', 'designer']) expect(everywhere, words).toContain(words);
+    for (const words of ['ping', 'mining beam', 'inventory', 'galaxy map', 'escort', 'league table', 'cloak', 'slingshot', 'battleship shield', 'turret', 'mines', 'air brake', 'pictures', 'designer', 'journal', 'showroom', 'music']) expect(everywhere, words).toContain(words);
   });
 
   it('is short enough to listen to', () => {

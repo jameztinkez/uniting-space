@@ -192,8 +192,8 @@
       "nodes": [
         {
           "id": "start",
-          "says": "Everything that’s going on goes on my board. What are you after? If it’s racing, I’ve got six cards up at the moment, and I’m running out of pins.",
-          "choices": [{"says": "Where are the races?", "then": "where"}, {"says": "Are they all races?", "then": "chase"}, {"says": "Just looking, thanks."}]
+          "says": "Everything that’s going on goes on my board. What are you after? If it’s racing, I’ve got ten cards up at the moment, and I’ve run out of pins.",
+          "choices": [{"says": "Where are the races?", "then": "where"}, {"says": "Are they all races?", "then": "chase"}, {"says": "What’s new?", "then": "new"}, {"says": "Just looking, thanks."}]
         },
         {
           "id": "where",
@@ -202,8 +202,13 @@
         },
         {
           "id": "chase",
-          "says": "Two of them are chases. There’s a thief to catch down on Ochre, right here in First Light. And in Long Winter, somebody has to get the cook home before the whole town runs out of soup.",
+          "says": "Four of them are chases. There’s a thief to catch down on Ochre, right here in First Light. And in Long Winter, somebody has to get the cook home before the whole town runs out of soup.",
           "choices": [{"says": "Which one’s nearest?", "then": "near"}, {"says": "I like the sound of the soup."}]
+        },
+        {
+          "id": "new",
+          "says": "Four of them went up this week. The Chariot Race is on Casus, in The Quarrel. The Tea Round’s on Cirrus, in Fairweather, and it goes round a cup. Somebody has to drive a frog home on Ceiba, in The Long Count. And on Saltmere, in Lantern Reach, they’ve had a lighthouse robbed. That’s only next door.",
+          "choices": [{"says": "Which one’s nearest?", "then": "near"}, {"says": "Did you say a frog?"}]
         },
         {
           "id": "near",
@@ -655,6 +660,57 @@
           "id": "what",
           "says": "Biscuits. Forty boxes. The lions are ever so friendly, if you like being leant on. If you’ve only got time for one trip today, I’d make it that one.",
           "choices": [{"says": "Show me The Lion’s Door.", "shows": "lions-door"}]
+        }
+      ]
+    },
+    {
+      "id": "ines-journal",
+      "who": "ines",
+      "about": "Writing it down",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Do you keep a journal? You should. Your ship does it for you. It has everybody you’ve met, everything they told you, and where you’ve been.",
+          "choices": [{"says": "So I don’t need to remember?", "then": "remember"}, {"says": "I’ll have a look."}]
+        },
+        {
+          "id": "remember",
+          "says": "Not a thing. If somebody tells you about a lost comb, it’s in there, with a button to show you the way. I run an archive, and I still forget why I’ve gone into a room. I’d be lost without mine.",
+          "choices": [{"says": "I’ll have a look."}]
+        }
+      ]
+    },
+    {
+      "id": "odile-showroom",
+      "who": "odile",
+      "about": "New ships",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "If you’ve come about the showroom, wipe your feet. We’ve got new ships in, and people keep sitting in them.",
+          "choices": [{"says": "What have you got?", "then": "got"}, {"says": "I only wanted to sit in one."}]
+        },
+        {
+          "id": "got",
+          "says": "Go and see. You can turn them round, and paint them, and then you can buy one if you’ve got the money. All your own parts go into it, so it’ll fly just like your old one. It’ll only look better. That’s what I told my husband about the hat.",
+          "choices": [{"says": "I’ll wipe my feet."}]
+        }
+      ]
+    },
+    {
+      "id": "bram-music",
+      "who": "bram",
+      "about": "What’s that tune?",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Can you hear that? Every system’s got its own music. I like ours, it’s good for a night shift. It goes a bit mad when there’s a fight on.",
+          "choices": [{"says": "What if I don’t like it?", "then": "off"}, {"says": "I hadn’t noticed."}]
+        },
+        {
+          "id": "off",
+          "says": "Turn it off, and put on your own. I won’t be hurt. I did a whole month of brass bands down here. The pipes hummed along.",
+          "choices": [{"says": "Brass bands it is."}]
         }
       ]
     }

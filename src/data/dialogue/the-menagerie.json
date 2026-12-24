@@ -302,6 +302,23 @@
           "choices": [{"says": "Fair enough."}]
         }
       ]
+    },
+    {
+      "id": "bertil-frog",
+      "who": "bertil",
+      "about": "Not one of ours",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "Somebody asked me for a golden frog, like the one on Ceiba. That’s in The Long Count. I said, we do a rubber one, and it squeaks. They didn’t want it.",
+          "choices": [{"says": "What’s special about theirs?", "then": "special"}, {"says": "I’ll take a rubber one."}]
+        },
+        {
+          "id": "special",
+          "says": "People keep stealing it! There’s a chase through the jungle nearly every week, and they need drivers. Nobody’s ever stolen one of mine. I leave the door open, and everything.",
+          "choices": [{"says": "Your day will come."}]
+        }
+      ]
     }
   ],
   "stories": [

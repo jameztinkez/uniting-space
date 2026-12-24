@@ -179,6 +179,28 @@
           "choices": [{"says": "Show me The Steps.", "shows": "the-steps"}]
         }
       ]
+    },
+    {
+      "id": "nerys-lamp",
+      "who": "nerys-tidewell",
+      "about": "A song about a lamp",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "There’s a new song going round. It comes up The Plughole, from Lantern Reach. It’s about somebody who’s stolen the light from a lighthouse, on Saltmere.",
+          "choices": [{"says": "How does it go?", "then": "go"}, {"says": "Did they get it back?", "then": "end"}]
+        },
+        {
+          "id": "go",
+          "says": "It’s mostly swearing. The lighthouse keeper wrote it.",
+          "choices": [{"says": "Did they get it back?", "then": "end"}]
+        },
+        {
+          "id": "end",
+          "says": "There’s no last verse yet. They’re waiting for somebody fast to go and chase him.",
+          "choices": [{"says": "I might be a last verse."}]
+        }
+      ]
     }
   ],
   "stories": [

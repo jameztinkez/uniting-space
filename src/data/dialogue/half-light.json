@@ -179,6 +179,23 @@
           "choices": [{"says": "Show me The Back Door.", "shows": "back-door"}]
         }
       ]
+    },
+    {
+      "id": "hattie-tea",
+      "who": "hattie-crane",
+      "about": "My week off",
+      "nodes": [
+        {
+          "id": "start",
+          "says": "I had a week off! Well, a day. I went to Fairweather. They’ve got a race on Cirrus that goes round a teacup, and the cup’s bigger than my farm.",
+          "choices": [{"says": "Was it good?", "then": "good"}, {"says": "A teacup?", "then": "good"}]
+        },
+        {
+          "id": "good",
+          "says": "The tea was a bit weak. But there was an old lady racing in it, and she waved at me every time she came past. I waved back, and I dropped my bun.",
+          "choices": [{"says": "It sounds like a good day."}]
+        }
+      ]
     }
   ],
   "stories": [
