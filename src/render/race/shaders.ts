@@ -23,7 +23,7 @@ export interface Mood {
   /** What the track is made of: its colour, and whether it is metal or marble. */
   road?: { colour: string; marble: boolean };
   /** Which sky there is above it. */
-  heaven?: 'ringed' | 'smoke' | 'dawn';
+  heaven?: 'ringed' | 'smoke' | 'dawn' | 'day';
 }
 
 const SKY = `
@@ -261,10 +261,24 @@ vec4 painted(vec2 p) {
     float twinkle = 0.55 + 0.45 * sin(time * (2.0 + r.x * 4.0) + r.y * 20.0);
     return vec4(mix(first, second, smoothstep(0.12, 0.6, cloud)) + third * star * twinkle, max(star * twinkle, cloud * 0.55));
   }
-  // A horseshoe magnet: two ends, and bare metal at the tips.
-  float ends = step(0.0, p.x);
-  vec3 paint = mix(first, second, ends) * (0.92 + 0.1 * step(0.5, fract(p.y * 1.4)));
-  return vec4(mix(paint, third, smoothstep(3.0, 3.06, p.y)), 0.0);
+  if (pattern < 14.5) {
+    // A horseshoe magnet: two ends, and bare metal at the tips.
+    float ends = step(0.0, p.x);
+    vec3 paint = mix(first, second, ends) * (0.92 + 0.1 * step(0.5, fract(p.y * 1.4)));
+    return vec4(mix(paint, third, smoothstep(3.0, 3.06, p.y)), 0.0);
+  }
+  if (pattern < 15.5) {
+    // Black doors, and a row of blue lights that take turns.
+    vec3 paint = mix(first, second, step(-1.6, p.y) * step(p.y, 1.1));
+    float row = smoothstep(0.16, 0.12, abs(p.y + 2.1));
+    float turn = step(0.0, sin(time * 9.0 + step(0.0, p.x) * 3.14159));
+    return vec4(mix(paint, mix(third * 0.3, third + 0.15, turn), row), row * turn);
+  }
+  // Nearly nothing: panels that hardly show, and one thin line.
+  vec2 q = p * vec2(0.9, 0.7);
+  float panel = rand(floor(q)).x;
+  float line = smoothstep(0.05, 0.02, abs(abs(p.x) - 0.42 - 0.12 * p.y));
+  return vec4(mix(mix(first, third, panel * 0.6), second, line), line * 0.9);
 }
 void main() {
   vec3 toEye = eye - vWorld;
@@ -530,7 +544,7 @@ void main() {
   vec3 cell = floor(ray * 190.0);
   float star = hash(cell.xy + cell.z * 17.0);
   vec3 inside = fract(ray * 190.0) - 0.5;
-  if (heaven != 1.0) c += step(0.9925, star) * smoothstep(0.32, 0.0, length(inside)) * smoothstep(0.2, 0.7, up) * (0.6 + 0.4 * sin(time * 2.0 + star * 900.0));
+  if (heaven != 1.0 && heaven < 2.5) c += step(0.9925, star) * smoothstep(0.32, 0.0, length(inside)) * smoothstep(0.2, 0.7, up) * (0.6 + 0.4 * sin(time * 2.0 + star * 900.0));
   // The sun, low and wide in the dust.
   float towards = dot(ray, sunWay);
   
@@ -538,7 +552,10 @@ void main() {
   vec3 way = normalize(vec3(0.72, 0.33, 0.62));
   vec3 side = normalize(cross(vec3(0.25, 1.0, 0.1), way));
   vec3 top = cross(way, side);
-  if (heaven > 1.5) {
+  if (heaven > 2.5) {
+    // An ordinary hot day.
+    c += sunColour * pow(max(dot(ray, sunWay), 0.0), 18.0) * 0.12;
+  } else if (heaven > 1.5) {
     // Feathers of light, high up, and the moon that has stayed to watch.
     vec2 p = ray.xz / (ray.y + 0.5);
     float fan = atan(p.x, p.y + 0.4), out_ = length(p + vec2(0.0, 0.4));
@@ -778,7 +795,7 @@ export class RacePaints {
 
   sky(): ShaderMaterial {
     const material = this.make('race-sky', { vertex: 'raceSky', fragment: 'raceSky' }, ['position'], ['heaven']);
-    material.setFloat('heaven', { ringed: 0, smoke: 1, dawn: 2 }[this.mood.heaven ?? 'ringed']);
+    material.setFloat('heaven', { ringed: 0, smoke: 1, dawn: 2, day: 3 }[this.mood.heaven ?? 'ringed']);
     return material;
   }
 

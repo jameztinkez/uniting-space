@@ -4,12 +4,12 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import { type Vec3, add, lerp, scale, vec } from '../../sim/math';
 import type { RacePlace } from '../../sim/race/events';
-import type { Stand } from '../../sim/race/land';
+import { type Land, type Stand, level } from '../../sim/race/land';
 import type { Race } from '../../sim/race/race';
 import type { Spot, Track } from '../../sim/race/track';
 import { createRng } from '../../sim/rng';
 import { Kit, from } from './kit';
-import { type Scenery, buildCanyon, buildPads, buildRoad, chevrons, gantry, seats } from './scenery';
+import { type Scenery, buildCanyon, buildPads, buildRoad, buildWild, chevrons, gantry, seats } from './scenery';
 import type { Mood, RacePaints } from './shaders';
 
 /** What a race looks like: its light, and everything round its track. */
@@ -470,4 +470,185 @@ const canyon: Place = {
   build: (scene, { track, obstacles }, paints) => buildCanyon(scene, track, obstacles!.land, paints, 1066),
 };
 
-export const PLACES: Record<RacePlace, Place> = { canyon, forge, vrindavan };
+/* ---------------------------------------------------------------- Open country ----------------------------------- */
+
+/** Places on the ground beside the road, from `near` to `far` metres past its edge. Never up on a cliff that is too steep to stand on. */
+const roadside = (track: Track, land: Land, rng: Rng, count: number, near: number, far: number): Stand[] => {
+  const found: Stand[] = [];
+  for (let tries = 0; found.length < count && tries < count * 12; tries++) {
+    const spot = level(track.at(rng() * track.length));
+    const { half } = track.at(0);
+    const p = from(spot, (rng() < 0.5 ? -1 : 1) * (half + near + rng() * (far - near)), 0, 0);
+    if (roomAt(track, p.x, p.z) < near - 3) continue;
+    const y = land.ground(p.x, p.z);
+    if (Math.abs(land.ground(p.x + 6, p.z) - y) > 4 || Math.abs(land.ground(p.x, p.z + 6) - y) > 4) continue;
+    found.push(upright(vec(p.x, y - 0.6, p.z), rng() * TURN));
+  }
+  return found;
+};
+
+const WOOD = '#8a5a38';
+const DARK_WOOD = '#5f3c28';
+
+/** Arms up, whatever happens. */
+const cactus = (kit: Kit, stand: Stand, h: number, rng: Rng): void => {
+  const green = rng() < 0.5 ? '#5f8a4a' : '#6f9a4e';
+  const r = h * 0.085;
+  const limb = (x: number, y: number, tall: number, thick: number): void => kit.lathe(stand, [x, y, 0], [[0, thick], [tall * 0.92, thick], [tall, thick * 0.4]], 7, green, 0, 0.5);
+  limb(0, 0, h, r);
+  for (const side of rng() < 0.3 ? [1] : [-1, 1]) {
+    const y = h * (0.34 + rng() * 0.2);
+    kit.box(stand, [side * h * 0.13, y - r * 0.6, 0], [h * 0.24, r * 1.3, r * 1.3], green);
+    limb(side * h * 0.25, y - r * 0.5, h * (0.26 + rng() * 0.16), r * 0.7);
+  }
+  if (rng() < 0.4) kit.lathe(stand, [0, h, 0], [[0, 0.1], [0.5, 0.8], [0.9, 0.1]], 5, '#ff7ab0', 0.4);
+};
+
+const waterTower = (kit: Kit, stand: Stand): void => {
+  for (const x of [-5, 5]) for (const z of [-5, 5]) kit.box(stand, [x, -4, z], [0.9, 26, 0.9], DARK_WOOD);
+  for (const y of [6, 14]) for (const z of [-5, 5]) kit.box(stand, [0, y, z], [10, 0.6, 0.6], DARK_WOOD);
+  kit.box(stand, [0, 21, 0], [14, 0.8, 14], WOOD);
+  kit.lathe(stand, [0, 21.8, 0], [[0, 6.2], [11, 6.2]], 12, WOOD);
+  for (const y of [23.4, 30]) kit.lathe(stand, [0, y, 0], [[0, 6.35], [0.7, 6.35]], 12, '#4a4146');
+  kit.lathe(stand, [0, 32.8, 0], [[0, 7], [5, 0.2]], 12, '#b5593a');
+};
+
+/** What stands over a mine, with a wheel to pull things up. */
+const headframe = (kit: Kit, stand: Stand): void => {
+  for (const x of [-7, 7]) for (const z of [-7, 7]) kit.box(stand, [x * 0.75, -4, z * 0.75], [1.3, 40, 1.3], DARK_WOOD);
+  for (const y of [9, 19, 29]) for (const s of [-1, 1]) {
+    kit.box(stand, [0, y, s * 5.3], [11, 1, 0.9], WOOD);
+    kit.box(stand, [s * 5.3, y, 0], [0.9, 1, 11], WOOD);
+  }
+  kit.box(stand, [0, 36, 0], [14, 1.4, 14], WOOD);
+  const at = (a: number, r: number, x: number): Vec3 => from(stand, x, 42 + Math.sin(a) * r, Math.cos(a) * r);
+  for (let i = 0; i < 12; i++) for (const x of [-0.6, 0.6]) {
+    const [a, b] = [(i / 12) * TURN, ((i + 1) / 12) * TURN];
+    kit.face([at(a, 5, x), at(b, 5, x), at(b, 6, x), at(a, 6, x)], '#c8813a');
+    if (i % 2 === 0) kit.face([at(a - 0.05, 0.4, x), at(a + 0.05, 0.4, x), at(a + 0.05, 5, x), at(a - 0.05, 5, x)], '#c8813a');
+  }
+  kit.box(stand, [14, -3, 0], [14, 12, 12], '#9a6844');
+  kit.box(stand, [14, 9, 0], [16, 1, 14], '#b5593a');
+  kit.box(stand, [6.8, 0, 0], [0.3, 6, 4], '#ffcb7a', 1);
+};
+
+const desert: Place = {
+  mood: {
+    zenith: '#2f6fb8', middle: '#8fb8d8', horizon: '#ffd9a4', sun: '#ffd9a0',
+    rock: ['#7a2f1c', '#b04a28', '#cf6c3a', '#e8985a'], left: '#ffb52e', right: '#38d8ff', haze: 1700,
+    road: { colour: '#4a3a38', marble: false }, heaven: 'day',
+  },
+  sun: new Vector3(0.45, 0.62, -0.5).normalize(),
+  build: (scene, { track, obstacles }, paints) => {
+    const { land } = obstacles!;
+    return buildWild(scene, track, land, paints, 33, ['#d9a878', '#c98f62', '#e8c498', '#b87a54'], '#a34d30', (kit, rng) => {
+      for (const stand of roadside(track, land, rng, 260, 10, 150)) cactus(kit, stand, 6 + rng() * 9, rng);
+      for (const stand of roadside(track, land, rng, 9, 24, 80)) waterTower(kit, stand);
+      for (const stand of roadside(track, land, rng, 8, 32, 110)) headframe(kit, stand);
+      // Bones, for the look of the thing.
+      for (const stand of roadside(track, land, rng, 14, 12, 30)) for (let i = 0; i < 5; i++) for (const side of [-1, 1]) {
+        kit.box(stand, [side * 1.7, 0, i * 1.5], [0.35, 3.6 - i * 0.35, 0.35], '#f2e6cc');
+        kit.box(stand, [side * 0.9, 3.4 - i * 0.35, i * 1.5], [1.9, 0.35, 0.35], '#f2e6cc');
+      }
+      // Tumbleweeds, that cross the road without looking.
+      const weeds = Array.from({ length: 10 }, (_, i) => {
+        const weed = new Kit();
+        const middle: Stand = upright(vec());
+        for (let k = 0; k < 26; k++) {
+          const [a, b, c] = [rng() * TURN, rng() * TURN, rng() * 0.5 + 0.7];
+          const p = vec(Math.sin(a) * c, Math.cos(a) * Math.sin(b) * c, Math.cos(a) * Math.cos(b) * c);
+          weed.box({ ...middle, position: p }, [0, 0, 0], [0.2 + rng() * 0.9, 0.12, 0.2 + rng() * 0.9], rng() < 0.5 ? '#c79a5a' : '#a87a42');
+        }
+        const mesh = finish(scene, weed, 'race-weed', paints.solid());
+        mesh.scaling.setAll(1.5 + rng() * 0.8);
+        return { mesh, spot: track.at(track.length * ((i + 0.6) / 10)), starts: rng() * 30, pace: 9 + rng() * 6 };
+      });
+      return {
+        meshes: weeds.map((w) => w.mesh),
+        tick: (time) => weeds.forEach(({ mesh, spot, starts, pace }) => {
+          const x = (((time + starts) * pace) % 150) - 75;
+          const hop = Math.abs(Math.sin(time * 2.6 + starts)) * 2.4;
+          const p = from(spot, x, 1.6 + hop + Math.max(0, 1 - Math.abs(Math.abs(x) - spot.half) / 9) * 3, 0);
+          mesh.position.set(p.x, p.y, p.z);
+          mesh.rotation.set(0, Math.atan2(spot.forward.x, spot.forward.z), -time * 5);
+        }),
+      };
+    });
+  },
+};
+
+const PINE = ['#2f5f55', '#3a6f5e', '#27524e'] as const;
+
+const pine = (kit: Kit, stand: Stand, h: number, rng: Rng): void => {
+  const green = PINE[Math.floor(rng() * PINE.length)]!;
+  kit.lathe(stand, [0, 0, 0], [[0, h * 0.05], [h * 0.3, h * 0.04]], 5, '#4a3630');
+  for (const [y, r] of [[0.16, 0.26], [0.4, 0.2], [0.62, 0.14]] as const) {
+    kit.lathe(stand, [0, h * y, 0], [[0, h * r], [h * 0.17, h * r * 0.56]], 7, green, 0, 0.5);
+    // Snow, on top of every layer.
+    kit.lathe(stand, [0, h * (y + 0.17), 0], [[0, h * r * 0.6], [h * 0.19, h * 0.015]], 7, '#eef6ff', 0.05, 0.5);
+  }
+};
+
+/** Everybody has come out to watch, and nobody has moved since. */
+const snowman = (kit: Kit, stand: Stand, rng: Rng): void => {
+  const s = 1.5 + rng() * 0.7;
+  const ball = (y: number, r: number): void => kit.lathe(stand, [0, y, 0], [[-r, 0.1], [-r * 0.7, r * 0.7], [0, r], [r * 0.7, r * 0.7], [r, 0.1]], 9, '#f4f8ff', 0.05);
+  ball(1.1 * s, 1.35 * s);
+  ball(2.9 * s, s);
+  ball(4.3 * s, 0.7 * s);
+  const scarf = ['#e8504f', '#5ec8ff', '#ffc14a', '#8a6ae8', '#5ad08a'][Math.floor(rng() * 5)]!;
+  kit.lathe(stand, [0, 3.6 * s, 0], [[0, 0.74 * s], [0.3 * s, 0.74 * s]], 9, scarf, 0.2);
+  kit.box(stand, [0.5 * s, 2.5 * s, 0.86 * s], [0.34 * s, 1.2 * s, 0.14 * s], scarf, 0.2);
+  kit.box(stand, [0, 4.15 * s, 0.9 * s], [0.18 * s, 0.18 * s, 0.7 * s], '#ff8a2c', 0.3);
+  for (const x of [-0.25, 0.25]) kit.box(stand, [x * s, 4.45 * s, 0.6 * s], [0.14 * s, 0.16 * s, 0.14 * s], '#15161c');
+  for (const side of [-1, 1]) kit.box(stand, [side * 1.5 * s, 3 * s, 0], [1.6 * s, 0.14 * s, 0.14 * s], '#5a4238');
+  if (rng() < 0.6) {
+    kit.lathe(stand, [0, 4.85 * s, 0], [[0, 0.85 * s], [0.1 * s, 0.85 * s]], 9, '#23263a');
+    kit.lathe(stand, [0, 4.95 * s, 0], [[0, 0.5 * s], [0.8 * s, 0.5 * s], [0.81 * s, 0.05]], 9, '#23263a');
+  }
+};
+
+const igloo = (kit: Kit, stand: Stand): void => {
+  kit.lathe(stand, [0, -1, 0], [[0, 6.4], [2.6, 6.2], [4.8, 4.9], [6.4, 2.8], [7, 0.1]], 12, '#e4eefb', 0.06, 0.5);
+  kit.box(stand, [0, -1, 6.4], [4.4, 4.4, 4], '#d4e4f6', 0.06);
+  kit.box(stand, [0, -0.6, 8.45], [2.6, 3, 0.2], '#ffb45c', 1);
+  for (const a of [1.2, -1.2, 2.6]) kit.box({ ...stand, position: from(stand, Math.sin(a) * 5.7, 2, Math.cos(a) * 5.7) }, [0, 0, 0], [1.3, 1.2, 1.3], '#ffcf80', 1);
+};
+
+const snow: Place = {
+  mood: {
+    zenith: '#0a1840', middle: '#2f5c9a', horizon: '#b8dcf4', sun: '#cfe4ff',
+    rock: ['#34507a', '#5f86b4', '#cfe2f4', '#f4f9ff'], left: '#ff8a5c', right: '#4ae0ff', haze: 1450,
+    road: { colour: '#28344c', marble: false }, heaven: 'dawn',
+  },
+  sun: new Vector3(-0.55, 0.42, 0.6).normalize(),
+  build: (scene, { track, obstacles }, paints) => {
+    const { land } = obstacles!;
+    return buildWild(scene, track, land, paints, 1901, ['#8a5a4a', '#a06a52', '#74525a', '#b07e5e'], '#eef6ff', (kit, rng) => {
+      for (const stand of roadside(track, land, rng, 330, 16, 190)) pine(kit, stand, 12 + rng() * 20, rng);
+      for (const stand of roadside(track, land, rng, 60, 7, 14)) {
+        // They face the road.
+        const { position } = stand;
+        let best = track.spots[0]!;
+        for (const s of track.spots) if (Math.hypot(s.position.x - position.x, s.position.z - position.z) < Math.hypot(best.position.x - position.x, best.position.z - position.z)) best = s;
+        snowman(kit, upright(position, Math.atan2(best.position.x - position.x, best.position.z - position.z)), rng);
+      }
+      for (const stand of roadside(track, land, rng, 16, 20, 70)) igloo(kit, stand);
+      // Spires of ice, with the light in them.
+      for (const stand of roadside(track, land, rng, 60, 22, 170)) for (let k = 0; k < 4; k++) {
+        const h = 8 + rng() * 26;
+        kit.lathe(stand, [(rng() - 0.5) * 11, -2, (rng() - 0.5) * 11], [[0, h * 0.15], [h * 0.6, h * 0.1], [h, 0.05]], 5, k % 2 ? '#8fd8ff' : '#c4ecff', 0.28);
+      }
+      // Snow in the air, all along the road.
+      const flakes = new Kit();
+      for (let i = 0; i < 1500; i++) {
+        const spot = track.at(rng() * track.length);
+        const size = 0.12 + rng() * 0.2;
+        flakes.box(upright(add(spot.position, vec((rng() - 0.5) * 120, rng() * 34, (rng() - 0.5) * 120))), [0, 0, 0], [size, size, size], '#ffffff', 0.8, [3 + rng() * 4, rng() * 60]);
+      }
+      return { meshes: [finish(scene, flakes, 'race-flakes', paints.solid())], tick: () => {} };
+    });
+  },
+};
+
+export const PLACES: Record<RacePlace, Place> = { canyon, forge, vrindavan, desert, snow };

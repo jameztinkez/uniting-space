@@ -20,12 +20,9 @@ Ideas we are still thinking about. Nothing here gets built until James says so.
 - [ ] Bandits that fly different kinds of ship too, so that you can tell who is who from a distance
 - [ ] Bandits that are harder in some systems than in others, but never too hard to beat. Suggested: easy near the start and harder further out, shown on the galaxy map before you go, with better loot where they are harder
 - [ ] Still to decide: whether the title of the game changes, or stays Uniting Space with a dedication on the front screen
-- [ ] More racing. The first race is built: The Grandstand Cup, entered at Front Row. James's ideas for what comes next, 24 December 2026:
-  - A getaway: rescue somebody, and don't get caught
-  - A pursuit: catch somebody who has stolen something or kidnapped somebody
+- [ ] More racing. Four races and two chases are built. What could come next:
   - More tracks, each in its own planet's style, then tracks in the designer. 16 planets have an outpost today
   - Suggested: music while racing, made in code like the rest of the sound
-  - Equipment for the chases: they start with what is in your stockpile, which The Scramble fills
   - Still to decide: whether any race is flown in your own ship. So far everybody borrows a racer, and losing costs nothing
 - [ ] Better planets. James, 24 December 2026: they feel endless and barren, and plain next to the systems. What they need:
   - Air: haze that thickens with distance, so that it makes sense when far things fade away
@@ -75,8 +72,9 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Two chases, flown like races, with whatever you have saved from them. Stop, Thief!, at Copperhead on Ochre in First Light: stay close behind Slippery Pete until your beam pulls him in. The Soup Run, at Kettle on Hearth in Long Winter: get Ivo home before the Frostbitten pull you in. Pick up to four kinds of equipment to take, and what you don’t use comes back. Rockets and missiles fly backwards at whoever is behind you. Each has a paint to win
 - [x] Two anti-gravity tracks, with loops and corkscrews. The Coil, entered at Cold Corner on Anvil in The Foundry, runs over a sea of melted metal and has equipment to use. The Garland, entered at Cowbell Corner on Gokul in Vrindavan, is a five-petal flower above the clouds, with no weapons. Each has a paint to win
-- [x] Paint for your racer: fifteen kinds, with chequers, embers, a lion’s mane, prayer flags, building bricks and more. Four are won in races and the rest at the end of the second story in a system. Stories finished before this count too. Pick one at an outpost with a race
+- [x] Paint for your racer: seventeen kinds, with chequers, embers, a lion’s mane, prayer flags, building bricks and more. Six are won in races and chases, and the rest at the end of the second story in a system. Stories finished before this count too. Pick one at an outpost with a race
 - [x] Racing equipment, in a second race at Front Row called The Scramble: shields, mines, rockets, homing missiles, nukes, cloaks and EMPs to collect on the track. Four slots, up to 3 of a kind or 1 nuke, used with keys 1 to 4 or buttons on a phone. Everybody starts with none, and what you finish with goes into your stockpile. The Grandstand Cup stays free of weapons
 - [x] The first race: The Grandstand Cup, entered at Front Row, on Grandstand in The Narrows. Three laps against seven rivals in a borrowed racer, with a track, physics and scenery of its own. Slide into bends on the air brake, then boost to cancel the slide and shoot out straight. In the air you can fly over the walls, turn, and boost the way you point. Missing the track, or hitting the cliff or a building, costs 2 seconds
 - [x] On phones, tap the speed slider to stop, and tap it again to carry on at the last speed

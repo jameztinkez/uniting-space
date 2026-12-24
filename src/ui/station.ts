@@ -154,7 +154,7 @@ export class Station {
     const race = races.find((r) => r.id === this.racePicked) ?? races[0];
     if (!race) return [];
     const { pilot } = this.world;
-    const go = this.button('Race', 'race', () => this.events.onRace(race));
+    const go = this.button(race.chase ? 'Start the chase' : 'Race', 'race', () => this.events.onRace(race));
     go.className = 'go';
     const picks = h('div', { className: 'picks', role: 'group', ariaLabel: 'Races' }, ...races.map((r) => {
       const pick = this.button(r.name, `race-${r.id}`, () => {
@@ -165,7 +165,10 @@ export class Station {
       if (!pilot.races[r.id]) pick.append(h('span', { className: 'badge', textContent: 'New' }));
       return pick;
     }));
-    return [...(races.length > 1 ? [picks] : []), ...raceSheet(race, pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing, pilot.stockpile, skinPicker(skinsFor(this.world), skinWorn(this.world), (id) => {
+    return [...(races.length > 1 ? [picks] : []), ...raceSheet(race, pilot.races[race.id], go, trackMap(buildTrack(race.track)).drawing, pilot, (picked) => {
+      pilot.packing = picked;
+      this.act('fit', true);
+    }, skinPicker(skinsFor(this.world), skinWorn(this.world), (id) => {
       pilot.skin = id;
       this.act('fit', true);
     }))];

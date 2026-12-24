@@ -10,6 +10,8 @@ export interface TrackDef {
   corners: Corner[];
   /** Usual width, edge to edge. */
   width: number;
+  /** Nobody built anything beside it: no seats, no boards and no town. */
+  wild?: boolean;
   /** It pulls racers to it whichever way up they are, and leans much further into its bends. Nobody can fly off it. */
   holds?: boolean;
   /** Strips that throw a racer forwards: how far round the lap, 0 to 1, and how far to the right of the middle, -1 to 1. */

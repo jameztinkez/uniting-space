@@ -77,6 +77,8 @@ export class RaceView {
   private readonly sparks: Spark[] = [];
   private readonly scenery: Scenery;
   private readonly equipment: EquipmentView | null;
+  /** Light between somebody and whoever is pulling them in. */
+  private readonly beams: { mesh: Mesh; places: Float32Array } | null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private time = 0;
   private trailIn = 0;
@@ -139,6 +141,7 @@ export class RaceView {
     });
     [this.trails, this.trailPlaces] = this.buildTrails();
     this.equipment = race.def.crates ? new EquipmentView(this.scene, this.paints, race) : null;
+    this.beams = race.chase ? this.buildBeams(race.chase.quarry === race.player ? '#ff4d3a' : '#5affd8') : null;
     this.dust = this.buildDust();
     this.sparkMesh = this.buildSparks();
 
@@ -202,6 +205,16 @@ export class RaceView {
       const near = 1 - clamp(length(sub(at, this.eye)) / 420, 0, 1);
       if (event.big) this.shake = Math.max(this.shake, near);
     }
+    if (event.type === 'out') {
+      const d = this.drawn.find((o) => o.entrant === event.entrant)!;
+      this.throwSparks(d, 30, true);
+      this.equipment?.burst(d.position, '#ffb35c', 16, 0.7);
+      d.model.root.setEnabled(false);
+      d.shadow.isVisible = false;
+      d.shield?.setEnabled(false);
+      d.trail = [];
+    }
+    if (event.type === 'gripped' && event.entrant !== this.race.player) this.shake = Math.max(this.shake, 0.35);
     if (event.type === 'used' && event.kind === 'emp') this.equipment?.burst(this.drawn.find((o) => o.entrant === event.entrant)!.position, EQUIPMENT_COLOURS.emp, 150, 0.7);
     if (event.type === 'lost') {
       if (event.into !== 'gap') this.throwSparks(this.drawn.find((o) => o.entrant === event.entrant)!, 26, true);
@@ -223,10 +236,11 @@ export class RaceView {
   render(blend: number, seconds: number): void {
     this.time += seconds;
     const { race } = this;
-    for (const d of this.drawn) this.place(d, blend, seconds);
+    for (const d of this.drawn) if (!d.entrant.out) this.place(d, blend, seconds);
     this.follow(this.drawn.find((d) => d.entrant === race.player)!, blend, seconds);
     this.equipment?.update(seconds, 1 / 60, blend);
     this.updateTrails(seconds);
+    this.updateBeams();
     this.updateSparks(seconds);
     this.scenery.tick(this.calm ? 0 : this.time);
     this.paints.update(this.camera.position, this.time);
@@ -390,6 +404,10 @@ export class RaceView {
       this.trailPlaces[v++] = p.z;
     };
     for (const d of this.drawn) {
+      if (d.entrant.out) {
+        for (let i = 0; i < (TRAIL.pieces - 1) * 8; i++) put(d.position);
+        continue;
+      }
       const q = d.model.root.rotationQuaternion!;
       const tails = [-1, 1].map((side) => add(d.position, rotate(q, vec(side * 2.55, 1.35, -4.6))));
       if (add_ || d.trail.length === 0) {
@@ -407,6 +425,39 @@ export class RaceView {
       }
     }
     this.trails.updateVerticesData(VertexBuffer.PositionKind, this.trailPlaces);
+  }
+
+  private buildBeams(hex: string): { mesh: Mesh; places: Float32Array } {
+    const kit = new Kit();
+    for (let i = 0; i < this.drawn.length * 2; i++) kit.face([vec(), vec(), vec(), vec()], hex, 1, [-1, 0, 1, 0, 1, 1.5, -1, 1.5]);
+    const mesh = kit.build('race-beams', this.scene);
+    const places = new Float32Array(mesh.getTotalVertices() * 3);
+    mesh.setVerticesData(VertexBuffer.PositionKind, places, true);
+    mesh.hasVertexAlpha = true;
+    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.material = this.paints.glow('pour', 0.85);
+    return { mesh, places };
+  }
+
+  private updateBeams(): void {
+    const { beams, race } = this;
+    if (!beams) return;
+    beams.places.fill(0);
+    const { holding, quarry } = race.chase!;
+    const to = this.drawn.find((d) => d.entrant === quarry)!.position;
+    let v = 0;
+    for (const { entrant, position, model, sideways } of this.drawn) {
+      if (!holding.includes(entrant)) continue;
+      const q = model.root.rotationQuaternion!;
+      const nose = add(position, rotate(q, vec(0, 0.2, 4.4)));
+      // Narrow where it leaves, and wide where it holds on.
+      for (const wide of [sideways, rotate(q, vec(0, 1, 0))]) for (const p of [sub(nose, scale(wide, 0.4)), add(nose, scale(wide, 0.4)), add(to, scale(wide, 3.2)), sub(to, scale(wide, 3.2))]) {
+        beams.places[v++] = p.x;
+        beams.places[v++] = p.y;
+        beams.places[v++] = p.z;
+      }
+    }
+    beams.mesh.updateVerticesData(VertexBuffer.PositionKind, beams.places);
   }
 
   private buildDust(): ShaderMaterial {
