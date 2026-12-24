@@ -4,7 +4,7 @@ import { RaceView } from './render/race/race-view';
 import { clamp } from './sim/math';
 import type { RaceDef } from './sim/race/events';
 import { COUNTDOWN, HANDS_OFF, type Race, type RaceEvent, type Winnings, createRace, placeOf, resultsOf, stepRace } from './sim/race/race';
-import { RACER, type Steering, speedOf } from './sim/race/racer';
+import { MISS, RACER, type Steering, speedOf } from './sim/race/racer';
 import type { Input } from './ui/input';
 import { RaceScreen, lapTime } from './ui/race-screen';
 
@@ -30,6 +30,8 @@ export class RaceDay {
   private readonly screen: RaceScreen;
   private pending = 0;
   private waited = 0;
+  /** True once the pilot has been told what to do in the air. */
+  private jumped = false;
   private covered = true;
   /** Seconds since the pilot finished, and what they won. */
   private over: { since: number; winnings: Winnings; shown: boolean } | null = null;
@@ -112,6 +114,13 @@ export class RaceDay {
     else if (event.type === 'bump') sound.cue('shieldHit');
     else if (event.type === 'landed') sound.cue('mineDropped');
     else if (event.type === 'empty') sound.cue('refused');
+    else if (event.type === 'jumped' && !this.jumped) {
+      this.jumped = true;
+      screen.say('Point at the track, then boost', 'tip');
+    } else if (event.type === 'lost') {
+      sound.cue(event.into === 'gap' ? 'refused' : 'hullHit');
+      screen.say(`${{ gap: 'You missed the track!', rock: 'The cliff won!', building: 'That was a building!' }[event.into]} ${MISS.costs} seconds lost`, 'tip');
+    } else if (event.type === 'returned') sound.cue('shieldHit');
     else if (event.type === 'lap' && event.lap < race.def.laps) {
       sound.cue('collected');
       sound.cue('cheer');

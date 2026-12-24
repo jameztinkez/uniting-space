@@ -1,9 +1,10 @@
 import { changeStanding, factionsIn } from '../factions';
-import { clamp } from '../math';
+import { add, clamp, dot, scale, sub } from '../math';
 import { createRng } from '../rng';
 import type { World, WorldEvent } from '../world';
 import type { RaceDef } from './events';
-import { HANDS_OFF, RACER, type Racer, type RacerEvent, type Steering, createRacer, speedOf, stepRacer } from './racer';
+import { Obstacles, createLand } from './land';
+import { HANDS_OFF, RACER, type Racer, type RacerEvent, type Steering, createRacer, isFalling, loseRacer, speedOf, stepRacer } from './racer';
 import { type Track, buildTrack } from './track';
 
 /** Seconds from the lights coming on to the start, and how many there are. */
@@ -40,6 +41,8 @@ export type RaceEvent =
 export interface Race {
   def: RaceDef;
   track: Track;
+  /** The rock and the buildings, which are the same however a race goes. */
+  obstacles: Obstacles;
   entrants: Entrant[];
   player: Entrant;
   /** Seconds since the start. Below zero while everybody waits for it. */
@@ -47,6 +50,8 @@ export interface Race {
   rng: () => number;
 }
 
+/** Which of all the possible hills to have. */
+const LAND = 1066;
 /** Metres between one row on the grid and the next. */
 const ROW = 15;
 /** How far behind or ahead of the player the others start to ease off or push, and by how much. It keeps races close. */
@@ -60,7 +65,7 @@ export const createRace = (def: RaceDef, seed = 1, track = buildTrack(def.track)
   });
   // Nobody gives a good place on the grid to a borrowed racer.
   const player = entrant('You', def.racer.colour, def.racer.trim, 0.97, 0.1, def.rivals.length, true);
-  return { def, track, player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
+  return { def, track, obstacles: new Obstacles(track, createLand(track, LAND)), player, entrants: [...def.rivals.map((r, i) => entrant(r.name, r.colour, r.trim, r.skill, r.wild, i)), player], clock: -(COUNTDOWN + LOOK_ROUND), rng };
 };
 
 /** Everybody in the order they are in, or finished in. */
@@ -72,18 +77,30 @@ export const placeOf = (race: Race, entrant: Entrant): number => standings(race)
 /** The lap somebody is on, from 1. */
 export const lapOf = (race: Race, { racer }: Entrant): number => clamp(Math.floor(racer.travelled / race.track.length) + 1, 1, race.def.laps);
 
+/** How the computer flies through the air: points at where it wants to come down, and boosts once it does. */
+const glide = ({ track }: Race, { racer, wander, wild }: Entrant, speed: number): Steering => {
+  const spot = track.at(racer.travelled);
+  const there = track.at(racer.travelled + clamp(racer.height * 6, 70, speed * 0.9));
+  const target = add(there.position, scale(there.right, there.line + wander * there.half * (1 + wild)));
+  const way = sub(target, add(spot.position, scale(spot.right, racer.x)));
+  const aim = Math.atan2(dot(way, spot.right), dot(way, spot.forward)) - racer.nose;
+  const drift = Math.abs(racer.slide) > 0.09;
+  return { turn: clamp(aim * 5, -1, 1), brake: false, boost: racer.tank > 0 && Math.abs(aim) < 0.12 && (drift || (racer.boosting && Math.abs(racer.slide) > 0.02)) };
+};
+
 /** How the computer flies: towards the best way round a little way ahead, braking only for bends too sharp to take. */
 export const drive = (race: Race, entrant: Entrant): Steering => {
   const { track, entrants } = race;
   const { racer } = entrant;
   const speed = Math.max(40, speedOf(racer));
+  if (racer.flying) return glide(race, entrant, speed);
   const ahead = 26 + speed * 0.36;
   const there = track.at(racer.travelled + ahead);
   let target = there.line + entrant.wander * there.half;
   // Goes round whoever is in the way, on the side with more room.
   for (const { racer: other } of entrants) {
     const gap = other.travelled - racer.travelled;
-    if (other === racer || gap < 2 || gap > 55 || speedOf(other) > speed + 4 || Math.abs(other.x - target) > 9) continue;
+    if (other === racer || other.lost > 0 || gap < 2 || gap > 55 || speedOf(other) > speed + 4 || Math.abs(other.x - target) > 9) continue;
     target = other.x + (other.x > (there.half * Math.sign(racer.x - other.x)) * 0.3 ? -10 : 10);
   }
   target = clamp(target, -there.half + 5, there.half - 5);
@@ -130,10 +147,20 @@ export const stepRace = (race: Race, steering: Steering, dt: number): RaceEvent[
     }
     const from = racer.travelled;
     const done = stepRacer(racer, track.at(from), track, flies ? drive(race, entrant) : steering, dt, best);
+    const into = racer.flying ? race.obstacles.hit(racer.travelled, racer.x, racer.height) : null;
+    if (into) done.push(loseRacer(racer, into));
     events.push(...done.map((e) => ({ ...e, entrant })));
+    if (racer.lost > 0) {
+      // The ground is as far as it falls.
+      if (!into && isFalling(racer) && race.obstacles.hit(racer.travelled, racer.x, racer.height) === 'rock') {
+        racer.height -= racer.climb * dt;
+        Object.assign(racer, { climb: 0, along: racer.along * 0.9, across: racer.across * 0.9 });
+      }
+      continue;
+    }
 
     const lap = Math.floor(racer.travelled / track.length);
-    if (from >= 0 && lap > Math.floor(from / track.length) && entrant.time === null) {
+    if (from >= 0 && lap > entrant.laps.length && entrant.time === null) {
       // The line was crossed somewhere inside this step.
       const at = race.clock - (dt * (racer.travelled - lap * track.length)) / Math.max(0.01, racer.travelled - from);
       const time = at - entrant.laps.reduce((sum, l) => sum + l, 0);
@@ -155,6 +182,7 @@ const bump = (entrants: Entrant[]): RaceEvent[] => {
     for (let j = i + 1; j < entrants.length; j++) {
       const [a, b] = [entrants[i]!, entrants[j]!];
       const [p, q] = [a.racer, b.racer];
+      if (p.lost > 0 || q.lost > 0) continue;
       const [along, aside] = [q.travelled - p.travelled, q.x - p.x];
       const overlap = RACER.half * 2 - Math.abs(aside);
       if (Math.abs(along) > RACER.length || overlap <= 0 || Math.abs(p.height - q.height) > 3) continue;

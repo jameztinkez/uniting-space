@@ -4,7 +4,8 @@ import { parseProgress, progressOf } from '../src/sim/pilot';
 import { readSaveFile, writeSaveFile } from '../src/sim/save-file';
 import { RACES, raceAt } from '../src/sim/race/events';
 import { COUNTDOWN, HANDS_OFF, LOOK_ROUND, type Race, type RaceEvent, createRace, drive, placeOf, prizeFor, resultsOf, settle, standings, stepRace } from '../src/sim/race/race';
-import { RACER, type Steering, createRacer, speedOf, stepRacer } from '../src/sim/race/racer';
+import { Obstacles, createLand } from '../src/sim/race/land';
+import { MISS, RACER, type Steering, createRacer, speedOf, stepRacer } from '../src/sim/race/racer';
 import { buildTrack } from '../src/sim/race/track';
 import { distance, dot, length } from '../src/sim/math';
 import { surfaceOf } from '../src/sim/surface';
@@ -118,16 +119,81 @@ describe('flying a racer', () => {
     expect(stepRacer(racer, track.at(racer.travelled), track, { turn: 0, boost: true, brake: false }, STEP, 1)).toEqual([]);
   });
 
-  it('stays between the walls whatever the pilot does', () => {
+  it('stays between the walls whatever the pilot does, unless it is in the air', () => {
     for (const turn of [-1, 1]) {
       const racer = createRacer(0, 0);
       for (let t = 0; t < 90; t += STEP) {
         stepRacer(racer, track.at(racer.travelled), track, { turn, boost: true, brake: false }, STEP, 1);
+        if (racer.flying || racer.lost > 0) continue;
         expect(Math.abs(racer.x)).toBeLessThanOrEqual(track.at(racer.travelled).half);
         expect(racer.height).toBeGreaterThan(0);
         expect(Number.isFinite(racer.travelled)).toBe(true);
       }
     }
+  });
+});
+
+describe('in the air', () => {
+  const crest = track.length * 0.67;
+  const jump = (x: number, height: number) => {
+    const racer = createRacer(crest, x);
+    Object.assign(racer, { height, flying: true, along: RACER.top });
+    const step = (steering: Steering, seconds: number) => {
+      const events = [];
+      for (let t = 0; t < seconds; t += STEP) events.push(...stepRacer(racer, track.at(racer.travelled), track, steering, STEP, 1));
+      return events.map((e) => e.type);
+    };
+    return { racer, step };
+  };
+
+  it('turns without changing course, until the boost sends it where it points', () => {
+    const { racer, step } = jump(0, 40);
+    step({ turn: 1, boost: false, brake: false }, 0.4);
+    expect(racer.slide).toBeGreaterThan(0.25);
+    expect(step({ turn: 0, boost: true, brake: false }, 0.15)).toContain('launch');
+    expect(Math.abs(racer.slide)).toBeLessThan(0.05);
+    expect(racer.flying).toBe(true);
+  });
+
+  it('passes over the wall, and only touches it once it is down', () => {
+    const { racer, step } = jump(track.at(crest).half - 4, 30);
+    racer.across = 40;
+    expect(step(HANDS_OFF, 0.4)).toEqual([]);
+    expect(racer.x).toBeGreaterThan(track.at(racer.travelled).half);
+    expect(racer.flying).toBe(true);
+  });
+
+  it('is put back on the track two seconds after missing it, where it left it', () => {
+    const { racer, step } = jump(track.at(crest).half + 20, 8);
+    let left = 0;
+    while (racer.lost === 0 && left++ < 200) expect(step(HANDS_OFF, STEP / 2)).not.toContain('landed');
+    const { back } = racer;
+    expect(back).toBeGreaterThan(crest);
+    expect(step(HANDS_OFF, MISS.costs - 0.1)).toEqual(['returned']);
+    expect(racer.lost).toBeGreaterThan(0);
+    expect(racer.travelled).toBe(back);
+    step(HANDS_OFF, 0.12);
+    expect(racer.lost).toBe(0);
+    expect(Math.abs(racer.x)).toBeLessThan(1);
+    expect(speedOf(racer)).toBeGreaterThan(RACER.top * 0.8);
+  });
+
+  it('cannot fly through rock or buildings, but the way along the track is clear', () => {
+    const land = createLand(track, 1066);
+    const obstacles = new Obstacles(track, land);
+    const [a, b] = [40, 60];
+    expect(land.ground(land.x0 + a * 26, land.z0 + b * 26)).toBeCloseTo(land.corner(a, b).y, 6);
+    // The seats on both sides of the start, and the bar over it.
+    const { half } = track.at(20);
+    expect(obstacles.hit(20, half + 20, 5)).toBe('building');
+    expect(obstacles.hit(20, -half - 20, 5)).toBe('building');
+    expect(obstacles.hit(3, 0, 22)).toBe('building');
+    expect(obstacles.hit(crest, 200, 0)).toBe('rock');
+    for (let s = 0; s < track.length; s += 20) for (const side of [-1, 0, 1]) for (const height of [RACER.hover, 9]) {
+      expect(obstacles.hit(s, side * (track.at(s).half - RACER.half), height)).toBeNull();
+    }
+    // Nothing hangs over the jump.
+    for (let s = 0.655; s < 0.735; s += 0.002) for (const height of [15, 25, 40, 60]) expect(obstacles.hit(s * track.length, 0, height)).toBeNull();
   });
 });
 
@@ -183,6 +249,16 @@ describe('a race', () => {
     for (let t = 0; t < 60; t += STEP) stepRace(race, HANDS_OFF, STEP);
     expect(standings(race).every((e) => e.time !== null)).toBe(true);
     expect(placeOf(race, player)).toBe(place);
+  });
+
+  it('still counts every lap for somebody who misses the track', () => {
+    const race = createRace(cup, 2, track);
+    const events = run(race, (r) => (r.player.racer.flying ? HANDS_OFF : well(r)));
+    expect(race.player.laps).toHaveLength(cup.laps);
+    expect(events.filter((e) => e.type === 'lap' && e.entrant.isPlayer)).toHaveLength(cup.laps);
+    const lost = events.filter((e) => e.type === 'lost' && e.entrant.isPlayer).length;
+    expect(lost).toBeGreaterThan(0);
+    expect(events.filter((e) => e.type === 'returned' && e.entrant.isPlayer)).toHaveLength(lost);
   });
 
   it('takes the big jump on every lap', () => {

@@ -409,9 +409,11 @@ body.racing #hud > :not(.panel) { display: none !important; }
 #race-map .way { filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6)); }
 .way + .line { stroke: var(--amber); stroke-width: 2.4; }
 #race-map .me { stroke: #14100a; stroke-width: 1.4; }
+#race-blink { position: absolute; inset: 0; background: #1a1024; opacity: 0; }
 #race-message { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: 4rem; font-weight: 600; line-height: 1; opacity: 0; }
 #race-message:is(.light, .go) { font-size: 11rem; top: 16%; }
 #race-message.go { color: #9dffbe; }
+#race-message.tip { font-size: 2.6rem; }
 #race .dials { position: absolute; bottom: 22px; left: 50%; width: 380px; transform: translateX(-50%); text-align: center; }
 #race .speed b { font-size: 3.6rem; font-weight: 600; line-height: 1; }
 #race .speed span { margin-left: 8px; font-size: 1.2rem; }
