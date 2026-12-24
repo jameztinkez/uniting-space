@@ -35,7 +35,7 @@ export const setUpKeys = (onOpen: () => void): void => {
         ariaLabel: chosen ? `Press a key for ${action.name}` : name ? `${action.name}: ${name}. Change it` : `Add a key for ${action.name}`,
         onclick: () => {
           waiting = chosen ? null : { action, at };
-          says.textContent = chosen ? '' : `Press the key you want for ${action.name}. Esc to leave it as it is.`;
+          says.textContent = chosen ? '' : `Press the key you want for ${action.name}, or click again to leave it as it is.`;
           draw();
           focusOn({ action, at });
         },
