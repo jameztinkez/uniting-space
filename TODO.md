@@ -69,6 +69,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 
 ## Done
 
+- [x] Race weapons are on the left on phones, beside the air brake and the boost, so the steering thumb no longer hides them
 - [x] Phones no longer crawl in Vrindavan and after leaving it. The game was preparing all 27 systems next door at once, and now prepares the nearest three, one at a time
 - [x] A first Android app: the whole game inside it, so it plays without the internet, with the whole screen, the back button, and saved games you can bring over from the website
 - [x] The Close button on the maps and the journal shows the key that opened them, since Esc also leaves full screen
