@@ -420,7 +420,7 @@
             },
             {
               "id": "no",
-              "says": "Tell him that I’d like the warm end again. And go and sit by the heart for a bit, on your way. You can’t zip that one. You have to stay.",
+              "says": "Tell him that I’d like the warm end again. And go and sit by the heart for a bit, on your way. You can’t zip that one. You have to stay. Breathe nice and slowly with it, in for five and out for five.",
               "choices": [
                 {"says": "I’ll stay.", "leads": "next"}
               ]
@@ -432,7 +432,8 @@
           "task": "Be still near the heart. You can’t hurry this one",
           "do": "still",
           "to": "juanitas-heart",
-          "seconds": 20
+          "seconds": 50,
+          "breath": "heart"
         },
         {
           "id": "danny",

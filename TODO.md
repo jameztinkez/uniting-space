@@ -107,6 +107,7 @@ The rules are built, against computer pilots. What is left is meeting real peopl
 - [x] Vrindavan, the Krishna system: a lotus of light in the middle of the galaxy, with a thread and a door to every other system. Its stories are about the Bhagavad Gita, and about how everything is connected. Nobody fights there
 - [x] A wise story in every system, next to the ones that were there already: mindfulness in Lotus Rise, being brave in Leo, love and fun in Youw Velkome, fair play in Stadium, joy in the Toy Box, and one for everywhere else
 - [x] A story step for being still, with a ring to breathe with. Players can use it in their own stories
+- [x] Proper breathing exercises for being still, a different one in each of the 14 places: box breathing, 4-7-8 and twelve others. No part is shorter than four seconds. Soft bells for each part, higher to breathe in and lower to breathe out, a big bell at the end, quieter music, and no bandits. Players can choose one for their own stories
 - [x] Leo: a golden system next to where everyone starts, with friendly lions, the real constellation in its sky, and a cub to look after
 - [x] Youw Velkome: a hidden system with a beating heart for a sun, run by cats, with a game to win and prizes that nobody can buy
 - [x] Story steps for scanning something close by, and for flying past something very fast. Players can use them in their own stories

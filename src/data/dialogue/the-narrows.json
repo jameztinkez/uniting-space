@@ -434,10 +434,11 @@
         },
         {
           "id": "see",
-          "task": "Be still beside Photo Finish, and look at it",
+          "task": "Be still beside Photo Finish. Slow right down, and look at it",
           "do": "still",
           "to": "photo-finish",
-          "seconds": 18
+          "seconds": 50,
+          "breath": "slowing"
         },
         {
           "id": "jory",

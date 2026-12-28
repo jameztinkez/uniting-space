@@ -158,6 +158,8 @@ export type WorldEvent =
   /** `got` lists what the pilot was given, in words. `task` is what to do next. */
   /** Somebody has pointed out where something is. */
   | { type: 'lead'; place: Place }
+  /** Time for the next part of a breath, or for the pilot to open their eyes. */
+  | { type: 'breath'; part: 'in' | 'hold' | 'out' | 'rest' | 'over' }
   | { type: 'story'; phase: 'begun' | 'step' | 'over' | 'given'; name: string; task: string | null; got: string[] }
   /** A faction has changed its mind about the pilot. */
   | { type: 'standing'; faction: FactionDef; level: Level; better: boolean }
@@ -613,7 +615,7 @@ export const stepWorld = (world: World, controls: Controls, dt: number): WorldEv
   if (controls.nextLock) beginSwing(world);
   stepSecrets(world, dt, events);
   world.stillness = world.relaunchIn <= 0 && length(world.ship.velocity) < STILL_SPEED ? world.stillness + dt : 0;
-  stepStories(world, events);
+  stepStories(world, events, dt);
   return events;
 };
 

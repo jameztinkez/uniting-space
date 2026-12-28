@@ -83,6 +83,13 @@ const chime = (kit: Kit, at: number, notes: number[], gap: number, peak: number)
     tone(kit, at, 'triangle', note * 2, note * 2, { after: i * gap, attack: 0.008, decay: 0.35, peak: peak * 0.25 });
   });
 
+/** A bell, as notes above its lowest one: how loud each is, and how many seconds it takes to die away. */
+const bell = (kit: Kit, at: number, note: number, peak: number, long: number, attack: number): void => {
+  for (const [times, level, lasts] of [[1, 1, 1], [1.004, 0.5, 0.9], [2.01, 0.38, 0.6], [2.98, 0.2, 0.4], [4.16, 0.1, 0.22], [5.43, 0.05, 0.12]] as const) {
+    tone(kit, at, 'sine', note * times, note * times, { attack, decay: long * lasts, peak: peak * level });
+  }
+};
+
 const SATURATION = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4));
 
 /**
@@ -281,6 +288,15 @@ export const EFFECTS = {
   cloakOff: (kit, at) => {
     tone(kit, at, 'sine', 520, 90, { decay: 0.6, peak: 0.35 });
     rush(kit, at, 'bandpass', 3000, 300, { decay: 0.5, peak: 0.35 });
+  },
+  /** Soft bells for each part of a breath, so that nobody has to look. Higher to breathe in, and lower to breathe out. */
+  breathIn: (kit, at) => bell(kit, at, 587.3, 0.07, 4.2, 0.02),
+  breathHold: (kit, at) => bell(kit, at, 440, 0.06, 3.8, 0.02),
+  breathOut: (kit, at) => bell(kit, at, 370, 0.085, 4.6, 0.02),
+  /** The big bell, when it is time to open your eyes. */
+  breathOver: (kit, at) => {
+    bell(kit, at, 293.7, 0.3, 7, 0.006);
+    bell(kit, at, 146.8, 0.24, 8, 0.01);
   },
   ping: (kit, at) => chime(kit, at, [1480], 0.05, 0.035),
   collected: (kit, at) => chime(kit, at, [880, 1175], 0.05, 0.06),

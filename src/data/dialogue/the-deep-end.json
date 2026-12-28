@@ -432,7 +432,7 @@
             },
             {
               "id": "say",
-              "says": "It’s very easy to say, and it’s horrible to do. So don’t tell him. Show him. Take that great big ship of yours down beside Verruca, and stop. Turn the lot off. He’ll be watching from the side. He always is.",
+              "says": "It’s very easy to say, and it’s horrible to do. So don’t tell him. Show him. Take that great big ship of yours down beside Verruca, and stop. Turn the lot off. Take a breath in, and hum it all the way out. You can’t hum and panic. I’ve tried. He’ll be watching from the side. He always is.",
               "choices": [
                 {"says": "I’ll let the water do it.", "leads": "next"}
               ]
@@ -444,7 +444,8 @@
           "task": "Be still beside Verruca, and let the water hold you",
           "do": "still",
           "to": "verruca",
-          "seconds": 20
+          "seconds": 48,
+          "breath": "humming"
         },
         {
           "id": "bernard",

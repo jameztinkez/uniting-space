@@ -3,6 +3,7 @@ import { type Vec3, add, cross, distance, lookRotation, normalize, scale, sub, v
 import { createGroup, sendHome } from './raiders';
 import type { Raider } from './raiders';
 import { forwardOf } from './ship';
+import { calmOf } from './stories';
 import type { World, WorldEvent } from './world';
 
 /** Watches for pilots out in empty space, where bandits may come after them. */
@@ -86,6 +87,8 @@ export const stepBandits = (world: World, dt: number, events: WorldEvent[]): voi
     prowl.out = true;
     prowl.due = 2.5 + prowl.roll() * 5;
   }
+  // Even bandits leave somebody alone who is minding their breath.
+  if (calmOf(world) > 0) return;
   prowl.due -= dt;
   // One fight at a time.
   if (world.duel?.stage === 'fight' || world.duel?.stage === 'challenged' || world.duel?.stage === 'lost') return;

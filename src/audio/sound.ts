@@ -1,7 +1,7 @@
 import { type Vec3, distance } from '../sim/math';
 import { SINGLE_USE } from '../sim/parts';
 import type { ShipEvent } from '../sim/ship';
-import { calmOf } from '../sim/stories';
+import { breathNow, calmOf } from '../sim/stories';
 import type { World, WorldEvent } from '../sim/world';
 import { readSaved, save, savedNumber } from '../storage';
 import { EFFECTS, type EffectName, type Kit, createNoiseBuffer } from './effects';
@@ -26,6 +26,10 @@ const FOREGROUND: ReadonlySet<EffectName> = new Set<EffectName>([
 const PHONE_AHEAD = 0.06;
 const DUCKED = 0.45;
 const DUCK_FOR = 0.25;
+
+const BREATH_BELLS = { in: 'breathIn', hold: 'breathHold', rest: 'breathHold', out: 'breathOut', over: 'breathOver' } as const satisfies Record<string, EffectName>;
+/** Seconds that the big bell has to itself. */
+const BELL_ALONE = 2;
 
 const SHIP_SOUNDS: Partial<Record<ShipEvent, EffectName>> = {
   'warp-engaged': 'warpEngaged',
@@ -60,6 +64,7 @@ export class Sound {
   private background: GainNode | null = null;
   private nextAlarm = 0;
   private nextTune = 0;
+  private bellUntil = 0;
   private music: Music | null = null;
   private fightUntil = 0;
   private readonly lastPlayed = new Map<EffectName, number>();
@@ -101,11 +106,13 @@ export class Sound {
       world.raiders.some((r) => r.alive && !r.leaving && !r.image && r.mode === 'attack' && r.role !== 'companion' && distance(r.position, world.ship.position) < FIGHT_WITHIN);
     if (attacked) this.fightUntil = currentTime + CALM_AFTER;
     this.music.setFight(currentTime < this.fightUntil);
+    this.music.setHush(breathNow(world) !== null || currentTime < this.bellUntil);
   }
 
   /** The music of a race, in the style of the planet it is on. */
   scoreRace(race: { id: string; chase?: unknown }, theme: Theme | undefined): void {
     this.music?.setFight(false);
+    this.music?.setHush(false);
     this.fightUntil = 0;
     this.music?.play({ kind: race.chase ? 'chase' : 'race', words: race.id, theme });
   }
@@ -228,7 +235,11 @@ export class Sound {
         return this.play(event.phase === 'mast' ? 'collected' : event.phase === 'open' ? 'discovery' : event.phase === 'charging' ? 'emp' : event.phase === 'fired' || event.phase === 'gone' ? 'explosion' : 'hostile');
       case 'derelict':
         return this.play(event.phase === 'awake' ? 'hostile' : event.phase === 'entered' ? 'debris' : 'discovery');
+      case 'breath':
+        if (event.part === 'over' && this.kit) this.bellUntil = this.kit.ctx.currentTime + BELL_ALONE;
+        return this.play(BREATH_BELLS[event.part]);
       case 'story':
+        if (this.kit && this.kit.ctx.currentTime < this.bellUntil) return;
         return this.play(event.phase === 'over' ? 'discovery' : 'charted');
       case 'crashed':
         return this.play('debris');

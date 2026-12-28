@@ -5,7 +5,9 @@ import { distance, vec } from '../src/sim/math';
 import { FINERY_IDS } from '../src/sim/parts';
 import { type Pilot, createPilot } from '../src/sim/pilot';
 import { NO_CONTROLS, STARTER_SHIP as S } from '../src/sim/ship';
-import { type Tale, PING_RANGE, ZIP_SPEED, answer, calmOf, canDeliver, deliver, nodesOf, objective, personIn, stepNow, topicsAt } from '../src/sim/stories';
+import { inEmptySpace } from '../src/sim/bandits';
+import { SETTLE, TECHNIQUES, TECHNIQUE_IDS, breathingTime, momentAt } from '../src/sim/breathing';
+import { type Tale, PING_RANGE, ZIP_SPEED, answer, breathNow, calmOf, canDeliver, deliver, nodesOf, objective, personIn, stepNow, stillFor, topicsAt } from '../src/sim/stories';
 import { readRef } from '../src/sim/story-file';
 import { type SystemDef, isCrossroads } from '../src/sim/system';
 import { surfaceOf } from '../src/sim/surface';
@@ -95,7 +97,7 @@ const play = (name: string, choose: (ways: number) => number): Pilot => {
         world.ship.engineCut = true;
       }
       if (at.do === 'ping') world.pingIn = 0;
-      for (let i = 0; i < ((at.do === 'still' ? at.seconds : 0) + 2) * 60 && stepNow(world, tale) === at; i++) {
+      for (let i = 0; i < ((at.do === 'still' ? stillFor(at) : 0) + 2) * 60 && stepNow(world, tale) === at; i++) {
         world.raiders = [];
         world.storm = null;
         stepWorld(world, { ...NO_CONTROLS, scan: at.do === 'ping' && i % 10 === 0 }, 1 / 60);
@@ -144,26 +146,73 @@ describe('being still', () => {
   it('takes as long as it takes, and starts again if the pilot moves', () => {
     const { world, tale } = start();
     goTo(world, 'rohini', 0);
-    for (let i = 0; i < 60 * 20; i++) step(world);
-    expect(calmOf(world)).toBeCloseTo(20 / 30, 1);
+    for (let i = 0; i < 60 * 48; i++) step(world);
+    expect(calmOf(world)).toBeCloseTo(48 / 64, 1);
     world.ship.velocity = vec(0, 0, 200);
     step(world);
     expect(calmOf(world)).toBe(0);
     goTo(world, 'rohini', 0);
-    for (let i = 0; i < 60 * 25; i++) step(world);
+    for (let i = 0; i < 60 * 60; i++) step(world);
     expect(stepNow(world, tale)!.id).toBe('lotus');
     for (let i = 0; i < 60 * 6; i++) step(world);
     expect(stepNow(world, tale)!.id).toBe('talk');
   });
 
-  it('only counts close by, and tells the pilot to breathe', () => {
+  it('only counts close by, and tells the pilot how to breathe', () => {
     const { world, tale } = start();
     for (let i = 0; i < 60 * 3; i++) step(world);
     expect(calmOf(world)).toBe(0);
-    expect(objective(world, tale)!.progress).toBe('Stop within 30 km, and do nothing for 30 seconds');
+    expect(objective(world, tale)!.progress).toBe('Stop within 30 km. Circle breathing: in for 6, out for 6, with no gap between');
     goTo(world, 'rohini', 0);
     step(world);
-    expect(objective(world, tale)!.progress).toMatch(/^Breathe (in|out)\. \d+$/);
+    expect(breathNow(world)).toMatchObject({ says: 'Get comfortable', count: null });
+    for (let i = 0; i < 60 * (SETTLE + 14); i++) step(world);
+    expect(objective(world, tale)!.progress).toBe('Circle breathing, breath 2 of 5');
+    expect(breathNow(world)).toMatchObject({ says: 'Breathe in', count: 3 });
+  });
+
+  it('rings a soft bell for each part of a breath, and one at the end', () => {
+    const { world } = start();
+    goTo(world, 'rohini', 0);
+    const rung: { part: string; at: number }[] = [];
+    for (let i = 0; i < 60 * 66; i++) for (const e of stepWorld(world, NO_CONTROLS, 1 / 60)) if (e.type === 'breath') rung.push({ part: e.part, at: i / 60 });
+    expect(rung.map((r) => r.part)).toEqual([...Array.from({ length: 5 }, () => ['in', 'out']).flat(), 'over']);
+    rung.forEach((r, i) => expect(r.at).toBeCloseTo(SETTLE + i * 6, 0));
+  });
+
+  it('is done differently everywhere, never in a hurry, and always to the end of a breath', () => {
+    const all = TALES.flatMap((t) => t.def.steps).filter((s) => s.do === 'still');
+    expect(all.map((s) => s.breath).sort()).toEqual([...TECHNIQUE_IDS].sort());
+    for (const s of all) expect(breathingTime(s.breath!, s.seconds), s.breath).toBe(s.seconds);
+    for (const id of TECHNIQUE_IDS) for (const t of TECHNIQUES[id].turns) expect(t.seconds, id).toBeGreaterThanOrEqual(4);
+    expect(TECHNIQUES.box.turns.map((t) => t.seconds)).toEqual([4, 4, 4, 4]);
+    expect(TECHNIQUES['four-seven-eight'].turns.map((t) => t.seconds)).toEqual([4, 7, 8]);
+  });
+
+  it('counts each part up from one, and fills and empties without a jump', () => {
+    for (const id of TECHNIQUE_IDS) {
+      let before = momentAt(id, 40, 0)!;
+      for (let t = 0.05; t < SETTLE + breathingTime(id, 40) - 0.01; t += 0.05) {
+        const now = momentAt(id, 40, t)!;
+        expect(Math.abs(now.full - before.full), `${id} at ${t}`).toBeLessThan(0.05);
+        if (now.turn !== before.turn) expect(now.count).toBe(1);
+        before = now;
+      }
+      expect(before.breath).toBe(before.breaths);
+      expect(momentAt(id, 40, SETTLE + breathingTime(id, 40))).toBeNull();
+    }
+  });
+
+  it('is left in peace by bandits', () => {
+    const { world } = start();
+    goTo(world, 'rohini', 0);
+    step(world);
+    world.prowl = { roll: () => 0, due: 0, rest: 0, out: true };
+    world.places = world.places.filter((p) => p.id === 'rohini').map((p) => ({ ...p, gravityRadius: 0 }));
+    expect(inEmptySpace(world)).toBe(true);
+    const events = Array.from({ length: 60 * 20 }, () => stepWorld(world, NO_CONTROLS, 1 / 60)).flat();
+    expect(calmOf(world)).toBeGreaterThan(0);
+    expect(events.some((e) => e.type === 'bandits')).toBe(false);
   });
 });
 

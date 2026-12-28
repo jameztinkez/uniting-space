@@ -479,7 +479,7 @@
             },
             {
               "id": "mouse",
-              "says": "HE WAS AFRAID OF MICE. I THINK THAT THEY WOULD HAVE GOT ON. WE HAVE DISCUSSED IT. WE WOULD LIKE THERE TO BE ONE LIST. ALPHABETICAL. NO COLOURS. BUT FIRST, PLEASE GO TO THE UNSINKABLE, AND BE QUIET THERE FOR US. WE CANNOT GO OURSELVES.",
+              "says": "HE WAS AFRAID OF MICE. I THINK THAT THEY WOULD HAVE GOT ON. WE HAVE DISCUSSED IT. WE WOULD LIKE THERE TO BE ONE LIST. ALPHABETICAL. NO COLOURS. BUT FIRST, PLEASE GO TO THE UNSINKABLE, AND BE QUIET THERE FOR US. BREATHE IN FOR ONE LIST, AND OUT FOR THE OTHER. MAKE THEM THE SAME LENGTH. WE CANNOT GO OURSELVES.",
               "choices": [
                 {"says": "I’ll do it for both of you.", "leads": "next"}
               ]
@@ -491,7 +491,8 @@
           "task": "Be still beside the Unsinkable, for both of them",
           "do": "still",
           "to": "the-unsinkable",
-          "seconds": 20
+          "seconds": 48,
+          "breath": "even"
         },
         {
           "id": "wren",
