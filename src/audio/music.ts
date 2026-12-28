@@ -155,6 +155,9 @@ export class Band {
   }
 }
 
+/** How loud the music is under the bells of a breath. */
+const HUSHED = 0.3;
+
 /** Plays one piece at a time, and passes gently from one to the next. While it is off, it does nothing at all. */
 export class Music {
   private band: Band | null = null;
@@ -164,13 +167,17 @@ export class Music {
   private heat: Heat = 0;
   private fighting = false;
   private on = false;
+  private hushed = false;
   private readonly level: GainNode;
+  /** Turned down while the pilot listens for something else. */
+  private readonly quiet: GainNode;
   private readonly recordings: Recordings;
 
   constructor(private readonly ctx: AudioContext, to: AudioNode, noise: AudioBuffer) {
     this.level = ctx.createGain();
     this.level.gain.value = 0;
-    this.level.connect(to);
+    this.quiet = ctx.createGain();
+    this.level.connect(this.quiet).connect(to);
     this.recordings = new Recordings(noise);
     setInterval(() => this.keepUp(), EVERY);
   }
@@ -191,6 +198,12 @@ export class Music {
   setFight(on: boolean): void {
     this.fighting = on;
     this.band?.setFight(on);
+  }
+
+  setHush(on: boolean): void {
+    if (on === this.hushed) return;
+    this.hushed = on;
+    this.quiet.gain.setTargetAtTime(on ? HUSHED : 1, this.ctx.currentTime, 0.8);
   }
 
   /** `volume` runs from 0 to 1. Nothing at all is played at 0. */

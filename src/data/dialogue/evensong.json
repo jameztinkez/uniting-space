@@ -384,7 +384,7 @@
             },
             {
               "id": "work",
-              "says": "The first week, you can’t think of any. After a month, you start noticing them in the daytime, because you know that you’ll need three. It’s all the same day as before. You’re just there for more of it. Try it. Go and stop above Compline, and find three.",
+              "says": "The first week, you can’t think of any. After a month, you start noticing them in the daytime, because you know that you’ll need three. It’s all the same day as before. You’re just there for more of it. Try it. Go and stop above Compline, and find three. Take a slow breath for each one. In, then hold it while you think of it, then let it go.",
               "choices": [
                 {"says": "I’ll have a go.", "leads": "next"}
               ]
@@ -396,7 +396,8 @@
           "task": "Be still above Compline, and think of three things that you’re glad of",
           "do": "still",
           "to": "compline",
-          "seconds": 20
+          "seconds": 45,
+          "breath": "triangle"
         },
         {
           "id": "tobias",

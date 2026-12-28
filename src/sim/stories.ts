@@ -1,3 +1,4 @@
+import { type Moment, type TechniqueId, SETTLE, TECHNIQUES, breathingTime, momentAt } from './breathing';
 import { FROM } from './standing';
 import { changeStanding, factionOf, standingWith } from './factions';
 import { changeRelation } from './relations';
@@ -15,9 +16,8 @@ import { type Place, type World, type WorldEvent, knownPlaces } from './world';
 export const PING_RANGE = 6000;
 export const ZIP_RANGE = 1500;
 export const ZIP_SPEED = 600;
-/** Slower than this counts as being still, and this is how long one slow breath takes, in or out. */
+/** Slower than this counts as being still. */
 export const STILL_SPEED = 30;
-export const BREATH = 4;
 
 /** How far along one pilot is with one story. */
 export interface Thread {
@@ -120,15 +120,36 @@ const stillBy = (world: World, tale: Tale, step: StepDef & { do: 'still' }): num
 const stillness = (world: World, tale: Tale, step: StepDef & { do: 'still' }): string => {
   const still = stillBy(world, tale, step);
   const place = world.places.find((p) => p.id === readRef(step.to, tale.system.id).id);
-  if (!still) return `Stop within ${Math.floor((place ? stillRange(place) : PING_RANGE) / 1000)} km, and do nothing for ${step.seconds} seconds`;
-  return `Breathe ${Math.floor(still / BREATH) % 2 === 0 ? 'in' : 'out'}. ${Math.ceil(step.seconds - still)}`;
+  const { name, how } = TECHNIQUES[breathOf(step)];
+  if (!still) return `Stop within ${Math.floor((place ? stillRange(place) : PING_RANGE) / 1000)} km. ${name}: ${how}`;
+  const now = momentAt(breathOf(step), step.seconds, still);
+  return now && now.breath > 0 ? `${name}, breath ${now.breath} of ${now.breaths}` : `${name}: ${how}`;
 };
 
-/** How far through being still the pilot is, from 0 to 1, for the story they are following. */
-export const calmOf = (world: World): number => {
+const breathOf = (step: StepDef & { do: 'still' }): TechniqueId => step.breath ?? 'box';
+/** How long the pilot has to be still for, from when they stop. */
+export const stillFor = (step: StepDef & { do: 'still' }): number => SETTLE + breathingTime(breathOf(step), step.seconds);
+
+/** The step of being still that the pilot is in the middle of, for the story they are following, and how long they have been. */
+const stillNow = (world: World): { step: StepDef & { do: 'still' }; still: number } | null => {
   const tale = followed(world);
   const step = tale && stepNow(world, tale);
-  return step?.do === 'still' ? Math.min(1, (stillBy(world, tale!, step) ?? 0) / step.seconds) : 0;
+  if (step?.do !== 'still') return null;
+  const still = stillBy(world, tale!, step);
+  return still ? { step, still } : null;
+};
+
+/** How far through being still the pilot is, from 0 to 1. */
+export const calmOf = (world: World): number => {
+  const now = stillNow(world);
+  return now ? Math.min(1, now.still / stillFor(now.step)) : 0;
+};
+
+/** The breath that the pilot is on, if they are being still for the story they are following. */
+export const breathNow = (world: World): Moment & { name: string } | null => {
+  const now = stillNow(world);
+  const moment = now && momentAt(breathOf(now.step), now.step.seconds, now.still);
+  return moment && { ...moment, name: TECHNIQUES[breathOf(now.step)].name };
 };
 
 /** The outpost that a race starts from, and the system that is in. */
@@ -292,7 +313,7 @@ export const checkRaces = (world: World, events: WorldEvent[]): void => {
 };
 
 /** Watches for steps that are finished by flying somewhere or shooting somebody down. */
-export const stepStories = (world: World, events: WorldEvent[]): void => {
+export const stepStories = (world: World, events: WorldEvent[], dt = 0): void => {
   const here = systemOf(world);
   const happened = [...events];
   checkRaces(world, events);
@@ -311,7 +332,18 @@ export const stepStories = (world: World, events: WorldEvent[]): void => {
       const gap = distance(place.position, world.ship.position) - place.radius;
       if (step.do === 'ping' ? gap < PING_RANGE && happened.some((e) => e.type === 'scan') : gap < ZIP_RANGE && length(world.ship.velocity) >= ZIP_SPEED) moveOn(world, tale, step, undefined, events);
     } else if (step?.do === 'still') {
-      if ((stillBy(world, tale, step) ?? 0) >= step.seconds) moveOn(world, tale, step, undefined, events);
+      const still = stillBy(world, tale, step) ?? 0;
+      const guided = still > 0 && tale === followed(world);
+      // The first breath starts here, even for a pilot who drifted in.
+      if (!guided && tale === followed(world)) world.stillness = 0;
+      if (still >= stillFor(step)) {
+        if (guided) events.push({ type: 'breath', part: 'over' });
+        moveOn(world, tale, step, undefined, events);
+      } else if (guided) {
+        const now = momentAt(breathOf(step), step.seconds, still);
+        const before = momentAt(breathOf(step), step.seconds, Math.max(0, still - dt));
+        if (now && now.turn !== before?.turn) events.push({ type: 'breath', part: now.part });
+      }
     } else if (step?.do === 'defeat') {
       const group = step.group ? readRef(step.group, tale.system.id) : null;
       if (group && group.system !== here) continue;

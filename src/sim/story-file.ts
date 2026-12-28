@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LEVELS } from './standing';
+import { TECHNIQUE_IDS } from './breathing';
 import { GOOD_IDS } from './goods';
 import { FINERY_IDS, PRIZE_IDS, PRIZE_SHAPES } from './parts';
 import { RACES } from './race/events';
@@ -78,8 +79,8 @@ const step = z.discriminatedUnion('do', [
   z.strictObject({ ...common, do: z.literal('ping'), to: ref }),
   /** Flying right past something, too fast for it to do anything about it. */
   z.strictObject({ ...common, do: z.literal('zip'), to: ref }),
-  /** Stopping close to something, and doing nothing at all for a while. */
-  z.strictObject({ ...common, do: z.literal('still'), to: ref, seconds: z.int().min(5).max(60) }),
+  /** Stopping close to something, and breathing slowly. It goes on past `seconds` to the end of a breath. It is box breathing unless `breath` says otherwise. */
+  z.strictObject({ ...common, do: z.literal('still'), to: ref, seconds: z.int().min(5).max(120), breath: z.enum(TECHNIQUE_IDS).optional() }),
   /** Shooting down ships of a group, or of a whole faction. */
   z.strictObject({ ...common, do: z.literal('defeat'), group: ref.optional(), faction: id.optional(), count: z.int().min(1).max(20) }),
   /** Flying a race or a chase. Any place will do, unless it has to be won. Having done it before counts. */

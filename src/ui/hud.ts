@@ -9,7 +9,7 @@ import { type Gun, GUN_BOUNTY, STRENGTH } from '../sim/guns';
 import { canDock, mustFlyIn } from '../sim/docking';
 import { GEAR_TIMES, type TimedGear, raisedShield } from '../sim/gear';
 import { GEAR, GEAR_IDS, type GearId, SINGLE_USE, gearKey } from '../sim/parts';
-import { calmOf, followed, objective } from '../sim/stories';
+import { breathNow, followed, objective } from '../sim/stories';
 import { credits, storyNews } from './station';
 import { GOODS, GOOD_IDS, holdSpace, holdUsed } from '../sim/goods';
 import { distance, length, normalize, scale, sub } from '../sim/math';
@@ -152,6 +152,7 @@ export class Hud {
   private readonly stone = new Marker(el('markers'), 'stone');
   private readonly storyMarker = new Marker(el('markers'), 'story');
   private storyShown = '';
+  private breathShown = '';
 
   private world!: World;
   private holdShown = '';
@@ -290,6 +291,21 @@ export class Hud {
     return system === def.ground?.system ? 'Back up in space' : `In ${network.find((x) => x.id === system)?.name}`;
   }
 
+  /** A ring that grows with a breath in, and shrinks with a breath out. */
+  private updateBreath(): void {
+    const now = breathNow(this.world);
+    const ring = el('breath');
+    ring.hidden = !now;
+    if (!now) return;
+    ring.style.setProperty('--full', now.full.toFixed(3));
+    const line = `${now.name}\n${now.says}\n${now.count ?? ''}`;
+    if (line === this.breathShown) return;
+    this.breathShown = line;
+    el('breath-name').textContent = now.name;
+    el('breath-says').textContent = now.says;
+    el('breath-count').textContent = String(now.count ?? '');
+  }
+
   /** Keeps the next step of a story in sight, and points at it. */
   private updateStory(frame: Frame, toScreen: ToScreen): void {
     const tale = followed(this.world);
@@ -303,7 +319,7 @@ export class Hud {
       el('story-task').textContent = now?.task ?? '';
       el('story-details').textContent = details ?? '';
     }
-    el('breath').hidden = calmOf(this.world) === 0;
+    this.updateBreath();
     const quarry = now?.quarry;
     if (quarry) {
       const offset = frame.offsetOf(quarry);

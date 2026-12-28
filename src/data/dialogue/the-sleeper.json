@@ -380,10 +380,11 @@
         },
         {
           "id": "heart",
-          "task": "Be still near the Heart, and listen to it",
+          "task": "Be still near the Heart, and breathe slowly, like something very big",
           "do": "still",
           "to": "the-heart",
-          "seconds": 20
+          "seconds": 54,
+          "breath": "seven-eleven"
         },
         {
           "id": "tobin",

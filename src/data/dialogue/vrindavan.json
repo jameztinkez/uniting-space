@@ -525,10 +525,11 @@
         },
         {
           "id": "lotus",
-          "task": "Be still beside the lotus, and watch the light",
+          "task": "Be still beside the lotus, and let each breath run into the next",
           "do": "still",
           "to": "rohini",
-          "seconds": 30
+          "seconds": 60,
+          "breath": "circle"
         },
         {
           "id": "talk",
