@@ -451,7 +451,7 @@
             },
             {
               "id": "heart",
-              "says": "The tummy shouts. That’s its job, and it’s kept a lot of lions alive, so you say thank you to it. But the heart never shouts. You have to be quiet to hear it. Go with him. Don’t tell him that there’s nothing to be scared of. Just be there. That’s what my big sister... zzz.",
+              "says": "The tummy shouts. That’s its job, and it’s kept a lot of lions alive, so you say thank you to it. But the heart never shouts. You have to be quiet to hear it. So smell a flower, and then blow out a candle, nice and slowly. It works on lions. Go with him. Don’t tell him that there’s nothing to be scared of. Just be there. That’s what my big sister... zzz.",
               "choices": [
                 {"says": "Sleep well, Rasalas.", "leads": "next"}
               ]
@@ -463,7 +463,8 @@
           "task": "Be still beside Denebola with Leo, and look at the dark",
           "do": "still",
           "to": "denebola",
-          "seconds": 20
+          "seconds": 40,
+          "breath": "candle"
         },
         {
           "id": "leo",

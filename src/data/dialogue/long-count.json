@@ -501,7 +501,7 @@
             },
             {
               "id": "smoke",
-              "says": "Now a sip. There, you see? That’s the first one that you’ve ever really had. Today’s like that. They only make the one. Take yourself off and sit over Ceiba for a bit, and have the rest of it slowly.",
+              "says": "Now a sip. There, you see? That’s the first one that you’ve ever really had. Today’s like that. They only make the one. Take yourself off and sit over Ceiba for a bit, and have the rest of it slowly. Breathe in the steam, wait a bit, and then blow on it to cool it down.",
               "choices": [
                 {"says": "I’ll make it last.", "leads": "next"}
               ]
@@ -513,7 +513,8 @@
           "task": "Be still above Ceiba, and finish your chocolate slowly",
           "do": "still",
           "to": "ceiba",
-          "seconds": 20
+          "seconds": 56,
+          "breath": "sip"
         },
         {
           "id": "itzel",

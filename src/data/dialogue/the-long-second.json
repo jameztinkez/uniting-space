@@ -351,7 +351,7 @@
             },
             {
               "id": "see",
-              "says": "Everybody’s faces, all lit up on one side. Same as every day, I expect. I’d been standing with my back to it. You don’t need more time, in my experience. You need to turn round. Do me a favour. Go and stop out there, by Packed Lunch, where they can both see you. And do nothing. Do it slowly.",
+              "says": "Everybody’s faces, all lit up on one side. Same as every day, I expect. I’d been standing with my back to it. You don’t need more time, in my experience. You need to turn round. Do me a favour. Go and stop out there, by Packed Lunch, where they can both see you. And do nothing. Do it slowly. In for five, hold for five, out for five, rest for five. You’ll want to hurry. Don’t.",
               "choices": [
                 {"says": "I’m getting good at that.", "leads": "next"}
               ]
@@ -363,7 +363,8 @@
           "task": "Be still beside Packed Lunch, where they can see you",
           "do": "still",
           "to": "packed-lunch",
-          "seconds": 20
+          "seconds": 60,
+          "breath": "slow-box"
         },
         {
           "id": "posy",

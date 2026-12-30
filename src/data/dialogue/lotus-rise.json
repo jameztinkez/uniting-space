@@ -443,7 +443,7 @@
             },
             {
               "id": "how",
-              "says": "Go to Snow Lantern. Stop, and turn everything off. Then breathe in, and breathe out, and notice that you’re doing it. That’s all. After about four seconds, you’ll be thinking about lunch. When you see that you are, don’t be cross. Just come back to the breath.",
+              "says": "Go to Snow Lantern. Stop, and turn everything off. Then breathe round a box: in for four, hold for four, out for four, rest for four. A little bell rings at each corner, so you can shut your eyes. After about four seconds, you’ll be thinking about lunch. When you see that you are, don’t be cross. Just come back to the breath.",
               "choices": [
                 {"says": "And if I keep forgetting?", "then": "forget"},
                 {"says": "I’ll try it.", "leads": "next"}
@@ -460,10 +460,11 @@
         },
         {
           "id": "first",
-          "task": "Be still beside Snow Lantern, and follow your breath",
+          "task": "Be still beside Snow Lantern, and breathe round the box",
           "do": "still",
           "to": "snow-lantern",
-          "seconds": 20
+          "seconds": 64,
+          "breath": "box"
         },
         {
           "id": "linh",
@@ -531,7 +532,7 @@
             },
             {
               "id": "any",
-              "says": "Walking, eating, waiting for a door to open. Not in a dogfight, I expect. Try once more, out by Karuna, for a bit longer. Don’t try to be good at it. I found that that was when it started to work.",
+              "says": "Walking, eating, waiting for a door to open. Not in a dogfight, I expect. Try once more, out by Karuna, with a longer breath. In for four, hold for seven, and out for eight. It’s the slow way out that settles you. Don’t try to be good at it. I found that that was when it started to work.",
               "choices": [
                 {"says": "I’ll go and not be good at it.", "leads": "next"}
               ]
@@ -543,7 +544,8 @@
           "task": "Be still beside Karuna, and say hello to the monkeys",
           "do": "still",
           "to": "karuna",
-          "seconds": 30
+          "seconds": 76,
+          "breath": "four-seven-eight"
         },
         {
           "id": "tenzin",

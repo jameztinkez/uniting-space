@@ -4,6 +4,7 @@ import { type Vec3, add, cross, distance, lookRotation, normalize, scale, sub, v
 import { type Raider, createGroup, sendHome, setRoute } from './raiders';
 import { RETREAT_POINTS, RIVALS, type Rival, UPSET_POINTS, WIN_POINTS, punchOf } from './rivals';
 import { type Controls, forwardOf } from './ship';
+import { calmOf } from './stories';
 import { arrivalPoint } from './system';
 import { planRoute } from './visitors';
 import type { Place, World, WorldEvent } from './world';
@@ -105,7 +106,7 @@ export const stepDuel = (world: World, controls: Controls, dt: number, events: W
 
   switch (duel.stage) {
     case 'apart':
-      if (range > MEETING_RANGE || world.relaunchIn > 0 || ship.drive === 'warp') return;
+      if (range > MEETING_RANGE || calmOf(world) > 0 || world.relaunchIn > 0 || ship.drive === 'warp') return;
       duel.stage = 'met';
       if (!duel.safe && inTheOpen(world) && pilot.escort.length > 0 && strengthOfEscort(pilot.escort) > strengthOfEscort(rival.escort) * TOO_WEAK
         && strengthOfEscort(pilot.escort) < strengthOfEscort(rival.escort) * TOO_STRONG && duel.roll() < RIVAL_ASKS) {

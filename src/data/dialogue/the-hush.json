@@ -467,10 +467,11 @@
         },
         {
           "id": "listen",
-          "task": "Be still above Last Garden, and listen to the trees",
+          "task": "Be still above Last Garden, and listen to the trees between breaths",
           "do": "still",
           "to": "last-garden",
-          "seconds": 15
+          "seconds": 48,
+          "breath": "listening"
         },
         {
           "id": "done",

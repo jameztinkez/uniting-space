@@ -357,7 +357,7 @@
             },
             {
               "id": "did",
-              "says": "I said sorry, and then I sat on my hands for a month. It was the hardest thing that I’ve ever done. You can water a tree. You can’t do the growing for it. Tell Mabel to stop looking at the barrel. And you, go and be still above Windfall for a bit. It’ll be good practice.",
+              "says": "I said sorry, and then I sat on my hands for a month. It was the hardest thing that I’ve ever done. You can water a tree. You can’t do the growing for it. Tell Mabel to stop looking at the barrel. And you, go and be still above Windfall for a bit. Let each breath grow a little longer than the last one. Don’t pull on it. It’ll be good practice.",
               "choices": [
                 {"says": "Practice for what?", "then": "what"},
                 {"says": "All right.", "leads": "next"}
@@ -377,7 +377,8 @@
           "task": "Be still above Windfall, and don’t hurry it",
           "do": "still",
           "to": "windfall",
-          "seconds": 20
+          "seconds": 44,
+          "breath": "growing"
         },
         {
           "id": "mabel",

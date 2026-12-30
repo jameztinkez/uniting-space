@@ -1,3 +1,4 @@
+import { TECHNIQUES } from '../sim/breathing';
 import { FINERY, PARTS } from '../sim/parts';
 import { GOODS } from '../sim/goods';
 import { RACES } from '../sim/race/events';
@@ -46,7 +47,7 @@ const WORDS: Record<string, Words> = {
   position: 'Where it is', radius: 'Size', colour: 'Colour', kind: 'Kind', seed: ['Pattern', 'Shuffle for a different look.'],
   peaceful: ['Peaceful', 'No bandits, no duels, and nobody passing through who wants a fight.'], sky: 'Sky', figure: ['Constellation', 'Drawn among the stars.'], storms: ['Solar storms', 'They knock out shields in the open.'], 'storms.minutes': 'Minutes between storms', 'storms.seconds': 'Seconds each one lasts',
   facing: 'Pilots start facing', design: 'Design', whales: ['Whales', 'They need water, and room to swim.'], of: ['Looks like', 'Pilots cannot tell them apart until they scan it, or fly into it.'], images: ['Reflections with them', 'They do no harm, and break at the first touch.'], width: 'Width', height: 'Height', turned: ['Turned', 'Degrees, clockwise from above.'], faction: 'Belongs to',
-  sells: ['Sells cheaply', 'Up to 8.'], wants: ['Pays well for', 'Up to 8.'], count: 'How many', seconds: 'For how many seconds', rockSize: ['Rock size', 'Smallest and largest, in metres.'],
+  sells: ['Sells cheaply', 'Up to 8.'], wants: ['Pays well for', 'Up to 8.'], count: 'How many', seconds: ['For how many seconds', 'It goes on to the end of a breath.'], breath: ['Way to breathe', 'A bell rings for each part.'], rockSize: ['Rock size', 'Smallest and largest, in metres.'],
   yields: ['Made of', 'Most common first. Up to 4.'], hidden: ['Hidden', 'Pilots have to fly close or scan to find it.'],
   gate: ['Ancient gate', 'A ring of old stone round it.'], 'gate.key': ['Key that opens it', 'Put a key in a wreck or a ruin first.'], hint: ['Hint', 'What is carved beside it, for those without the key.'],
   route: ['Route', 'It goes round these points for ever.'], 'raiders.route': ['Patrol', 'Points to fly round. Only for a faction that is not hostile.'],
@@ -84,6 +85,7 @@ const nameFor = (key: string, value: string): string => {
   if (key === 'race') return RACES.find((r) => r.id === value)!.name;
   if (key === 'finery') return FINERY[value as keyof typeof FINERY].name;
   if (key === 'part') return PARTS[value as keyof typeof PARTS].name;
+  if (key === 'breath') return TECHNIQUES[value as keyof typeof TECHNIQUES].name;
   return NAMES[value] ?? titled(value);
 };
 
@@ -134,7 +136,7 @@ const namesFor = (key: string, at: At): Option[] | null => {
   }
 };
 
-const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', 'reward.shape': 'None', 'reward.skin': 'None', reveals: 'Nothing', shows: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
+const NONE: Record<string, string> = { theme: 'None', faction: 'Nobody', next: 'On to the next step', leads: 'No', then: 'The talk ends', finery: 'None', part: 'None', 'reward.shape': 'None', 'reward.skin': 'None', reveals: 'Nothing', breath: 'Box breathing', shows: 'Nothing', after: 'At any time', group: 'Any', key: 'None, it stands open' };
 const ONE: Record<string, string> = { doors: 'door', tunnels: 'tunnel', path: 'point', nodes: 'thing to say', choices: 'answer', steps: 'step', standing: 'faction', relations: 'pair', route: 'point' };
 
 const wordsFor = (key: string, trail: string[]): { label: string; note?: string } => {
@@ -197,7 +199,7 @@ export const stepOf = (draft: SystemDef, step: Record<string, unknown>, kind: st
   const { id, task, next, reward } = step;
   const who = step.who ?? draft.people[0]?.id;
   const talk = { id: 'start', says: 'There you are.', choices: [{ says: 'Here I am.', leads: 'next' }] };
-  const rest = kind === 'talk' ? { who, nodes: [talk] } : kind === 'go' || kind === 'ping' || kind === 'zip' ? { to: draft.star.id } : kind === 'still' ? { to: draft.star.id, seconds: 20 } : kind === 'bring' ? { who, good: 'food', count: 5 } : kind === 'race' ? { race: RACES[0]!.id }
+  const rest = kind === 'talk' ? { who, nodes: [talk] } : kind === 'go' || kind === 'ping' || kind === 'zip' ? { to: draft.star.id } : kind === 'still' ? { to: draft.star.id, seconds: 48 } : kind === 'bring' ? { who, good: 'food', count: 5 } : kind === 'race' ? { race: RACES[0]!.id }
     : { ...(draft.factions[0] ? { faction: draft.factions[0].id } : draft.raiders[0] ? { group: draft.raiders[0].id } : {}), count: 3 };
   return { id, task, ...(next !== undefined && { next }), ...(reward !== undefined && { reward }), do: kind, ...rest };
 };
@@ -273,7 +275,7 @@ const fieldsOf = (schema: Schema, at: At): Field[] => {
   // What is said reads better before what comes of it.
   return at.trail.at(-1) === 'steps' ? fields.sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key)) : fields;
 };
-const STEP_ORDER = ['do', 'task', 'race', 'win', 'who', 'to', 'good', 'group', 'faction', 'count', 'seconds', 'nodes', 'reward', 'next'];
+const STEP_ORDER = ['do', 'task', 'race', 'win', 'who', 'to', 'good', 'group', 'faction', 'count', 'breath', 'seconds', 'nodes', 'reward', 'next'];
 
 /** Everything the player can fill in about something. */
 export const formFor = (draft: SystemDef, pick: Pick, path: Path): Field[] => {
